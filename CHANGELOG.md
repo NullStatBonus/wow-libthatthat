@@ -1,5 +1,10 @@
 # Changelog
 
+## LibThatThat-1.0 minor 4
+
+- Add NewCompanionWindow for shared Blizzard window docking, automatic side selection, overflow switching, optional tabs, scrolling, pagination, details, status and actions. Include a merchant example with a walkthrough.
+- Add NewTutorial with anchored tooltips, target outlines, host-confirmed actions, progress, navigation and replay. Include three offline SellThat walkthroughs.
+
 ## LibThatThat-1.0 minor 3
 
 - Add native settings navigation, descriptive choices, action buttons, reusable toast stacks and an expandable About view.

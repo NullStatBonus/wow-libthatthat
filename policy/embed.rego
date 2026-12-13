@@ -4,8 +4,8 @@ import rego.v1
 
 # Fixed, reviewed traces for the holdout. Do not regenerate these from a run.
 expected := {
-    "minor": "3",
-    "versions": "2,3,newer,missing,5,older",
+    "minor": "4",
+    "versions": "2,4,newer,missing,5,older",
     "duplicate": "true",
     "layers": "F-,B-,A-,T75,F-,B-,A-,T75,I25,F12.5,F+,B12.5,B+,A12.5,A+,T75,I25",
     "invalid": "nil,nil,0",
