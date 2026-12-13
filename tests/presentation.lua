@@ -39,6 +39,7 @@ function frame:GetHeight() return self.height end
 function frame:GetTop() return self.top end
 function frame:GetEffectiveScale() return self.scale end
 function frame:SetScript(key,fn) self.scripts[key]=fn end
+function frame:SetEnabled(v) self.enabled=v end
 function frame:SetShown(state) self.shown=state end
 function frame:Hide() self:SetShown(false) end
 function frame:Show() self:SetShown(true) end
@@ -48,6 +49,27 @@ return function(lib, ns, name)
     local original = CreateFrame
     CreateFrame = create
     local root = create("Frame")
+    local panel,targets = lib.NewPanel(root,{0,0,0})
+    assert(panel and targets.fill.color[1]==0)
+    assert(lib.ApplySurface(targets,0,.5,.9) and not targets.fill.shown)
+    local entries = {{id="one",title="First",description=string.rep("Long text ",12)},
+        {id="two",title="Second",description="Short"}}
+    local picked,calls = "one",0
+    local deck = assert(lib.NewChoiceCards(panel,entries,
+        function(id) return picked==id end,
+        function(id) picked=id calls=calls+1 end))
+    local wide = deck.Refresh(600)
+    local first,second = unpack(deck.buttons)
+    assert(first.height==second.height and wide==first.height)
+    first:Click()
+    second:Click()
+    assert(calls==1 and picked=="two")
+    local narrow = deck.Refresh(210)
+    assert(narrow==first.height*2+8 and narrow>wide and second.mark.shown)
+    assert(calls==1)
+    local render = assert(lib.NewFeaturePage(entries))
+    local target
+    assert(render(panel,310,{Select=function(id) target=id end})>0 and not target)
     local review = create("Button", nil, root)
     local labels = {skip="Skip", back="Back", next="Next", finish="Done"}
     local steps = {
@@ -121,7 +143,7 @@ return function(lib, ns, name)
     assert(not lib.LibraryVersions({{major="a",minor=-1}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,revision=false}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,sha256="wrong"}}))
-    assert(ns.LibThatThatPins[1].minor==4 and #ns.LibThatThatPins[1].sha256==64)
+    assert(ns.LibThatThatPins[1].minor==5 and #ns.LibThatThatPins[1].sha256==64)
     local ace = "Ace"..name.."-3.0"
     ns.LibThatThatPins[2] = {major=ace, minor=7}
     local pages, choices, stack, about = ns.presentation(root, create("Frame"), 640, host)
@@ -138,7 +160,7 @@ return function(lib, ns, name)
     pages.tree.buttons.about:Click()
     assert(pages.content.about.parent.shown and not pages.content.alerts.parent.shown)
     assert(not pages.Select("bad") and pages.tree.buttons.about.mark.shown)
-    assert(about.title.text:find("Embedded 4  Active 4") and not about.detail.shown)
+    assert(about.title.text:find("Embedded 5  Active 5") and not about.detail.shown)
     assert(ns.versionReport():find("status=missing"))
     LibStub:NewLibrary(ace, 6)
     about.toggle:Click()

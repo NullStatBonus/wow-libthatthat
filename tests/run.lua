@@ -8,3 +8,4 @@ for _, name in ipairs({"surface", "move", "copy"}) do
     print(name.." passed")
 end
 dofile("tests/loading.lua")
+dofile("tests/settings.lua")
