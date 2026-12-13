@@ -1,4 +1,4 @@
-# Integrate LibThatThat-1.0 minor 3
+# Integrate LibThatThat-1.0 minor 4
 
 Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
 
@@ -63,6 +63,47 @@ The icon argument is a texture ID or path. Resolve item icons in the host. Build
 | `ApplySurface`, `NewMove`, `NewCopyWindow` | See [opacity and move callbacks](../README.md#surface) and [copy contract](../RETROFIT.md). |
 
 Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented inputs normally return nil and a reason. Native frame failures and host callback errors may throw. Surface failures can leave partial updates. Redraw from the authoritative profile. Apply the user's existing opacity and display preferences before defaults. Show alternative vendor arrows, Shift explanations and trade decisions in host code.
+
+## Companion windows
+
+Call `NewCompanionWindow(host, options)` once per addon and host, after the Blizzard frame exists. Reuse the controller for later visits. [Merchant example](../samples/Integration.lua) shows a paged list, protected items tab, detail area, settings and tutorial.
+
+```lua
+local panel = assert(lib.NewCompanionWindow(MerchantFrame, {
+    title="Merchant review", width=420, height=360, background=.92,
+    scroll=true, detailHeight=64, status=true,
+}))
+local text = panel.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+text:SetPoint("TOPLEFT")
+text:SetText("Linen Cloth × 20")
+panel.status:SetText("1 stack")
+```
+
+The required fields are a nonempty title, width ≥320 and height ≥120, in host units. Leave 48 units of content height after optional controls. Invalid options return `nil, reason`. Supply localized button labels and keep the title and status short.
+
+| Option | Behavior |
+|---|---|
+| `background` | Defaults to .96. `panel.SetBackground(0..1)` changes the backdrop and accent independently of content. |
+| `settings={title=..., run=...}` | Adds the settings button beside Close. |
+| `tabs={{id=...,title=...}, ...}`, `onTab(id)` | Starts on the first tab. `panel.Select(id)` updates `panel.tab` and calls the host on change. Render the initial tab yourself. |
+| `scroll=true` | Mount rows in `panel.content` and set its height to the full list height. `panel.scroll` is the viewport. Tab and page changes reset scroll position. |
+| `onPage(page)` | Adds previous and next controls. Call `panel.SetPages(current, total)` with positive integers after filtering or changing tabs. This updates controls without invoking the callback. Use 1 of 1 for an empty list. |
+| `detailHeight`, `status=true` | Mount extra content under the list in `panel.detail`. Set the one-line status with `panel.status:SetText(message)`. |
+| `actions` | Footer uses the same entries as NewActions. Access `panel.actions[id]` or `panel.tabs[id]` for tutorial anchors. |
+
+The companion inherits host visibility and scale. `panel.Close()` dismisses it for this visit. `panel.Open()` restores it. Both keep the Blizzard window open. Use `panel.Refresh()` after custom repositioning. Attach rendering to `panel.frame` and dismiss active tutorials on hide.
+
+Windows registered on the same host fill the right side first, then the left. If they cannot all fit, the title bar cycles through those that fit individually. A window with no free edge stays hidden until space returns. Unregistered addon windows are outside this coordination. The host owns data, row recycling, settings and every transaction.
+
+## Tutorials
+
+Minor 4 adds `NewTutorial(parent, width, steps, strings, onStep, onClose)`. Create once with a stable report parent, width ≥300 and localized `back`, `skip`, `next` and `finish` labels. Each ordered step needs a unique string `id`, a frame or region `target`, `title` and `text`. Optional `side` places the tip TOP, RIGHT, BOTTOM (default) or LEFT of the target. Choose a side with room, including for translated text. Keep the target visible and scrolled into view.
+
+- `Start()` starts or replays. `Back()` revisits the previous step. `Next()` advances or finishes. `Skip()` dismisses. Call Skip on report close or unrelated navigation.
+- Next is visible by default. Call `Advance(id)` to let the highlighted control advance the same step. Set `action=true` only for steps that require a confirmed host action and hide Next. Wrong IDs, repeated confirmations and inactive calls return false.
+- Optional `onStep(id, index)` runs before anchoring, including on Back. Restore the host page there or call Skip if the target is unavailable. Optional `onClose(completed, id)` runs after detaching. The host decides whether to remember completion.
+
+[SellThat adapter](../samples/SellThatTutorial.lua) uses Report.lua’s Today cards in order (1 Sell Your Bags, 2 Buy to Vendor, 3 Buy to Resell). Load after LibStub and the library. Create a guide with `local guide = ns.NewReportTutorial(reportFrame, v, i)` once the report is built. Start from the selected card’s visible page with `if guide then guide.Start() end`. Next opens the report through TodayReview. To also support Review as a shortcut, in that card’s existing Review callback, call `v:TodayReview(page, card.itemID)` first, then `if guide and v.page == page then guide.Advance("review") end`. Keep one guide active per report. The adapter points at the existing Profit header. The [offline mockups](../tutorials.html) add a practice exercise there.
 
 ## About and diagnostics
 
