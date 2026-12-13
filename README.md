@@ -1,6 +1,6 @@
 # LibThatThat-1.0
 
-Embed **minor 3** in a World of Warcraft addon to share settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Only copy windows need AceGUI.
+Embed **minor 4** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Only copy windows need AceGUI.
 
 [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 
@@ -89,6 +89,11 @@ A missing callback returns its key. Begin reports `busy`, `owner` or `locked`. R
 See [fixture results and adoption gates](EVIDENCE.md).
 
 ## Visual review
+
+Compare [SellThat and KeepThat choice cards](choice-cards.html) locally. The proposed shared style is a browser mockup.
+
+
+Open [SellThat tutorials](tutorials.html) locally. Choose Sell Your Bags, Buy to Vendor or Buy to Resell. Use Next and Finish in the tooltip. Highlighted controls also advance the tour. Back, Skip and Restart are available. Escape skips. These offline mockups use invented prices and a practice-only Check profit button. See [NewTutorial](docs/INTEGRATION.md#tutorials) for the in-game API.
 
 Open [walkthrough.html](walkthrough.html) directly in a browser. Compare three options per element, add notes, then use **Review & copy**. **Fill unanswered** keeps your existing votes. Paste the summary into chat. The preview runs offline and never changes game settings.
 

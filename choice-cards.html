@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choice cards · LibThatThat</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#efbf59;--muted:#b1bbc5;--line:#34414e}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 35% 0,#1d2e3e,transparent 65%),#0d141c;color:#f4efe4;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1340px,94%);margin:auto;padding:clamp(24px,10vh,100px) 0}
+header,footer,.heading,.status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+h1,h2{font:normal 36px Georgia,serif}
+h2{font-size:27px;color:#f4d898}
+h3{font-size:17px}
+small{display:block;color:var(--gold);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;margin-bottom:8px}
+nav{display:flex;border-radius:7px;padding:4px;background:#0b121b;border:1px solid var(--line)}
+button{border:1px solid transparent;border-radius:4px;color:#bdc9d4;background:transparent;font:600 14px system-ui;cursor:pointer;padding:9px 15px}
+button[aria-pressed=true]{color:#ffe4a7;border-color:#6e5f41;background:#372e20}
+button:hover{color:white;background:#283646}
+form{margin:30px 0 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+section{container-type:inline-size;display:flex;flex-direction:column;background:#131a23;border:1px solid #45525d;border-radius:9px;overflow:hidden;box-shadow:0 14px 32px #0002}
+.heading{padding:18px 22px;background:linear-gradient(110deg,#253441,#19232e);border-bottom:1px solid var(--line)}
+.heading span,p,footer,.status{color:var(--muted);font-size:14px}
+.content{padding:24px 20px;flex:1;background:#10141b}
+p{margin:4px 0 18px}
+.choices{display:grid;gap:8px}
+.presets{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container (max-width:539px){.presets{grid-template-columns:1fr}}
+label{position:relative;cursor:pointer;display:flex;gap:6px;flex-direction:column;padding:10px;background:#1a1c24;border:1px solid #ffffff1a;font-size:14px;line-height:1.38}
+label span{color:#afa99f;font-size:13px}
+label em{color:#d9d4c9;font:normal 12px/1.5 system-ui;margin-top:auto;padding-top:9px;font-variant-numeric:tabular-nums}
+input{margin:0;cursor:pointer;accent-color:var(--gold)}
+input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.presets label:has(:checked){border-color:var(--gold);background:#30281c;color:var(--gold)}
+.toggles label{background:#1f1f21;border:0;border-left:3px solid #525257;padding:12px 12px 12px 44px;gap:4px}
+.toggles label:has(:checked){border-color:#eab852}
+.toggles input{position:absolute;left:12px;top:13px;width:18px;height:18px}
+.shared label{background:#192430;border:1px solid #384654;border-left:3px solid #536373;border-radius:5px;padding:12px 12px 12px 40px}
+.shared label:has(:checked){background:#2e291e;border-color:#efbf59;color:#ffda85}
+.shared input{width:16px;height:16px;opacity:1;position:absolute;top:14px;left:12px}
+.shared label span{color:#c2cbd1}
+label:hover{filter:brightness(1.23)}
+label:has(:focus-visible),button:focus-visible{outline:3px solid #82d4f8;outline-offset:2px}
+.status{padding:14px 22px;border-top:1px solid var(--line)}
+output{font-weight:600;color:#f2d79b}
+footer button{border-color:#40505d}
+@media(max-width:900px){form{grid-template-columns:1fr}main{max-width:700px}h1{font-size:30px}}
+@media(max-width:420px){button{padding:8px}.status{gap:5px}}
+</style>
+<main>
+<header>
+ <div><small>LibThatThat · Settings</small><h1>Choice cards</h1></div>
+ <nav aria-label="Card appearance">
+  <button aria-pressed="true">Current styles</button>
+  <button aria-pressed="false">Proposed shared style</button>
+ </nav>
+</header>
+<form id="demo">
+ <section>
+  <div class="heading"><h2>SellThat</h2><span>Native WoW frames</span></div>
+  <div class="content">
+   <h3 id="strategy">Trading strategy</h3>
+   <p>Choose one preset. Selecting another replaces it.</p>
+   <div class="choices presets" role="radiogroup" aria-labelledby="strategy">
+    <label><input type="radio" name="strategy" value="Starter"><b>Starter (new account)</b>
+     <span>See small gains from three days of prices.</span><em>3d · 10s profit · 10s/1g · 5%</em></label>
+    <label><input type="radio" name="strategy" value="Balanced" checked><b>Balanced</b>
+     <span>Wait for prices on five days and look for at least 50s per stack.</span><em>5d · 50s profit · 20s/1g · 10%</em></label>
+    <label><input type="radio" name="strategy" value="Strict"><b>Strict</b>
+     <span>Longer history and bigger stack profits.</span><em>7d · 1g profit · 30s/1g · 5%</em></label>
+   </div>
+  </div>
+  <div class="status">Active preset <output id="preset"></output></div>
+ </section>
+ <section>
+  <div class="heading"><h2>KeepThat</h2><span>AceGUI · AceConfig</span></div>
+  <div class="content">
+   <h3 id="materials">What to mark</h3>
+   <p>Select either or both. Leveling counts follow your profession skill.</p>
+   <div class="choices toggles" role="group" aria-labelledby="materials">
+    <label><input type="checkbox" name="category" value="Endgame" checked><b>Endgame materials</b>
+     <span>Mark materials used for endgame crafting.</span></label>
+    <label><input type="checkbox" name="category" value="Leveling"><b>Leveling materials</b>
+     <span>Mark materials you need to level your professions.</span></label>
+   </div>
+  </div>
+  <div class="status">Marked categories <output id="marked"></output></div>
+ </section>
+</form>
+<footer>Interactive mockup based on addon settings. Changes stay in this preview.<button type="reset" form="demo">Reset choices</button></footer>
+</main>
+<script>
+const form=document.querySelector('form')
+const styles=document.querySelectorAll('nav button')
+styles.forEach((button,index)=>button.onclick=()=>{
+ form.classList.toggle('shared',index===1)
+ styles.forEach(b=>b.setAttribute('aria-pressed',b===button))
+})
+function refresh(){
+ const data=new FormData(form)
+ document.querySelector('#preset').value=data.get('strategy')
+ document.querySelector('#marked').value=data.getAll('category').join(' + ')||'None'
+}
+form.onchange=refresh
+form.onreset=()=>requestAnimationFrame(refresh)
+refresh()
+</script>
+</html>
