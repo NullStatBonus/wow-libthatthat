@@ -1,5 +1,4 @@
 """Build and inspect two independent fixture installs. Run from project root."""
-from hashlib import sha256
 from pathlib import Path
 from shutil import copyfile
 from subprocess import run
@@ -9,37 +8,30 @@ import sys
 
 clients = {"Vanilla": 11509, "Camelot": 16001}
 hosts = ("Vendor", "Warning")
-sources = {
-    "Libs/LibStub/LibStub.lua": Path("vendor/LibStub.lua"),
-    "Libs/LibThatThat-1.0/LibThatThat-1.0.lua": Path("LibThatThat-1.0.lua"),
-}
-pins = {Path(path): digest for digest, path in
-        (line.split() for line in Path("SHA256SUMS").read_text().splitlines())}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.embed import bundle, stage, SCRIPTS, VERSIONS
 ui = "http://www.blizzard.com/wow/ui/"
 
 
 def build(root):
     for host in hosts:
         folder = root / host
-        folder.mkdir()
-        for name, src in sources.items():
-            dest = folder / name
-            dest.parent.mkdir(parents=True)
-            copyfile(src, dest)
+        stage(folder, bundle())
         copyfile(f"samples/{host}.lua", folder / "Host.lua")
-        entries = list(sources)
+        copyfile("samples/Integration.lua", folder / "Integration.lua")
+        entries = SCRIPTS
         if host == "Warning":
             scripts = "".join(f'  <Script file="{path}"/>\n' for path in entries)
             (folder / "embeds.xml").write_text(f'<Ui xmlns="{ui}">\n{scripts}</Ui>\n')
             entries = ["embeds.xml"]
         for client, interface in clients.items():
-            lines = [f"## Interface: {interface}", *entries, "Host.lua"]
+            lines = [f"## Interface: {interface}", *entries, "Integration.lua", "Host.lua"]
             (folder / f"{host}_{client}.toc").write_text("\n".join(lines) + "\n")
 
 
 def verify(folder, client):
     host = folder.name
-    expected = {*sources, "Host.lua", *(f"{host}_{c}.toc" for c in clients)}
+    expected = {*bundle(), "Integration.lua", "Host.lua", *(f"{host}_{c}.toc" for c in clients)}
     if host == "Warning":
         expected.add("embeds.xml")
     files = {str(p.relative_to(folder)) for p in folder.rglob("*") if not p.is_dir() or p.is_symlink()}
@@ -50,17 +42,19 @@ def verify(folder, client):
         raise ValueError("interface")
     paths = toc[1:]
     if host == "Warning":
-        if paths != ["embeds.xml", "Host.lua"]:
+        if paths != ["embeds.xml", "Integration.lua", "Host.lua"]:
             raise ValueError("XML order")
         root = ET.parse(folder / "embeds.xml").getroot()
         if root.tag != f"{{{ui}}}Ui" or any(s.tag != f"{{{ui}}}Script" for s in root):
             raise ValueError("XML elements")
         paths = [s.get("file") for s in root] + paths[1:]
-    if paths != [*sources, "Host.lua"]:
+    if paths != [*SCRIPTS, "Integration.lua", "Host.lua"]:
         raise ValueError("load order")
-    for name, src in sources.items():
-        if sha256((folder / name).read_bytes()).hexdigest() != pins[src]:
+    for name, data in bundle().items():
+        if (folder / name).read_bytes() != data:
             raise ValueError(name)
+    if (folder / "Integration.lua").read_bytes() != Path("samples/Integration.lua").read_bytes():
+        raise ValueError("integration")
     if (folder / "Host.lua").read_bytes() != Path(f"samples/{host}.lua").read_bytes():
         raise ValueError("host")
     return [host, *(folder / p for p in paths)]
@@ -74,7 +68,12 @@ def reject_damage(folder):
             return
         raise AssertionError("accepted damaged package")
 
-    lib = folder / list(sources)[1]
+    metadata = folder / VERSIONS
+    original = metadata.read_bytes()
+    metadata.write_bytes(original.replace(b"minor=3", b"minor=2"))
+    reject()
+    metadata.write_bytes(original)
+    lib = folder / SCRIPTS[1]
     data = lib.read_bytes()
     lib.unlink()
     reject()
@@ -114,7 +113,7 @@ def test(root):
 if __name__ == "__main__":
     if len(sys.argv) == 2:
         dest = Path(sys.argv[1])
-        dest.mkdir()
+        dest.mkdir(parents=True)
         build(dest)
         for name in hosts:
             for flavor in clients:

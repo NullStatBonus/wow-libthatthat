@@ -29,6 +29,7 @@ original = Path("LibThatThat-1.0.lua")
 verify(original)
 source = original.read_text()
 mutations = {
+    "versions": ("embedded=pin.minor", "embedded=active or 0"),
     "layers": ("i == 4 and text or icon", "text"),
     "transactions": ("if not eligible(owner)", "if false"),
     "selection": ("if box:GetText() == text", "if true"),

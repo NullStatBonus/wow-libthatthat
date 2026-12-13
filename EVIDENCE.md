@@ -1,4 +1,6 @@
-# Minor 1 evidence · surface and movement
+# Historical minor 1 evidence · surface and movement
+
+These measurements predate the [minor 3 integration contract](docs/INTEGRATION.md) and do not measure the new controls. See the [current verification](openspec/changes/complete-integration-kit/verification.md) for coverage and remaining gaps.
 
 Offline fixtures only. No consumer edits, real addon gates or client runs. Source assumptions and base revisions are in [RESEARCH.md](RESEARCH.md). Rechecked all five manifest versions and base commits against local snapshots. Counts below are nonblank physical lines excluding full-line comments, inclusive ranges. They compare the selected original blocks with executable fixture adapters. Actual consumer lines changed are zero.
 
@@ -25,7 +27,7 @@ Each of Vanilla 11509 and Camelot 16001 passed direct alone, XML alone and both 
 
 ## Before adoption
 
-Obtain separate approval per consumer. Pilot Closest Vendor then Don’t Do That individually, run each repository’s gates and repeat together in both load orders. Measure the complete diff and duplicated decisions again. Consider KeepThat next, SellThat selectively and CheckThat last. Keep verification independent.
+The estimates above informed the original helper trials. Current adoption is one complete release per addon, starting with KeepThat. Measure total host code, package size and observed behavior before release. CheckThat stays deferred.
 
 On **both clients**, still unrun, check opaque → transparent → opaque, text and icon independence, parent fade, late rows, hidden windows, UI scale and reload. Drag then cancel, confirm, hide, Escape, switch profiles including A → B → A, lock mid-drag, interrupt with a real warning and check combat restrictions. Verify settings and saved positions after reload, Lua errors, blocked actions and unintended visibility.
 

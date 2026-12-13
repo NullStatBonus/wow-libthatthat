@@ -1,11 +1,14 @@
-.PHONY: test test-standard test-ct check-policy check-specs samples
+.DEFAULT_GOAL := test
+.PHONY: verify test test-standard test-ct check-policy check-specs samples
 
 CT ?= ct
+verify: test-standard check-policy check-specs
 test: test-standard test-ct check-policy check-specs
 
 test-standard:
 	luajit tests/run.lua
 	python3 -B tests/packages.py
+	python3 -B -m unittest discover -s tests -p "test_*.py"
 
 test-ct:
 	CT="$(CT)" python3 -B tests/checkthat.py
@@ -18,8 +21,8 @@ check-specs:
 	openspec validate --all --strict
 
 samples:
-	python3 -B tests/packages.py build
+	python3 -B tests/packages.py build/samples
 
 .PHONY: pilot-keepthat
-pilot-keepthat: test-standard check-policy check-specs
+pilot-keepthat: verify
 	python3 -B pilots/keepthat.py
