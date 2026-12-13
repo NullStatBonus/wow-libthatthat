@@ -1,0 +1,20 @@
+# Retrofit KeepThat settings and presentation with LibThatThat
+
+Make the settings redesign the first visible deliverable. The private 0.8.0 diagnostics pilot changed only the copy window. Start from current sources and review the pilot separately. Reference snapshot bac3b3c under KeepThat/.
+
+- [ ] Rework Options/Options.lua using SellThat’s UI/SettingsPane.lua as the reference. Show scope and help below headings. Use large cards for consequential choices, inline help for lock/reset, and purpose before integration status. Keep material browsing, search and selection behavior with a swatch legend.
+- [ ] In UI/Toast.lua use compact loot toasts, a 28-unit icon, inset category stripe and 8-unit stack gaps. In UI/Tooltip.lua put the reason beneath the item and retain Shift expansion. In UI/Overlay.lua use 15% bag tint. Preserve existing classifications and filters.
+- [ ] Route /kt log and Advanced → Show debug report through Debug/Export.lua. Preserve Debug/Log.lua content apart from version details, translated copy hints, /kt probe, short links and clear confirmation. Verify Escape, full selection, read-only recovery, window replacement and fallback.
+- [ ] Load via embeds.xml. Run make test-lua test-py check. Include before/after screenshots of settings and a populated materials page. Exercise profile switching, Shift and overlapping loot.
+
+## Shared implementation contract
+- [ ] Use an addon-local OpenSpec change. Recheck paths against current HEAD. Reference the approved preview.html in the tracker. Keep profiles, localizations, SavedVariables, commands, integrations and existing gameplay intact.
+- [ ] Use a SellThat-style tree and pane, neutral title and secondary text, gold section labels, visible scope, charcoal panels, 80% black surface default, fine edges and 8-unit spacing. Keep saved opacity values. Use large selectable buttons only for key decisions, with outcome descriptions and a clear selected edge. Keep simple controls compact. Place preview by its action and move controls below the surface. Include lock and reset help.
+- [ ] Wait for the approved release pin before embedding. Record tag, full commit, license and file SHA-256 values. Reject drift in CI. Load the existing LibStub once, then LibThatThat-1.0 before its callers. Bundle everything needed for independent install. Use ApplySurface, NewMove and NewCopyWindow where applicable. Settings layout stays host-owned. Handle missing or outdated helpers safely. No new standalone dependency.
+- [ ] Show addon version and LibThatThat embedded version, active version and status directly on About. Add expandable **Library versions** with a row per Ace3 module actually used, including nested modules. Show embedded and active minors, status and known source revision for each. Include the same information with full known pins in diagnostics.
+- [ ] Generate embedded metadata from packaged files. Query LibStub:GetLibrary(major, true) on each open/export. Distinguish missing, older, matching and newer active versions. Show unknown for unavailable provenance. Never attribute the embedded SHA to a different active build. Test reopening after a later load, with both load orders and with a missing module.
+
+## Evidence and rollback
+- [ ] Run native regression and packaging checks, strict OpenSpec validation and existing CheckThat offline tests when available. Record skipped coverage. Leave CheckThat sources untouched. Add independent Conftest/Rego holdouts using package and runtime observations. Demonstrate rejection of wrong pins, missing version fields and an active version incorrectly copied from the embed.
+- [ ] Verify Vanilla and Camelot alone and with mixed embeds. Capture real fixture data, About and matching redacted report, keyboard and mouse behavior, UI scales and long localized labels. Report host lines changed separately from vendored bytes and measured overhead. Distinguish offline evidence from live checks.
+- [ ] Release independently with a distinct addon version and changelog. Test restoring the previous package and pin with unchanged profiles. Reload with and without other providers since a newer active minor may remain.

@@ -1,0 +1,6 @@
+/.agents/skills/openspec-*/
+/build/
+/.playwright-mcp/
+__pycache__/
+.DS_Store
+/.agents/skills/.openspec-target

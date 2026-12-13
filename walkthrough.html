@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ThatThat • Interface review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0e151d;--gold:#f3cf85;--line:#32404c;--muted:#adbbc7;--paper:#f3ede2;--green:#87d6bd;--bgAlpha:1;--ink:1;--ico:1}
+body{margin:0;background:radial-gradient(ellipse at 68% 0,#1a2b36,transparent 64%),var(--bg);color:var(--paper);font:15px/1.5 system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit;accent-color:var(--gold)}
+button,select{border:1px solid #475766;background:#18232e;border-radius:6px;cursor:pointer;padding:9px 15px;font-weight:550;font-size:14px}
+button[aria-pressed=true],button:hover,select:hover{border-color:var(--gold);color:var(--gold)}
+:focus-visible{outline:3px solid #87d6ef;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+header,.row,footer,.brand,.tools,.actions,.progress{display:flex;align-items:center;gap:12px}
+header{min-height:76px;background:#0b121af2;border-bottom:1px solid #364550;padding:12px 3vw;justify-content:space-between}
+.brand{font:25px Georgia;color:var(--gold);letter-spacing:.5px}
+.brand span{color:#b4bfc9;border-left:1px solid #44505b;padding-left:16px;font:14px system-ui}
+.primary{color:#211b11;background:linear-gradient(#f3d99b,#dfb972);border:1px solid #ffdfa1}
+.primary:hover{background:#ffe4ab;color:#231700}
+progress{width:118px;height:7px;accent-color:var(--gold)}
+.progress{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:238px minmax(0,1fr);max-width:1920px;margin:auto}
+nav{background:#0b121a99;border-right:1px solid #2a3642;height:calc(100dvh - 76px);position:sticky;top:0;overflow:auto;padding:9px 12px 36px;scrollbar-width:thin}
+nav button{display:flex;width:100%;text-align:left;gap:9px;font-size:13px;font-weight:450;color:#b6c1ce;padding:8px;background:none;border:1px solid transparent;align-items:baseline}
+nav button b{font-size:11px;color:#92a1af;font-weight:500;font-variant-numeric:tabular-nums}
+nav i{margin-left:auto;color:var(--green);font-style:normal}
+nav [aria-current=step]{background:linear-gradient(90deg,#42372a,#2a2a28);color:var(--gold);box-shadow:inset 3px 0 #e9bd6c}
+.kicker,nav h3,.tag{font:650 11px/1.4 system-ui;text-transform:uppercase;letter-spacing:1.65px;color:var(--gold)}
+nav h3{margin:21px 8px 5px;color:#869bac}
+main{min-width:0;padding:clamp(18px,2.5vw,46px)}
+h1,h2,p{margin:0}
+h1:focus{outline:none}h1{font:normal clamp(32px,3vw,48px)/1.15 Georgia;margin:7px 0 10px}
+h2{font:normal 28px Georgia}
+p{color:var(--muted);max-width:83ch}
+.row,footer{justify-content:space-between}
+.top{align-items:end;flex-wrap:wrap;margin-bottom:22px}
+#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.choice{position:relative;display:flex;flex-direction:column;border:1px solid #445461;border-radius:10px;overflow:hidden;background:#16212b;cursor:pointer;min-width:0}
+.choice:hover{border-color:#a2b4c2}
+.choice.picked{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:#222927}
+.choice:focus-within{outline:2px solid #87d6ef;outline-offset:3px}
+.choice input{position:absolute;opacity:0}
+.stage,#field{display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;height:clamp(255px,32vh,410px);background:#183743}
+.land{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+.night .land{filter:brightness(.47) saturate(.8) hue-rotate(35deg)}
+.plain .land{display:none}
+.plain .stage,.plain #field{background:#555b60}
+.badge,.tag{position:absolute;top:13px;background:#09131de8;border:1px solid #ffffff40;box-shadow:0 2px 6px #0003}
+.badge{left:13px;border-radius:5px;padding:3px 9px;color:white;font:17px Georgia}
+.tag{right:13px;border-radius:20px;padding:6px 10px;letter-spacing:.8px;font-size:10px}
+.details{padding:17px;display:block;flex:1;border-top:1px solid var(--line)}
+.title{display:flex;align-items:center;gap:10px;font:20px/1.2 Georgia}
+.dot{border:1.5px solid #899aaa;display:inline-block;border-radius:50%;width:16px;height:16px;flex:none}
+.picked .dot{border-color:var(--gold);box-shadow:inset 0 0 0 3px #20252b;background:var(--gold)}
+.picked .title{color:var(--gold)}
+.desc{display:block;color:#b6c2ce;margin:9px 0 0;font-size:14px}
+.tools,.actions,footer{flex-wrap:wrap}
+.tools{margin:15px 0;gap:16px 24px;border-block:1px solid var(--line);padding:12px 0}
+.tools label{font-size:12px;color:#c1ccd6;flex:1;min-width:116px}
+.tools input{width:100%;display:block;height:12px;margin:7px 0;cursor:pointer}
+output{color:var(--paper);float:right;font-variant-numeric:tabular-nums}
+.tools button,.tools select{padding:7px;font-size:13px}
+#why{color:#d7dfe3;max-width:none;font-size:14px;margin:14px 0}
+#why strong{color:var(--gold)}
+#note,textarea{width:100%;padding:11px 14px;border-radius:6px;border:1px solid #394855;background:#0b131b;font-size:14px}
+footer{margin-top:17px}
+#status,#source{font-size:12px;color:var(--muted)}
+#source{margin:16px 0}
+dialog{border:1px solid #667481;border-radius:12px;padding:24px;color:inherit;background:var(--bg);width:min(780px,94vw);max-height:92dvh}
+dialog::backdrop{background:#03070ccd}
+dialog p{margin:12px 0;font-size:14px}
+textarea{height:40vh;resize:vertical}
+#jump{display:none}
+[hidden]{display:none!important}
+/* Sample UI */
+.mock{position:absolute;left:50%;top:53%;width:max-content;transform:translate(-50%,-50%) scale(var(--fit,1));color:#ddd;text-shadow:1px 1px 2px #000,0 0 3px #000;font:14px/1.35 Arial,sans-serif;pointer-events:none}
+.box{background:rgb(0 0 0 / var(--bgAlpha));position:relative;padding:12px}
+.box:before{content:"";position:absolute;inset:0;opacity:var(--bgAlpha);pointer-events:none}
+.edge:before{border:1px solid #767570}
+.trim:before{border:2px ridge #b39a6d;border-radius:4px}
+.rail:before{border-left:4px solid var(--tone,#f69561)}
+.inset:before{border-left:2px solid var(--tone,#bd6bff);inset:8px 1px}
+.inset:before{opacity:calc(.45 * var(--bgAlpha))}
+.ink{opacity:var(--ink)}
+.icon{display:inline-block;vertical-align:middle;width:28px;height:28px;flex:none;opacity:var(--ico)}
+.flex,.between,.strip{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.strip{gap:4px;flex-wrap:wrap}
+.stack{display:grid;gap:8px}
+.small,.mock small{font-size:12px;color:#aaa}
+.mock b{font-weight:600;color:#eee}
+.mock .gold,.mock .btn{color:#ffd574}
+.mock .warn{color:#ff9975}
+.mock .ok{color:#8be49f}
+.mock .violet{color:#cc87ff}
+.mock .blue{color:#90c8ff}
+.mock .big{font-size:18px;font-weight:bold}
+.mock .btn{display:inline-block;text-align:center;padding:3px 10px;color:#ffda83;background:linear-gradient(#742925,#49130e);border:2px ridge #a9916d;border-radius:3px;font-size:13px}
+.mock hr{opacity:var(--bgAlpha);border:0;border-top:1px solid #ffffff47;margin:8px 0}
+.mock .track{height:5px;background:#314255;margin:7px 0;display:flex;gap:2px}
+.track i{display:block;background:#58b784}
+.mock .sel{background:rgb(255 207 88 / calc(var(--bgAlpha) * .13));border-left:3px solid rgb(246 195 85 / var(--bgAlpha));padding:4px;color:#ffda83}
+.mock .slot{background:#151b25;border:1px solid #6b7480;border-radius:3px;padding:4px 8px}
+.mock .indent{padding-left:16px}
+.mock .banner{text-align:center;font-size:18px;color:#fff}
+.mock .line{margin-top:5px}
+.mock .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mock .center{text-align:center}
+#field{height:46vh;border-radius:6px;margin:15px 0}
+#drag{position:absolute;touch-action:none;cursor:grab;padding:12px;background:#000c;border:1px dashed var(--gold);text-align:center;max-width:100%}
+@media(max-width:1150px){.layout{grid-template-columns:1fr}nav{display:none}#jump{display:block;max-width:100%}.progress progress,.brand span{display:none}}
+@media(max-width:840px){#choices{grid-template-columns:1fr}.stage{height:250px}.progress{flex-wrap:wrap;gap:6px;justify-content:end}.brand{font-size:21px;gap:6px}.brand svg{width:32px}header{padding:10px}.details{padding:14px}.tools label{min-width:40%}main{padding:16px}.top{gap:10px}.progress button{font-size:12px;padding:8px}.tools{gap:12px}.title{font-size:18px}}
+</style></head>
+<body>
+<header><div class="brand"><svg width="40" height="44" viewBox="0 0 40 44" aria-hidden="true"><g fill="none" stroke="currentColor"><path d="M20 1 39 22 20 43 1 22Z M20 7 34 22 20 37 6 22Z"/><path d="M9 16H31M20 16V33M14 12H26" stroke-width="3"/></g></svg>ThatThat<span>Interface review</span></div>
+<div class="progress"><span id="count"></span><progress aria-label="Choices made"></progress><button id="review" class="primary">Review &amp; copy</button></div></header>
+<div class="layout"><nav aria-label="Walkthrough"></nav><main>
+<div class="row top"><div><div class="kicker" id="step"></div><h1 tabindex="-1"></h1><p id="intro"></p></div><select id="jump" aria-label="Jump to element"></select></div>
+<div id="choices" role="radiogroup" aria-label="Select a design"></div>
+<p id="why"></p>
+<div class="tools"><select id="scene" aria-label="Preview scene"><option value="">Sunset pass</option><option value="night">Moonlight</option><option value="plain">Neutral grey</option></select>
+<label>Background <output></output><input aria-label="Background opacity" type="range" id="bgAlpha"></label>
+<label>Text <output></output><input aria-label="Text opacity" type="range" id="ink"></label>
+<label>Icons <output></output><input aria-label="Icon opacity" type="range" id="ico"></label>
+<label>Scale <output></output><input aria-label="Preview scale" type="range" id="scale" min="60" max="150"></label>
+<button id="reset">Reset preview</button><button id="inspect">Enlarge</button></div>
+<div class="actions" id="experiment" hidden><button id="move">Try Move</button><span>Drag the sample or use arrow keys. Escape cancels.</span></div>
+<input type="text" id="note" autocomplete="off" aria-label="Note for this choice" placeholder="Optional note for this choice…">
+<footer><div class="actions"><button id="prev">← Back</button><button id="next" class="primary">Next →</button><button id="clear">Clear choice</button></div><span id="status" role="status"></span></footer>
+<div id="source"></div>
+</main></div>
+<dialog id="summary"><div class="row"><h2>Your selections</h2><button id="close">Close</button></div><p>Fill unanswered items with my recommendations or leave them open. Copy the text and paste it into chat. Preview sliders only affect this walkthrough.</p>
+<div class="actions"><button id="fill">Fill unanswered</button><button id="open">First unanswered</button></div>
+<p id="total"></p><textarea id="result" aria-label="Selection summary" readonly></textarea>
+<div class="actions"><button class="primary" id="copy">Copy choices</button><button id="download">Save text</button><span id="report" role="status"></span></div></dialog>
+<dialog id="zoom"><div class="row"><h2 id="zoomTitle"></h2><button id="exitZoom">Close</button></div>
+<p>Compare details at up to 150% scale. Switch views without changing your vote.</p>
+<div class="stage" style="height:52vh;border-radius:8px"></div>
+<footer><div class="actions"><button>A</button><button>B</button><button>C</button></div><button class="primary" id="vote"></button></footer></dialog>
+<dialog id="mover"><h2>Position preview</h2><p>Drag or use the arrow keys. Done keeps this browser position until you reload. Cancel or Escape restores it.</p><div id="field"><div id="drag" tabindex="0" role="group" aria-label="Move sample with arrow keys">✥ &nbsp; Drag sample</div></div><div class="actions"><button id="done" class="primary">Done</button><button id="cancel">Cancel</button><button id="restore">Reset position</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s))
+
+// Original landscape and sample glyphs. Reuse the same scene for fair comparisons.
+function landscape(){
+ let seed=271
+ const random=()=>((seed=seed*16807%2147483647)/2147483647)
+ function ridge(color,base,amp,trees){
+   let path='',forest=''
+   for(let x=-10;x<=510;x+=4){
+     let y=base+amp*Math.sin((x+base)*.017)+amp*.4*Math.cos(x*.031)+random()*6
+     path+=`L${x} ${y|0}`
+     if(trees&&random()>.32)forest+=`<use href="#pine" transform="translate(${x},${y+9}) scale(${(trees*(.2+random())).toFixed(2)})"/>`
+   }
+   return `<g fill="${color}"><path d="M-10 400${path}V410H-10Z"/>${forest}</g>`
+ }
+ return `<svg class="land" aria-hidden="true" viewBox="0 0 500 380" preserveAspectRatio="xMidYMid slice">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#305471"/><stop offset=".26" stop-color="#819ca4"/><stop offset=".49" stop-color="#f8bb83"/><stop offset=".65" stop-color="#f8d297"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#fff5b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffac66" stop-opacity="0"/></radialGradient>
+ <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#e4b792"/><stop offset="1" stop-color="#3d7681"/></linearGradient>
+ <path id="pine" d="M0 -77 -6 -55 -3 -56 -10 -40 -6 -42 -14 -26 -8 -29 -18 -9 -2 -14 -2 0 2 0 2 -14 17 -9 9 -26 14 -24 6 -41 10 -40 3 -56 6 -54Z"/>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+ <rect width="500" height="380" fill="url(#sky)"/><circle cx="323" cy="126" r="152" fill="url(#light)"/><circle cx="323" cy="126" r="27" fill="#fff0bd"/>
+ ${Array.from({length:28},()=>`<path d="M${random()*540-70} ${random()*100+30}q45 -5 107 1q-58 2 -107 -1" fill="#ffdfbe" opacity=".22"/>`).join('')}
+ <path fill="#817785" d="M0 130 47 117 78 123 140 57 167 94 185 85 216 128 241 111 313 185 408 81 500 124V280H0Z"/>
+ <path fill="#d7c2b9" d="M82 119 140 57 167 94 185 85 216 128 181 98 168 113 142 81 126 102 130 84Z M362 131 408 81 444 97 410 93 384 128 390 106Z"/>
+ ${ridge('#68677a',174,31,0)}
+ <path fill="#505969" d="M0 128 89 174 110 165 138 188 189 200 228 248H0Z M500 110 432 153 400 160 387 168 339 178 311 209 267 236H500Z"/>
+ <g fill="#485564"><path d="M363 180V138H358L369 113 380 138H375V147H389V119H385L398 88 411 119H407V170H422V134H418L428 113 438 134H435V180Z"/><path d="M398 94V68L417 74 399 79Z"/></g>
+ <path stroke="#ffd898" stroke-width="3" d="M397 126v6m0 8v5m-29 1v5m60 -8v6"/>
+ <path stroke="#49414a" stroke-width="2" fill="none" d="M213 77q6 -2 10 4q3 -6 11 -6m9 13q5 -2 8 3q4 -6 9 -5m-18 -25q4 -2 8 2q2 -5 6 -5"/>
+ ${ridge('#385463',224,22,.28)}
+ <path fill="url(#lake)" d="M0 232H500V380H0Z"/>
+ ${Array.from({length:60},()=>`<path stroke="#f5d7b0" opacity=".36" d="M${random()*350+80} ${random()*106+235}h${random()*36}"/>`).join('')}
+ <path fill="#233f48" d="M0 192 81 232 164 255 242 273 0 279Z M500 182 385 240 296 262 500 268Z"/>
+ <path fill="#142e37" d="M0 232 177 325 313 351 424 296 500 246V380H0Z"/>
+ <g fill="#122d33">${Array.from({length:56},(_,i)=>{let x=i<28?random()*176:500-random()*148;return `<use href="#pine" transform="translate(${x} ${252+Math.min(x,500-x)*.55+random()*35}) scale(${random()*1.2+.35})"/>`}).join('')}</g>
+ ${ridge('#0b1e27',367,23,.5)}
+ <rect width="500" height="380" filter="url(#grain)" opacity=".08"/></svg>`
+}
+const land=landscape()
+const glyphs={
+ ore:'<path fill="#c48ceb" stroke="#efc6ff" d="M4 22 8 9 16 4 22 12 28 16 24 25 13 28Z"/><path fill="#693f9a" d="M4 22 15 17 22 12 24 25 13 28Z"/><path fill="#aa74dd" d="M15 17 13 28 23 24Z"/><path fill="#f7e0ff" d="M8 9 16 4 15 17Z"/><path fill="#f3c8ff" d="M24 2 25 6 29 7 25 8 24 12 23 8 19 7 23 6Z"/>',
+ map:'<path d="M3 6 12 9 21 5 29 8V26L21 23 12 27 3 24Z" fill="#e4bd77"/><path fill="#aa7d51" d="M12 9 21 5V23L12 27Z"/><path d="M6 23Q15 9 22 16" stroke="#4a5f4c" stroke-dasharray="3 1" fill="none"/><path stroke="#962f19" stroke-width="3" d="M20 10 26 17M26 10 20 17"/>',
+ spell:'<path fill="#ed642f" d="M14 30Q0 24 8 11L10 17Q18 9 14 2Q25 7 22 19L26 14Q30 29 14 30"/><path fill="#ffe276" d="M16 29Q6 24 16 14Q16 19 20 19L22 25Z"/>',
+ bag:'<path fill="#b77c36" stroke="#ffce72" d="M9 4H23L20 11Q35 29 16 29T12 11Z"/><path stroke="#fcdf81" stroke-width="3" d="M9 11H23"/><circle cx="16" cy="21" r="5" fill="#ffd353"/>'
+}
+const icon=(name='ore',size=28)=>`<svg class="icon" style="width:${size}px;height:${size}px" viewBox="0 0 32 32" aria-hidden="true"><rect x=".5" y=".5" width="31" height="31" rx="4" fill="#251c32" stroke="#9e8a69"/>${glyphs[name]}</svg>`
+const span=(c,s)=>`<span class="${c}">${s}</span>`, ink=s=>span('ink',s), gold=s=>span('gold',s), warn=s=>span('warn',s), small=s=>span('small',s), btn=s=>span('btn',s)
+const line=(s,c='')=>`<div class="${c}">${s}</div>`, row=(a,b)=>line(line(a)+line(b),'between'), stack=(...items)=>line(items.filter(Boolean).map(s=>line(s)).join(''),'stack'), actions=(...names)=>line(names.map(btn).join(''),'strip')
+const box=(s,w=280,c='',extra='')=>`<div class="box ${c}" style="width:${w}px;${extra}">${s}</div>`
+const panel=(s,w=280,c='',extra='')=>box(line(s,'ink'),w,c,extra)
+const item='Arcane Crystal', category=span('violet','Endgame'), reason='Your current spell covers this rank.', verdict='<span style="color:#ff3333">Save your gold</span>'
+const toast=(title=item+' × 2',sub=category+' · Alchemy',pic='ore',w=280,c='inset',size=28)=>box(line(icon(pic,size)+ink(title+'<br>'+small(sub)),'flex'),w,c,'padding:7px 8px;font-size:13px')
+const loot=()=>toast(), route=()=>toast('Closest Vendor','Route set to the reagent vendor.','map',280,''), decision=()=>toast(verdict+'<br>Fireball · Rank 4 &nbsp; 12s',reason,'spell',320,'rail',24).replace('padding:7','--tone:#ff3333;padding:7')
+const hud=(rows,c='',w=228)=>panel(row('<b>Closest Vendor</b>','⚙')+line(rows,'line'),w,c,'padding:8px')
+const low=warn('⚠ Low'), info=warn('ⓘ'), pass=span('ok','Passed'), tick=span('ok','✓'), bad=warn('Failed')
+const stock=[row('Reagents',low+' · 3'),row('Bag space','12 free'),row('Durability','86%')]
+const track=parts=>line(parts.map(([n,c])=>`<i style="width:${n}%;background:${c}"></i>`).join(''),'track')
+const bar=track([[50,'#70bda3'],[25,'#ebbd65']])
+const list=[], add=(title,host,intro,rec,why,...options)=>list.push({title,host,intro,rec,why,options,group,source})
+let group,source
+
+group='Notices'
+source='Closest Vendor · DESIGN `5 and Toast.lua · KeepThat `5 · Don’t Do That `5'
+add('Notification style','Closest Vendor','Choose the default for new installs. Current profiles keep their saved style. Compare the same route update in each view.',0,'Toast is your preference. The current 280-unit pattern keeps the route and its source together without taking over the centre.',
+ ['Compact toast','Current default · 28-unit icon and two lines.',route()],
+ ['Text warning','Existing alternate · centred text over the world.',line(ink('Route set to the reagent vendor.'),'banner')],
+ ['Route first','Lead with the destination and move the source below.',toast('Reagent vendor','Closest Vendor · Route set','map',260,'edge')])
+add('Loot toast','KeepThat','Keep the item count and profession visible without intercepting clicks.',0,'KeepThat’s inset stripe and 28-unit icon already fit the shared geometry. Let longer names grow vertically.',
+ ['Inset accent','Current · 280 wide, 40 minimum, soft category cue.',loot()],
+ ['Tight row','A smaller icon buys room for translated item names.',toast(item+' × 2',category+' · Alchemy','ore',248,'',20)],
+ ['Category first','A separate category line makes a taller notice.',toast(category+'<br>'+item+' × 2','Alchemy','ore',280,'rail',32)])
+add('Toast stack','KeepThat','Compare the gap between consecutive loot notices. Keep the three-item limit, queue and measured heights.',1,'Eight units matches the current stack. It separates notices without sacrificing much of the playfield.',
+ ...[4,8,16].map((n,i)=>[n+' units',['Dense when looting quickly.','Current · one compact inset between items.','More separation at the cost of vertical space.'][i],`<div style="display:grid;gap:${n}px">${loot()}${toast('Runecloth × 4',span('ok','Leveling')+' · Tailoring','bag',280,'inset',28).replace('padding:7','--tone:#54ea49;padding:7')}${toast('Thorium Ore × 3',category+' · Smelting')}</div>`]))
+add('Purchase warning','Don’t Do That','Compare a non-blocking purchase warning. A live warning displaces a sample immediately. Confirmation remains separate.',0,'The existing toast fits the verdict, cost and reason while preserving the decision to prefer toasts.',
+ ['Verdict toast','Current · 320 wide, 24-unit icon and tier edge.',decision()],
+ ['Item first','Lead with name and cost, then explain the verdict.',toast('Fireball · Rank 4 &nbsp; 12s',verdict+'<br>'+reason,'spell',320,'inset',24)],
+ ['Warning banner','Existing alternate · wide centred message, scaled to fit.',line(ink(verdict+'<br><b>Fireball · Rank 4 &nbsp; 12s</b><br>'+reason),'banner')])
+add('Long messages','Closest Vendor','Preserve the full action when a translation or destination is long.',0,'Growing the existing text column keeps the anchor stable. No essential words depend on hover.',
+ ['Wrap in place','Current · measure the second line.',toast('Closest Vendor','Route set to the nearest reagent vendor in the Valley of Wisdom.','map',280,'')],
+ ['Wider toast','Uses more horizontal space to save a line.',toast('Closest Vendor','Route set to the nearest reagent vendor in the Valley of Wisdom.','map',360,'')],
+ ['Destination header','Split the location from the action.',toast('Valley of Wisdom','Route set to the nearest reagent vendor.','map',280,'edge')])
+add('Confirmation dialog','Don’t Do That','Compare native popup copy. The question waits for a decision. Escape always cancels. Buttons in the samples are illustrations.',1,'An explicit verb and price make the consequence clear. Use the host’s native popup and preserve its acceptance rules.',
+ ...['Buy anyway?','Buy Fireball for 12s?','Fireball · Rank 4'].map((s,i)=>[['Short question','Action and cost','Item heading'][i],['Closest to the current prompt.','Names the purchase before the explanation.','Puts the question in the body.'][i],panel(stack(line(gold(s),'center'),line([verdict+' · Fireball, 12s',verdict,'Buy this rank for 12s?'][i]+'<br>'+reason,'center'),actions('Buy anyway','Cancel')),304,'trim')]))
+add('Waypoint question','Closest Vendor','Keep a destination decision distinct from a temporary route notice.',1,'Name the waypoint and use specific actions. Dismissing must leave navigation unchanged.',
+ ...['Navigate here?','Set waypoint to the vendor?','Reagent vendor'].map((s,i)=>[['Short prompt','Explicit action','Place first'][i],['Current question style with a place below.','Put the action in both heading and button.','Lead with the location when comparing routes.'][i],panel(stack(gold(s),i===2?'Set a waypoint in Orgrimmar?':'Reagent vendor · Orgrimmar',actions(i?'Set waypoint':'Yes',i?'Not now':'No')),284,'trim')]))
+add('Chat feedback','Don’t Do That','Keep a single chat line when enabled. Preserve the purchase tier, item and cost even with sound off.',0,'A short source prefix and the verdict in words distinguish the line from ordinary chat.',
+ ...[0,1,2].map(i=>[['Source first','Verdict first','Item first'][i],['Current prefix and explicit tier.','Quick urgency scan.','Easy to find a spell in chat history.'][i],panel(stack(small('You receive loot: Runecloth.'),[gold('Don’t Do That')+' · '+verdict+' · Fireball 12s',verdict+' · Fireball 12s · Don’t Do That','Fireball 12s · '+verdict+' · Don’t Do That'][i],small('You have joined Trade.')),300)]))
+group='Surface & type'
+source='Suite review · Visual contract · KeepThat ``2, 5–7 · Closest Vendor ``6–7 · CheckThat `3'
+const sampleHud=(c='',style='')=>panel(row('<b>Closest Vendor</b>','⚙')+line(stock.join(''),'line'),220,c,'padding:8px;'+style)
+add('Black surfaces','Closest Vendor','Compare base fill strength for a persistent HUD. The Background slider multiplies each base value. At zero all decoration disappears.',1,'The status window already defaults to 80%. Keep it adjustable and leave text and icon opacity independent.',
+ ...[.6,.8,1].map((n,i)=>[n*100+'% black',['More terrain is visible through the rows.','Current · readable against bright scenery.','Strongest separation for detailed reports.'][i],sampleHud('',`background:rgb(0 0 0 / calc(var(--bgAlpha) * ${n}))`)]))
+add('Edges & backdrops','CheckThat','Compare the outline of a persistent card. Set Background to zero and back to 100% to test restoration.',1,'CheckThat already restores its fine backdrop before tinting. Keep that boundary on movable cards and leave passive HUDs borderless.',
+ ...['','edge','trim'].map((c,i)=>[['No edge','Fine edge','Native frame'][i],['Closest Vendor’s quieter treatment.','Current card · one dim separator.','Heavier chrome for a modal or settings panel.'][i],panel('CheckThat'+bar+'<b>Verify the toast</b><br>'+small('Step 4 of 8 · Appearance'),252,c)]))
+add('Text hierarchy','All hosts','Compare reading order at the same width. Client font objects remain authoritative.',0,'Neutral primary text and readable supporting copy match the agreed utility style. Reserve gold for controls and headings.',
+ ...['<b>Arcane Crystal × 2</b><br>'+small('Used in Alchemy'),gold('Arcane Crystal × 2')+'<br>Used in Alchemy',span('big','Arcane Crystal × 2')+'<br>Used in Alchemy'].map((s,i)=>[['Neutral pair','Gold title','Large title'][i],['Highlight and HighlightSmall roles.','Native heading emphasis.','Stronger hierarchy for a detail page.'][i],panel(s,260)]))
+add('Icon size','KeepThat','Compare item recognition with space for the item name.',1,'Use the current 28-unit toast icon. Keep 24 for purchase warnings and 32 for material details.',
+ ...[24,28,32].map((n,i)=>[n+' units',['Don’t Do That warning size.','KeepThat loot size.','Material inspector size.'][i],toast(item+' × 2',category+' · Alchemy','ore',280,'inset',n)]))
+add('Category accents','KeepThat','An item can serve two purposes. Show both words and reserve purple for Endgame, independent of item quality.',1,'Keep the existing 45% inset accent. Both category names remain readable even with decoration hidden.',
+ ...['','inset','rail'].map((c,i)=>[['Words alone','Inset stripe','Full edge'][i],['No persistent decoration.','Two units wide, centred beside the icon.','A stronger cue like the warning renderer.'][i],toast(item,category+' · '+span('ok','Leveling'),'ore',280,c).replace('padding:7','--tone:#a336ed;padding:7')]))
+const tiers=['Save your gold','Not worth buying yet','Optional','Keep'], colors=['#ff3333','#ffd100','#66b3ff','#33e633']
+add('Purchase tiers','Don’t Do That','Show each recommendation in words. These cues represent purchase advice, separate from item quality and material use.',0,'Keep current tier colours and labels. Only the recommendation carries the tier colour.',
+ ...[0,1,2].map(i=>[['Coloured words','Small swatches','Symbol and label'][i],['Current tier vocabulary.','More neutral text at low brightness.','Additional shape cues for scanning.'][i],panel(stack(...tiers.map((t,k)=>'<span style="color:'+colors[k]+'">'+[t,'◆',['!','◷','ⓘ','✓'][k]][i]+'</span>'+(i?' '+t:''))),240)]))
+add('Content spacing','All hosts','Decide how much breathing room belongs inside transient and persistent panels.',1,'Keep 8 units for compact rows and 12 for explanatory content. Use 16 between sections.',
+ ...[4,8,12].map((n,i)=>[n+' units',['Most compact.','Current HUD inset.','Detail pane inset.'][i],panel(stock.join(''),222,'edge',`padding:${n}px;line-height:${15+n/2}px`)]))
+group='Tracking & context'
+source='Closest Vendor `7 · Don’t Do That `5 · KeepThat ``4, 7 · TooltipAugment.lua and InfoBubble.lua'
+add('Status window','Closest Vendor','Keep the settings cog, row targets, and actual values. Compare how low supplies stand out.',1,'A warning icon and the word Low localize the cue. Neutral row names make repeated scans easier.',
+ ['Red row','Current · strong warning text across the row.',hud(warn('⚠ Reagents · Low · 3')+'<br>Bag space · 12 free<br>Durability · 86%')],
+ ['Aligned values','Keep quantities stable at the right edge.',hud(stock.join(''))],
+ ['Attention group','A separate heading groups low supplies.',hud(warn('Low supplies')+row('Reagents','3')+'<hr>'+stock.slice(1).join(''))])
+add('Tracker rows','Closest Vendor','Compare row pitch. Each row still expands for wrapped text and routes through its original host.',1,'Eighteen units follows the shared review while keeping the current compact window practical.',
+ ...[16,18,24].map((n,i)=>[n+' units',['Existing minimum.','Compact with clearer separation.','Larger pointer targets.'][i],hud(`<div style="line-height:${n}px">${stock.join('')}${row('Ammo','184')}${row('Supplies','9')}</div>`)]))
+add('Trainer marks','Don’t Do That','Compare a purchase cue beside a trainer row. Keep hover for details and click to pin.',0,'An outlined info mark matches the current badge. The explanation must name the tier when opened.',
+ ...[info,verdict,info+' '+verdict].map((s,i)=>[['Info mark','Tier text','Mark and tier'][i],['Compact current cue.','More direct but takes trainer space.','Explicit when the host has room.'][i],box(line(icon('spell',24)+ink('Fireball · Rank 4')+ink(s),'flex'),i?316:218,'edge')]))
+add('Pinned reason','Don’t Do That','A pinned explanation must grow with its reason and keep a visible close action.',0,'The existing 300-unit panel has enough room for the verdict and reason. Keep Escape and close available.',
+ ...[300,250,320].map((w,i)=>[['Verdict first','Cost first','Item first'][i],['Current width and wrapping.','Smaller panel with cost prominent.','Long item names get a separate line.'][i],panel(stack(row([verdict,gold('12s · Fireball'),'<b>Fireball · Rank 4</b>'][i],'✕'),['Fireball · 12s',verdict,verdict+' · 12s'][i],small(reason)),w,'edge')]))
+const tip=body=>panel(span('blue','Arcane Crystal')+'<br>'+small('Trade goods')+'<hr>'+body,268,'trim')
+add('Item tooltip','KeepThat','Preserve the native item header. Compare only the section added below it.',1,'Lead with the recommendation and one reason. Use Shift for optional detail where supported.',
+ ['Single line','Fits crowded tooltips.',tip(category+' · Alchemy')],
+ ['Reason below','Keeps a useful explanation visible.',tip(category+' · Keep for Alchemy<br>'+small('Used to transmute Arcanite.'))],
+ ['Expanded detail','Adds profession and quantity context.',tip('KeepThat · '+category+'<br>Transmute: Arcanite<br>'+small('Alchemy · 1 crystal per craft'))])
+add('Bag icon tint','KeepThat','Compare strength on a sample slot only. An untreated icon sits beside each example.',0,'A subtle wash preserves the icon artwork. Keep intensity independent of icon opacity and leave native quality borders alone.',
+ ...[.15,.35,.6].map((n,i)=>[Math.round(n*100)+'% tint',['Light category cue.','Stronger on a busy bag grid.','High emphasis, less texture detail.'][i],box(stack(line(icon('ore',44)+`<span style="position:relative;display:flex">${icon('ore',44)}<span style="position:absolute;inset:4px;background:#af3cff;opacity:calc(${n} * var(--ico))"></span></span>`,'flex'),ink('Original · '+category)),174)]))
+add('Material browser','KeepThat','Keep names, category words and a legend available while browsing professions.',1,'Use the current tree swatches with a visible legend. Show recipe details in the selected item pane.',
+ ['Text labels','More space for category names.',panel(stack(gold('Alchemy'),item+' · '+category,'Wild Steelbloom · '+span('ok','Leveling')),288)],
+ ['Swatch legend','Compact tree with explicit meanings.',panel(stack(gold('Alchemy'),line(span('violet','◆ ')+item,'sel'),span('ok','◆ ')+'Wild Steelbloom',small(category+' / '+span('ok','Leveling'))),252)],
+ ['Item inspector','Emphasize one item and recipe.',box(stack(line(icon('ore',32)+ink(span('blue',item)),'flex'),ink(category+' · Alchemy'),ink(small('Transmute: Arcanite · 1 crystal'))),264)])
+
+group='Settings & movement'
+source='KeepThat ``3–4, 7, 9 · Closest Vendor ``3–4, 9 · Don’t Do That ``3, 8 · SellThat design integration'
+const scope=small('This character · Mira'), navItems=['Home','Materials','Appearance','Advanced','About']
+const navTree=navItems.map(n=>line(n,n==='Appearance'?'sel':'line')).join('')
+const slider=(label,n)=>line(row(label,gold(n+'%'))+track([[n,'#d7ad68']]))
+const controls=slider('Background opacity',80)+slider('Text and icon opacity',100)+actions('Preview','Move')
+add('Settings navigation','All hosts','Keep Home, feature pages, Appearance, Advanced and About in a familiar order. Retain native host controls.',0,'Keep the existing Ace tree for configuration. A compact selector fits narrower report panes without replacing host renderers.',
+ ['Tree and pane','Current Ace layout, simplified to the visible controls.',panel(gold('KeepThat')+'<hr>'+`<div style="display:grid;grid-template-columns:100px 1fr;gap:12px">${line(navTree)}${line(scope+controls)}</div>`,340,'trim')],
+ ['Compact selector','SellThat’s narrow navigation pattern.',panel(stack(gold('KeepThat'),line('Appearance　　　　 ▾','slot'),scope,controls),270,'edge')],
+ ['Top tabs','More body width, less space for translated page names.',panel(small('Home · Materials · ')+gold('Appearance')+small(' · Advanced · About')+'<hr>'+scope+controls,340,'trim')])
+add('Scope & help','KeepThat','Place the active scope and the reason a setting is unavailable near the affected control.',0,'Keep the scope in the page body, retain the disabled value and explain what enables it.',
+ ...[0,1,2].map(i=>[['Under heading','Beside heading','Grouped scope'][i],['Current structure with room to wrap.','Compact when names are short.','A distinct block for profile-heavy pages.'][i],panel(stack([gold('Appearance')+'<br>'+scope,row(gold('Appearance'),scope),line(scope,'slot')+gold('Appearance')][i],'☐ Show loot toasts',small('Background opacity　80%'),small('Turn on loot toasts to change this.')),280,'trim')]))
+add('Opacity controls','SellThat','Choose how to expose separate opacity channels without changing existing saved values.',1,'Keep the common two-control layout by default. Hosts that support icon overrides can expose the third control on demand.',
+ ['Grouped ink','Current KeepThat and Closest Vendor model.',panel(controls,272,'trim')],
+ ['Optional split','A disclosure preserves the simplest path.',panel(controls+'<hr>'+gold('▸ Separate icon opacity'),272,'trim')],
+ ['Always separate','SellThat already supports independent icon levels.',panel(slider('Background opacity',80)+slider('Text opacity',100)+slider('Icon opacity',70)+actions('Preview','Move'),272,'trim')])
+add('Preview placement','All hosts','Show an isolated sample near the controls. A preview must never buy, post, navigate or record a result.',0,'Keep Preview beside Move and use the actual renderer with sample data. A sample label belongs in the controls.',
+ ['Adjacent actions','Same order at each surface.',panel(stack(gold('Loot toasts'),controls),272,'trim')],
+ ['Sample below','A dedicated area shows the item at rest.',stack(panel(controls,280,'trim'),loot())],
+ ['Header action','Preview stays close to the section name.',panel(row(gold('Loot toasts'),btn('Preview'))+slider('Scale',100)+btn('Move'),270,'edge')])
+add('Move mode','All hosts','Compare the temporary placement controls. Try dragging a sample below. Done commits the preview and Escape cancels.',0,'Keep Done and Cancel immediately below the placeholder, as in the current toast movers. This keeps the sample itself at its real size.',
+ ['Buttons below','Detached controls, full-sized sample.',stack(route(),line(btn('Done')+' '+btn('Cancel'),'center'))],
+ ['Inline footer','Keep the controls on the black panel.',panel(stack('✥ Drag sample',small('Closest Vendor · Route set'),actions('Done','Cancel')),270,'edge')],
+ ['Handle above','Make the drag affordance explicit.',stack(panel(row('✥ Drag',actions('Done','Cancel')),280,'edge'),route())])
+add('Lock & reset','KeepThat','Locked positions reject movement and reset. Show how to unlock without losing settings.',1,'Keep the lock toggle visible and give a short reason beside the disabled controls. Reset affects the anchor only.',
+ ...[0,1,2].map(i=>[['Lock above','Inline help','Position section'][i],['Simple persistent checkbox.','Explain disabled actions before the buttons.','Give position its own heading.'][i],panel(stack(i===2?gold('Position'):gold('Appearance'),'☑ Lock position',i===1?small('Unlock to move or reset this toast.'):'',line('Move　　　 Reset position','slot small'),i!==1?small('Unlock to edit the position.'):'Preview remains available.'),268,'trim')]))
+add('Integration status','KeepThat','Show permission and detected status separately. A checked preference cannot guarantee a working integration.',1,'Lead with what the integration does and keep the failure and next step visible. Preserve client-specific limits.',
+ ...[0,1,2].map(i=>[['Toggle first','Purpose first','Status first'][i],['Short settings row.','Current KeepThat structure.','Prioritize troubleshooting.'][i],panel(stack(...[[1,0,2],[0,1,2],[2,0,1]][i].map(k=>[gold('Tint material icons in bags'),'☑ Allow integration',warn('Unavailable · addon missing')][k]),small('Install the bag addon to use this.')),282,'trim')]))
+add('Control layout','Closest Vendor','Compare native control groupings for a resource threshold and display mode. Retain the same values and full labels.',0,'Use full labels beside the relevant control. Keep thresholds near their dependent choices.',
+ ...[0,1,2].map(i=>[['Label above','Label beside','Section groups'][i],['Allows long translated values.','Compact at wider sizes.','Separate visibility from thresholds.'][i],panel(stack(gold('Reagents'),'☑ Track reagents',i===1?row('Show',line('Only when low ▾','slot')):line('Show'+line('Only when low ▾','slot')),i===2?'<hr>'+gold('Threshold'):'',row('Warn below',line('5','slot'))),266,'trim')]))
+add('Diagnostics','Don’t Do That','Make a long report easy to select and copy. Keep destructive actions separate.',0,'Retain the read-only multiline report and visible keyboard instructions. Do not hide errors in a tooltip.',
+ ...[0,1,2].map(i=>[['Copy box','Summary first','Recovery first'][i],['Current log frame with selection help.','Give counts above the raw report.','Lead with the next useful step.'][i],panel(stack(gold('Don’t Do That · log'),['', '2 entries · 1 warning','Check the active profile.'][i],line('14:20　Warning shown<br>14:21　Profile changed','slot'),small('Ctrl+A selects all. Ctrl+C copies.')),288,'trim')]))
+group='Trading'
+source='SellThat · docs/design-integration.md · Report.lua, Rows.lua, SellBar.lua, AHTab.lua and Widgets.lua'
+const profit=span('ok','+ 2g 40s'), trade='Thorium Ore × 20', projected='Projected net', collected='Collected'
+add('Today overview','SellThat','Lead with the next safe action. These amounts are invented examples. No sale is executed.',0,'Use the current task-first page. A reason beside Review saves a trip to the inspector.',
+ ['Task list','Current Today hierarchy.',panel(stack(gold('Today'),row('Bag sales · 3',btn('Review')),small('Three stacks meet your target.'),row('Vendor deals','0'),row('Resale picks','2')),288,'edge')],
+ ['Headline task','Show one task with other counts below.',panel(stack(gold('Review 3 bag sales'),trade,small('Meets your target.'),btn('Review'),small('Vendor deals 0 · Resale picks 2')),280,'edge')],
+ ['Compact queue','Retain task verbs in a denser list.',panel(stack(gold('Today'),line('Review bag sales　3','sel'),'Check vendor deals　0','Inspect resale picks　2'),268,'edge')])
+add('List & inspector','SellThat','Compare a selected stack against the evidence. Preserve list position and selected identity when details change.',0,'Keep the list still and scroll the inspector independently at wide widths. Stack the same content when space is tight.',
+ ...[0,1,2].map(i=>{const items=line('Thorium Ore　20','sel')+line('Runecloth　40')+line('Iron Bar　12'), detail=stack(gold('Meets target'),trade,small(projected),profit,btn('Review'))
+ return [['Split inspector','Stacked inspector','Detail first'][i],['Current wide layout.','Narrow layout with the list above.','Useful when reviewing one stack at a time.'][i],panel(line(i===2?detail+line(items):line(items)+detail,i?'stack':'grid'),i?250:344,'edge')]}))
+add('Trading results','SellThat','Keep estimates separate from collected proceeds. Unknown data remains unknown.',0,'Label each amount and its state. Side-by-side comparisons need room for full amount labels.',
+ ['Labelled rows','Keep each value paired with its status.',panel(stack(gold('Results'),row(projected,profit),row(collected,'Pending'),small('Awaiting a matched sale.')),266,'edge')],
+ ['Two columns','Compare stages horizontally.',panel(gold('Results')+'<hr>'+line(line(projected+'<br>'+profit)+line(collected+'<br>Pending'),'grid'),294,'edge')],
+ ['Status first','Explain why the collected value is unknown.',panel(stack(gold('Awaiting proceeds'),small('No matched sale yet.'),projected+'　'+profit,collected+'　Pending'),272,'edge')])
+add('Price history','SellThat','Check compact evidence against item text and icon opacity. Preserve the host’s separate chart rendering.',1,'Use a labelled trend with a time range. Keep the numeric evidence available even when the graph is small.',
+ ...[0,1,2].map(i=>[['Values only','Line and range','Columns'][i],['Smallest footprint.','Show direction and endpoints together.','Highlight differences between observations.'][i],box(stack(ink(gold('Market history · 7 days')),i===0?'':`<svg width="230" height="60" viewBox="0 0 230 60">${i===1?'<path d="M0 46 38 40 76 50 114 19 152 31 190 13 229 17" stroke="#83d6bd" fill="none" stroke-width="3"/>':[14,20,10,41,29,47,43].map((h,j)=>`<rect x="${j*33}" y="${60-h}" width="26" height="${h}" fill="#83d6bd"/>`).join('')}</svg>`,ink(row('Low  9g','High  12g'))),258,'edge')]))
+add('Auction shortcut','SellThat','Keep the shortcut by the auction host. Sell next appears only when the host allows it. Review comes first here.',0,'The compact bar keeps item, quantity and action together. Retain the normal route when the integration is missing.',
+ ['Compact bar','Current shortcut, simplified at review scale.',box(line(icon('bag')+ink(trade+'<br>'+small(projected)+' '+profit)+ink(btn('Review')),'flex'),304,'edge')],
+ ['Tab entry','Use a tab and defer figures until opened.',panel(stack(line('Browse　 Selling　 '+gold('SellThat'),'slot'),row('3 eligible stacks',btn('Review'))),286,'trim')],
+ ['Expanded bar','Show qualifying reason on a second row.',panel(stack(row(trade,btn('Review')),small('Meets target · '+projected)+' '+profit),270,'edge')])
+source='SellThat · UI/Minimap.lua · illustrative launcher glyph'
+const shortcuts=['Left-click · Open report','Right-click · Open settings','Shift-click · Scan prices',small('Drag · Move button')]
+add('Minimap tooltip','SellThat','Keep the minimap button discoverable and show its actual shortcuts. The gold bag stands in for the addon icon.',0,'Show data freshness before the controls. Players can tell whether a scan would help before invoking it.',
+ ...[0,1,2].map(i=>[['Status first','Actions first','Grouped shortcuts'][i],['Current tooltip order.','Put the default click first.','Separate scan and movement hints.'][i],line(panel(gold('SellThat')+'<br>'+[small('Prices · 8 min old')+'<hr>'+shortcuts.join('<br>'),shortcuts.join('<br>')+'<hr>'+small('Prices · 8 min old'),small('Prices · 8 min old')+'<br>'+shortcuts.slice(0,2).join('<br>')+'<hr>'+shortcuts.slice(2).join('<br>')][i],228,'trim')+icon('bag',32),'flex')]))
+group='Checklists'
+source='CheckThat · DESIGN `3 · Card.lua and Tracker.lua · illustrative checks only'
+const ct=row('<b>CheckThat</b>',gold('Menu　 ‹　 ›　 −　 ×')), stepTitle='Verify the toast', cmd=line('/kt preview','slot'), checks=span('ok','Automatic checks')
+const verdicts=actions('Pass','Partial','Fail','Skip','Undo')
+add('Plan import','CheckThat','Compare entry points for a plan. Keep the built-in self-test and recent plans reachable.',0,'Keep the chooser above the paste box so returning users can skip pasting. Preserve command and privacy notices before starting.',
+ ...[0,1,2].map(i=>{let choose=line('Choose a plan　　　　　 ▾','slot'),paste=line(small('Paste a plan here…')+'<br>　','slot')
+ return [['Chooser first','Paste first','Recent plans'][i],['Current dropdown and paste area.','Prioritize new plans.','Expose the last used plan directly.'][i],panel(stack(gold('Import a plan'),i===2?'Recent · Toast checks':'',i===1?paste:choose,i===1?choose:paste,actions('Import','Cancel')),268,'trim')]}))
+add('Run overview','CheckThat','Keep plan scope, privacy and available commands ahead of Start run.',0,'Use separate lines for reads and command access. Keep all category choices visible until the existing chooser takes over.',
+ ...[0,1,2].map(i=>[['Plan first','Categories first','Access first'][i],['Current start screen.','Prioritize selecting test coverage.','Lead with data and command access.'][i],panel(stack(ct,...(i===0?[0,1,2]:i===1?[2,0,1]:[1,0,2]).map(k=>[gold('Toast checks · 8 steps'),small('Reads: toast settings<br>Run buttons: none'),'☑ Appearance　 ☑ Movement'][k]),btn('Start run')),298,'edge')]))
+add('Step card','CheckThat','Keep the instruction, expected result and verdict row visible. These mock controls cannot run commands or record results.',0,'The current label column separates Do and Expect. Keep verdicts pinned and preserve secure Run placement.',
+ ...[0,1,2].map(i=>[['Label column','Stacked labels','Checklist'][i],['Current 380-unit card.','Room for longer translations.','Useful for multiple independent actions.'][i],panel(stack(ct+bar,span('big',stepTitle),[gold('Do　　　　 ')+'Preview a loot toast.',gold('Do')+'<br>Preview a loot toast.','☐ Preview a loot toast.'][i],row(cmd,btn('Run')),gold('Expect')+(i===1?'<br>':'　 ')+'One toast appears.',checks+'　'+tick+' Visible',verdicts),380,'edge')]))
+add('Category progress','CheckThat','Represent status in words and counts as well as colour. Opening a category never runs a step.',0,'Use the existing segmented track for two to eight categories and the overall track above eight. Retain accessible status text.',
+ ...[bar,track([[75,'#87bfd8']]),''].map((v,i)=>[['Segments','Overall bar','Counts only'][i],['Show resolved portions by category.','Fallback for many categories.','Minimize fixed bright decoration.'][i],panel(stack(ct+v,row('6 of 8 resolved',btn('Categories')),row('+ Appearance',pass+' 4/4'),row('+ Movement',gold('Partial 2/4'))),298,'edge')]))
+add('Evidence warning','CheckThat','Keep missing evidence visible on the step, outside folded setup details. Preserve the host’s verdict rules.',0,'Place the reason next to the checks it qualifies and include one recovery step.',
+ ...[0,1,2].map(i=>{const issue=gold('Unverified · no error log')+'<br>'+small('Check /ct log for details.')
+ return [['After checks','Above task','Above verdicts'][i],['Current evidence line.','Expose the issue immediately.','Keep it adjacent to the decision.'][i],panel(stack(ct,i===1?issue:'',stepTitle,checks,i===0?issue:'',small('+ Add note'),i===2?issue:'',verdicts),364,'edge')]}))
+add('Collapsed card','CheckThat','Preserve the current step when the card is folded. Keep a way to expand it.',0,'The existing 280-unit strip protects the playfield. Provide the full title on hover if shortening is unavoidable.',
+ ...[0,1,2].map(i=>[['Title strip','Count and title','Progress strip'][i],['Current compact state.','Show step number for orientation.','Keep a small progress indicator.'][i],panel(row((i===1?'4/8　':'')+stepTitle,gold('+　×'))+(i===2?bar:''),280,'edge')]))
+add('Result pause','CheckThat','Give the just-recorded result a distinct state before advancing. Preserve the host’s timing and sounds.',0,'Keep the result word prominent and name who recorded it. Cleanup instructions remain visible during the pause.',
+ ...[0,1,2].map(i=>[['Large result','Inline status','Result first'][i],['Current title and verdict hierarchy.','Takes less room.','Puts the outcome above the title.'][i],panel(stack(ct,...[ [stepTitle,span('big',pass)],[row(stepTitle,pass)],[span('big',pass),stepTitle] ][i],small('Recorded by you'),gold('Then: close the preview.')),292,'edge')]))
+add('Run summary','CheckThat','Lead with the save instruction. Keep counts and export available after the run.',0,'Show all four outcomes in words. Distinguish export from returning to the start screen.',
+ ...[0,1,2].map(i=>[['Outcome list','Compact totals','Paired counts'][i],['Easy to scan after a run.','Fits a short card.','Two rows of totals.'][i],panel(stack(ct,gold('/reload or log out to save.'),line([pass+' 5',gold('Partial 1'),bad+' 1','Skipped 1'].map(s=>line(s)).join(''),['stack','strip','grid'][i]),actions('Export results','Start screen')),300,'edge')]))
+
+const key='ThatThat.visual.1', abc='ABC', num=i=>String(i+1).padStart(2,'0')
+let current=0, persistent=true
+let saved={}
+try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{persistent=false}
+list.forEach(d=>{
+ const entry=saved[d.title]
+ d.pick=d.options.some(o=>o[0]===entry?.pick)?d.options.findIndex(o=>o[0]===entry.pick):null
+ d.note=typeof entry?.note==='string'?entry.note:''
+})
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(list.map(d=>[d.title,{pick:d.options[d.pick]?.[0],note:d.note}]))))}
+ catch{persistent=false}
+ $('status').textContent=persistent?'Saved in this browser':'Session only · copy before closing'
+}
+const nav=document.querySelector('nav'), jump=$('jump')
+let prevGroup=''
+list.forEach((d,i)=>{
+ if(d.group!==prevGroup){nav.insertAdjacentHTML('beforeend',`<h3>${d.group}</h3>`);prevGroup=d.group}
+ nav.insertAdjacentHTML('beforeend',`<button><b>${num(i)}</b>${d.title}<i></i></button>`)
+ nav.lastChild.onclick=()=>go(i)
+ jump.add(new Option(num(i)+' · '+d.title,i))
+})
+const navButtons=all('nav button'), progress=document.querySelector('progress')
+progress.max=list.length
+jump.onchange=()=>go(+jump.value)
+function update(){
+ const d=list[current]
+ progress.value=list.filter(x=>x.pick!==null).length
+ $('count').textContent=progress.value+' / '+list.length+' chosen'
+ navButtons.forEach((b,i)=>{
+   b.querySelector('i').textContent=list[i].pick===null?'':abc[list[i].pick]
+   b.setAttribute('aria-current',i===current?'step':'false')
+   jump.options[i].textContent=num(i)+' · '+list[i].title+(list[i].pick===null?'':'   ✓ '+abc[list[i].pick])
+ })
+ $('clear').disabled=d.pick===null
+ all('.choice').forEach((el,i)=>{
+   el.classList.toggle('picked',i===d.pick)
+   el.querySelector('input').checked=i===d.pick
+ })
+}
+const ranges=all('.tools input')
+function fit(){
+ all('.stage .mock').forEach(el=>{
+   const room=el.parentNode
+   const factor=Math.min((room.clientWidth-16)/el.offsetWidth,(room.clientHeight-68)/el.offsetHeight)
+   el.style.setProperty('--fit',Math.min(factor,el.closest('#zoom')?1.5:Number($('scale').value)/100))
+ })
+}
+function settings(){
+ ranges.forEach(r=>{
+  r.previousElementSibling.textContent=r.value+'%'
+  document.documentElement.style.setProperty('--'+r.id,r.value/100)
+ })
+ document.body.className=$('scene').value
+ fit()
+}
+function scene(id){
+ return land.replace(/(id="|href="#|url\(#)(pine|sky|light|lake|grain)/g,(_,p,n)=>p+n+id)
+}
+function go(i,initial=false){
+ current=i
+ const d=list[i]
+ jump.value=i
+ $('step').textContent=`${num(i)} / ${list.length}　·　${d.host}`
+ document.querySelector('h1').textContent=d.title
+ $('intro').textContent=d.intro
+ $('choices').innerHTML=d.options.map(([name,desc,sample],j)=>`<label class="choice">
+ <input type="radio" name="choice" value="${j}" aria-label="${abc[j]}. ${name}. ${desc} ${d.rec===j?'Recommended.':''}">
+ <span class="stage" aria-hidden="true">${scene(j)}<span class="badge">${abc[j]}</span>${d.rec===j?'<span class="tag">✦ Recommended</span>':''}<span class="mock">${sample}</span></span>
+ <span class="details"><span class="title"><span class="dot"></span>${name}</span><span class="desc">${desc}</span></span></label>`).join('')
+ $('why').innerHTML=`<strong>My pick · ${abc[d.rec]} &nbsp;</strong> ${d.why}`
+ $('note').value=d.note
+ $('source').textContent=d.source+'  ·  Browser mockups with sample data. Previews shrink to fit. No game actions.'
+ $('experiment').hidden=!['Move mode','Lock & reset'].includes(d.title)
+ $('prev').disabled=!i
+ $('next').textContent=i===list.length-1?'Review & copy':'Next →'
+ $('status').textContent=persistent?'Choose A, B or C · change any time':'Session only · copy before closing'
+ update()
+ settings()
+ const active=navButtons[i]
+ if(active.offsetTop<nav.scrollTop||active.offsetTop+active.offsetHeight>nav.scrollTop+nav.clientHeight)nav.scrollTop=active.offsetTop-nav.clientHeight/2
+ if(!initial){window.scrollTo(0,0);document.querySelector('h1').focus({preventScroll:true})}
+}
+$('choices').onchange=e=>{list[current].pick=+e.target.value;save();update()}
+$('note').oninput=e=>{list[current].note=e.target.value;save()}
+$('clear').onclick=()=>{list[current].pick=null;save();update()}
+$('prev').onclick=()=>go(current-1)
+$('next').onclick=()=>current===list.length-1?review():go(current+1)
+$('reset').onclick=()=>{ranges.forEach(r=>r.value=100);$('scene').value='';settings()}
+ranges.forEach(r=>{r.value=100;r.oninput=settings})
+$('scene').onchange=settings
+window.addEventListener('resize',fit)
+const summary=$('summary'), result=$('result')
+function renderSummary(){
+ const left=list.filter(d=>d.pick===null).length
+ $('total').textContent=`${list.length-left} chosen · ${left} unanswered`
+ $('open').disabled=$('fill').disabled=!left
+ result.value=['ThatThat visual review v1 · '+$('total').textContent,'Visual preferences only. Keep existing profiles and game behavior.',
+ ...list.map((d,i)=>`${num(i)} ${d.title} [${d.host}] — ${d.pick===null?'UNDECIDED':abc[d.pick]+' · '+d.options[d.pick][0]}${d.note.trim()?' | '+d.note.trim():''}`)].join('\n')
+ $('report').textContent=''
+}
+function review(){renderSummary();summary.showModal()}
+$('review').onclick=review
+$('close').onclick=()=>summary.close()
+$('fill').onclick=()=>{list.forEach(d=>{if(d.pick===null)d.pick=d.rec});update();save();renderSummary()}
+$('open').onclick=()=>{summary.close();go(list.findIndex(d=>d.pick===null))}
+$('copy').onclick=async()=>{
+ result.focus();result.select()
+ try{await navigator.clipboard.writeText(result.value);$('report').textContent='Copied · paste into chat'}
+ catch{$('report').textContent='Text selected · press ⌘C or Ctrl+C'}
+}
+$('download').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([result.value],{type:'text/plain;charset=utf-8'}))
+ a.download='thatthat-choices.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+const zoom=$('zoom')
+let inspecting
+function detail(j){
+ inspecting=j
+ const d=list[current]
+ $('zoomTitle').textContent=abc[j]+' · '+d.options[j][0]
+ zoom.querySelector('.stage').innerHTML=scene('zoom')+'<div class="mock">'+d.options[j][2]+'</div>'
+ $('vote').textContent='Choose '+abc[j]
+ all('#zoom .actions button').forEach((b,i)=>b.setAttribute('aria-pressed',i===j))
+ fit()
+}
+all('#zoom .actions button').forEach((b,i)=>b.onclick=()=>detail(i))
+$('inspect').onclick=()=>{zoom.showModal();detail(list[current].pick??list[current].rec)}
+$('exitZoom').onclick=()=>zoom.close()
+$('vote').onclick=()=>{list[current].pick=inspecting;update();save();zoom.close()}
+const mover=$('mover'),field=$('field'),drag=$('drag')
+field.insertAdjacentHTML('afterbegin',scene('move'))
+let position=[.5,.5], pending, pointer
+function place(x,y){
+ const dx=field.clientWidth-drag.offsetWidth,dy=field.clientHeight-drag.offsetHeight
+ x=Math.min(Math.max(x,0),dx);y=Math.min(Math.max(y,0),dy)
+ drag.style.left=x+'px';drag.style.top=y+'px';pending=[x/(dx||1),y/(dy||1)]
+}
+function locate([x,y]){place(x*(field.clientWidth-drag.offsetWidth),y*(field.clientHeight-drag.offsetHeight))}
+$('move').onclick=()=>{mover.showModal();locate(position);drag.focus()}
+drag.onpointerdown=e=>{pointer=[e.clientX-drag.offsetLeft,e.clientY-drag.offsetTop];drag.setPointerCapture(e.pointerId)}
+drag.onpointermove=e=>{if(drag.hasPointerCapture(e.pointerId))place(e.clientX-pointer[0],e.clientY-pointer[1])}
+drag.onkeydown=e=>{
+ const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(direction){e.preventDefault();place(drag.offsetLeft+direction[0]*8,drag.offsetTop+direction[1]*8)}
+}
+$('done').onclick=()=>{position=pending;mover.close()}
+$('cancel').onclick=()=>mover.close()
+$('restore').onclick=()=>locate([.5,.5])
+window.addEventListener('resize',()=>{if(mover.open)locate(pending)})
+go(0,true)
+</script></body></html>
