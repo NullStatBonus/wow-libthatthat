@@ -24,6 +24,8 @@ local function observe(name,value)
     io.write(name,"\t",tostring(value),"\n")
 end
 observe("minor",minor)
+local view,reason=lib.NewSettingsWindow({app="App",title="App",pages={{id="page",title="Page"}}})
+observe("optional",tostring(view)..","..tostring(reason))
 observe("duplicate",lib==again and first==again.NewCopyWindow)
 
 local paint={}

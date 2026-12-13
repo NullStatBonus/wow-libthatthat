@@ -15,11 +15,11 @@ file:close()
 local _, newPool = dofile("tests/copy.lua")
 local function copy(env, minor, name)
     load(env, "vendor/LibStub.lua")
-    if minor == 1 or ((minor == 2 or minor == 3) and not name) then
+    if minor <= 4 and not name then
         load(env, "tests/fixtures/minor"..minor..".lua")
         return env.LibStub:GetLibrary(major)
     end
-    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 4%)',
+    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 5%)',
         'NewLibrary("'..(name or major)..'", '..minor..')')
     assert(n == 1)
     setfenv(assert(loadstring(code)), env)()
@@ -52,7 +52,7 @@ env.LibStub:NewLibrary(major, 1)
 incomplete.NewMove = nil
 unavailable(env)
 
-for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, {3,3}, {3,4}, {4,3}, {4,4}, {4,5}, {5,4}}) do
+for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, {3,3}, {3,4}, {4,3}, {4,4}, {4,5}, {5,4}, {5,5}, {5,6}, {6,5}}) do
     env = fresh()
     local lib = copy(env, order[1])
     local gui, controller = newPool()
@@ -77,6 +77,7 @@ for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, 
     assert((type(winner.NewCopyWindow) == "function") == (revision >= 2))
     assert((type(winner.NewSettings) == "function") == (revision >= 3))
     assert((type(winner.NewTutorial) == "function") == (revision >= 4))
+    assert((type(winner.NewSettingsWindow) == "function") == (revision >= 5))
     assert((type(winner.NewCompanionWindow) == "function") == (revision >= 4))
     if controller then
         gui.box:SetText("changed")

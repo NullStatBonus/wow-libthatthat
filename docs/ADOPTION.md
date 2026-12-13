@@ -1,0 +1,72 @@
+# Implementation briefs for the five addons
+
+[Shared settings contract](SETTINGS.md) · [Packaging and diagnostics](INTEGRATION.md) · [Library issue 4](https://github.com/NullStatBonus/wow-libthatthat/issues/4)
+
+Each addon ships independently. The acceptance test starts with what a player sees after opening Settings. Embedding a new file or decorating a few existing widgets leaves the adoption incomplete.
+
+## Required in each addon PR
+
+1. Record the current entry points, option paths, profile scope, validators, actions, live callbacks and reset boundaries. Make an anonymized fixture with an explicit false, zero, missing optional key, unknown nested field and a different character override. Include default and customized profiles where supported. Record the effective values and the serialized data before touching presentation.
+2. Pin a reviewed minor 5 commit. Run the embed builder in that checkout with the consumer's loaded Ace modules. Compare LibStub, keep one copy, install Lua, license and generated Versions.lua in both TOCs or the common XML. Package no fixtures or development files. List the commit, runtime SHA-256 and active versus embedded minors in the PR. Refresh About after all addons load.
+3. Keep the original opener and close logic callable. Construct one NewSettingsWindow after options registration. Route existing slash aliases, key bindings, minimap actions, Blizzard launchers and links through one dispatcher. Preserve page, focus and search arguments on fallback. Use legacy=true for specific unverified pages. Never have fallback recurse into the dispatcher. Close the previous renderer before displaying the other. Ensure toggle, IsOpen and Close cover both paths.
+4. Localize every visible string. Supply the real emblem, neutral title, active scope, grouped page names, concise help and only supported actions. Show a decision or summary first. Put ordinary controls in rows. Use cards only for choices that need an explanation. Match the same dark surface, cream text, gold rule, spacing, selection mark and plain-language status on other addon-owned windows. Keep Blizzard frames unchanged.
+5. Retain the registered option factory, inherited handlers, profile callbacks, hidden and disabled gates, confirmation and validation. Never set defaults while drawing. Never write from a preview. Keep only one setter per edit. Refresh the open page after external changes using the existing registry notification. Keep addon-specific lists, graphs, previews, sorting, timers and side effects in the host. Reuse frames on refresh.
+6. Exercise the [release checks](#release-checks) independently. Identify any page still routed to its previous renderer and why. Do not claim the entire migration complete while the ordinary opener still shows the old tree.
+
+## SellThat
+
+Related work includes [merchant issue 73](https://github.com/NullStatBonus/wow-sellthat/issues/73). Preserve bounded merchant scrolling and tutorial behavior when replacing the embed.
+
+- In SellThat/UI/Settings.lua adapt S.PAGES in its existing order. Map label to title, preserve group, sub and integration IDs. Keep S.Resolve(page,focus) before dispatch, restore S.controls[focusKey] after draw and preserve the existing Open return convention. Retain native buildFrame as fallback. Keep S.page, S.focus, S.errors and IsShown consistent even when a sidebar click bypasses the slash handler.
+- Split the existing S.Redraw page dispatch from its frame sizing. Pass each renderer its body and available width. Call clearBody on that body, reuse its existing pools, return measured height and apply appearance. Avoid subtracting the old sidebar twice. Keep S.Redraw as the refresh entry point for settings changes. Guard the old S.frame and S.body references so closing the new window cannot redraw a stale body.
+- Home retains strategy cards and the live item, budget and profit summary. Use NewChoiceCards in single mode if replacing native cards. Read the current preset from the existing comparison logic, including custom combinations. Send a deliberate selection to S.SelectPreset once. Preserve minPoints, minProfit, minMarginBp, budgetBp and the optional budgetCopper override. Use S.CanUndo and S.Undo for title Undo. A repaint cannot consume its snapshot.
+- Advanced keeps S.SetText and S.SetValue validation, units, errors and deep links. Keep Ignored items, Appearance and all empty states. Integrations can use NewFeaturePage linking to integrations/auctionator, integrations/keepthat, integrations/checkthat, integrations/tsm and integrations/outside. Keep the availability, read permissions and unavailable-provider text in their existing renderers. Opening an integration must never enable it.
+- Profiles uses the existing native store. Bind AceConfig input, select and toggle options to ns.Core.ActiveProfile, ListProfiles, CharacterProfileOn, SetCharacterProfile, SwitchProfile and SaveAsProfile. Preserve trimming, duplicate-name handling and S.ProfileChanged on success only. Do not construct an AceDB mirror. Until equivalent, use renderProfiles as the custom body. Keep About version details and expandable library pins.
+- Reuse NewPanel on UI/Report.lua surfaces while retaining UI/Widgets.lua pools, report selection, sort state, filters, live values and existing confirmations. Keep vendor tabs, status, details and actions fixed while scrolling rows. Test long lists beside a short Blizzard window and a side switch near either screen edge.
+- Verify a changed preset updates summary immediately, Undo restores the previous overrides exactly once, invalid numeric text changes nothing, switching profile clears stale undo according to current behavior, and Save As survives reload. Exercise each child page with its optional dependency present and absent.
+
+## KeepThat
+
+Follow up on [issue 58](https://github.com/NullStatBonus/wow-keepthat/issues/58). Make the standalone window visible from Options.Open. Preserve the existing registration of Options.Tree as a function.
+
+- In KeepThat/Options/Options.lua use app KeepThat. Order pages home, materials, integrations, appearance, advanced and about. Use Options.IsOpen, Close and Open consistently across both paths. Keep Options.MaterialsLauncher, OpenSearch, OpenMaterial, CollapseMaterials and page-specific deep links. Preserve profession journal changes that invalidate the tree. Never cache one startup copy of dynamic groups.
+- On Home place endgame and leveling in page.cards using the option names and inline descriptions from Options.Home. Keep the underlying KeepThatChoice controls and profileToggle callbacks. Show independent checkbox marks. Both on, either alone and both off are legal. Preserve noCategories and noSurfaces hints. Keep the guide action connected to the existing practice data and completion state.
+- Use the existing materials group inside the new pane. Keep profession hierarchy, generated item controls, search, clear, no matches, current skill, counts, swatch legend, exceptions and per-item markings. Preserve the selected profession, query, item and offset on compatible refreshes. If the old deep link depends on a global Ace tree, route that link through the old opener until its nested selection is supported. Do not flatten or duplicate the materials database.
+- Show current shared or character scope in the title. Keep advanced.charProfile, Options.CharacterProfileOn and Options.SetCharacterProfile including confirmation, move cancellation and the existing Default versus db.keys.char selection. Keep both sets of settings intact. Do not expose arbitrary named profile operations. Preserve advanced diagnostics, debug settings, integration availability and About.
+- Apply shared surfaces to the addon-owned preview, toast and merchant lists. Retain host-owned swatches, mark semantics, icon opacity, drag lock, placeholder, cancel and reset. Verify zero background removes edges without hiding the icon or text.
+- Test the sequence Endgame only → both → Leveling only → neither → Endgame only. Check each stored value, hint and effect after every click, refresh and reload. Test search during profession updates, a per-item exception, cancelling and confirming scope switches, disabled integrations and guide replay. Verify the live profile is untouched during practice.
+
+## Closest Vendor
+
+Continue [issue 104](https://github.com/NullStatBonus/wow-closestvendor/issues/104).
+
+- In ClosestVendor/Options.lua retain O.Register(cfg,defaults,onChange,class,pickColor,note), O.tree, O.APP and O.Refresh. Wrap O.Open(_,page) after registration succeeds. Keep the existing failure message and Blizzard category launchers. Use home followed by O.SUBPAGES in order for restock, navigation, appearance, advanced and about.
+- Translate O.PATHS into actual group paths. ammo, reagents and supplies live under restock. sound, notifications and status-window map to appearance/sound, appearance/notices and appearance/hud. Keep child eligibility conditional on the character and available APIs. Do not expose hidden routes through static sidebar entries.
+- Retain character-only storage and show character scope without a Profiles manager. Keep threshold validation, allowed zeroes, class and reagent lists, restock decisions, notification style and sound dependencies, navigation availability and color-picker cancellation. Preserve onChange exactly once.
+- Use shared panels for the tracker and alternatives. Show destination, reason and availability as text. Keep vendor selection, distances, waypoint updates, ranking and actual navigation in the addon. Preserve black fill, independent opacity and tracker scale. Move shows a placeholder, Done commits, Escape and Cancel restore, and Lock blocks all drag paths.
+- Verify every nested link, no destination, multiple vendors, a disabled waypoint provider, muted sounds, preview with no live rows and a reload on another character. Opening settings cannot select a vendor, set a waypoint or play a notification.
+
+## Don’t Do That
+
+Continue [issue 117](https://github.com/NullStatBonus/wow-dontdothat/issues/117).
+
+- In DontDoThat/Options/Options.lua use the registered DontDoThat root built by Options.Root and the order from Options.Pages. Retain Options.PanelTables, the existing parent and child app names, Options.Open and all launcher links. Cover home, watch, progress, appearance, advanced, about and profiles.
+- Keep tier and watch controls tied to the current rules. Use single-choice cards only for mutually exclusive policies. Preserve item and trainer explanations, exclusions, class constraints, progress, overrides and warning previews. Do not let preview actions call purchase handlers or advance progress.
+- Render Options.Profiles as registered. Its manage group wraps AceDBOptions.ListProfiles and GetCurrentProfile for display in test mode. Preserve the selected raw key, shown name, locks, callbacks and confirmations. Calling GetOptionsTable again can restore methods and remove those wrappers. Keep character progress independent of profile data.
+- Reuse the dark panel and action treatment on warnings and confirmation windows. Keep the item, cost, reason, consequence, explicit confirm and safe cancel visible at minimum size. Preserve current guards, event order, timeout, cancellation and exactly-once purchase behavior.
+- Test normal and test mode, character progress across a profile switch, hidden controls, denied actions, expired confirmations, double clicks, Escape, trainer and merchant paths. Verify no purchase, warning acknowledgement or progress write on open, refresh or preview.
+
+## CheckThat
+
+- In CheckThat/Options/Options.lua use the registered CheckThat app, Options.Build, Options.PAGES and Options.Open. Preserve home, plans, appearance, advanced, about and profiles, their ordering and existing Blizzard entry points. Keep the runner and developer CLI independent of the settings UI.
+- Reuse Options.Profiles including its inline manage group. Keep existing AceDBOptions handlers for choose, create, copy, reset and delete. Show the active profile and refresh after each successful change. Preserve any confirmation. Keep plans, selected run, results, logs, recordings and evidence outside preference operations.
+- Use custom host content for plan/category selection, checklist and report. Reuse the same title, section, status and action cues. Keep category expansion, selected step, check states, result text, report filtering, scroll, keyboard copy and export selection. Long logs must scroll without pushing actions away. No profile operation can start, stop, mark or erase a run.
+- Verify settings with no plan, during an active checklist and after a completed run. Compare plan and run identifiers, logs and results before and after each profile operation, cancellation and reload. Confirm the CLI and addon tests still run without any other That addon installed.
+
+## Release checks
+
+- Compare the old and new UI on Classic Era and Forever at normal and low UI scale, narrow and wide widths, short screens and long translations. Record both settings and one other addon-owned window. Confirm emblem, scope, visible selection without color, text wrapping, scroll reachability, focus, hover, disabled state, keyboard navigation, Escape and close/reopen. Check Blizzard and unrelated Ace widgets for style leaks.
+- Open each launcher and deep link, navigate all pages, resize, notify, close and reload without editing. Compare effective values and persistent keys against the baseline. Account for normal AceDB serialization separately. Verify only the intended keys and one callback per accepted edit. Invalid input, rejected confirmations and disabled choices change nothing.
+- Run with the addon alone, two windows open, both load orders, equal minor, an older embed and a newer active provider. Exercise missing helpers, a failing custom renderer, closed-window notifications and repeated pool reuse. Confirm the prior UI still opens and old preferences survive.
+- Compare warm refresh time, allocation and package size. Keep raw profiles, measurement dumps and captures local. Report simulation and native results separately. Document remaining gaps by page.
+- For rollback restore the original opener, renderer and previous package pin together. Reload while another addon still supplies minor 5. Confirm previous settings, active scope and unknown fields survive. Never delete SavedVariables as part of recovery.
