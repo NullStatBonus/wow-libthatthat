@@ -66,27 +66,31 @@ Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented 
 
 ## Companion windows
 
+The scrolling update retains minor 4. Refresh all earlier minor 4 embeds together. LibStub keeps the first copy loaded at the same minor.
+
 Call `NewCompanionWindow(host, options)` once per addon and host, after the Blizzard frame exists. Reuse the controller for later visits. [Merchant example](../samples/Integration.lua) shows a paged list, protected items tab, detail area, settings and tutorial.
 
 ```lua
 local panel = assert(lib.NewCompanionWindow(MerchantFrame, {
     title="Merchant review", width=420, height=360, background=.92,
-    scroll=true, detailHeight=64, status=true,
+    scroll=true, scrollStep=32, detailHeight=64, status=true,
 }))
 local text = panel.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 text:SetPoint("TOPLEFT")
 text:SetText("Linen Cloth × 20")
+panel.SetContentHeight(32)
 panel.status:SetText("1 stack")
 ```
 
-The required fields are a nonempty title, width ≥320 and height ≥120, in host units. Leave 48 units of content height after optional controls. Invalid options return `nil, reason`. Supply localized button labels and keep the title and status short.
+Supply a nonempty title, width ≥320 and maximum height ≥120 in host units. The library caps the actual height at the smaller of the requested height, Blizzard host height and screen height. The list viewport resizes. Tabs, details, status, pagination and actions stay fixed outside it. If the host cannot fit those controls plus 48 units of content, the window hides and returns when space is available. Invalid options return `nil, reason`. Supply localized button labels and keep the title and status short.
 
 | Option | Behavior |
 |---|---|
 | `background` | Defaults to .96. `panel.SetBackground(0..1)` changes the backdrop and accent independently of content. |
 | `settings={title=..., run=...}` | Adds the settings button beside Close. |
 | `tabs={{id=...,title=...}, ...}`, `onTab(id)` | Starts on the first tab. `panel.Select(id)` updates `panel.tab` and calls the host on change. Render the initial tab yourself. |
-| `scroll=true` | Mount rows in `panel.content` and set its height to the full list height. `panel.scroll` is the viewport. Tab and page changes reset scroll position. |
+| `scroll=true` | Mount rows in `panel.content`. After rendering, call `panel.SetContentHeight(rowCount * rowHeight)`, including zero for empty lists. It preserves the offset and clamps it to the new range. Tab and page changes reset to the top. |
+| `scrollStep` | Optional wheel increment ≥1 with `scroll=true`. The merchant example uses 32 units per row, with up to five rows visible. `panel.scroll` uses Blizzard’s scroll frame and scrollbar. |
 | `onPage(page)` | Adds previous and next controls. Call `panel.SetPages(current, total)` with positive integers after filtering or changing tabs. This updates controls without invoking the callback. Use 1 of 1 for an empty list. |
 | `detailHeight`, `status=true` | Mount extra content under the list in `panel.detail`. Set the one-line status with `panel.status:SetText(message)`. |
 | `actions` | Footer uses the same entries as NewActions. Access `panel.actions[id]` or `panel.tabs[id]` for tutorial anchors. |

@@ -35,6 +35,7 @@ function frame:HookScript(key,fn)
 end
 function frame:GetLeft() return self.left end
 function frame:GetRight() return self.right end
+function frame:GetHeight() return self.height end
 function frame:GetTop() return self.top end
 function frame:GetEffectiveScale() return self.scale end
 function frame:SetScript(key,fn) self.scripts[key]=fn end
@@ -170,6 +171,7 @@ return function(lib, ns, name)
     UIParent = create("Frame")
     UIParent.scale, UIParent.right, UIParent.top = 1, 1200, 800
     local host = create("Frame")
+    host.height = 360
     host.scale, host.left, host.right, host.top = 2, 0, 260, 500
     local options = {title="Panel", width=320, height=300, background=0}
     local function invalid(key, bad)
@@ -185,9 +187,16 @@ return function(lib, ns, name)
     invalid("tabs", {})
     invalid("actions", {action,action})
     invalid("onPage", true)
+    invalid("scrollStep", 32)
     local panel = assert(lib.NewCompanionWindow(host, options))
     assert(panel.side=="RIGHT" and panel.frame.point[5]==-100)
     assert(panel.content.width==296 and panel.content.height==244)
+    host.height=220
+    panel.Refresh()
+    assert(panel.frame.height==220 and panel.content.height==164)
+    host.height=360
+    panel.Refresh()
+    assert(panel.frame.height==300 and panel.content.height==244)
     assert(panel.SetBackground(1) and not panel.SetBackground(-1))
     host.scale=2.5
     panel.Refresh()
