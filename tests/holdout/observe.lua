@@ -1,0 +1,109 @@
+-- Independent black-box observations. No standard fixture, assertions or policy imports.
+local effects = {}
+local function record(s) effects[#effects+1]=s end
+local env = setmetatable({
+    CreateFrame=function() record("frame") end,
+    print=function() record("chat") end,
+    SendChatMessage=function() record("send") end,
+    DEFAULT_CHAT_FRAME={AddMessage=function() record("chat") end},
+}, {__index=_G})
+env._G=env
+setfenv(assert(loadfile("vendor/LibStub.lua")),env)()
+getmetatable(env).__newindex=function(t,k,v) record("global:"..k);rawset(t,k,v) end
+local file=arg[1] or "LibThatThat-1.0.lua"
+local function load()
+    setfenv(assert(loadfile(file)),env)()
+    return env.LibStub:GetLibrary("LibThatThat-1.0")
+end
+local lib,minor=load()
+local first=lib.NewCopyWindow
+local again=load()
+local function joined(t) return table.concat(t,",") end
+local function observe(name,value)
+    -- Only bounded tokens from this harness are exported, never player strings.
+    io.write(name,"\t",tostring(value),"\n")
+end
+observe("minor",minor)
+observe("duplicate",lib==again and first==again.NewCopyWindow)
+
+local paint={}
+local function mark(s) paint[#paint+1]=s end
+local function region(id)
+    return {Show=function() mark(id.."+") end,Hide=function() mark(id.."-") end,
+        SetAlpha=function(_,n) mark(id..tostring(n*100)) end}
+end
+local layers={fill=region("F"),edge=region("B"),accent=region("A"),text=region("T")}
+lib.ApplySurface(layers,0,.75,.25)
+layers.icon=region("I")
+lib.ApplySurface(layers,0,.75,.25)
+lib.ApplySurface(layers,.125,.75,.25)
+observe("layers",joined(paint))
+paint={}
+layers.icon={}
+local bad=lib.ApplySurface(layers,1,.75,.25)
+layers.icon=region("I")
+local nan=lib.ApplySurface(layers,1,0/0,.25)
+observe("invalid",joined({tostring(bad),tostring(nan),#paint}))
+
+local events,owner,locked={},1,false
+local function event(s) events[#events+1]=s end
+local move,id,mode
+move=lib.NewMove({
+    owner=function() return owner end, locked=function() return locked end,
+    preview=function(session) id=session;event("begin") end,
+    stop=function() event("stop") end,
+    candidate=function()
+        if mode=="owner" then owner=owner+1 elseif mode=="lock" then locked=true end
+        return {x=17}
+    end,
+    commit=function(p)
+        event("write"..p.x)
+        move.Done(id)
+        error("storage changed before error")
+    end,
+    apply=function() event("restore") end,
+    finish=function(done) event(done and "done" or "cancel") end
+})
+local old=move.Begin()
+move.Cancel(old)
+for _,transition in ipairs({"owner","lock","write"}) do
+    mode,locked=transition,false
+    local fresh=move.Begin()
+    move.Done(old)
+    event(tostring(move.Done(fresh)))
+    move.Done(fresh)
+end
+observe("transactions",joined(events))
+
+local gui={releases=0}
+local function noop() end
+function gui:Create(kind)
+    if kind=="Frame" then
+        return {SetLayout=noop,SetStatusText=noop,SetTitle=noop,SetWidth=noop,SetHeight=noop,
+            children={},AddChild=function(w,b) w.children[1]=b end,SetCallback=function(w,k,f) w[k]=f end}
+    end
+    local raw={SetScript=function(e,k,v) e[k]=v end,GetScript=function(e,k) return e[k] end}
+    self.editor=raw
+    return {editBox=raw,SetMaxLetters=noop,SetLabel=noop,DisableButton=noop,
+        SetText=function(_,s) raw.text=s end,GetText=function() return raw.text end,
+        SetFocus=function() raw.focus=true end,HighlightText=function() raw.highlight=raw.text end}
+end
+function gui:Release(w)
+    self.releases=self.releases+1
+    if w.OnClose then w:OnClose() end
+end
+local a,b=lib.NewCopyWindow(gui),lib.NewCopyWindow(gui)
+a.Show("export","A","A1","hint")
+local stale=gui.editor.OnEscapePressed
+b.Show("diagnostics","B","B1","hint")
+local other=gui.editor
+a.Show("export","A","A2","hint")
+local latest=gui.editor
+stale()
+latest.text="typed"
+latest.OnTextChanged(latest,true)
+observe("selection",joined({tostring(latest.focus),latest.highlight,latest.text,other.text}))
+latest.OnEscapePressed(latest)
+observe("cleanup",joined({gui.releases,#latest.text,tostring(latest.OnTextChanged),other.text}))
+b.Close()
+observe("effects",joined(effects))
