@@ -2,6 +2,8 @@
 
 ## LibThatThat-1.0 minor 4
 
+- Cap new companion windows at host and screen height. Resize the list while keeping tabs, details and actions fixed.
+- Add optional scrollStep and SetContentHeight for row scrolling and offset preservation. Test the merchant example with 17 stacks and up to five visible rows.
 - Add NewCompanionWindow for shared Blizzard window docking, automatic side selection, overflow switching, optional tabs, scrolling, pagination, details, status and actions. Include a merchant example with a walkthrough.
 - Add NewTutorial with anchored tooltips, target outlines, host-confirmed actions, progress, navigation and replay. Include three offline SellThat walkthroughs.
 

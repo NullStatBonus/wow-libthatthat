@@ -663,11 +663,12 @@ local function dock(group)
     local width, height = screenRight*scale, screenTop*scale
     local space = {RIGHT=math.min(width,width-right), LEFT=math.min(width,left)}
     local room, count, overflow = {RIGHT=space.RIGHT, LEFT=space.LEFT}, 0, false
+    local limit = math.min(host:GetHeight(), height)
     local first, selected
     for _, v in ipairs(group) do
         v.side = nil
         local need = v.width+6
-        if not v.closed and v.height <= height and need <= math.max(space.RIGHT, space.LEFT) then
+        if not v.closed and v.fit(limit) and need <= math.max(space.RIGHT, space.LEFT) then
             count = count+1
             first = first or v
             if v == group.selected then selected = v end
@@ -744,7 +745,7 @@ end
 
 function lib.NewCompanionWindow(host, options)
     if type(host) ~= "table" or type(host.HookScript) ~= "function" or type(host.GetLeft) ~= "function"
-        or type(host.GetRight) ~= "function" or type(host.GetTop) ~= "function"
+        or type(host.GetHeight) ~= "function" or type(host.GetRight) ~= "function" or type(host.GetTop) ~= "function"
         or type(host.GetEffectiveScale) ~= "function" or type(options) ~= "table"
         or not validText(options.title) or not atLeast(options.width, 320)
         or not atLeast(options.height, 120) then return nil, "window" end
@@ -753,6 +754,9 @@ function lib.NewCompanionWindow(host, options)
     local tabs, settings = options.tabs, options.settings
     if (options.scroll ~= nil and type(options.scroll) ~= "boolean")
         or (options.status ~= nil and type(options.status) ~= "boolean") then return nil, "window" end
+    if options.scrollStep ~= nil and (not options.scroll or not atLeast(options.scrollStep, 1)) then
+        return nil, "scrollStep"
+    end
     if options.background ~= nil and not level(options.background) then return nil, "background" end
     if settings ~= nil and (type(settings) ~= "table" or not validText(settings.title)
         or type(settings.run) ~= "function") then return nil, "settings" end
@@ -841,6 +845,7 @@ function lib.NewCompanionWindow(host, options)
         local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -y)
         scroll:SetSize(inner-26, bottom-y)
+        if options.scrollStep then scroll.scrollStep = options.scrollStep end
         view.scroll = scroll
         view.content = CreateFrame("Frame", nil, scroll)
         view.content:SetSize(inner-26, bottom-y)
@@ -848,12 +853,47 @@ function lib.NewCompanionWindow(host, options)
     else
         view.content = region(y, bottom-y)
     end
+    -- Keep the footer outside the scrolling child. Only the list loses height.
+    local fixed = height-(bottom-y)
+    local function restore(offset)
+        local range = math.max(0, view.content:GetHeight()-view.scroll:GetHeight())
+        view.scroll:SetVerticalScroll(math.min(offset, range))
+    end
+    if view.scroll then
+        function view.SetContentHeight(h)
+            if not atLeast(h, 0) then return false end
+            local offset = view.scroll:GetVerticalScroll()
+            view.content:SetHeight(math.max(1, h))
+            restore(offset)
+            return true
+        end
+    end
+    function view.fit(limit)
+        local h = math.min(height, limit)
+        if h-fixed < 48 then return false end
+        if h ~= view.height then
+            local offset = view.scroll and view.scroll:GetVerticalScroll()
+            view.height = h
+            f:SetHeight(h)
+            local body = view.scroll or view.content
+            body:SetHeight(h-fixed)
+            if view.scroll then restore(offset) end
+        end
+        return true
+    end
+
+    local footer = CreateFrame("Frame", nil, f)
+    footer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT")
+    footer:SetSize(width, height-bottom)
+    local row = 0
     if options.detailHeight then
-        view.detail = region(bottom+8, options.detailHeight)
-        bottom = bottom+8+options.detailHeight
+        view.detail = CreateFrame("Frame", nil, footer)
+        view.detail:SetPoint("TOPLEFT", footer, "TOPLEFT", 12, -8)
+        view.detail:SetSize(inner, options.detailHeight)
+        row = 8+options.detailHeight
     end
     if options.status then
-        view.status = label(f, "GameFontHighlightSmall", "", 12, bottom+12,
+        view.status = label(footer, "GameFontHighlightSmall", "", 12, row+12,
             inner-(options.onPage and 132 or 0))
         view.status:SetWordWrap(false)
     end
@@ -863,9 +903,9 @@ function lib.NewCompanionWindow(host, options)
             if view.scroll then view.scroll:SetVerticalScroll(0) end
             options.onPage(view.page)
         end
-        view.previous = companionButton(f, "<", 28, -104, bottom+8, function() turn(-1) end)
-        view.next = companionButton(f, ">", 28, -12, bottom+8, function() turn(1) end)
-        local counter = label(f, "GameFontHighlightSmall", "", width-104, bottom+13, 64)
+        view.previous = companionButton(footer, "<", 28, -104, row+8, function() turn(-1) end)
+        view.next = companionButton(footer, ">", 28, -12, row+8, function() turn(1) end)
+        local counter = label(footer, "GameFontHighlightSmall", "", width-104, row+13, 64)
         counter:SetJustifyH("CENTER")
         function view.SetPages(page, pages)
             if not atLeast(page, 1) or page%1 ~= 0 or not atLeast(pages, page)
@@ -879,7 +919,10 @@ function lib.NewCompanionWindow(host, options)
         view.SetPages(1, 1)
     end
     if options.actions then
-        view.actions = lib.NewActions(region(height-40, 28), inner, options.actions).buttons
+        local bar = CreateFrame("Frame", nil, footer)
+        bar:SetPoint("BOTTOMLEFT", footer, "BOTTOMLEFT", 12, 12)
+        bar:SetSize(inner, 28)
+        view.actions = lib.NewActions(bar, inner, options.actions).buttons
     end
     group[#group+1] = view
     dock(group)
