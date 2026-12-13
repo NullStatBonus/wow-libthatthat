@@ -1,0 +1,15 @@
+# Changelog
+
+## LibThatThat-1.0 minor 3
+
+- Add native settings navigation, descriptive choices, action buttons, reusable toast stacks and an expandable About view.
+- Distinguish per-addon embedded pins from active LibStub registrations. Generate package metadata and include the MIT notice.
+- Preserve existing calls and controllers. Consumers using new helpers require minor 3. No database migration.
+
+## Minor 2
+
+Added AceGUI copy windows. The [original source](https://github.com/NullStatBonus/wow-libthatthat/commit/1d40b1062bf4e596c8d2d24c25d1b7e1af0042b6) remains a compatibility fixture.
+
+## Minor 1
+
+Introduced independent surface opacity and transactional movement.

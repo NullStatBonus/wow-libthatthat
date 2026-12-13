@@ -1,12 +1,13 @@
 -- Each invocation receives one or two verified load lists in a new Lua process.
 local hosts, lib = {}
-for i = 1, #arg, 4 do
+for i = 1, #arg, 6 do
     local name, ns = arg[i], {}
-    for j = i+1, i+3 do assert(loadfile(arg[j]))(name, ns) end
+    for j = i+1, i+5 do assert(loadfile(arg[j]))(name, ns) end
     local current, minor = LibStub:GetLibrary("LibThatThat-1.0")
-    assert(minor == 2 and (not lib or current == lib))
+    assert(minor == 3 and (not lib or current == lib))
     hosts[name], lib = ns, current
     dofile("tests/copy.lua")(lib)
+    dofile("tests/presentation.lua")(lib, ns, name)
     local writes, paints = 0, 0
     local slot = setmetatable({}, {__newindex=function() writes=writes+1 end})
     local f = {bg={}, ink={}, character=slot, profile={toast=slot}, generation={},

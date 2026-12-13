@@ -1,0 +1,23 @@
+name: Consumer verification
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Check pins and independent consumer packages
+        run: |
+          sha256sum --check SHA256SUMS
+          make test-standard
+      - name: Verify downstream packaging at this commit
+        run: python3 tools/embed.py build/embed --revision "$GITHUB_SHA"

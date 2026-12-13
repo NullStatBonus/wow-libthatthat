@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 2)
+local lib = stub:NewLibrary("LibThatThat-1.0", 3)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -235,4 +235,303 @@ function lib.NewCopyWindow(gui)
         return true
     end
     return copy
+end
+
+-- The caller owns the parent, localized strings, profile and lifetime.
+local function label(frame, font, text, x, y, width)
+    local region = frame:CreateFontString(nil, "OVERLAY", font)
+    region:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y)
+    region:SetWidth(width)
+    region:SetJustifyH("LEFT")
+    region:SetWordWrap(true)
+    region:SetText(text)
+    return region
+end
+
+local function color(frame, r, g, b, alpha)
+    local region = frame:CreateTexture(nil, "BACKGROUND")
+    region:SetColorTexture(r, g, b, alpha)
+    region:SetAllPoints(frame)
+    return region
+end
+
+local function stripe(frame)
+    local region = frame:CreateTexture(nil, "ARTWORK")
+    region:SetColorTexture(0.95, 0.75, 0.35, 1)
+    region:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -4)
+    region:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 4)
+    region:SetWidth(3)
+    return region
+end
+
+local function validText(s)
+    return type(s) == "string" and s:find("%S") and not s:find("%z")
+end
+
+local function atLeast(w, minimum)
+    return type(w) == "number" and w >= minimum and w < math.huge
+end
+
+-- IDs are stable host keys. Selection is always read back after the host acts.
+local function buttons(parent, width, entries, read, choose, cards)
+    local group = {buttons={}, height=0}
+    function group.Refresh()
+        local selected = read()
+        for id, button in pairs(group.buttons) do
+            button.mark:SetShown(id == selected)
+            button.selected:SetShown(id == selected)
+            button.title:SetTextColor(1, id == selected and 0.87 or 1, id == selected and 0.60 or 1)
+        end
+    end
+    for _, entry in ipairs(entries) do
+        local id = entry.id
+        local button = CreateFrame("Button", nil, parent)
+        group.buttons[id] = button
+        button:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -group.height)
+        button:SetWidth(width)
+        color(button, 0.10, 0.10, 0.12, 1)
+        button.selected = color(button, 0.30, 0.22, 0.12, 1)
+        button.selected:SetDrawLayer("BORDER")
+        button.mark = stripe(button)
+        button:SetHighlightTexture("Interface/Buttons/UI-Listbox-Highlight2", "ADD")
+        button.title = label(button, "GameFontNormal", entry.title, 12, 10, width-24)
+        local height = button.title:GetStringHeight()+20
+        if cards then
+            button.description = label(button, "GameFontHighlightSmall", entry.description, 12, height-2, width-24)
+            height = math.max(68, height+button.description:GetStringHeight()+12)
+        end
+        button:SetHeight(height)
+        group.height = group.height+height+8
+        button:SetScript("OnClick", function()
+            local ok, err = pcall(choose, id)
+            group.Refresh()
+            if not ok then error(err, 0) end
+        end)
+    end
+    group.Refresh()
+    return group
+end
+
+local function entriesValid(entries, field)
+    if type(entries) ~= "table" or #entries == 0 then return false end
+    local seen = {}
+    for i = 1, #entries do
+        local item = entries[i]
+        if type(item) ~= "table" or not validText(item.id) or seen[item.id]
+            or not validText(item.title) or not validText(item[field]) then return false end
+        seen[item.id] = true
+    end
+    return true
+end
+
+function lib.NewChoices(parent, width, entries, read, choose)
+    if not parent or not atLeast(width, 120) or not entriesValid(entries, "description")
+        or type(read) ~= "function" or type(choose) ~= "function" then return nil, "choices" end
+    return buttons(parent, width, entries, read, choose, true)
+end
+
+function lib.NewSettings(parent, width, pages)
+    if not parent or not atLeast(width, 400) or not entriesValid(pages, "scope") then
+        return nil, "settings"
+    end
+    local view = {content={}, width=width-192}
+    local panes, current = {}, pages[1].id
+    local nav = CreateFrame("Frame", nil, parent)
+    nav:SetPoint("TOPLEFT")
+    nav:SetPoint("BOTTOMLEFT")
+    nav:SetWidth(160)
+    color(nav, 0.06, 0.06, 0.08, 1)
+    for _, page in ipairs(pages) do
+        local pane = CreateFrame("Frame", nil, parent)
+        panes[page.id] = pane
+        pane:SetPoint("TOPLEFT", parent, "TOPLEFT", 168, 0)
+        pane:SetPoint("BOTTOMRIGHT")
+        color(pane, 0, 0, 0, 0.8)
+        local title = label(pane, "GameFontHighlightLarge", page.title, 12, 12, view.width)
+        local y = 20+title:GetStringHeight()
+        local scope = label(pane, "GameFontHighlightSmall", page.scope, 12, y, view.width)
+        local content = CreateFrame("Frame", nil, pane)
+        content:SetPoint("TOPLEFT", pane, "TOPLEFT", 12, -y-scope:GetStringHeight()-12)
+        content:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -12, 12)
+        view.content[page.id] = content
+        pane:SetShown(page.id == current)
+    end
+    function view.Select(id)
+        if not panes[id] then return nil, "page" end
+        current = id
+        for key, pane in pairs(panes) do pane:SetShown(key == id) end
+        view.tree.Refresh()
+        return true
+    end
+    view.tree = buttons(nav, 160, pages, function() return current end, view.Select, false)
+    return view
+end
+
+-- Allocate one stack per host anchor. Render snapshots, never schedule expiry here.
+function lib.NewToastStack(parent, width, capacity)
+    if not parent or not atLeast(width, 120) or not atLeast(capacity, 1)
+        or capacity%1 ~= 0 then return nil, "stack" end
+    local stack = {rows={}, height=0}
+    local function create(index)
+        local frame = CreateFrame("Frame", nil, parent)
+        frame:SetWidth(width)
+        if index == 1 then frame:SetPoint("TOPLEFT")
+        else frame:SetPoint("TOPLEFT", stack.rows[index-1], "BOTTOMLEFT", 0, -8) end
+        frame.fill = color(frame, 0, 0, 0, 1)
+        frame.accent = stripe(frame)
+        frame.icon = frame:CreateTexture(nil, "ARTWORK")
+        frame.icon:SetPoint("LEFT", frame, "LEFT", 8, 0)
+        frame.icon:SetSize(28, 28)
+        frame.message = label(frame, "GameFontHighlight", "", 8, 8, width-16)
+        frame.targets = {fill=frame.fill, text=frame.message, icon=frame.icon}
+        stack.rows[index] = frame
+        return frame
+    end
+    function stack.Render(items, background, text, icon)
+        if type(items) ~= "table" or #items > capacity or not (level(background) and level(text)
+            and level(icon)) then return nil, "stack" end
+        for i = 1, #items do
+            local item = items[i]
+            if type(item) ~= "table" or not validText(item.text)
+                or (item.icon ~= nil and not validText(item.icon) and not atLeast(item.icon, 1))
+                or (item.accent ~= nil and (type(item.accent) ~= "table"
+                    or not level(item.accent[1]) or not level(item.accent[2])
+                    or not level(item.accent[3]))) then return nil, "item" end
+        end
+        local height = 0
+        for i, item in ipairs(items) do
+            local row = stack.rows[i] or create(i)
+            row.icon:SetTexture(item.icon)
+            row.icon:SetShown(item.icon ~= nil)
+            row.accent:Hide()
+            row.targets.accent = nil
+            if item.accent then
+                row.accent:SetColorTexture(item.accent[1], item.accent[2], item.accent[3], 1)
+                row.targets.accent = row.accent
+            end
+            local x = item.icon and 44 or 8
+            row.message:ClearAllPoints()
+            row.message:SetPoint("TOPLEFT", row, "TOPLEFT", x, -8)
+            row.message:SetWidth(width-x-8)
+            row.message:SetText(item.text)
+            local h = math.max(item.icon and 44 or 32, row.message:GetStringHeight()+16)
+            row:SetHeight(h)
+            local ok, reason = lib.ApplySurface(row.targets, background, text, icon)
+            if not ok then return nil, reason end
+            row:Show()
+            height = height+h+(i > 1 and 8 or 0)
+        end
+        for i = #items+1, #stack.rows do
+            local row = stack.rows[i]
+            row:Hide()
+            row.message:SetText("")
+            row.icon:SetTexture(nil)
+        end
+        stack.height = height
+        return true
+    end
+    return stack
+end
+
+-- Read LibStub afresh on every About refresh and export. Embedded metadata
+-- belongs to the requesting addon, never to the winning library table.
+function lib.LibraryVersions(pins)
+    if type(pins) ~= "table" or #pins == 0 then return nil, "pins" end
+    local rows, seen = {}, {}
+    for i = 1, #pins do
+        local pin = pins[i]
+        if type(pin) ~= "table" or not validText(pin.major) or seen[pin.major]
+            or not atLeast(pin.minor, 0) or pin.minor%1 ~= 0
+            or pin.major:find("%s")
+            or (pin.revision ~= nil and (type(pin.revision) ~= "string" or #pin.revision ~= 40
+                or not pin.revision:match("^%x+$")))
+            or (pin.sha256 ~= nil and (type(pin.sha256) ~= "string" or #pin.sha256 ~= 64
+                or not pin.sha256:match("^%x+$"))) then return nil, "pin" end
+        seen[pin.major] = true
+        local _, active = stub:GetLibrary(pin.major, true)
+        local status = "missing"
+        if type(active) == "number" then
+            status = active == pin.minor and "matching" or active > pin.minor and "newer" or "older"
+        end
+        rows[i] = {major=pin.major, embedded=pin.minor, active=active, status=status,
+            revision=pin.revision, sha256=pin.sha256}
+    end
+    return rows
+end
+
+function lib.VersionReport(pins)
+    local rows, reason = lib.LibraryVersions(pins)
+    if not rows then return nil, reason end
+    local lines = {}
+    for i, row in ipairs(rows) do
+        lines[i] = ("%s embedded=%d active=%s status=%s source=%s sha256=%s"):format(
+            row.major, row.embedded, row.active or "-", row.status,
+            row.revision or "unknown", row.sha256 or "unknown")
+    end
+    return table.concat(lines, "\n")
+end
+
+-- First pin stays visible. Hosts provide localized labels for the expandable list.
+function lib.NewAbout(parent, width, pins, strings)
+    if not parent or not atLeast(width, 180) or type(strings) ~= "table"
+        or not lib.LibraryVersions(pins) then return nil, "about" end
+    for _, key in ipairs({"libraries", "embedded", "active", "missing", "older", "newer", "matching"}) do
+        if not validText(strings[key]) then return nil, key end
+    end
+    local title = label(parent, "GameFontHighlight", "", 0, 0, width)
+    local toggle = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    toggle:SetWidth(width)
+    toggle:SetHeight(26)
+    local detail = label(parent, "GameFontHighlightSmall", "", 0, 0, width)
+    local expanded = false
+    local view = {toggle=toggle, title=title, detail=detail}
+    function view.Refresh()
+        local rows, reason = lib.LibraryVersions(pins)
+        if not rows then return nil, reason end
+        local lines = {}
+        for i, row in ipairs(rows) do
+            local value = row.major.."  "..strings.embedded.." "..row.embedded
+                .."  "..strings.active.." "..(row.active or "—").."  "..strings[row.status]
+            if i == 1 then title:SetText(value)
+            else lines[#lines+1] = value end
+            if row.revision then lines[#lines+1] = row.major.." @ "..row.revision:sub(1, 12) end
+        end
+        local y = title:GetStringHeight()+8
+        toggle:ClearAllPoints()
+        toggle:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+        toggle:SetText((expanded and "− " or "+ ")..strings.libraries)
+        detail:ClearAllPoints()
+        detail:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y-34)
+        detail:SetText(table.concat(lines, "\n"))
+        detail:SetShown(expanded)
+        view.height = y+34+(expanded and detail:GetStringHeight() or 0)
+        return true
+    end
+    toggle:SetScript("OnClick", function() expanded = not expanded; view.Refresh() end)
+    view.Refresh()
+    return view
+end
+
+-- Bind host-owned preview, movement and reset handlers without owning policy.
+function lib.NewActions(parent, width, actions)
+    if not parent or not atLeast(width, 96) or type(actions) ~= "table" or #actions < 1
+        or width < 96*#actions-8 then return nil, "actions" end
+    local seen = {}
+    for i = 1, #actions do
+        local action = actions[i]
+        if type(action) ~= "table" or not validText(action.id) or seen[action.id]
+            or not validText(action.title) or type(action.run) ~= "function" then return nil, "action" end
+        seen[action.id] = true
+    end
+    local result = {buttons={}, height=28}
+    local step = (width+8)/#actions
+    for i, action in ipairs(actions) do
+        local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        button:SetPoint("TOPLEFT", parent, "TOPLEFT", (i-1)*step, 0)
+        button:SetSize(step-8, result.height)
+        button:SetText(action.title)
+        button:SetScript("OnClick", action.run)
+        result.buttons[action.id] = button
+    end
+    return result
 end

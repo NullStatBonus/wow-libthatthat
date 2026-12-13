@@ -1,0 +1,22 @@
+# Contributing
+
+Start with the [integration contract](docs/INTEGRATION.md) and [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Open an OpenSpec change for a behavior or API change. Include a failing consumer scenario before modifying the runtime.
+
+## Local workflow
+
+Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs without addon checkouts. Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. Run `make test` with CheckThat CLI 1.4.0 installed for the additional offline client gate. Never report a skipped gate as passing. No game account, player data or network is required by these suites.
+
+- [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
+- [Host examples](samples/) and [packager](tools/embed.py) form the consumption path. [Tests](tests/) cover behavior and isolated direct/XML installs. [Policy](policy/) checks independently observed behavior. Keep negative mutations independent of implementation expectations.
+- [OpenSpec](openspec/changes/) contains decisions and acceptance checks. [Historical research](RESEARCH.md), [review choices](walkthrough.html) and [visual preview](preview.html) explain the constraints. [Pilot](pilots/README.md) is optional and requires a sibling checkout.
+
+## Submit a change
+
+1. Preserve dot calls, returned values and active controllers. For a compatible runtime change, freeze the last shipped Lua as a test fixture and raise the integer minor. Use a new major for a breaking API. Update the builder, version assertions, policy and changelog together.
+2. Review source diffs before refreshing pins with `shasum -a 256 vendor/LibStub.lua LibThatThat-1.0.lua LICENSE > SHA256SUMS`. Preserve third-party headers. Never update pins to silence a failure.
+3. Run `make verify` and the additional offline gate when available. Exercise [real AceGUI](RETROFIT.md#verification) if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
+4. Include the OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results. Do not commit generated packages, credentials, local skills or player reports.
+
+Original library code and documentation use the [MIT license](LICENSE). LibStub retains its public-domain notice. Existing third-party material remains subject to its own terms.
+
+The [CI workflow](.github/workflows/verify.yml) runs standard tests and downstream packaging on pushes and pull requests. Run the additional OpenSpec, policy and offline-client gates locally. Use LF endings to preserve file hashes.

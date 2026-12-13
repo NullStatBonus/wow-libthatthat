@@ -107,3 +107,10 @@ latest.OnEscapePressed(latest)
 observe("cleanup",joined({gui.releases,#latest.text,tostring(latest.OnTextChanged),other.text}))
 b.Close()
 observe("effects",joined(effects))
+
+local inventory = {{major="LibThatThat-1.0", minor=2}, {major="AceExample-3.0", minor=6}}
+local before = lib.LibraryVersions(inventory)
+env.LibStub:NewLibrary("AceExample-3.0", 5)
+local after = lib.LibraryVersions(inventory)
+observe("versions", joined({before[1].embedded, before[1].active, before[1].status,
+    before[2].status, after[2].active, after[2].status}))
