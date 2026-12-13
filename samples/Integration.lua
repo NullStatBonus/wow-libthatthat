@@ -34,11 +34,11 @@ function ns.merchant(merchantFrame, settings, render)
         render(panel, panel.tab, page)
     end
     panel = assert(lib.NewCompanionWindow(merchantFrame, {
-        title="Merchant review", width=460, height=420, background=.94,
+        title="Merchant review", width=460, height=400, background=.94,
         settings={title="Settings", run=settings},
         tabs={{id="review", title="Review"}, {id="keep", title="Marked to keep"}},
         onTab=function() draw(1) end, onPage=draw,
-        scroll=true, detailHeight=72, status=true,
+        scroll=true, scrollStep=32, detailHeight=72, status=true,
         actions={
             {id="refresh", title="Recheck", run=function() draw(panel.page) end},
             {id="guide", title="Walkthrough", run=function() tour.Start() end},
