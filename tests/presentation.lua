@@ -10,6 +10,10 @@ function frame:SetWidth(v) self.width=v end
 function frame:SetHeight(v) self.height=v end
 function frame:SetSize(w,h) self.width,self.height=w,h end
 function frame:SetPoint(...) self.point={...} end
+function frame:GetPoint() return unpack(self.point) end
+function frame:SetFrameStrata(v) self.strata=v end
+function frame:SetClampedToScreen(v) self.clamped=v end
+function frame:EnableMouse(v) self.mouse=v end
 function frame:ClearAllPoints() self.point=nil end
 function frame:SetAllPoints() end
 function frame:SetColorTexture(...) self.color={...} end
@@ -25,6 +29,14 @@ function frame:GetStringHeight()
     assert(self.width > 0 and self.wrap)
     return math.ceil(#self.text*7/self.width)*14
 end
+function frame:HookScript(key,fn)
+    assert(not self.scripts[key])
+    self:SetScript(key,fn)
+end
+function frame:GetLeft() return self.left end
+function frame:GetRight() return self.right end
+function frame:GetTop() return self.top end
+function frame:GetEffectiveScale() return self.scale end
 function frame:SetScript(key,fn) self.scripts[key]=fn end
 function frame:SetShown(state) self.shown=state end
 function frame:Hide() self:SetShown(false) end
@@ -35,6 +47,58 @@ return function(lib, ns, name)
     local original = CreateFrame
     CreateFrame = create
     local root = create("Frame")
+    local review = create("Button", nil, root)
+    local labels = {skip="Skip", back="Back", next="Next", finish="Done"}
+    local steps = {
+        {id="today", target=root, title="Today", text="Compare routes"},
+        {id="review", target=review, side="LEFT", title="Review", text="Click Review", action=true},
+        {id="profit", target=root, title="Profit", text=string.rep("Estimate ", 40)},
+    }
+    local page, closed, last
+    assert(not lib.NewTutorial(root, 299, steps, labels))
+    assert(not lib.NewTutorial(root, 300, {steps[1],steps[1]}, labels))
+    local tour = assert(lib.NewTutorial(root, 300, steps, labels,
+        function(id) page=id end, function(done,id) closed,last=done,id end))
+    local tip, buttons = tour.frame, tour.buttons
+    assert(not tip.shown and not tour.Next() and not tour.Advance("review"))
+    tour.Start()
+    local height = tip.height
+    assert(page=="today" and tip.shown and tip.clamped and not buttons.back.shown)
+    buttons.next:Click()
+    assert(page=="review" and tip.point[2]==review and tip.point[1]=="RIGHT")
+    assert(not buttons.next.shown and not tour.Next() and not tour.Advance("wrong"))
+    assert(tour.Advance("review") and not tour.Advance("review"))
+    assert(tip.height>height and buttons.next.text=="Done" and buttons.next.shown)
+    buttons.back:Click()
+    assert(page=="review" and not review.scripts.OnClick)
+    buttons.skip:Click()
+    assert(closed==false and last=="review" and not tip.shown and not tour.Skip())
+    assert(tour.Start() and tour.Next() and tour.Advance("review"))
+    buttons.next:Click()
+    assert(closed and last=="profit" and not tip.shown and not tip.point)
+    local sample = {}
+    assert(loadfile("samples/SellThatTutorial.lua"))("SellThat", sample)
+    for route, report in ipairs({"sell", "vendor", "buy"}) do
+        local card = {net=create("FontString", nil, root), open=review, itemID=2589}
+        local view = {today={cards={[route]=card}}, head={profit=create("Button", nil, root)}}
+        function view:SetPage(key) self.page=key end
+        function view:TodayReview(key, item)
+            assert(key==report and item==card.itemID)
+            self:SetPage(key)
+        end
+        local guide = assert(sample.NewReportTutorial(root, view, route))
+        assert(guide.Start() and guide.frame.point[2]==card.net)
+        assert(guide.Next() and guide.frame.point[2]==review)
+        assert(guide.buttons.next.shown)
+        guide.buttons.next:Click()
+        assert(view.page==report and guide.frame.point[2]==view.head.profit)
+        assert(guide.Back() and view.page=="today")
+        view:SetPage(report)
+        assert(guide.Advance("review") and guide.frame.point[2]==view.head.profit)
+        assert(guide.Back() and view.page=="today")
+        card.itemID=nil
+        assert(not guide.Start() and not guide.frame.shown)
+    end
     local value, writes, blocked = "toast", 0, true
     local host = {
         alerts="Notifications", scope="Current profile", about="About", version=name.." 1",
@@ -56,7 +120,7 @@ return function(lib, ns, name)
     assert(not lib.LibraryVersions({{major="a",minor=-1}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,revision=false}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,sha256="wrong"}}))
-    assert(ns.LibThatThatPins[1].minor==3 and #ns.LibThatThatPins[1].sha256==64)
+    assert(ns.LibThatThatPins[1].minor==4 and #ns.LibThatThatPins[1].sha256==64)
     local ace = "Ace"..name.."-3.0"
     ns.LibThatThatPins[2] = {major=ace, minor=7}
     local pages, choices, stack, about = ns.presentation(root, create("Frame"), 640, host)
@@ -73,7 +137,7 @@ return function(lib, ns, name)
     pages.tree.buttons.about:Click()
     assert(pages.content.about.parent.shown and not pages.content.alerts.parent.shown)
     assert(not pages.Select("bad") and pages.tree.buttons.about.mark.shown)
-    assert(about.title.text:find("Embedded 3  Active 3") and not about.detail.shown)
+    assert(about.title.text:find("Embedded 4  Active 4") and not about.detail.shown)
     assert(ns.versionReport():find("status=missing"))
     LibStub:NewLibrary(ace, 6)
     about.toggle:Click()
@@ -102,5 +166,38 @@ return function(lib, ns, name)
     local actions = assert(lib.NewActions(root, 440, {action}))
     actions.buttons.preview:Click()
     assert(count == 1)
+    local screen = UIParent
+    UIParent = create("Frame")
+    UIParent.scale, UIParent.right, UIParent.top = 1, 1200, 800
+    local host = create("Frame")
+    host.scale, host.left, host.right, host.top = 2, 0, 260, 500
+    local options = {title="Panel", width=320, height=300, background=0}
+    local function invalid(key, bad)
+        local old = options[key]
+        options[key] = bad
+        assert(not lib.NewCompanionWindow(host, options) and not next(host.scripts))
+        options[key] = old
+    end
+    invalid("width", 319)
+    invalid("background", 1.5)
+    invalid("detailHeight", 240)
+    invalid("settings", {})
+    invalid("tabs", {})
+    invalid("actions", {action,action})
+    invalid("onPage", true)
+    local panel = assert(lib.NewCompanionWindow(host, options))
+    assert(panel.side=="RIGHT" and panel.frame.point[5]==-100)
+    assert(panel.content.width==296 and panel.content.height==244)
+    assert(panel.SetBackground(1) and not panel.SetBackground(-1))
+    host.scale=2.5
+    panel.Refresh()
+    assert(not panel.frame.shown and not panel.side)
+    host.scale, host.left, host.right, host.top = 2, 340, 570, 100
+    host.scripts.OnSizeChanged()
+    assert(panel.side=="LEFT" and panel.frame.point[5]==200)
+    host.top=nil
+    panel.Refresh()
+    assert(not panel.frame.shown and not panel.side)
+    UIParent = screen
     CreateFrame = original
 end

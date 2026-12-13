@@ -19,7 +19,7 @@ ACE = re.compile(rb'(?m)^\s*local\s+\w*MAJOR\s*,\s*\w*MINOR\s*=\s*["\x27](Ace\w+
 
 
 def metadata(files, revision, ace):
-    pins = {MAJOR: (3, files[PREFIX + LUA], revision)}
+    pins = {MAJOR: (4, files[PREFIX + LUA], revision)}
     if ace:
         if not ace.is_dir():
             raise ValueError("Expected a directory of embedded Ace3 modules")
@@ -53,7 +53,7 @@ def bundle(ace=None, revision=None):
         if revision and check_output(["git", "show", "HEAD:" + source], cwd=ROOT) != data:
             raise ValueError(f"Uncommitted changes: {source}")
         files[name] = data
-    if b'NewLibrary("LibThatThat-1.0", 3)' not in files[PREFIX + LUA]:
+    if b'NewLibrary("LibThatThat-1.0", 4)' not in files[PREFIX + LUA]:
         raise ValueError("Check embedded minor")
     files[VERSIONS] = metadata(files, revision, ace)
     return files
