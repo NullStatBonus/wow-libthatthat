@@ -1,0 +1,2 @@
+## Decisions
+Reuse native scoped controls, existing AceConfig dispatch, movement transactions, panels, toast stack and scrolling. Represent money as whole copper at the boundary. Validate the three denominations separately without silently carrying or clamping. Refresh and preview cannot commit a host action. Reuse windows and bind stable IDs. Keep transaction and protected actions outside the library.

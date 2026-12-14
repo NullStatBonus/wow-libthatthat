@@ -1,8 +1,8 @@
 -- Strict frame double. Enough font metrics to catch wrapping and stale layout.
 local frame = {}
-local function create(kind, name, parent)
+local function create(kind, name, parent, template)
     assert(not name)
-    return setmetatable({kind=kind, parent=parent, scripts={}, shown=true}, {__index=frame})
+    return setmetatable({kind=kind, template=template, parent=parent, scripts={}, shown=true}, {__index=frame})
 end
 function frame:CreateTexture() return create("Texture", nil, self) end
 function frame:CreateFontString() return create("FontString", nil, self) end
@@ -138,12 +138,18 @@ return function(lib, ns, name)
             missing="Missing", older="Older", newer="Newer", matching="Matching"},
     }
     assert(not lib.NewSettings(root, 399, {}))
+    local pages = {}
+    for _,id in ipairs({"about","profiles","home","features","advanced"}) do
+        pages[#pages+1]={id=id,title=id,scope="Scope"}
+    end
+    local ordered=assert(lib.NewSettings(root,500,pages))
+    assert(ordered.tree.buttons.home.mark.shown and pages[1].id=="about")
     assert(not lib.NewChoices(root, 340, {host.options[1],host.options[1]}, host.read, host.choose))
     assert(not lib.NewToastStack(root, 280, 0))
     assert(not lib.LibraryVersions({{major="a",minor=-1}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,revision=false}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,sha256="wrong"}}))
-    assert(ns.LibThatThatPins[1].minor==5 and #ns.LibThatThatPins[1].sha256==64)
+    assert(ns.LibThatThatPins[1].minor==6 and #ns.LibThatThatPins[1].sha256==64)
     local ace = "Ace"..name.."-3.0"
     ns.LibThatThatPins[2] = {major=ace, minor=7}
     local pages, choices, stack, about = ns.presentation(root, create("Frame"), 640, host)
@@ -160,7 +166,7 @@ return function(lib, ns, name)
     pages.tree.buttons.about:Click()
     assert(pages.content.about.parent.shown and not pages.content.alerts.parent.shown)
     assert(not pages.Select("bad") and pages.tree.buttons.about.mark.shown)
-    assert(about.title.text:find("Embedded 5  Active 5") and not about.detail.shown)
+    assert(about.title.text:find("Embedded 6  Active 6") and not about.detail.shown)
     assert(ns.versionReport():find("status=missing"))
     LibStub:NewLibrary(ace, 6)
     about.toggle:Click()
@@ -211,6 +217,27 @@ return function(lib, ns, name)
     invalid("onPage", true)
     invalid("scrollStep", 32)
     local panel = assert(lib.NewCompanionWindow(host, options))
+    assert(panel.close.template=="UIPanelCloseButton")
+    local oldTip,oldClose = GameTooltip,CLOSE
+    GameTooltip = {
+        SetOwner=function(self,owner) self.owner=owner end,
+        IsOwned=function(self,owner) return self.owner==owner end,
+        SetText=function(self,text) self.text=text end,
+        Show=function(self) self.shown=true end,
+        Hide=function(self) self.shown=false end,
+    }
+    for _,text in ipairs({"Close","Schließen","閉じる"}) do
+        CLOSE=text
+        panel.close.scripts.OnEnter(panel.close)
+        assert(GameTooltip.shown and GameTooltip.text==text)
+        GameTooltip.owner=host
+        panel.close.scripts.OnLeave(panel.close)
+        assert(GameTooltip.shown)
+        panel.close.scripts.OnEnter(panel.close)
+        panel.close.scripts.OnHide(panel.close)
+        assert(not GameTooltip.shown)
+    end
+    GameTooltip,CLOSE=oldTip,oldClose
     assert(panel.side=="RIGHT" and panel.frame.point[5]==-100)
     assert(panel.content.width==296 and panel.content.height==244)
     host.height=220

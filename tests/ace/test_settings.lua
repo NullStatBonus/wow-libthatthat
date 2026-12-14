@@ -76,10 +76,15 @@ ct.test("real AceConfig callbacks, focus, independent hosts, release and fallbac
     hidden,locked = false,false
     a.frame:SetSize(420,330)
     registry:NotifyChange("First")
-    a.Close()
+    assert(a.close,"missing native close handle")
+    a.close:Click()
+    assert(not a.frame:IsShown())
     assert(b.frame:IsShown() and not a.pane)
     assert(a.Open())
     assert(a.pane==pane)
+    a.frame:GetScript("OnKeyDown")(a.frame,"ESCAPE")
+    assert(not a.frame:IsShown() and not a.pane)
+    assert(a.Open())
     assert(not a.Select("broken"))
     assert(not a.frame:IsShown())
     assert(not a.Open("original"))
@@ -107,8 +112,10 @@ ct.test("AceDBOptions profile round trip and rollback",function(ctx)
     LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable("ProfilesFixture",
         {type="group",name="Fixture",args={profiles=profiles}})
     local view = assert(lib.NewSettingsWindow({app="ProfilesFixture",title="Fixture",
-        scope=function() return db:GetCurrentProfile() end,pages={{id="profiles",title="Profiles"}}}))
-    assert(view.Open())
+        scope=function() return db:GetCurrentProfile() end,pages={
+            {id="home",title="Home",render=function() return 50 end},
+            {id="profiles",title="Profiles"}}}))
+    assert(view.Open("profiles"))
     assert(view.Refresh())
     verify()
     local new = control(view,"new")
@@ -126,4 +133,95 @@ ct.test("AceDBOptions profile round trip and rollback",function(ctx)
     ctx.eq(db.profile.enabled,true)
     db:SetProfile(initial)
     verify()
+end)
+
+ct.test("settings navigation respects reserved IDs and localized labels",function(ctx)
+    local lib = LibStub("LibThatThat-1.0")
+    local function page(id,title,group)
+        return {id=id,title=title,group=group,render=function() return 80 end}
+    end
+    local pages={page("profiles","Profile","Erweiterung"),page("materials","Material"),
+        page("about","Info"),page("home","Start","Setup"),page("appearance","Anzeige"),
+        page("advanced","Erweitert")}
+    local function verify(expected)
+        local v=assert(lib.NewSettingsWindow({app="Order",title="Order",pages=pages}))
+        assert(v.Open())
+        local old=IsAltKeyDown
+        IsAltKeyDown=function() return true end
+        for _,width in ipairs({940,340}) do
+            v.frame:SetSize(width,width==940 and 620 or 320)
+            v.frame:GetScript("OnSizeChanged")(v.frame)
+            for _,id in ipairs(expected) do
+                ctx.eq(v.id,id)
+                v.frame:GetScript("OnKeyDown")(v.frame,"DOWN")
+            end
+            ctx.eq(v.id,"home")
+        end
+        IsAltKeyDown=old
+        assert(v.Select("about"))
+        ctx.eq(v.id,"about")
+        v.Close()
+    end
+    verify({"home","materials","appearance","advanced","profiles","about"})
+    ctx.eq(pages[1].id,"profiles")
+    ctx.eq(pages[1].group,"Erweiterung")
+    ctx.eq(pages[6].group,nil)
+    table.remove(pages)
+    verify({"home","materials","appearance","profiles","about"})
+    table.remove(pages,1)
+    verify({"home","materials","appearance","about"})
+end)
+
+ct.test("ordinary Ace rows align without changing the global checkbox",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local registry=LibStub("AceConfigRegistry-3.0")
+    local calls,locked,value=0,false,true
+    local args={
+        tooltip={type="toggle",name="Tooltip line",desc="Show information",order=1,
+            get=function() return value end,disabled=function() return locked end,
+            set=function(info,v) assert(info[2]=="tooltip"); value=v; calls=calls+1 end},
+        order={type="select",name="Recipe order",values={a="A"},get=function() return "a" end,order=2},
+        tint={type="color",name="Tint",get=function() return 1,1,1 end,order=3},
+        scale={type="range",name="Scale",min=0,max=100,get=function() return 10 end,order=4},
+        query={type="input",name="Filter",get=function() return "" end,order=5}}
+    registry:RegisterOptionsTable("MixedRows",{type="group",name="Mixed",args={
+        home={type="group",name="Home",args=args}}})
+    local v=assert(lib.NewSettingsWindow({app="MixedRows",title="Mixed",pages={{id="home",title="Home"}}}))
+    assert(v.Open())
+    local function click()
+        local f=control(v,"tooltip").frame
+        f:GetScript("OnMouseUp")(f,"LeftButton")
+    end
+    local line=v.pane.lines[1]
+    ctx.eq(line.text:GetText(),"Tooltip line")
+    ctx.eq(line.help:GetText(),"Show information")
+    local check=control(v,"tooltip")
+    -- The simulator does not propagate SetAllPoints through Ace's scroll child.
+    local scroll=v.pane.children[1]
+    for _,width in ipairs({340,399,400,401,580,940}) do
+        scroll.content.width=width+24
+        scroll:DoLayout()
+        local expected=width<400 and "BOTTOMLEFT" or "RIGHT"
+        ctx.eq(check.checkbg:GetPoint(1),expected)
+        ctx.eq(control(v,"tint").colorSwatch:GetPoint(1),expected)
+        local dropdown=control(v,"order").frame
+        local _,_,_,x=dropdown:GetPoint(1)
+        if width>=400 then ctx.eq(x+dropdown:GetWidth(),8+check.frame:GetWidth()) end
+    end
+    for _,w in ipairs({340,580,940}) do
+        v.frame:SetWidth(w)
+        assert(v.Refresh())
+        ctx.eq(calls,0)
+    end
+    click()
+    ctx.eq(calls,1)
+    ctx.eq(value,false)
+    locked=true
+    assert(v.Refresh())
+    click()
+    ctx.eq(calls,1)
+    check=control(v,"tooltip")
+    v.Close()
+    ctx.eq(check.checkbg:GetPoint(1),"TOPLEFT")
+    ctx.eq(check.text:GetAlpha(),1)
 end)

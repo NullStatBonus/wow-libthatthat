@@ -25,6 +25,8 @@ local function observe(name,value)
 end
 observe("minor",minor)
 local view,reason=lib.NewSettingsWindow({app="App",title="App",pages={{id="page",title="Page"}}})
+observe("home",tostring(view)..","..tostring(reason))
+view,reason=lib.NewSettingsWindow({app="App",title="App",pages={{id="home",title="Home"}}})
 observe("optional",tostring(view)..","..tostring(reason))
 observe("duplicate",lib==again and first==again.NewCopyWindow)
 
