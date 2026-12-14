@@ -4,7 +4,7 @@ for i = 1, #arg, 6 do
     local name, ns = arg[i], {}
     for j = i+1, i+5 do assert(loadfile(arg[j]))(name, ns) end
     local current, minor = LibStub:GetLibrary("LibThatThat-1.0")
-    assert(minor == 5 and (not lib or current == lib))
+    assert(minor == 6 and (not lib or current == lib))
     hosts[name], lib = ns, current
     dofile("tests/copy.lua")(lib)
     dofile("tests/presentation.lua")(lib, ns, name)

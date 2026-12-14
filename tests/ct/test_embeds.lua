@@ -3,7 +3,7 @@ local major = "LibThatThat-1.0"
 
 ct.test("standalone host embeds the pinned library without CheckThat", {checkThat="missing"}, function(ctx)
     local lib, minor = LibStub:GetLibrary(major)
-    ctx.eq(minor, 5, "minor")
+    ctx.eq(minor, 6, "minor")
     ctx.ok(ctx.ns.bind and ctx.ns.paint, "consumer loaded")
     ctx.ok(type(lib.NewCopyWindow)=="function", "copy capability")
     ctx.ok(not lib.NewCopyWindow(nil), "missing GUI stays a host decision")
@@ -219,7 +219,7 @@ ct.test("companions coordinate space across independent library lookups", functi
     ctx.ok(not a.frame:IsShown() and b.frame:IsShown(),"switch to second")
     b.cycle:Click()
     ctx.ok(a.frame:IsShown() and not b.frame:IsShown(),"wrap")
-    a.Close()
+    a.close:Click()
     ctx.ok(b.frame:IsShown() and not b.cycle:IsShown(),"dismiss frees slot")
     host:Hide()
     position(0,0)
@@ -303,4 +303,34 @@ ct.test("merchant list scrolls independently within the host height", function(c
     ctx.ok(not panel.frame:IsShown(),"no room for fixed controls")
     resize(400)
     ctx.ok(panel.frame:IsShown(),"recovered")
+end)
+
+ct.test("standalone collection selection and inspection require no Ace modules",function(ctx)
+    local lib=LibStub(major)
+    local items={{id="a",title="Arcanite",owned="7+"},{id="b",title="Thorium",shortage=7}}
+    local state={calls=0}
+    local browser=assert(lib.NewCollectionBrowser(UIParent,{
+        groups=function() return {{id="smith",title="Smith",expanded=true}} end,
+        children=function() return items end,
+        detail=function(group,item)
+            state.calls=state.calls+1
+            return {description=item.title,sections={{title="Stock",rows={"Partial count"}}}}
+        end
+    }))
+    browser.Layout(650,290)
+    ctx.eq(browser.mode,"tree")
+    ctx.eq(state.calls,0)
+    browser.buttons[2]:Click()
+    ctx.eq(browser.selected[2],"a")
+    browser.modes.ledger:Click()
+    browser.Sort()
+    ctx.eq(browser.buttons[1].title:GetText(),"Thorium")
+    browser.modes.gallery:Click()
+    local window=browser.inspector
+    ctx.ok(window.frame:IsShown())
+    browser.buttons[3]:Click()
+    ctx.eq(browser.selected[2],"b")
+    ctx.eq(browser.inspector,window)
+    browser.Close()
+    ctx.ok(not window.frame:IsShown())
 end)

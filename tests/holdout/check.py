@@ -29,6 +29,7 @@ original = Path("LibThatThat-1.0.lua")
 verify(original)
 source = original.read_text()
 mutations = {
+    "home": ('if not reserved.home then', 'if false then'),
     "optional": ('return nil,"Ace3"', 'return true,"Ace3"'),
     "versions": ("embedded=pin.minor", "embedded=active or 0"),
     "layers": ("i == 4 and text or icon", "text"),

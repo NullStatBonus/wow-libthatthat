@@ -1,6 +1,14 @@
-# Standalone settings in minor 5
+# Standalone settings in minor 6
 
 Players see the addon emblem, title, active scope, optional Undo and Guide actions, and close button above a gold rule. The left rail groups pages. A stripe and arrow mark the current page. At less than 580 wide or 410 high, a dropdown replaces the rail. The page heading and help stay fixed above a scrolling body. Drag empty chrome to move, use the lower corner to resize, Alt+Up/Down to change pages and Escape outside combat to close. Keep native Blizzard surfaces intact.
+
+## Navigation contract
+
+Supply a localized Home page with ID `home`. It always appears first. Feature pages keep their relative order. The final **Addon** section contains **Advanced** (when needed), **Profiles**, then **About**. Use IDs `advanced`, `profiles` and `about`. Hosts without a profile manager can omit Profiles. The library never creates missing pages. A missing Home returns `nil, "home"` before allocating a standalone window, so the original opener remains available.
+
+Pass `addonTitle` for the localized Addon heading. Otherwise the library uses the group label on Profiles, About or Advanced in that priority order, then “Addon”. The sidebar, compact picker and keyboard navigation use the same order. Explicit deep links and reopening the last page still work. Host page tables stay unchanged.
+
+Settings and companion windows expose `view.close`, a native UIPanelCloseButton. Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
 
 ## Installation and lifetime
 
@@ -17,7 +25,7 @@ local registry = LibStub("AceConfigRegistry-3.0", true)
 local window
 if lib and lib.NewSettingsWindow and registry and registry:GetOptionsTable(app) then
     window = lib.NewSettingsWindow({
-        app=app, title=addonTitle, icon=addonIcon,
+        app=app, title=addonTitle, icon=addonIcon, addonTitle=L["Addon"],
         scope=function() return db:GetCurrentProfile() end,
         guide={title=L["Guide"], run=function() guide.Open() end},
         undo={title=L["Undo"], enabled=canUndo, run=undo},
@@ -31,6 +39,7 @@ if lib and lib.NewSettingsWindow and registry and registry:GetOptionsTable(app) 
                 return report.Draw(body,width,view.Refresh)
             end},
             {id="advanced", title=L["Advanced"], legacy=true},
+            {id="about", title=L["About"]},
         },
     })
 end
@@ -44,11 +53,13 @@ Use dot calls. Open(id) defaults to the previous or first page. Select(id) also 
 
 ## Page contract
 
+For searchable groups with item details, use [NewCollectionPage](COLLECTIONS.md). The fourth render argument supplies the available height.
+
 | Input | Presentation and behavior |
 | --- | --- |
-| Ordered pages | Unique nonblank id and title, optional group, sub, help. Use localized labels. Include only pages the host permits. Group headings are visual. |
+| Page descriptors | Unique nonblank id and title, optional group, sub, help. Use localized labels. Include only pages the host permits. Group headings are visual. |
 | AceConfig group | path defaults to {id}. Pass the full existing group key sequence for nested pages. AceConfigDialog resolves the registered tree, inheritance, method handlers, info path, order, dynamic values, validation, confirmation and visibility. Keep restrictions on the controls themselves. |
-| Flat groups | A private AceGUI container and layout add separators and split standard slider, dropdown and edit labels onto the left at 400 pixels. The stock interactive widgets retain their behaviors. Checkboxes, buttons, colors, headers, descriptions and multiselect use their original controls. |
+| Flat groups | Ordinary checkboxes, color pickers, sliders, dropdowns and edits share the [custom row](WIDGETS.md) grid. At 400 pixels of usable content, wrapped labels and help sit left and controls share a right edge before fixed unit and reset slots. Below 400, controls stack below the text. Static descriptions appear inline. Ace retains dynamic tooltips, validation and input handling. The original checkbox spans label and mark. Buttons, headers, grouped choices, image toggles and multiselect keep their native layout. Cards and collection marks remain integrated. This private layout restores Ace anchors and captions before reuse. |
 | Nested groups, plugins, custom widgets | Dialog retains its own tree, tabs, inline groups and callbacks. Use legacy=true when a control relies on a particular original parent, full-tree navigation or unsupported lifecycle. |
 | Independent toggle cards | Set page.cards to ordered {id,title,description} records matching unique direct boolean toggle keys. Place them together in option order. Every option must be visible and have GetValue. If any is absent, ambiguous or tri-state the page keeps its original controls. Supply localized stable card copy. For dynamic labels leave the original controls. |
 | Custom body | render(body,width,view) owns children and returns nonnegative height. It can run on every resize. Allocate once per body, reflow and hide unused controls. Stop timers or previews on body visibility loss. Native pages may use an app name without a registered tree. Register any Ace groups normally. |
