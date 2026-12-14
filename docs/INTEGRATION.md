@@ -1,4 +1,4 @@
-# Integrate LibThatThat-1.0 minor 6
+# Integrate LibThatThat-1.0 minor 7
 
 Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
 

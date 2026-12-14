@@ -10,3 +10,4 @@ end
 dofile("tests/loading.lua")
 dofile("tests/settings.lua")
 dofile("tests/widgets.lua")
+dofile("tests/charts.lua")
