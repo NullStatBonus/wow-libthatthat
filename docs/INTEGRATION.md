@@ -1,4 +1,4 @@
-# Integrate LibThatThat-1.0 minor 5
+# Integrate LibThatThat-1.0 minor 6
 
 Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
 
@@ -68,7 +68,7 @@ Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented 
 
 ## Companion windows
 
-Minor 5 includes the bounded scrolling update from minor 4. LibStub keeps the first copy loaded at the same minor.
+Minor 6 includes the bounded scrolling update from minor 4. LibStub keeps the first copy loaded at the same minor.
 
 Call `NewCompanionWindow(host, options)` once per addon and host, after the Blizzard frame exists. Reuse the controller for later visits. [Merchant example](../samples/Integration.lua) shows a paged list, protected items tab, detail area, settings and tutorial.
 

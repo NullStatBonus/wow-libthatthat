@@ -1,6 +1,15 @@
 # Changelog
 
-## LibThatThat-1.0 minor 5 (1.0.5 candidate)
+## LibThatThat-1.0 minor 6 (1.0.6)
+
+- Align ordinary registered and custom settings controls, with wrapped labels, help, reserved unit and reset slots and a stacked layout below 400 pixels of usable content.
+
+- Add native settings fields with three independent money boxes, an appearance editor, integration pages, a filtered tracker, standalone windows, confirmations, status messages, notification previews, item cues and action menus.
+- Add NewCollectionBrowser and NewCollectionPage with Tree, Ledger and Gallery, independent marks and shared inspection. Tree is the default. Hosts may persist explicit mode changes.
+- Use a localized native close button for settings and companion windows. Both expose view.close and call the controller for cleanup.
+- Put Home first and end with Advanced (if needed), Profiles and About. Keep other feature pages in their original order. Standalone hosts must supply a home page. Preserve direct links and omit unavailable pages.
+
+## LibThatThat-1.0 minor 5 (1.0.5)
 
 - Add optional standalone Ace3 settings with grouped navigation, compact picker, scoped row layout, host-rendered pages and AceDBOptions support.
 - Share dark panels, responsive single or independent choice cards, feature links and expandable diagnostics across addon windows.
