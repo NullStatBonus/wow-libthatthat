@@ -1,6 +1,6 @@
 # LibThatThat-1.0
 
-Embed **minor 4** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Only copy windows need AceGUI.
+Embed **minor 5** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
 
 [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 

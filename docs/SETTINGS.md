@@ -1,0 +1,86 @@
+# Standalone settings in minor 5
+
+Players see the addon emblem, title, active scope, optional Undo and Guide actions, and close button above a gold rule. The left rail groups pages. A stripe and arrow mark the current page. At less than 580 wide or 410 high, a dropdown replaces the rail. The page heading and help stay fixed above a scrolling body. Drag empty chrome to move, use the lower corner to resize, Alt+Up/Down to change pages and Escape outside combat to close. Keep native Blizzard surfaces intact.
+
+## Installation and lifetime
+
+Follow [packaging](INTEGRATION.md#package-a-copy). Load LibStub 2 once, LibThatThat and generated Versions.lua. Before constructing settings, load CallbackHandler-1.0, AceGUI-3.0 including widgets and AceConfig-3.0 including Registry and Dialog. Include AceConsole for AceConfigCmd when using the full bundle. For named Ace profiles load AceDB-3.0 and AceDBOptions-3.0. Keep Ace3 licenses with the addon. The tested Ace3 commit is `ac3d1225037e0dc74e025a72342c0f7824aae147` with GUI 41, Registry 22, Dialog 93 and DBOptions 17. Test any other embedded combination in both load orders. The panel, feature list and card helpers use native frames independently.
+
+Register the existing tree once. Keep the original open function before routing slash commands or Blizzard launcher buttons. Build once per addon after registration and database initialization. Reuse the controller across opens. The constructor returns a controller or nil and a reason. On construction failure the caller opens the original page. A failed render, unknown ID or legacy page closes the window and calls the supplied fallback once. Avoid a second fallback at the call site.
+
+```lua
+-- Existing app, localized L, db, originalOpen and tree are host-owned.
+local lib = LibStub("LibThatThat-1.0", true)
+local registry = LibStub("AceConfigRegistry-3.0", true)
+-- Only for a new registration, before RegisterOptionsTable(app, tree).
+-- tree.args.profiles = assert(lib.ProfileOptions(db))
+local window
+if lib and lib.NewSettingsWindow and registry and registry:GetOptionsTable(app) then
+    window = lib.NewSettingsWindow({
+        app=app, title=addonTitle, icon=addonIcon,
+        scope=function() return db:GetCurrentProfile() end,
+        guide={title=L["Guide"], run=function() guide.Open() end},
+        undo={title=L["Undo"], enabled=canUndo, run=undo},
+        fallback=function(id, reason) originalOpen(id) end,
+        pages={
+            {id="home", title=L["Home"], group=L["Setup"], help=L["Choose features"]},
+            {id="sound", title=L["Sound"], sub=true, path={"appearance","sound"}},
+            {id="profiles", title=L["Profiles"], group=L["Addon"]},
+            {id="report", title=L["Report"], render=function(body,width,view)
+                -- Reuse host controls, return measured content height in pixels.
+                return report.Draw(body,width,view.Refresh)
+            end},
+            {id="advanced", title=L["Advanced"], legacy=true},
+        },
+    })
+end
+local function open(id)
+    if not window then return originalOpen(id) end
+    return window.Open(id)
+end
+```
+
+Use dot calls. Open(id) defaults to the previous or first page. Select(id) also opens a closed window. Refresh() redraws only a visible page. Close() hides the frame, releases pooled Ace widgets, cancels pending refresh and unregisters changes. The window retains its host-owned page bodies, position and size in memory. Access window.frame for visibility, window.id for the page and window.surface for chrome. Treat pane children as private. Pass width, height, parent or rgb to override the default 940 × 620, UIParent and charcoal fill. Minimum size is 340 × 270.
+
+## Page contract
+
+| Input | Presentation and behavior |
+| --- | --- |
+| Ordered pages | Unique nonblank id and title, optional group, sub, help. Use localized labels. Include only pages the host permits. Group headings are visual. |
+| AceConfig group | path defaults to {id}. Pass the full existing group key sequence for nested pages. AceConfigDialog resolves the registered tree, inheritance, method handlers, info path, order, dynamic values, validation, confirmation and visibility. Keep restrictions on the controls themselves. |
+| Flat groups | A private AceGUI container and layout add separators and split standard slider, dropdown and edit labels onto the left at 400 pixels. The stock interactive widgets retain their behaviors. Checkboxes, buttons, colors, headers, descriptions and multiselect use their original controls. |
+| Nested groups, plugins, custom widgets | Dialog retains its own tree, tabs, inline groups and callbacks. Use legacy=true when a control relies on a particular original parent, full-tree navigation or unsupported lifecycle. |
+| Independent toggle cards | Set page.cards to ordered {id,title,description} records matching unique direct boolean toggle keys. Place them together in option order. Every option must be visible and have GetValue. If any is absent, ambiguous or tri-state the page keeps its original controls. Supply localized stable card copy. For dynamic labels leave the original controls. |
+| Custom body | render(body,width,view) owns children and returns nonnegative height. It can run on every resize. Allocate once per body, reflow and hide unused controls. Stop timers or previews on body visibility loss. Native pages may use an app name without a registered tree. Register any Ace groups normally. |
+| Notifications | Use Registry:NotifyChange(app) for external edits or profile changes. Changes coalesce to the next tick while visible. Standard EditBox drafts survive a same-page, same-scope refresh. Supply a unique scope string per profile. Custom inputs own focus, validation and drafts. |
+
+Keep storage in the host. A getter must tolerate absent keys without creating defaults on read. Do not run a setter in render, a sizing hook or a notification. Let Dialog deliver a user edit. Do not invoke it again in a refresh handler. It owns its error handling and confirmations. Backend errors caught by Ace itself may require explicit legacy routing.
+
+## Profiles and shared components
+
+For an existing Profiles page pass its path unchanged. For a new one call `lib.ProfileOptions(db, noDefaultProfiles)` once when composing the tree. This returns AceDBOptions:GetOptionsTable or nil and a reason if unavailable. Do not rebuild a wrapped handler, mutate shared args, rename profile keys or add a second profile database. Preserve character-only scope where applicable.
+
+```lua
+local features = assert(lib.NewFeaturePage({
+    {id="sound", title=L["Sound"], description=L["Choose alert sounds"],
+     status=currentSound},
+    {id="preview", title=L["Preview"], description=L["Play a sample"],
+     enabled=canPreview, run=preview},
+}, ns.LibThatThatPins, aboutStrings))
+-- Use {id="about",title=L["About"],render=features} in pages.
+local panel, layers = lib.NewPanel(parent, {0,0,0})
+panel:SetAllPoints(parent)
+layers.text, layers.icon = titleRegion, iconRegion
+lib.ApplySurface(layers, 0, 1, .8)
+local deck = assert(lib.NewChoiceCards(panel, choices, read, change, false))
+deck.frame:SetPoint("TOPLEFT", 12, -40)
+local height = deck.Refresh(availableWidth)
+```
+
+NewFeaturePage returns a renderer. Omit both diagnostics arguments for an integrations overview. Rows open the matching page or invoke run. Optional status() returns text and enabled() controls access. Use [NewAbout](INTEGRATION.md#about-and-diagnostics) strings for expandable diagnostics. NewPanel returns a frame plus fill and edge targets. Keep the title, controls and icons outside any background-only fade. Supply text and icon targets for independent opacity.
+
+NewChoiceCards takes unique {id,title,description} entries. read(id) returns selected and disabled. change(id,nextSelected) runs once on an eligible click. Use false for a single non-deselectable choice, true for independent toggles. Refresh after the host accepts or rejects a change. Cards share the tallest measured height and stack below 164 pixels per choice. Selection includes a mark and a stripe. Use ordinary compact rows for routine settings.
+
+## Verification
+
+Run `make test` and `make test-ace ACE_LIBS=/path/to/Libs` with an unmodified Ace3 tree. The second target creates a disposable addon and runs CheckThat on both clients. See [adoption gates](ADOPTION.md) for native verification and rollback. Keep screenshots, local profiles and timing reports out of Git.
