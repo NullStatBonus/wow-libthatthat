@@ -26,3 +26,7 @@ samples:
 .PHONY: pilot-keepthat
 pilot-keepthat: verify
 	python3 -B pilots/keepthat.py
+
+.PHONY: test-ace
+test-ace:
+	CT="$(CT)" python3 -B tests/ace.py "$(ACE_LIBS)"

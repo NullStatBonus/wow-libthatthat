@@ -1,4 +1,4 @@
-# Integrate LibThatThat-1.0 minor 4
+# Integrate LibThatThat-1.0 minor 5
 
 Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
 
@@ -28,6 +28,8 @@ Libs/LibThatThat-1.0/Versions.lua
 For XML use Script file entries in the same order. The generated Versions.lua runs even when a newer library wins. It writes only to the addon's private namespace. [Package examples](../tests/packages.py) cover both formats.
 
 ## Bind the UI
+
+Use [standalone settings](SETTINGS.md) for the shared dark and gold experience, AceConfig pages, custom content and Profiles. Follow the [per-addon implementation plans](ADOPTION.md). The earlier fixed helpers remain available.
 
 Use [samples/Integration.lua](../samples/Integration.lua) as a host adapter. Copy it into the host or adapt its functions. Load it after Versions.lua. Use dot calls throughout. Provide two host-created frames, a settings viewport and a toast anchor. The following example assumes an English locale and an existing profile accessor. Substitute localized strings and the addon's existing keys and setters.
 
@@ -66,7 +68,7 @@ Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented 
 
 ## Companion windows
 
-The scrolling update retains minor 4. Refresh all earlier minor 4 embeds together. LibStub keeps the first copy loaded at the same minor.
+Minor 5 includes the bounded scrolling update from minor 4. LibStub keeps the first copy loaded at the same minor.
 
 Call `NewCompanionWindow(host, options)` once per addon and host, after the Blizzard frame exists. Reuse the controller for later visits. [Merchant example](../samples/Integration.lua) shows a paged list, protected items tab, detail area, settings and tutorial.
 

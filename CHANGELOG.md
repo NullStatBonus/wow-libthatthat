@@ -1,5 +1,11 @@
 # Changelog
 
+## LibThatThat-1.0 minor 5 (1.0.5 candidate)
+
+- Add optional standalone Ace3 settings with grouped navigation, compact picker, scoped row layout, host-rendered pages and AceDBOptions support.
+- Share dark panels, responsive single or independent choice cards, feature links and expandable diagnostics across addon windows.
+- Retain all minor 4 APIs and scrolling. No consumer settings migration. Native review on both clients remains open.
+
 ## LibThatThat-1.0 minor 4
 
 - Cap new companion windows at host and screen height. Resize the list while keeping tabs, details and actions fixed.
