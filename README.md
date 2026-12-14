@@ -1,8 +1,8 @@
 # LibThatThat-1.0
 
-Embed **minor 6** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
+Embed **minor 7** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
 
-[Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
+[Standalone controls and charts](docs/STANDALONE.md) · [Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 
 The library renders into your frames. Your addon owns localized text, profiles, navigation policy, expiration, animation, triggers, game actions and confirmation. A complete adoption includes the settings and domain views in the [consumer issues](openspec/changes/plan-addon-adoption/tasks.md). No consumer is migrated by installing these files.
 
