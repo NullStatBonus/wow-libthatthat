@@ -1,5 +1,11 @@
 # Changelog
 
+## LibThatThat-1.0 minor 7 (1.0.7)
+
+- Add standalone controls, scroll areas, scrollbars, grouped bars, line charts, passive sparklines, summary cards, tables and parent-scoped drawers.
+- Share field validation with settings. Clamp and scroll action menus outside nested content.
+- Include a synthetic Finance gallery in the development sample and preserve older embed fallback.
+
 ## LibThatThat-1.0 minor 6 (1.0.6)
 
 - Align ordinary registered and custom settings controls, with wrapped labels, help, reserved unit and reset slots and a stacked layout below 400 pixels of usable content.
