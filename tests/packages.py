@@ -70,7 +70,7 @@ def reject_damage(folder):
 
     metadata = folder / VERSIONS
     original = metadata.read_bytes()
-    metadata.write_bytes(original.replace(b"minor=5", b"minor=2"))
+    metadata.write_bytes(original.replace(b"minor=6", b"minor=2"))
     reject()
     metadata.write_bytes(original)
     lib = folder / SCRIPTS[1]

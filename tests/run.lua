@@ -9,3 +9,4 @@ for _, name in ipairs({"surface", "move", "copy"}) do
 end
 dofile("tests/loading.lua")
 dofile("tests/settings.lua")
+dofile("tests/widgets.lua")
