@@ -2,12 +2,14 @@
 from pathlib import Path
 from shutil import copytree
 import os
+import sys
 from subprocess import check_output, run
 from tempfile import TemporaryDirectory
 
 from consumers import pins
 from tools.inventory import CLIENTS, inventory, package, paths, libraries
 
+projects = Path(sys.argv[1] if len(sys.argv) > 1 else "..")
 hosts = {**pins, "CheckThat": ("checkthat", "806f51ec482719320e281de100aca0445d0fbcfd")}
 with TemporaryDirectory(dir=".") as temp:
     base = Path(temp)
@@ -26,7 +28,7 @@ ct.test("compare LibStub registrations with manifest",{checkThat="missing"},func
 end)
 ''')
     for name, (repo,sha) in hosts.items():
-        source = Path("..") / ("wow-"+repo)
+        source = projects / ("wow-"+repo)
         run(["tar","-xf","-","-C",base],input=check_output(["git","-C",source,"archive",sha,name]),check=True)
         host=base/name
         records=inventory(host)
@@ -43,5 +45,5 @@ end)
             order=libraries(host,files,client,interface)
             (probe/f"{probe.name}_{client}.toc").write_text("\n".join([
                 f"## Interface: {interface}",*order,"Expected.lua",""]))
-        print(name,len(records),flush=True)
+        print(name, sha, entries, flush=True)
         run([os.environ.get("CT","ct"),"test",probe,"--tests",tests,"--client","both"],check=True)
