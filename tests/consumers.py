@@ -8,6 +8,7 @@ from subprocess import check_output, run
 from tempfile import TemporaryDirectory
 
 from packages import bundle, clients, VERSIONS
+from hashlib import sha256
 
 KT, ST = "KeepThat", "SellThat"
 pins = {
@@ -32,17 +33,22 @@ def scenario(base, case, notices=False, normal=False):
             for toc in folder.glob("*.toc"):
                 with toc.open("a") as out:
                     out.write("\nTrace.lua\n")
-        files = bundle()
-        for path in (VERSIONS, "Libs/LibThatThat-1.0/LibThatThat-1.0.lua"):
-            data = (base / name / path).read_bytes()
+        if minor == 9:
+            files = bundle(base / name / "Libs")
+            for path,data in files.items():
+                (folder / path).write_bytes(data)
+        else:
+            runtime = "Libs/LibThatThat-1.0/LibThatThat-1.0.lua"
+            data = (base / name / runtime).read_bytes()
+            pins = (base / name / VERSIONS).read_bytes()
             if minor == 8:
-                if path == VERSIONS:
-                    lines = data.splitlines(keepends=True)
-                    lines[2] = files[path].splitlines(keepends=True)[2]
-                    data = b"".join(lines)
-                else:
-                    data = files[path]
-            (folder / path).write_bytes(data)
+                data = Path("tests/fixtures/minor8.lua").read_bytes()
+                lines = pins.splitlines(keepends=True)
+                lines[2] = ('    {major="LibThatThat-1.0", minor=8, sha256="%s"},\n'
+                            % sha256(data).hexdigest()).encode()
+                pins = b"".join(lines)
+            (folder / runtime).write_bytes(data)
+            (folder / VERSIONS).write_bytes(pins)
         expected.append('{"%s",%d}' % (name, minor))
     deps = [name for name, _ in case]
     if notices:
@@ -51,7 +57,7 @@ def scenario(base, case, notices=False, normal=False):
                 folder = root / name
                 copytree(base / name, folder)
                 if name == "ClosestVendor":
-                    (folder / "Trace.lua").write_text("local _,ns=...; LTTVendorCommands=ns.Commands\n")
+                    (folder / "Trace.lua").write_text("local _,ns=...; LTTVendorCommands=ns.Commands; LTTVendorStatus=ns.Status\n")
                     for toc in folder.glob("*.toc"):
                         with toc.open("a") as out:
                             out.write("\nTrace.lua\n")
@@ -91,12 +97,12 @@ def main():
         for name, minor in ((KT, 6), (ST, 7)):
             if args.keepthat_only and name != KT:
                 continue
-            for version in (minor, 8):
+            for version in (minor, 8, 9):
                 scenario(base, [(name, version)])
         if args.keepthat_only:
             return
-        for kt in (6, 8):
-            for st in (7, 8):
+        for kt in (6, 8, 9):
+            for st in (7, 8, 9):
                 pair = [(KT, kt), (ST, st)]
                 scenario(base, pair)
                 scenario(base, pair[::-1])

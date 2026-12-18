@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** 1.0.7 · **Next target** 1.0.8 · [GitHub tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+**Current release** 1.0.8 · **Next target** 1.0.9 · [GitHub tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 The goal is for each addon to ship a consistent interface without copying widget code or requiring another addon. Release timing depends on compatibility evidence. Each addon chooses when to adopt a verified release.
 
@@ -12,6 +12,8 @@ The goal is for each addon to ship a consistent interface without copying widget
 | [1.0.10 or later](#later-decisions) | Coordinate limited screen space and support additional confirmation choices where needed. | Conditional on evidence from multiple addons. No reserved release. |
 
 ## 1.0.8 consolidation
+
+Shipped in [#27](https://github.com/NullStatBonus/wow-libthatthat/pull/27), including appearance and previews.
 
 1. **Establish the baseline.** Run [#19] with unchanged KeepThat and SellThat embedding minors 6 and 7. Record the active provider in both load orders. Capture size, timing and memory before changing code.
 2. **Protect player choices.** Fix stale picker writes [#12] and unreachable confirmation actions [#14] first. Restore rejected slider values [#13] and recover drawers after render failures [#18].
@@ -36,7 +38,7 @@ Finish any deferred appearance work first. Evaluate each remaining change indepe
 
 ## Developer tooling
 
-Start [#22] alongside 1.0.8. Resolve both client manifests and nested XML, verify installed modules against registrations, then check the extracted ZIP. Require correct inventory across all ten manifest paths, including CallbackHandler. Prove a missing dependency, duplicate, modified byte or one-client omission fails verification.
+See [the starter and package checks](docs/TOOLING.md) for [#22] and [#26]. Resolve both client manifests and nested XML, verify installed modules against registrations, then check the extracted ZIP. Require correct inventory across all ten manifest paths, including CallbackHandler. Prove a missing dependency, duplicate, modified byte or one-client omission fails verification.
 
 Once [#19] and [#22] are available, publish the starter addon [#26]. Include Ace3, LTT, localization, host-owned profiles and settings, diagnostics, both manifests and CheckThat tests. Generate two differently named addons, install each alone and together, and verify both run without CheckThat installed. Keep build and test tools out of player packages.
 
