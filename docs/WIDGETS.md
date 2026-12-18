@@ -34,7 +34,7 @@ Enter, Tab or `row.Commit()` submits one validated total when changed. Shift+Tab
 | range | Numeric min, max, optional step and unit. Changes while dragging. |
 | check | Boolean with a native checkbox and clickable label. |
 | choice | choices with id, title and optional disabledReason. Reads and writes an ID. |
-| color | RGB array in 0–1. pick(rgb, accept) opens the host picker. Call accept(newRGB) only on acceptance. |
+| color | RGB array in 0–1. pick(rgb, accept) opens the host picker. Call accept(newRGB) once. For a live AceGUI picker return true to keep the callback open for successive distinct RGB edits. Hide, replacement, scope changes and disabling invalidate old callbacks. |
 
 `validate(value)` returns true or false and a reason. `set(value)` and `reset()` may reject with false and a reason. `disabled()` returns false, nil or a reason. Pass strings.invalid for the generic error.
 
@@ -43,6 +43,25 @@ Enter, Tab or `row.Commit()` submits one validated total when changed. Shift+Tab
 `NewAppearanceEditor(parent, options)` takes get(key), set(key,value), pick, preview(frame,width), resetPosition(), move and optional scope, strings and onError(reason). Return measured preview height from preview and reuse its children. Read color as RGB, background, text and icon as independent 0–100 percentages and scale as 75–125. Divide by 100 for ApplySurface and SetScale. Refresh(width) returns total height.
 
 Supply the existing NewMove host with owner, locked, preview, stop, candidate, commit, apply and finish. Its locked() reads the same setting written by set("locked",value). Only Done commits position. Cancel, hide, lock and owner changes restore the saved position. Refresh immediately when ownership or lock changes. Reset affects position alone.
+
+### Minor 8 field configuration
+
+Omit `fields` for the existing defaults. Set a key to false to omit its row and bindings. A descriptor can override get(), set(value), validate(value), visible() and disabled(). Return a localized reason from disabled(). Hidden rows consume no space. Refresh after scope or visibility changes. Ranges accept finite min, max, positive step relative to min and a unit string. Values remain in host units.
+
+```lua
+local editor = lib.NewAppearanceEditor(parent, {
+    get = read, set = write, scope = profile,
+    fields = {
+        color = false, icon = false,
+        text = {min = 20, max = 100, disabled = hudDisabled},
+        scale = {min = 50, max = 200, step = 5, unit = "%"},
+    },
+    move = false, resetPosition = false,
+})
+editor.Refresh(width)
+```
+
+With color omitted no picker is needed. Set move to false to omit movement and its default lock field. Set resetPosition to false independently. The preview callback may be omitted. Pass a separate locked field descriptor to display a host lock without movement. Keep profile conversions and permission checks in the host.
 
 ## Integration navigation
 
@@ -58,11 +77,11 @@ Append the ordered descriptors from `IntegrationPages(title, providers)` before 
 
 `NewStatus(parent).Render(width, kind, label, text, caption, callback)` returns height. Use info, warning, error or success and a visible severity label. Omit caption and callback for read-only status.
 
-`NewConfirmation(parent).Open(request)` requires title, summary, label, reason, confirmTitle and confirm(). Include subject, quantity, formatted price and resulting balance in the summary where relevant. Supply cancelTitle, cancel() and canConfirm() as needed. The last returns true or false and an explanation. Refresh() and the confirm click recheck eligibility. A second Open returns nil and busy. Close(), Escape outside combat and hide cancel. Only an eligible click dispatches confirm once. Preserve stock dialogs and validate the live transaction inside the addon.
+`NewConfirmation(parent).Open(request)` requires title, summary, label, reason, confirmTitle and confirm(). Include subject, quantity, formatted price and resulting balance in the summary where relevant. Supply cancelTitle, cancel() and canConfirm() as needed. The last returns true or false and an explanation. Refresh() and the confirm click recheck eligibility. A second Open returns nil and busy. Close(), Escape outside combat and hide cancel. Only an eligible click dispatches confirm once. Long title, summary and reason text scroll together above a fixed action footer. Preserve stock dialogs and validate the live transaction inside the addon.
 
 ## Notification samples
 
-`NewNotificationPreview(parent, options)` takes samples with id, title, text, optional icon and accent RGB, sounds with id, title, optional silent or disabledReason, plus get(key), set(key,value), play(soundID), preview(sample), optional strings and scope. Keys are enabled and sound. Refresh(width) returns height. Sample selection is temporary. Include severity words in text. Play is explicit and unavailable for muted, missing or silent cues. Preview should display a synthetic toast without inserting a real event.
+`NewNotificationPreview(parent, options)` takes samples with id, title, text, optional icon and accent RGB, sounds with id, title, optional silent or disabledReason, plus get(key), set(key,value), play(soundID), preview(sample), optional strings and scope. Keys are enabled and sound. Refresh(width) returns height. Sample selection is temporary. Optional `appearance(sample)` returns the resolved style on each refresh. For example, return `{color={.1,.2,.3}, background=.8, text=1, icon=.5, scale=1.25}`. Opacities use 0–1, scale uses a multiplier and the sample supplies its own icon and accent. Pass the same style and opacities to the display stack. Use a width of at least 120 and at least 60 times the scale. Refresh the host layout after scale or wrapping changes. Include severity words in text. Play is explicit and unavailable for muted, missing or silent cues. Preview should display a synthetic toast without inserting a real event.
 
 ## Item cues and actions
 

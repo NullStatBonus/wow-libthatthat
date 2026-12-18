@@ -10,6 +10,15 @@ from tools.embed import ROOT, SCRIPTS, SOURCES, VERSIONS
 
 
 class CheckoutTests(unittest.TestCase):
+    def test_reviewed_baseline(self):
+        from hashlib import sha256
+        guide = (ROOT / "docs/ADOPTION.md").read_text()
+        previous = (ROOT / "tests/fixtures/minor7.lua").read_bytes()
+        self.assertIn("06e198c875420d309f4d92053410b2b1fa3543a3", guide)
+        self.assertIn(sha256(previous).hexdigest(), guide)
+        self.assertIn("minor 7 still active", guide)
+        self.assertNotIn("Pin a reviewed minor 6", guide)
+
     def test_install(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

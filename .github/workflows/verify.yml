@@ -19,5 +19,33 @@ jobs:
         run: |
           sha256sum --check SHA256SUMS
           make test-standard
+      - name: Check out CheckThat 1.5.0
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-checkthat
+          ref: 806f51ec482719320e281de100aca0445d0fbcfd
+          path: .checkthat
+          persist-credentials: false
+      - name: Check out KeepThat with embedded minor 6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-keepthat
+          ref: 08dec92c63b548aa8a171cf386e6b25487073117
+          path: .consumers/wow-keepthat
+          persist-credentials: false
+      - name: CheckThat offline · Era and Forever
+        run: |
+          python3 -m venv .checkthat/.venv
+          .checkthat/.venv/bin/pip install -r .checkthat/requirements.txt
+          make test-ct CT=.checkthat/tools/ct
+          CT=.checkthat/tools/ct python3 tests/consumers.py --keepthat-only .consumers
       - name: Verify downstream packaging at this commit
         run: python3 tools/embed.py build/embed --revision "$GITHUB_SHA"
+      - name: Prepare disposable in-game review addon
+        run: unzip -q build/LTTReleaseCheck.zip -d build/review-addon
+      - name: Upload in-game review addon
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LTTReleaseCheck
+          path: build/review-addon/
+          if-no-files-found: error

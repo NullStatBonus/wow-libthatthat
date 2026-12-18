@@ -1,10 +1,12 @@
 # LibThatThat-1.0
 
-Embed **minor 7** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
+Embed **minor 8** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
 
 [Standalone controls and charts](docs/STANDALONE.md) · [Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 
 The library renders into your frames. Your addon owns localized text, profiles, navigation policy, expiration, animation, triggers, game actions and confirmation. A complete adoption includes the settings and domain views in the [consumer issues](openspec/changes/plan-addon-adoption/tasks.md). No consumer is migrated by installing these files.
+
+See the [release roadmap](ROADMAP.md) for planned releases, compatibility gates and developer tooling.
 
 ## Start here
 
@@ -20,7 +22,7 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 | Target | Evidence |
 |---|---|
-| `make test-standard` | LuaJIT contracts, genuine minor 1 and 2 upgrades, compatible synthetic revisions and pinned sample installs |
+| `make test-standard` | LuaJIT contracts, frozen minors 1–7, compatible synthetic revisions and pinned sample installs |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
@@ -28,6 +30,14 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 [CheckThat cases](tests/ct/test_embeds.lua) cover missing runtime CheckThat, reload, hidden surfaces, late text, stale clicks, combat, text edits and release. The copy test uses a small widget adapter over a fake-client EditBox. CheckThat dispatches key-down and key-up only, so the test invokes the installed Escape script directly. The optional [real AceGUI check](RETROFIT.md#verification) exercises widget pooling separately. No in-game plan, player logs or CheckThat addon install are needed.
 
 [Holdout observations](tests/holdout/observe.lua) run in a fresh process without importing the standard fixtures or reading their results. [Rego](policy/embed.rego) owns the expected traces for revision, duplicate registration, rendering, invalid inputs, transactions, copy selection, cleanup and side effects. The gate rejects missing or extra fields and malformed values. It verifies each intentional regression fails its designated rule using a temporary copy. Review trace changes with the contract. Never regenerate the expected policy from a candidate run. The holdout is separate and visible in this repository.
+
+### Release candidate checks
+
+Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttcheck` to check scale, opacity, the color picker, sales dropdown, scrolling, drawer and confirmation buttons. The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
+
+Run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat containing the [pinned commits](tests/consumers.py). It extracts immutable copies, observes the actual dependency order, then runs 24 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
+
+CI runs the strict CheckThat suite, the release fixture and the public KeepThat pilot. The full matrix requires local access to private SellThat. Record those results in the PR.
 
 ## Embed contract
 
