@@ -21,7 +21,7 @@ The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with m
 
 ## 1.0.11 item presentation · in review
 
-The interactive four-layout mock passed browser tests and received owner approval before implementation. The candidate runtime is 211,547 bytes. The expanded matrix covers 120 standalone and mixed-load cases plus six notification and normal-load cases per consumer pair. An upgrade fixture verifies that a live minor 10 registry keeps its providers.
+The interactive four-layout mock passed browser tests and received owner approval before implementation. The candidate runtime is 211,886 bytes. The expanded matrix covers 120 standalone and mixed-load cases plus six notification and normal-load cases per consumer pair. An upgrade fixture verifies that a live minor 10 registry keeps its providers.
 
 [Bag tint depth #39](https://github.com/NullStatBonus/wow-libthatthat/issues/39) and [stationary Shift refresh #40](https://github.com/NullStatBonus/wow-libthatthat/issues/40) unblock two remaining [KeepThat #82](https://github.com/NullStatBonus/wow-keepthat/issues/82) adapters. Keep native checks open until verified on both clients and all three Forever providers. See the [verification plan](docs/ITEM-PARITY.md).
 

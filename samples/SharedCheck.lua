@@ -1,7 +1,7 @@
 -- Disposable 1.0.11 review. All examples are isolated from the installed hosts.
 local _,ns=...
 local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
-local window,tabs,area
+local window,tabs,area,recovery
 local selected,width,status="Recovery",760,"Synthetic data. Changes last until reload."
 local pages,build={},{}
 local function show(text) status=text;window.Refresh() end
@@ -49,9 +49,12 @@ function build.Recovery()
                     end},
                     {id="integration",title="Integrations",render=function()error("Persistent failure")end}}})
             if not shell then return show("Enable an addon with Ace3 for this test ("..tostring(why)..").") end
+            recovery=shell
+            shell.frame:HookScript("OnHide",function()window.Open()end)
         end
         broken=true
-        shell.Open(id)
+        window.Close()
+        if not shell.Open(id) and not shell.frame:IsShown() then window.Open() end
     end
     return {message("Enable an Ace3 host such as KeepThat. Appearance fails once. Integrations always fails."),
         actions(button("Appearance",function()open("appearance")end),button("Integrations",function()open("integration")end))}
@@ -170,11 +173,14 @@ function build.Toasts()
         end)}
 end
 function build.Overlays()
-    local tint,state,bank=15,1,false
+    local tint,state,bank=65,1,false
     local function strength(value)
-        return button(value.."%",function()tint=value;window.Refresh()end)
+        return button(value.."%",function()
+            tint,state=value,1
+            show("Arcanite Bar ×12 · Gold tint "..value.."%")
+        end)
     end
-    return {message("Synthetic bag layouts. Click a slot to verify input. Check counts and borders at each tint strength."),
+    return {message("Compare 0% and 100% gold tint on the four sample icons. Each strength restores the marked stack."),
         actions(strength(0),strength(15),strength(65),strength(100)),
         widget(function(p)
             local frame=CreateFrame("Frame",nil,p)
@@ -183,11 +189,13 @@ function build.Overlays()
                 local slot=CreateFrame("Button",nil,frame)
                 slot:SetSize(58,58)
                 local icon=slot:CreateTexture(nil,"BORDER")
-                icon:SetAllPoints()
+                icon:SetSize(58,58)
+                icon:SetPoint("CENTER",slot,"CENTER")
                 local host=slot
                 if i==4 then
                     host=CreateFrame("Frame",nil,slot)
-                    host:SetAllPoints(slot)
+                    host:SetSize(58,58)
+                    host:SetPoint("CENTER",slot,"CENTER")
                     host:SetFrameLevel(slot:GetFrameLevel()+3)
                 end
                 local count=host:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
@@ -209,7 +217,7 @@ function build.Overlays()
                     s.count:SetText(({"12","","3"})[state])
                     s.icon:SetTexture(({134459,nil,132903})[state])
                     if state==1 then
-                        s.mark.Update({color={1,.75,0},opacity=tint/100,blend="ADD"})
+                        s.mark.Update({color={1,.65,0},opacity=tint/100,blend="BLEND"})
                     else s.mark.Clear() end
                     if state==2 then s.border.Clear()
                     else s.border.Update({tint=false,color={.25,.62,1},opacity=1,border=true,corner=true}) end
@@ -307,5 +315,6 @@ SlashCmdList.LTTRELEASECHECK=function()
             status=function()return status end,render=render}))
         ns.shared=window
     end
+    if recovery and recovery.frame:IsShown() then recovery.Close();return end
     window.Open()
 end

@@ -26,7 +26,13 @@ ct.test("pooled tint depth is independent of badge, border, host and other owner
                     local name,level=r:GetDrawLayer()
                     local key=name..level
                     found[key]=(found[key] or 0)+1
-                    if name==layer then ctx.eq(r:IsShown(),opacity>0) end
+                    if name==layer then
+                        ctx.eq(r:IsShown(),opacity>0)
+                        if opacity>0 then
+                            ctx.eq(r:GetBlendMode(),"ADD")
+                            assert(math.abs(r:GetAlpha()-opacity)<1/255)
+                        end
+                    end
                 end
             end
             ctx.eq(found[layer.."1"],1)

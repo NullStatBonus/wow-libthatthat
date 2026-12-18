@@ -4918,12 +4918,20 @@ function lib.NewIconOverlay(target,options)
         local function draw(i,point,other,w,h)
             local t=slot[i]
             t:ClearAllPoints()
-            t:SetPoint(point,target,point)
-            if other then t:SetPoint(other,target,other) end
+            if i==1 then
+                -- Seed the region with the current icon size, then track both
+                -- edges as the host resizes or reuses the slot.
+                t:SetSize(target:GetWidth(),target:GetHeight())
+                t:SetAllPoints(target)
+            else
+                t:SetPoint(point,target,point)
+                if other then t:SetPoint(other,target,other) end
+            end
             if w then t:SetWidth(w) end
             if h then t:SetHeight(h) end
+            t:SetColorTexture(o.color[1],o.color[2],o.color[3],1)
             t:SetBlendMode(o.blend or "BLEND")
-            t:SetColorTexture(o.color[1],o.color[2],o.color[3],o.opacity)
+            t:SetAlpha(o.opacity)
             t:Show()
         end
         if o.tint~=false then draw(1,"TOPLEFT","BOTTOMRIGHT") end

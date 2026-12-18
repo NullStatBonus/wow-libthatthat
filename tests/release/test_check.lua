@@ -158,14 +158,35 @@ ct.test("bag count survives tint and the hover sample tracks Shift",function(ctx
     ctx.slash("/lttcheck")
     local ns=ctx.ns
     ns.sharedTabs.buttons[6]:Click()
-    for _,button in ipairs(ns.sharedPage.rows[3].buttons) do
+    local strengths=ns.sharedPage.rows[3].buttons
+    for i,button in ipairs(strengths) do
         button:Click()
-        for _,slot in ipairs(ns.slots) do ctx.eq(slot.count:GetText(),"12") end
+        local alpha=({0,.15,.65,1})[i]
+        for _,slot in ipairs(ns.slots) do
+            ctx.eq(slot.count:GetText(),"12")
+            local found=0
+            for _,region in ipairs({slot.count:GetParent():GetRegions()}) do
+                local layer,sub=region:GetDrawLayer()
+                if (layer=="ARTWORK" or layer=="BACKGROUND") and sub==1 then
+                    found=found+1
+                    ctx.eq(region:IsVisible(),alpha>0)
+                    if alpha>0 then
+                        ctx.eq(region:GetWidth(),58)
+                        ctx.eq(region:GetHeight(),58)
+                        ctx.eq(region:GetBlendMode(),"BLEND")
+                        assert(math.abs(region:GetAlpha()-alpha)<1/255)
+                    end
+                end
+            end
+            ctx.eq(found,1)
+        end
     end
     local recycle=ns.sharedPage.rows[5].buttons[1]
     recycle:Click()
     recycle:Click()
     ctx.eq(ns.slots[4].count:GetText(),"3")
+    strengths[4]:Click()
+    ctx.eq(ns.slots[4].count:GetText(),"12")
     ns.sharedTabs.buttons[7]:Click()
     ns.hover:GetScript("OnEnter")(ns.hover)
     local short=GameTooltip:NumLines()
