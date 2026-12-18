@@ -2,7 +2,8 @@
 
 ## LibThatThat-1.0 minor 9 (1.0.9 candidate)
 
-- Opt into exact range entry, currency focus and independent gold, silver and copper arrows, button sizing and disabled reasons.
+- Show built-in coin icons on money fields. Opt into independent gold, silver and copper arrows.
+- Support exact range entry, currency focus, button sizing and disabled reasons.
 - Nested lists pass the wheel to the enclosing window at either limit. Drawers keep input inside.
 - Compact trackers support wrapped rows and separate secondary actions.
 - Report embedded and active libraries and check required methods at use time.
