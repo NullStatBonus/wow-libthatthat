@@ -33,7 +33,7 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 ### Release candidate checks
 
-Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttcheck` to check scale, opacity, the color picker, sales dropdown, scrolling, drawer and confirmation buttons. Scroll down for currency focus, button state, compact lists and library diagnostics. The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
+Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttcheck` and switch between KeepThat (appearance), SellThat (price and buttons), Closest Vendor and CheckThat (trackers), About (diagnostics), Sales (nested scrolling and drawer) and Prompts (confirmations). The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
 
 Run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat containing the [pinned commits](tests/consumers.py). It extracts immutable copies, observes the actual dependency order, then runs 48 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
 

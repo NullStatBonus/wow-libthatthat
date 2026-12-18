@@ -14,6 +14,10 @@ The library SHALL support exact range input, currency focus and button updates w
 - **WHEN** a host rejects a typed value
 - **THEN** the control restores the getter value and shows the reason without repeating the write
 
+#### Scenario: Independent coin arrows
+- **WHEN** a host enables currency arrows and a player steps one denomination
+- **THEN** only that denomination changes, with no borrowing or carrying at its bounds
+
 ### Requirement: Compact secondary actions
 Compact rows SHALL wrap content and isolate primary selection from secondary actions.
 
