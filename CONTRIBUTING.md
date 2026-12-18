@@ -17,6 +17,8 @@ Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs witho
 3. Run `make verify` and the additional offline gate when available. Exercise [real AceGUI](RETROFIT.md#verification) if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
 4. Include the OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results. Do not commit generated packages, credentials, local skills or player reports.
 
+For `make test-ace`, run `python3 tools/ui_source.py --prepare era` and `python3 tools/ui_source.py --prepare forever` from the pinned CheckThat checkout. Export both printed CT_UI_SOURCE paths. AceGUI and AceConfigDialog create game tooltips at load time. The pinned UI source provides the Era tooltip initializer. The offline suite requires both providers and keeps strict checks enabled. No UI source enters addon packages.
+
 Original library code and documentation use the [MIT license](LICENSE). LibStub retains its public-domain notice. Existing third-party material remains subject to its own terms.
 
 The [CI workflow](.github/workflows/verify.yml) runs standard tests, CheckThat offline on both clients, real Ace3 profile rollback, the [consumer matrix](README.md#release-candidate-checks) and downstream packaging. Owner pushes include private SellThat and all ten manifest checks. Run OpenSpec and policy locally. Update [the roadmap](ROADMAP.md) when scope, evidence or release status changes. Use LF endings to preserve file hashes.
