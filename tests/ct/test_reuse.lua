@@ -1,0 +1,103 @@
+local ct=...
+local function library()return LibStub("LibThatThat-1.0")end
+
+ct.test("exact percentages commit once and share range validation",function(ctx)
+    local n,calls=100,0
+    local row=library().NewFieldRow(UIParent,{title="Scale",kind="range",unit="%",exact=true,
+        min=50,max=200,step=5,get=function()return n end,
+        set=function(value)calls=calls+1;if value==175 then return false,"Locked" end;n=value end})
+    row.Layout(340)
+    local function edit(text,script)
+        assert(row.Focus())
+        local box=row.inputs.value
+        box:SetText(text)
+        box:GetScript("OnTextChanged")(box,true)
+        box:GetScript(script or "OnEnterPressed")(box)
+    end
+    edit("125")
+    ctx.eq(calls,1);ctx.eq(n,125);ctx.eq(row.slider:GetValue(),125)
+    edit("180","OnEscapePressed")
+    for _,bad in ipairs({"126","201","-1","xx"}) do
+        edit(bad)
+        ctx.eq(row.inputs.value:GetText(),"125")
+        ctx.eq(calls,1)
+    end
+    edit("175");ctx.eq(row.error:GetText(),"Locked");ctx.eq(row.inputs.value:GetText(),"125")
+    ctx.eq(calls,2)
+    row.slider:SetValue(150)
+    ctx.eq(row.inputs.value:GetText(),"150")
+    row.frame:Hide()
+    ctx.eq(row.inputs.value:HasFocus(),false)
+end)
+
+ct.test("public button and currency focus operations",function(ctx)
+    local l=library()
+    local value,calls=120400,0
+    local money=l.NewControl(UIParent,{kind="money",get=function()return value end,set=function()end})
+    for _,unit in ipairs({"gold","silver","copper"}) do
+        assert(money.Focus(unit));ctx.eq(money.inputs[unit]:HasFocus(),true)
+    end
+    ctx.eq(money.Focus("bad"),nil)
+    money.Clear();ctx.eq(money.Focus("gold"),nil)
+    local b=l.NewControl(UIParent,{kind="button",title="Apply",run=function()calls=calls+1 end})
+    assert(b.SetText("Save"));assert(b.Resize(180,24));assert(b.Focus())
+    ctx.eq(b.GetText(),"Save");ctx.eq(b.frame:GetHeight(),24)
+    b.frame:GetScript("OnKeyDown")(b.frame,"ENTER");ctx.eq(calls,1)
+    b.SetDisabled("Locked");ctx.eq(b.Focus(),nil);b.buttons[1]:Click();ctx.eq(calls,1)
+    b.SetDisabled(nil);b.buttons[1]:Click();ctx.eq(calls,2)
+end)
+
+ct.test("compact trackers isolate secondary actions across reuse",function(ctx)
+    local selected,second
+    local data={{id="a",title="Sell junk",secondary={title="+",tip="Other vendors"}},
+        {id="b",title=string.rep("Rune of Teleportation ",4),secondary={title="+",disabledReason="One vendor"}}}
+    local v=library().NewTracker(UIParent,{search=false,rowHeight=16,items=function()return data end,
+        select=function(id)selected=id end,secondary=function(id)second=id end})
+    assert(v.Refresh(130,90))
+    assert(v.rows[2]:GetHeight()>16)
+    v.rows[1].secondary:Click();ctx.eq(second,"a");ctx.eq(selected,nil)
+    v.rows[2].secondary:Click();ctx.eq(second,"a")
+    v.rows[1]:Click();ctx.eq(selected,"a")
+    data={}
+    for i=1,14 do data[i]={id="cat"..i,title="Step "..i,secondary={title="+"}} end
+    assert(v.Refresh(380,280));assert(v.Focus(1,true))
+    v.frame:GetScript("OnKeyDown")(v.frame,"ENTER")
+    ctx.eq(second,"cat1");ctx.eq(selected,"a")
+    v.rows[14].secondary:Click();ctx.eq(second,"cat14")
+    data={};v.Refresh(380,280)
+    ctx.eq(v.rows[1]:IsShown(),false)
+end)
+
+ct.test("features and provenance follow active LibStub without trusting the embedded SHA",function(ctx)
+    local lib=library()
+    local pin={major="TestProvider-1.0",minor=4,revision=string.rep("a",40),
+        features={{id="scroll",method="Scroll",title="Scroll"},{id="paint",method="Paint",title="Paint"}}}
+    local pins={pin}
+    local strings={libraries="Libraries",embedded="Embedded",active="Active",matching="Matching",
+        missing="Missing",newer="Newer",older="Older",available="Available",unavailable="Unavailable"}
+    local about=lib.NewAbout(UIParent,340,pins,strings)
+    ctx.eq(lib.LibraryVersions(pins)[1].status,"missing")
+    local p=LibStub:NewLibrary(pin.major,3)
+    ctx.eq(lib.LibraryVersions(pins)[1].status,"older")
+    LibStub:NewLibrary(pin.major,4)
+    p.Paint=function()end
+    about.Refresh()
+    assert(about.detail:GetText():find("Scroll · Unavailable",1,true))
+    local report=lib.VersionReport(pins)
+    assert(report:find("scroll=false",1,true) and report:find("paint=true",1,true))
+    assert(report:find("activeSource=unknown",1,true))
+    LibStub:NewLibrary(pin.major,5)
+    p.Scroll=function()end
+    about.Refresh()
+    assert(about.detail:GetText():find("Scroll · Available",1,true))
+    ctx.eq(lib.LibraryVersions(pins)[1].status,"newer")
+    assert(lib.VersionReport(pins):find("scroll=true",1,true))
+    local get=LibStub.GetLibrary
+    LibStub.GetLibrary=function()error("failed lookup")end
+    ctx.eq(lib.LibraryVersions(pins)[1].status,"missing")
+    ctx.eq(ctx.ns.LTTProvider(9,"NewTracker"),nil)
+    LibStub.GetLibrary=get
+    assert(ctx.ns.LTTProvider(9,"NewTracker"))
+    ctx.eq(ctx.ns.LTTProvider(9,"NotProvided"),nil)
+    ctx.eq(ctx.ns.LTTProvider(10,"NewTracker"),nil)
+end)

@@ -17,7 +17,7 @@ with TemporaryDirectory(dir=dest.parent) as tmp:
     for client, interface in clients.items():
         (folder / f"{folder.name}_{client}.toc").write_text("\n".join([
             f"## Interface: {interface}", "## Title: LibThatThat release check",
-            "## Version: 1.0.8", *SCRIPTS, "ReleaseCheck.lua", ""]))
+            "## Version: 1.0.9", *SCRIPTS, "ReleaseCheck.lua", ""]))
     run([os.environ.get("CT", "ct"), "test", folder, "--tests", "tests/release",
          "--client", "both", "--strict"], check=True)
     with ZipFile(dest, "w", ZIP_DEFLATED) as archive:

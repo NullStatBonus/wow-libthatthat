@@ -15,27 +15,52 @@ SOURCES = {"Libs/LibStub/LibStub.lua": "vendor/LibStub.lua", PREFIX + LUA: LUA,
 VERSIONS = PREFIX + "Versions.lua"
 SCRIPTS = ["Libs/LibStub/LibStub.lua", PREFIX + LUA, VERSIONS]
 # Read the Ace3 major/minor declarations without executing third-party code.
-ACE = re.compile(rb'(?m)^\s*local\s+\w*MAJOR\s*,\s*\w*MINOR\s*=\s*["\x27](Ace\w+-3\.0)["\x27]\s*,\s*(\d+)\s*(?:--[^\n]*)?$')
+ACE = re.compile(rb'(?m)^\s*local\s+\w*MAJOR\s*,\s*\w*MINOR\s*=\s*["\x27](Ace\w+-3\.0|CallbackHandler-1\.0)["\x27]\s*,\s*(\d+)\s*(?:--[^\n]*)?$')
 
 
 def metadata(files, revision, ace):
-    pins = {MAJOR: (8, files[PREFIX + LUA], revision)}
+    pins = {MAJOR: (9, files[PREFIX + LUA], revision)}
     if ace:
         if not ace.is_dir():
             raise ValueError("Expected a directory of embedded Ace3 modules")
-        for path in sorted(ace.rglob("Ace*-3.0.lua")):
-            raw = path.read_bytes()
-            match = ACE.search(raw)
-            if not match or match[1].decode() != path.stem or path.stem in pins:
-                raise ValueError(f"Unknown or duplicate Ace declaration in {path}")
-            pins[path.stem] = (int(match[2]), raw, None)
+        if ace.name == "Libs" and any(ace.parent.glob("*.toc")):
+            if __package__:
+                from .inventory import modules
+            else:
+                from inventory import modules
+            for name, info in modules(ace.parent).items():
+                if name != MAJOR:
+                    pins[name] = info
+        else:
+            candidates = [*ace.rglob("Ace*-3.0.lua"), *ace.rglob("CallbackHandler-1.0.lua")]
+            for path in sorted(candidates):
+                raw = path.read_bytes()
+                match = ACE.search(raw)
+                if not match or match[1].decode() != path.stem or path.stem in pins:
+                    raise ValueError(f"Unknown or duplicate Ace declaration in {path}")
+                pins[path.stem] = (int(match[2]), raw, None)
         if len(pins) == 1:
             raise ValueError("No Ace3 modules found")
     lines = ["local _, ns = ...", "ns.LibThatThatPins = {"]
     for name, (minor, data, sha) in pins.items():
         source = f', revision="{sha}"' if sha else ""
         lines.append(f'    {{major="{name}", minor={minor}, sha256="{sha256(data).hexdigest()}"{source}}},')
-    return ("\n".join(lines) + "\n}\n").encode()
+    lines.append("""}
+-- Look up the current provider at use time, including after a LibStub upgrade.
+function ns.LTTProvider(minimum, ...)
+    local stub = _G.LibStub
+    if type(stub) ~= "table" then return nil, "missing" end
+    local ok, lib, minor = pcall(stub.GetLibrary, stub, "LibThatThat-1.0", true)
+    if not ok or type(lib) ~= "table" or type(minor) ~= "number" then return nil, "missing" end
+    if minor < minimum then return nil, "older" end
+    for i = 1, select("#", ...) do
+        local method = select(i, ...)
+        if type(lib[method]) ~= "function" then return nil, method end
+    end
+    return lib, minor
+end
+""")
+    return "\n".join(lines).encode()
 
 
 def bundle(ace=None, revision=None):
@@ -53,7 +78,7 @@ def bundle(ace=None, revision=None):
         if revision and check_output(["git", "show", "HEAD:" + source], cwd=ROOT) != data:
             raise ValueError(f"Uncommitted changes: {source}")
         files[name] = data
-    if b'NewLibrary("LibThatThat-1.0", 8)' not in files[PREFIX + LUA]:
+    if b'NewLibrary("LibThatThat-1.0", 9)' not in files[PREFIX + LUA]:
         raise ValueError("Check embedded minor")
     files[VERSIONS] = metadata(files, revision, ace)
     return files
