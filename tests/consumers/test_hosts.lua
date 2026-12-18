@@ -33,15 +33,15 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         ctx.eq(host.value,120)
         ctx.eq(host.writes,1)
         assert(host.report():find("LibThatThat-1.0 embedded="..pin.." active="..minor,1,true))
-        if pin==9 and name~="ClosestVendor" then
-            assert(host.ns.LTTProvider(9,"NewControl","VersionReport"))
+        if pin==10 and name~="ClosestVendor" then
+            assert(host.ns.LTTProvider(10,"NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
             for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do
                 ctx.eq(row.status,"matching",row.major)
             end
         end
-        if name=="SellThat" and minor==9 then
+        if name=="SellThat" and minor>=9 then
             local build=host.ns.Libraries.Widget
             local button=assert(build("NewControl","Resize SetText Focus SetDisabled",UIParent,
                 {kind="button",title="Apply",run=function()end}))
@@ -76,7 +76,7 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
                 editor.rows.scale.slider:SetValue(value)
                 ctx.eq(args.scale.get(),value)
             end
-            if minor==9 then
+            if minor>=9 then
                 local row=editor.rows.scale
                 assert(row.Focus())
                 local box=row.inputs.value

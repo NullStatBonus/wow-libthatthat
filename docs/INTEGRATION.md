@@ -1,4 +1,6 @@
-# Integrate LibThatThat-1.0 minor 9
+# Integrate LibThatThat-1.0 minor 10
+
+See [shared presentation](SHARED.md) for minor 10 capabilities, lifecycle and fallback.
 
 See [starter and packaging](TOOLING.md) for a complete project. Generated Versions.lua exposes `local lib, minorOrReason = ns.LTTProvider(9, "NewControl")`. Check at use time. Failure returns nil and `missing`, `older` or the missing method name. Disable only the affected feature. For diagnostics, add `features={{id="exact",method="NewFieldRow",minimum=9,title="Exact editing"}}` to the LTT pin in memory before passing pins to NewAbout and VersionReport. Localize titles. Source and SHA describe the embedded copy. Active provenance remains unknown.
 

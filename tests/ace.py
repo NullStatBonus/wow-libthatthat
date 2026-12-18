@@ -37,6 +37,9 @@ with TemporaryDirectory(dir=".") as tmp:
 ns.beforeLoad,ns.reason=ns.LTTProvider(8,"NewSettingsWindow")
 function ns.loadNewer(...)
 """
-    runtime.write_bytes(bundle()[VERSIONS] + bootstrap + runtime.read_bytes()
-                        + b"\nend\n" + Path("tests/fixtures/minor8.lua").read_bytes())
-    test("tests/rollback")
+    current = runtime.read_bytes()
+    for old in (8, 9):
+        runtime.write_bytes(bundle()[VERSIONS] + f"\nns.frozen={old}\n".encode()
+                            + bootstrap + current + b"\nend\n"
+                            + Path(f"tests/fixtures/minor{old}.lua").read_bytes())
+        test("tests/rollback")

@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 9)
+local lib = stub:NewLibrary("LibThatThat-1.0", 10)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -387,6 +387,17 @@ function lib.NewSettings(parent, width, pages)
 end
 
 -- Allocate one stack per host anchor. Render snapshots, never schedule expiry here.
+local function rgb(c)
+    return type(c)=="table" and level(c[1]) and level(c[2]) and level(c[3])
+end
+
+local function toastItem(item)
+    return type(item)=="table" and validText(item.text or item.title)
+        and (item.subtitle==nil or validText(item.subtitle))
+        and (item.icon==nil or validText(item.icon) or atLeast(item.icon,1))
+        and (item.accent==nil or rgb(item.accent))
+end
+
 function lib.NewToastStack(parent, width, capacity)
     if not parent or not atLeast(width, 120) or not atLeast(capacity, 1)
         or capacity%1 ~= 0 then return nil, "stack" end
@@ -418,6 +429,8 @@ function lib.NewToastStack(parent, width, capacity)
         if style~=nil then
             if type(style)~="table" then return nil,"style" end
             scale,tint=style.scale or 1,style.color
+            if (style.titleColor and not rgb(style.titleColor)) or (style.subtitleColor and not rgb(style.subtitleColor))
+                or (style.accent and not rgb(style.accent)) then return nil,"style" end
             if not atLeast(scale,.001) or width/scale<60 or (tint~=nil and
                 (type(tint)~="table" or not level(tint[1]) or not level(tint[2]) or not level(tint[3]))) then
                 return nil,"style"
@@ -427,11 +440,7 @@ function lib.NewToastStack(parent, width, capacity)
             and level(icon)) then return nil, "stack" end
         for i = 1, #items do
             local item = items[i]
-            if type(item) ~= "table" or not validText(item.text)
-                or (item.icon ~= nil and not validText(item.icon) and not atLeast(item.icon, 1))
-                or (item.accent ~= nil and (type(item.accent) ~= "table"
-                    or not level(item.accent[1]) or not level(item.accent[2])
-                    or not level(item.accent[3]))) then return nil, "item" end
+            if not toastItem(item) then return nil,"item" end
         end
         local height = 0
         for i, item in ipairs(items) do
@@ -447,16 +456,37 @@ function lib.NewToastStack(parent, width, capacity)
             row.icon:SetShown(item.icon ~= nil)
             row.accent:Hide()
             row.targets.accent = nil
-            if item.accent then
-                row.accent:SetColorTexture(item.accent[1], item.accent[2], item.accent[3], 1)
+            local accent=item.accent or (style and style.accent)
+            if accent then
+                row.accent:SetColorTexture(accent[1],accent[2],accent[3],1)
                 row.targets.accent = row.accent
             end
             local x = item.icon and 44 or 8
             row.message:ClearAllPoints()
             row.message:SetPoint("TOPLEFT", row, "TOPLEFT", x, -8)
             row.message:SetWidth(width/scale-x-8)
-            row.message:SetText(item.text)
-            local h = math.max(item.icon and 44 or 32, row.message:GetStringHeight()+16)
+            local opts=style or {}
+            if item.subtitle or opts.titleFont or opts.titleColor or row.subtitle then
+                row.subtitle=row.subtitle or label(row,"GameFontHighlightSmall","",0,0,100)
+                row.message:SetFontObject(opts.titleFont or "GameFontHighlight")
+                row.message:SetTextColor(unpack(opts.titleColor or {1,1,1}))
+                row.subtitle:Hide()
+            end
+            row.message:SetText(item.text or item.title)
+            local lines=row.message:GetStringHeight()
+            if item.subtitle then
+                local sub=row.subtitle
+                sub:SetFontObject(opts.subtitleFont or "GameFontHighlightSmall")
+                sub:SetTextColor(unpack(opts.subtitleColor or {.8,.8,.8}))
+                sub:SetAlpha(text)
+                sub:ClearAllPoints()
+                sub:SetPoint("TOPLEFT",x,-11-lines)
+                sub:SetWidth(width/scale-x-8)
+                sub:SetText(item.subtitle)
+                sub:Show()
+                lines=lines+3+sub:GetStringHeight()
+            end
+            local h = math.max(item.icon and 44 or 32, lines+16)
             row:SetHeight(h)
             local ok, reason = lib.ApplySurface(row.targets, background, text, icon)
             if not ok then return nil, reason end
@@ -467,6 +497,7 @@ function lib.NewToastStack(parent, width, capacity)
             local row = stack.rows[i]
             row:Hide()
             row.message:SetText("")
+            if row.subtitle then row.subtitle:SetText(""); row.subtitle:Hide() end
             row.icon:SetTexture(nil)
         end
         stack.height = height
@@ -1510,7 +1541,24 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
     end
     local pane,picker,current,watching,pending
     local bodies = {}
+    local recovery,failedPage
+    local disposers={}
+    function view.OnLeave(fn,key)
+        assert(type(fn)=="function")
+        disposers[key or fn]=fn
+    end
+    function view.Guard(fn)
+        local token=disposers
+        return function(...)
+            if token==disposers and f:IsShown() and not failedPage then return fn(...) end
+        end
+    end
     local function release()
+        local oldCallbacks=disposers
+        disposers={}
+        for _,fn in pairs(oldCallbacks) do pcall(fn) end
+        failedPage=nil
+        if recovery then recovery.frame:Hide(); view.status=nil end
         if pane then
             local old = pane
             pane,view.pane = nil,nil
@@ -1656,7 +1704,47 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if host.fallback then host.fallback(id,reason) end
         return nil,reason
     end
-    local function selectPage(id,page)
+    local function showFailure(page)
+        local w=layout(page)
+        recovery=recovery or assert(lib.NewStatus(area))
+        recovery.frame:Hide()
+        recovery.frame:SetPoint("TOPLEFT")
+        local opts=host.recovery
+        local text=opts.message and opts.message(page.id,page.title) or
+            "Could not load "..page.title..". Try again or select another page."
+        assert(recovery.Render(w,"error",host.title,text,opts.retry or "Retry",view.Retry))
+        recovery.frame:Show()
+        view.status=recovery
+    end
+    local function diagnose(page,phase,reason)
+        if host.recovery.report then pcall(host.recovery.report,page.id,phase,reason) end
+    end
+    local function present(page,phase)
+        if failedPage then
+            if phase=="refresh" then return true end
+            if phase~="resize" then release() end
+        end
+        local ok,reason
+        if failedPage then ok,reason=pcall(showFailure,page)
+        else ok,reason=pcall(render,page,phase=="resize") end
+        if ok then return true end
+        if not host.recovery then error(reason,0) end
+        pending=nil
+        local recovering=failedPage
+        pcall(release)
+        failedPage=page
+        diagnose(page,phase,reason)
+        if not recovering then
+            ok,reason=pcall(showFailure,page)
+            if ok then return true end
+            diagnose(page,"recovery",reason)
+        end
+        return nil,reason
+    end
+    function view.Retry()
+        if failedPage and f:IsShown() then return present(failedPage,"retry") end
+    end
+    local function selectPage(id,page,phase)
         pending = nil
         if id~=view.id then release() end
         if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
@@ -1664,30 +1752,36 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         f:Show()
         if not watching then
             registry.RegisterCallback(view,"ConfigTableChange",function(_,app)
-                if app~=host.app or pending then return end
+                if app~=host.app or pending or failedPage then return end
                 local token = {}
                 pending = token
                 C_Timer.After(0,function() if pending==token then view.Refresh() end end)
             end)
             watching=true
         end
-        render(page)
+        return present(page,phase)
     end
-    function view.Select(id)
+    function view.Select(id,phase)
         local page = pages[id]
         if not page or page.legacy then return failed(id,"legacy page") end
-        local ok,reason = pcall(selectPage,id,page)
-        if not ok then return failed(id,reason) end
-        return true
+        local ok,result,reason = pcall(selectPage,id,page,phase or (f:IsShown() and "select" or "open"))
+        if not ok then
+            if host.recovery then diagnose(page,"shell",result); return nil,result end
+            return failed(id,result)
+        end
+        return result,reason
     end
     function view.Open(id) return view.Select(id or view.id or order[1]) end
     function view.Refresh()
-        if f:IsShown() then return view.Select(view.id) end
+        if f:IsShown() then return view.Select(view.id,"refresh") end
     end
     f:SetScript("OnSizeChanged",function()
         if f:IsShown() and view.id then
-            local ok,reason = pcall(render,pages[view.id],true)
-            if not ok then failed(view.id,reason) end
+            local ok,reason=pcall(present,pages[view.id],"resize")
+            if not ok then
+                if host.recovery then diagnose(pages[view.id],"resize",reason)
+                else failed(view.id,reason) end
+            end
         end
     end)
 end
@@ -1705,6 +1799,11 @@ function lib.NewSettingsWindow(host)
         local a = host[key]
         if a and (type(a)~="table" or not validText(a.title) or type(a.run)~="function"
             or (a.enabled and type(a.enabled)~="function")) then return nil,key end
+    end
+    local r=host.recovery
+    if r and (type(r)~="table" or (r.message and type(r.message)~="function")
+        or (r.retry and not validText(r.retry)) or (r.report and type(r.report)~="function")) then
+        return nil,"recovery"
     end
     if host.fallback and type(host.fallback)~="function" then return nil,"fallback" end
     local gui = stub:GetLibrary("AceGUI-3.0",true)
@@ -2594,6 +2693,63 @@ local function coinArrow(parent,up,run)
 end
 
 -- Native rows for custom screens. Existing AceConfig pages retain their own dispatch.
+-- Both Classic clients hide before dispatching the final swatch/cancel.
+-- Defer a bare Hide by one frame so it cannot be mistaken for OK.
+function lib.PickColor(original,accept,preview)
+    local p=_G.ColorPickerFrame
+    if not rgb(original) or type(accept)~="function" or not p or not p.GetColorRGB
+        or not (p.SetupColorPickerAndShow or p.SetColorRGB) then return false,"picker" end
+    if lib.cancelColor then lib.cancelColor() end
+    if p:IsShown() then return false,"busy" end
+    local before={original[1],original[2],original[3]}
+    local focus=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+    if focus then focus:ClearFocus() end
+    local ready,change,cancel
+    local function owns() return p.swatchFunc==change or p.func==change end
+    local function finish(value)
+        if lib.cancelColor~=cancel then return end
+        lib.cancelColor=nil
+        if owns() then
+            if p.swatchFunc==change then p.swatchFunc=nil end
+            if p.func==change then p.func=nil end
+            if p.cancelFunc==cancel then p.cancelFunc=nil end
+            if p:IsShown() then p:Hide() end
+        end
+        if focus and focus:IsVisible() then focus:SetFocus() end
+        if preview then preview(value or before,true) end
+        if value then accept(value) end
+    end
+    cancel=function() finish(nil) end
+    change=function()
+        if not ready or lib.cancelColor~=cancel or not owns() then return end
+        local value={p:GetColorRGB()}
+        if not rgb(value) then return end
+        if not p:IsShown() then finish(value)
+        elseif preview then preview(value,false) end
+    end
+    lib.cancelColor=cancel
+    local ok,why=pcall(function()
+        if lib.colorHook~=p then
+            p:HookScript("OnHide",function()
+                local stop=lib.cancelColor
+                if stop then C_Timer.After(0,function() if lib.cancelColor==stop then stop() end end) end
+            end)
+            lib.colorHook=p
+        end
+        if p.SetupColorPickerAndShow then
+            p:SetupColorPickerAndShow({r=before[1],g=before[2],b=before[3],
+                hasOpacity=false,swatchFunc=change,cancelFunc=cancel})
+        else
+            p.func,p.cancelFunc,p.hasOpacity=change,cancel,false
+            p:SetColorRGB(unpack(before))
+            p:Show()
+        end
+        ready=true
+    end)
+    if not ok then cancel(); return false,why end
+    return true,cancel
+end
+
 local function field(parent,o,inline)
     if not widgetHost(parent,o) or (not inline and not validText(o.title)) then return nil,"field" end
     local kind=o.kind or "text"
@@ -2605,7 +2761,7 @@ local function field(parent,o,inline)
     if not editable and kind~="range" and kind~="check" and kind~="choice" and kind~="color" then
         return nil,"kind"
     end
-    if kind=="color" and type(o.pick)~="function" then return nil,"picker" end
+    if kind=="color" and o.pick~=true and type(o.pick)~="function" then return nil,"picker" end
     local f=CreateFrame("Frame",nil,parent)
     local view={frame=f,inputs={}}
     local controls=CreateFrame("Frame",nil,f)
@@ -2617,6 +2773,11 @@ local function field(parent,o,inline)
     view.error=err
     if inline then title:Hide(); help:Hide() end
     local width,dirty,scope,rendering,busy,picker
+    local function stopPicker()
+        local old=picker
+        picker=nil
+        if old and old.cancel then old.cancel() end
+    end
     local tr=function(k,default) return collectionText(o,k,default) end
     local function rangeValue(value)
         view.slider:SetValue(value)
@@ -2752,7 +2913,8 @@ local function field(parent,o,inline)
                 local nextIndex=i+(IsShiftKeyDown() and -1 or 1)
                 self:ClearFocus()
                 local nextBox=view.inputs[keys[nextIndex]]
-                if nextBox then nextBox:SetFocus(); nextBox:HighlightText() end
+                if nextBox then nextBox:SetFocus(); nextBox:HighlightText()
+                elseif o.nextField then o.nextField(IsShiftKeyDown() and -1 or 1) end
             end)
         end
         if o.unit then view.unit=label(controls,"GameFontHighlightSmall",o.unit,0,0,48) end
@@ -2791,12 +2953,28 @@ local function field(parent,o,inline)
                 if view.menu.frame:IsShown() then return view.menu.Close() end
                 view.menu.Open(view.control,o.choices,function(id) write(id) end)
             else
+                stopPicker()
                 local token={}
                 picker=token
+                if o.pick==true then
+                    local ok,stop=lib.PickColor(o.get(),function(value)
+                        if token~=picker or stale() or disabled(o) or not f:IsVisible() then return end
+                        picker=nil
+                        local old=o.get()
+                        if old[1]~=value[1] or old[2]~=value[2] or old[3]~=value[3] then write(value) end
+                    end,function(value,done)
+                        if stale() then return end
+                        view.swatch:SetColorTexture(value[1],value[2],value[3],1)
+                        if o.previewColor then o.previewColor(value,done) end
+                    end)
+                    if ok then token.cancel=stop
+                    else picker=nil; fail(tr("unavailable","Color picker unavailable")) end
+                    return
+                end
                 -- Blizzard echoes the initial swatch during setup, before the
                 -- host can return true to identify a live picker.
                 local live=o.pick(o.get(),function(rgb)
-                    if picker~=token then return end
+                    if picker~=token or type(rgb)~="table" or not level(rgb[1]) or not level(rgb[2]) or not level(rgb[3]) then return end
                     if stale() or disabled(o) or not f:IsVisible() then picker=nil;return end
                     if not token.live then
                         if token.answered then return end
@@ -2881,7 +3059,7 @@ local function field(parent,o,inline)
     end
     function view.Refresh(discard)
         local reason,changed=disabled(o),stale()
-        if changed or reason then picker=nil end
+        if changed or reason or (discard and o.pick==true) then stopPicker() end
         if discard or changed or reason then
             dirty=nil
             if view.menu then view.menu.Close() end
@@ -2935,7 +3113,7 @@ local function field(parent,o,inline)
         if width then return view.Layout(width) end
     end
     f:SetScript("OnHide",function()
-        picker=nil
+        stopPicker()
         if dirty then view.Refresh(true) end
         for _,box in pairs(view.inputs) do box:ClearFocus() end
         if view.menu then view.menu.Close() end
@@ -3465,7 +3643,7 @@ function lib.NewAppearanceEditor(parent,o)
         move,why=lib.NewMove(o.move)
         if not move then return nil,why end
     end
-    if (fields.color~=false and type(o.pick)~="function")
+    if (fields.color~=false and o.pick~=true and type(o.pick)~="function")
         or (o.resetPosition~=false and type(o.resetPosition)~="function") then return nil,"appearance" end
     local entries={{"color","Background color","color"},{"background","Background","range"},
         {"text","Text","range"},{"icon","Icon","range"},{"scale","Scale","range"},{"locked","Lock position","check"}}
@@ -3492,7 +3670,7 @@ function lib.NewAppearanceEditor(parent,o)
                 if type(row.min)~="number" or type(row.max)~="number" or not (row.min<row.max)
                     or row.min==-math.huge or row.max==math.huge or not atLeast(row.step,.000001)
                     or type(row.unit)~="string" then return nil,key end
-            elseif key=="color" then row.pick=o.pick
+            elseif key=="color" then row.pick,row.previewColor=o.pick,o.previewColor
             elseif move then row.get=row.get or o.move.locked end
             entry[4]=row
         end
@@ -3553,9 +3731,12 @@ function lib.NewAppearanceEditor(parent,o)
 end
 
 function lib.NewNotificationPreview(parent,o)
-    if not widgetHost(parent,o) or not entriesValid(o.samples,"text") or not entriesValid(o.sounds)
+    if not widgetHost(parent,o) or not entriesValid(o.samples)
+        or (type(o.sounds)~="function" and (type(o.sounds)~="table" or (#o.sounds>0 and not entriesValid(o.sounds))))
+        or (o.channels and not entriesValid(o.channels))
         or (o.appearance~=nil and type(o.appearance)~="function")
         or type(o.play)~="function" or type(o.preview)~="function" then return nil,"notifications" end
+    for _,sample in ipairs(o.samples) do if not toastItem(sample) then return nil,"notifications" end end
     local view,add,layout=form(parent,o)
     local f=view.frame
     local sample,width=o.samples[1]
@@ -3565,17 +3746,9 @@ function lib.NewNotificationPreview(parent,o)
     add("sample","Example","choice",{choices=o.samples,get=function() return sample.id end,
         set=function(id) for _,s in ipairs(o.samples) do if s.id==id then sample=s end end end})
     add("enabled","Play a sound","check")
-    add("sound","Sound cue","choice",{choices=o.sounds,disabled=muted})
-    local function playable()
-        if muted() then return end
-        for _,s in ipairs(o.sounds) do
-            if s.id==o.get("sound") and not s.disabledReason and not s.silent then return s.id end
-        end
-    end
-    view.play=action(f,collectionText(o,"play","Play"),function()
-        local id=playable()
-        if id then o.play(id) end
-    end)
+    view.audio=assert(lib.NewSoundPicker(f,{sounds=o.sounds,channels=o.channels,channel=o.channel,
+        muted=o.muted,play=o.play,get=o.get,set=o.set,scope=o.scope,strings=o.strings,disabled=muted}))
+    view.play,view.rows.sound=view.audio.play,view.audio.sound
     view.preview=action(f,collectionText(o,"preview","Preview toast"),function() o.preview(sample) end)
     view.stack=lib.NewToastStack(f,240,1)
     function view.Refresh(w)
@@ -3586,9 +3759,10 @@ function lib.NewNotificationPreview(parent,o)
         local ok,why=view.stack.Render({sample},style.background or 1,style.text or 1,style.icon or 1,style)
         if not ok then return nil,why end
         local y=layout(width,view.stack.height+6)
-        view.play:Update(false,not playable())
-        place(view.play,f,0,y,width/2-4,30)
-        place(view.preview,f,width/2,y,width/2,30)
+        local h=view.audio.Refresh(width)
+        place(view.audio.frame,f,0,y,width,h)
+        y=y+h+6
+        place(view.preview,f,0,y,width,30)
         f:SetSize(width,y+32)
         return y+32
     end
@@ -4029,10 +4203,6 @@ function lib.ChartLayout(rows,series,w,h,zero,guides)
 end
 
 local mint,violet={.42,.86,.75},{.74,.67,1}
-local function rgb(c)
-    return type(c)=="table" and level(c[1]) and level(c[2]) and level(c[3])
-end
-
 function lib.NewChart(parent,o)
     if not parent or type(o)~="table" or not entriesValid(o.series) then return nil,"chart" end
     local bars,spark=o.kind=="bars",o.kind=="spark"
@@ -4394,3 +4564,504 @@ function lib.NewDrawer(parent,o)
     end)
     return v
 end
+
+-- Ordered, persistent rows. A widget factory returns {frame, Refresh(width)}.
+function lib.NewForm(parent,items,changed)
+    if not parent or type(items)~="table" then return nil,"form" end
+    local f=CreateFrame("Frame",nil,parent)
+    local view={frame=f,rows={}}
+    local width,busy
+    local function reflow()
+        if not busy and width then
+            local h=view.Refresh()
+            if changed then changed(h) end
+        end
+    end
+    local function reveal(row)
+        local scroll=parent
+        while scroll and not scroll.GetVerticalScroll do scroll=scroll:GetParent() end
+        if not scroll or not row.frame:GetTop() or not scroll:GetTop() then return end
+        local offset=scroll:GetVerticalScroll()
+        local delta=math.min(0,scroll:GetTop()-row.frame:GetTop())
+        if delta==0 then delta=math.max(0,scroll:GetBottom()-row.frame:GetBottom()) end
+        if delta~=0 then scroll:SetVerticalScroll(math.max(0,offset+delta)) end
+    end
+    local function advance(i,step)
+        for n=i+step,step>0 and #items or 1,step do
+            local row=view.rows[n]
+            if row.Focus and row.Focus(step<0 and items[n].kind=="money" and "copper" or nil) then reveal(row); return end
+        end
+    end
+    for i,item in ipairs(items) do
+        local row
+        if item.heading then
+            local title=label(f,"GameFontNormalLarge","",0,0,100)
+            row={frame=title,Refresh=function(w)
+                title:SetWidth(w)
+                title:SetText(item.heading)
+                return title:GetStringHeight()+4
+            end}
+        elseif item.actions then
+            local group=CreateFrame("Frame",nil,f)
+            row={frame=group,buttons={}}
+            for j,a in ipairs(item.actions) do
+                row.buttons[j]=action(group,a.title,function()
+                    if not disabled(item) and not disabled(a) then a.run() end
+                end)
+                hint(row.buttons[j],function() return disabled(item) or disabled(a) end)
+            end
+            function row.Refresh(w)
+                local count=#row.buttons
+                if count==0 then return 0 end
+                local cell=(w+6)/count-6
+                for j,b in ipairs(row.buttons) do
+                    b.title:SetText(item.actions[j].title)
+                    b:Update(false,disabled(item) or disabled(item.actions[j]))
+                    if b.title:GetStringWidth()+28>cell or cell<90 then cell=w end
+                end
+                local h=30
+                for _,b in ipairs(row.buttons) do
+                    b:SetWidth(cell)
+                    h=math.max(h,b.title:GetStringHeight()+12)
+                end
+                for j,b in ipairs(row.buttons) do
+                    place(b,group,cell==w and 0 or (j-1)*(cell+6),cell==w and (j-1)*(h+6) or 0,cell,h)
+                end
+                return cell==w and count*(h+6)-6 or h
+            end
+        elseif item.create then
+            row=item.create(f,reflow)
+        else
+            local opts={}
+            for k,v in pairs(item) do opts[k]=v end
+            opts.nextField=function(step) advance(i,step) end
+            opts.reflow=function() if item.reflow then item.reflow() end; reflow() end
+            row=assert(lib.NewFieldRow(f,opts))
+            row.measure=function(w)
+                local height=row.Refresh()
+                if row.frame:GetWidth()==w and height then return height end
+                return row.Layout(w)
+            end
+        end
+        view.rows[i]=row
+    end
+    local function layout()
+        local y=0
+        for i,row in ipairs(view.rows) do
+            local item=items[i]
+            if item.visible and not item.visible() then row.frame:Hide()
+            else
+                row.frame:Show()
+                local h=assert((row.measure or row.Refresh)(width,disabled(item)))
+                assert(atLeast(h,0),"row height")
+                if h>0 then
+                    if y>0 then y=y+8 end
+                    place(row.frame,f,0,y,width,h)
+                    y=y+h
+                else row.frame:Hide() end
+            end
+        end
+        view.height=y
+        f:SetSize(width,math.max(1,y))
+        return y
+    end
+    function view.Refresh(w)
+        if busy then return view.height or 0 end
+        width=w or width or f:GetWidth()
+        if not atLeast(width,120) then return nil,"width" end
+        busy=true
+        local ok,result=pcall(layout)
+        busy=nil
+        if not ok then error(result,0) end
+        return result
+    end
+    f:SetScript("OnSizeChanged",function(_,w) if w>=120 and w~=width then view.Refresh(w) end end)
+    return view
+end
+
+function lib.NewSoundPicker(parent,o)
+    if not widgetHost(parent,o) or type(o.play)~="function" or
+        (o.channels and not entriesValid(o.channels)) then return nil,"sound" end
+    local f=CreateFrame("Frame",nil,parent)
+    local v={frame=f}
+    local width,scope,failure
+    local function tr(key,text) return collectionText(o,key,text) end
+    local function sounds()
+        local list=o.sounds
+        if type(list)=="function" then
+            local ok,result=pcall(list)
+            list=ok and result
+        end
+        return entriesValid(list) and list or {}
+    end
+    local function find(list,id)
+        for _,item in ipairs(list) do if item.id==id then return item end end
+    end
+    local function state(list)
+        local id=o.get("sound")
+        local channel=o.channels and o.get("channel") or o.channel
+        local cue=find(list,id)
+        local route=o.channels and find(o.channels,channel)
+        local why=disabled(o) or (#list==0 and tr("empty","No sounds available"))
+            or (not cue and tr("missing","Sound unavailable")) or cue.disabledReason
+            or (cue.silent and tr("silent","Silent"))
+            or (o.channels and (not route and tr("missingChannel","Channel unavailable") or route.disabledReason))
+            or (o.muted and o.muted(channel))
+        return why,id,channel
+    end
+    local function selector(key,choices)
+        local opts={kind="dropdown",choices=choices,scope=o.scope,disabled=o.disabled,
+            get=function() return o.get(key) end,
+            set=function(id)
+                local entry=find(key=="sound" and sounds() or o.channels,id)
+                if entry and not entry.disabledReason then o.set(key,id) end
+                v.Refresh()
+            end}
+        local row=assert(lib.NewControl(f,opts))
+        row.control=row.buttons[1]
+        row.options=opts
+        return row
+    end
+    v.sound=selector("sound",{{id="empty",title="—"}})
+    if o.channels then v.channel=selector("channel",o.channels) end
+    local function play()
+        local why,id,channel=state(sounds())
+        if not why and (not o.scope or scope==o.scope()) then
+            local ok,result,reason=pcall(o.play,id,channel)
+            if not ok or result==false then failure=ok and validText(reason) and reason or tr("failed","Playback failed") end
+        end
+        v.Refresh()
+    end
+    v.button=lib.NewControl(f,{kind="button",title=tr("play","Play"),run=play})
+    v.play=v.button.buttons[1]
+    local title=label(f,"GameFontHighlight",tr("sound","Sound cue"),0,0,100)
+    local reason=label(f,"GameFontHighlightSmall","",0,0,100)
+    function v.Refresh(w)
+        width=w or width or 320
+        scope=o.scope and o.scope()
+        local list=sounds()
+        local why,id=state(list)
+        local opts=v.sound.options
+        opts.title=tostring(id or "—")
+        opts.choices=#list>0 and list or {{id="empty",title=opts.title}}
+        opts.disabledReason=#list==0 and tr("empty","No sounds available") or nil
+        title:SetWidth(width)
+        local y=title:GetStringHeight()+5
+        local bw=math.min(width*.4,math.max(68,v.play.title:GetStringWidth()+30))
+        local sw=width-bw-6
+        local h=v.sound.Refresh(sw)
+        place(v.sound.frame,f,0,y,sw,h)
+        v.button.SetDisabled(why)
+        local bh=v.button.Refresh(bw)
+        place(v.button.frame,f,sw+6,y,bw,bh)
+        y=y+math.max(h,bh)
+        if v.channel then
+            local ch=v.channel.Refresh(width)
+            place(v.channel.frame,f,0,y+5,width,ch)
+            y=y+5+ch
+        end
+        v.reason=why or failure
+        if v.reason and type(v.reason)~="string" then v.reason=tr("disabled","Playback disabled") end
+        failure=nil
+        reason:SetText(v.reason or "")
+        reason:SetWidth(width)
+        reason:ClearAllPoints()
+        reason:SetPoint("TOPLEFT",0,-y-5)
+        if v.reason then y=y+reason:GetStringHeight()+6 end
+        f:SetSize(width,y)
+        return y
+    end
+    v.Refresh()
+    return v
+end
+
+-- The caller owns placement. Use a separate stack for the movement sample.
+function lib.NewToastQueue(parent,width,capacity,o)
+    local stack=lib.NewToastStack(parent,width,capacity)
+    if not stack or type(o)~="table" or not atLeast(o.duration,.01)
+        or not atLeast(o.limit or 0,0) or (o.limit or 0)%1~=0
+        or not atLeast(o.fade or 0,0) or not atLeast(o.glide or 0,0) then return nil,"queue" end
+    local clock=CreateFrame("Frame",nil,parent)
+    local live,waiting={},{}
+    local scope=o.scope and o.scope()
+    local v={stack=stack,clock=clock}
+    local function emit(e,event)
+        if o.notify then pcall(o.notify,e.item,event) end
+    end
+    local function animate()
+        for i,e in ipairs(live) do
+            local row=stack.rows[i]
+            local remaining=o.duration-e.age
+            row:SetAlpha(remaining<(o.fade or 0) and remaining/o.fade or 1)
+            if (o.glide or 0)>0 then
+                local x=12*math.max(0,1-e.age/o.glide)
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-e.top/row:GetScale())
+            end
+        end
+    end
+    local function tick(_,dt)
+        if o.scope and scope~=o.scope() then v.Cancel(); return end
+        local expired={}
+        for i=#live,1,-1 do
+            local e=live[i]
+            e.age=e.age+dt
+            if e.age>=o.duration then expired[#expired+1]=table.remove(live,i) end
+        end
+        if #expired>0 then v.Refresh() else animate() end
+        for _,e in ipairs(expired) do emit(e,"expire") end
+    end
+    function v.Refresh(w)
+        if o.scope and scope~=o.scope() then v.Cancel() end
+        if w then assert(stack.SetWidth(w)) end
+        local items,shown={},{}
+        while #live<capacity and #waiting>0 do
+            local e=table.remove(waiting,1)
+            live[#live+1]=e
+            shown[#shown+1]=e
+        end
+        for i,e in ipairs(live) do items[i]=e.item end
+        local style=o.appearance and o.appearance() or {}
+        assert(stack.Render(items,style.background or 1,style.text or 1,style.icon or 1,style))
+        local top=0
+        for i,e in ipairs(live) do
+            e.top=top
+            local row=stack.rows[i]
+            top=top+(row:GetHeight()+8)*row:GetScale()
+        end
+        animate()
+        clock:SetScript("OnUpdate",#live>0 and tick or nil)
+        for _,e in ipairs(shown) do emit(e,"show") end
+        return stack.height
+    end
+    function v.Push(item)
+        if o.scope and scope~=o.scope() then v.Cancel() end
+        if not toastItem(item) then return nil,"item" end
+        local e={item=item,age=0}
+        if #live>=capacity and #waiting>=(o.limit or 0) then emit(e,"discard"); return false end
+        waiting[#waiting+1]=e
+        if #live==capacity then emit(e,"queue") else v.Refresh() end
+        return true
+    end
+    function v.Cancel()
+        scope=o.scope and o.scope()
+        local active,pending=live,waiting
+        live,waiting={},{}
+        clock:SetScript("OnUpdate",nil)
+        stack.Render({},0,0,0)
+        for _,e in ipairs(active) do emit(e,"cancel") end
+        for _,e in ipairs(pending) do emit(e,"cancel") end
+    end
+    clock:SetScript("OnHide",v.Cancel)
+    return v
+end
+
+-- Only regions created here are modified. One pool per drawing parent.
+function lib.NewIconOverlay(target)
+    if not target or not target.GetParent then return nil,"target" end
+    local parent=target.CreateTexture and target or target:GetParent()
+    if not parent or not parent.CreateTexture then return nil,"target" end
+    if InCombatLockdown() and parent.IsProtected and parent:IsProtected() then return nil,"combat" end
+    lib.overlayPools=lib.overlayPools or {}
+    local pool=lib.overlayPools[parent]
+    if not pool then
+        pool={}
+        lib.overlayPools[parent]=pool
+        parent:HookScript("OnHide",function()
+            for _,slot in ipairs(pool) do if slot.owner then slot.owner.Clear() end end
+        end)
+    end
+    local slot
+    for _,candidate in ipairs(pool) do if not candidate.owner then slot=candidate; break end end
+    if not slot then
+        slot={badge=parent:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")}
+        for i=1,6 do slot[i]=parent:CreateTexture(nil,"OVERLAY",nil,1) end
+        pool[#pool+1]=slot
+    end
+    local v={}
+    slot.owner=v
+    function v.Clear()
+        if slot.owner~=v then return end
+        for _,t in ipairs(slot) do t:Hide() end
+        slot.badge:Hide()
+        slot.badge:SetText("")
+        v.description=nil
+    end
+    function v.Release()
+        v.Clear()
+        if slot.owner==v then slot.owner=nil end
+    end
+    function v.Update(o)
+        if slot.owner~=v then return nil,"released" end
+        v.Clear()
+        if InCombatLockdown() and parent.IsProtected and parent:IsProtected() then return nil,"combat" end
+        if type(o)~="table" or not rgb(o.color) or not level(o.opacity)
+            or (o.blend and o.blend~="ADD" and o.blend~="BLEND" and o.blend~="MOD")
+            or (o.badge and not validText(o.badge)) then return nil,"decoration" end
+        if o.opacity==0 or not target:IsShown() or (target.GetTexture and not target:GetTexture()) then return true end
+        local function draw(i,point,other,w,h)
+            local t=slot[i]
+            t:ClearAllPoints()
+            t:SetPoint(point,target,point)
+            if other then t:SetPoint(other,target,other) end
+            if w then t:SetWidth(w) end
+            if h then t:SetHeight(h) end
+            t:SetBlendMode(o.blend or "BLEND")
+            t:SetColorTexture(o.color[1],o.color[2],o.color[3],o.opacity)
+            t:Show()
+        end
+        if o.tint~=false then draw(1,"TOPLEFT","BOTTOMRIGHT") end
+        if o.border then
+            draw(2,"TOPLEFT","TOPRIGHT",nil,2)
+            draw(3,"BOTTOMLEFT","BOTTOMRIGHT",nil,2)
+            draw(4,"TOPLEFT","BOTTOMLEFT",2)
+            draw(5,"TOPRIGHT","BOTTOMRIGHT",2)
+        end
+        if o.corner then draw(6,"TOPLEFT",nil,7,7) end
+        if o.badge then
+            slot.badge:ClearAllPoints()
+            slot.badge:SetPoint("TOPRIGHT",target,"TOPRIGHT",-2,-2)
+            slot.badge:SetWidth(math.max(1,target:GetWidth()-4))
+            slot.badge:SetMaxLines(1)
+            slot.badge:SetText(o.badge)
+            slot.badge:SetAlpha(o.opacity)
+            slot.badge:Show()
+        end
+        v.description=o.description or o.badge
+        return true
+    end
+    v.Clear()
+    return v
+end
+
+-- A renderer may also write into a host preview implementing these two methods.
+function lib.NewTooltipSections()
+    local providers,frames={},{}
+    local v={}
+    function v.Register(owner,id,priority,provide)
+        if not validText(owner) or not validText(id) or type(provide)~="function"
+            or type(priority)~="number" or not (math.abs(priority)<math.huge) then return nil,"provider" end
+        local key=#owner..":"..owner..id
+        local entry={owner=owner,id=id,priority=priority,provide=provide}
+        providers[key]=entry
+        return function() if providers[key]==entry then providers[key]=nil end end
+    end
+    local function append(tip,section,shift)
+        if type(section)~="table" then return end
+        local lines={}
+        local function line(left,right)
+            assert(validText(left) and (not right or validText(right)))
+            lines[#lines+1]={left,right}
+        end
+        if section.heading then
+            local icon=section.icon and ("|T"..section.icon..":14|t ") or ""
+            line(icon..section.heading)
+        end
+        for _,r in ipairs(section.rows or {}) do
+            if shift or not r.shift then line(r.label,r.value) end
+        end
+        if section.status then line(section.status) end
+        if #lines==0 then return end
+        if section.separator then tip:AddLine(" ") end
+        for _,r in ipairs(lines) do
+            if r[2] then tip:AddDoubleLine(r[1],r[2],1,1,1,1,.82,.4)
+            else tip:AddLine(r[1],1,.82,.4,true) end
+        end
+        return true
+    end
+    function v.Clear(tip) frames[tip]=nil end
+    function v.Render(tip,item,shift,redraw)
+        if not tip or not item or (tip.IsForbidden and tip:IsForbidden()) then return end
+        local ordered={}
+        local state={item=item}
+        frames[tip]=state
+        for key,p in pairs(providers) do
+            ordered[#ordered+1]={key=key,p=p}
+        end
+        table.sort(ordered,function(a,b)
+            if a.p.priority~=b.p.priority then return a.p.priority<b.p.priority end
+            if a.p.owner~=b.p.owner then return a.p.owner<b.p.owner end
+            return a.p.id<b.p.id
+        end)
+        local function draw()
+            if frames[tip]~=state then return end
+            for _,entry in ipairs(ordered) do
+                if providers[entry.key]==entry.p then
+                    local ok,written=pcall(append,tip,entry.section,shift)
+                    if ok and written then state.written=true end
+                end
+            end
+        end
+        for _,entry in ipairs(ordered) do
+            local function reply(section)
+                if frames[tip]~=state or providers[entry.key]~=entry.p or entry.done then return end
+                entry.section,entry.done=section,true
+                if state.ready then
+                    if redraw then redraw(draw)
+                    elseif not state.written then draw() end
+                end
+            end
+            local ok,section=pcall(entry.p.provide,item,shift,reply)
+            if ok and section then reply(section) end
+        end
+        state.ready=true
+        draw()
+        return state.written
+    end
+    function v.Attach(tip)
+        if not tip or not tip.HookScript then return nil,"tooltip" end
+        local enabled=true
+        lib.tooltipHooks=lib.tooltipHooks or {}
+        local hook=lib.tooltipHooks[tip]
+        if not hook then
+            hook={listeners={}}
+            lib.tooltipHooks[tip]=hook
+            local function clear()
+                hook.item=nil
+                for listener in pairs(hook.listeners) do listener.Clear(tip) end
+            end
+            function hook.show(data)
+                if not next(hook.listeners) or (tip.IsForbidden and tip:IsForbidden()) then return end
+                local item=data and data.id
+                if not item and tip.GetItem then
+                    local _,link=tip:GetItem()
+                    item=link and tonumber(link:match("item:(%d+)"))
+                end
+                if not item then clear(); return end
+                if item==hook.item then return end
+                clear()
+                hook.item=item
+                for listener in pairs(hook.listeners) do listener.Render(tip,item,IsShiftKeyDown()) end
+            end
+            local api=_G.TooltipDataProcessor
+            local kind=_G.Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
+            if api and api.AddTooltipPostCall and kind and not lib.tooltipPost then
+                lib.tooltipPost=pcall(api.AddTooltipPostCall,kind,function(frame,data)
+                    local h=lib.tooltipHooks[frame]
+                    if h then h.show(data) end
+                end)
+            end
+            if not lib.tooltipPost then
+                if not tip.HasScript or not tip:HasScript("OnTooltipSetItem") then
+                    lib.tooltipHooks[tip]=nil
+                    return nil,"unsupported"
+                end
+                tip:HookScript("OnTooltipSetItem",function() hook.show() end)
+            end
+            tip:HookScript("OnHide",clear)
+            if tip.HasScript and tip:HasScript("OnTooltipCleared") then tip:HookScript("OnTooltipCleared",clear) end
+        end
+        hook.listeners[v]=(hook.listeners[v] or 0)+1
+        return function()
+            if not enabled then return end
+            enabled=false
+            hook.listeners[v]=hook.listeners[v]-1
+            if hook.listeners[v]==0 then hook.listeners[v]=nil; v.Clear(tip) end
+            if not next(hook.listeners) then hook.item=nil end
+        end
+    end
+    return v
+end
+
+-- All independently installed addons share one ordering domain for native tips.
+lib.ItemTooltips=lib.ItemTooltips or lib.NewTooltipSections()
