@@ -12,6 +12,11 @@ test-standard:
 
 test-ct:
 	CT="$(CT)" python3 -B tests/checkthat.py
+	CT="$(CT)" python3 -B tests/release_check.py
+
+.PHONY: test-consumers
+test-consumers:
+	CT="$(CT)" python3 -B tests/consumers.py
 
 check-policy:
 	conftest verify --policy policy

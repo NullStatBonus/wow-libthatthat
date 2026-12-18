@@ -1,5 +1,12 @@
 # Changelog
 
+## LibThatThat-1.0 minor 8 (1.0.8 candidate)
+
+- Scope picker callbacks to the active edit and restore rejected slider values.
+- Keep confirmation actions visible, draw dropdown arrows without font glyphs, hide unused scrollbars and recover failed drawer opens.
+- Configure appearance fields independently and reuse resolved display styles in notification previews.
+- Exercise CheckThat on both clients in CI and provide a disposable in-game review addon.
+
 ## LibThatThat-1.0 minor 7 (1.0.7)
 
 - Add standalone controls, scroll areas, scrollbars, grouped bars, line charts, passive sparklines, summary cards, tables and parent-scoped drawers.
