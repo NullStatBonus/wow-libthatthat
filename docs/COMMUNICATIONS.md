@@ -1,0 +1,62 @@
+# Cross-addon communication checks
+
+[Roadmap #42](https://github.com/NullStatBonus/wow-libthatthat/issues/42) · [Chat #43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) · [Merchant and auction #44](https://github.com/NullStatBonus/wow-libthatthat/issues/44)
+
+These checks record **what the pinned addons do today**. A green build includes exact reproductions of three host defects. It does not certify a safe purchase or sale. Each reproduction has its own assertions, issue number and count in the job summary. A new failure, wrong amount, vanished reproduction, skipped case or missing plan fails the build.
+
+## Run locally
+
+Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits must both be present. For review commits outside the default branch, fetch the corresponding PR refs in the [audit table](../tasks/plan.md#what-changed-since-the-audit).
+
+| Sibling folder | Git commit | Role |
+| --- | --- | --- |
+| wow-checkthat | `806f51ec482719320e281de100aca0445d0fbcfd` | CheckThat 1.5.0 CLI and player addon |
+| wow-keepthat | `08dec92c63b548aa8a171cf386e6b25487073117` | LTT minor 6, original matrix and command regression |
+| wow-keepthat | `cbccea520e08671c89cc196c48b814da63c1770e` | LTT minor 11, current command, merchant and protection tests |
+| wow-closest-vendor | `64f26c60fc1ddc7b4f9a605eee80a6d9e964d24b` | Public repository `NullStatBonus/wow-closestvendor` |
+| wow-dontdothat | `a14f4452e103aa8e3850e0a33bdb3b87104b8d35` | Guard and confirmation callbacks |
+| wow-sellthat | `8920ee9ab150303db804c6cd95b1e2a01d2bf633` | Private owner run, LTT minor 7 |
+
+Use a separate checkout of CheckThat at the listed commit for exact CLI parity. Install its requirements into its `.venv` as in [CI](../.github/workflows/verify.yml).
+
+```sh
+export CT=../wow-checkthat/tools/ct
+python3 -B tests/consumers.py --public
+make test-consumers
+```
+
+Run the first command after `export` on a public checkout. The Make target includes private SellThat. To run just these checks, use `python3 -B tests/consumers.py --communications-only` with optional `--public`. Add `--require-parity` to exit unsuccessfully while any transaction defect reproduces. The normal build requires the exact pinned outcomes. Advance the host SHA, checkout in CI, expectation and counts together. When a host fixes a defect, replace its `REPRO` case with the intended assertion and remove that expected count. Revert those edits together on rollback.
+
+## Expected results
+
+Counts **per client** on both Classic Era and WoW Forever. Each command case makes multiple assertions. Reproductions count executions across orders, APIs, choices and participant sets.
+
+| Scope | Chat | Other checks | CV #115 | DDT #121 | ST #102 | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Public | 25 | 46 | 4 | 24 | — | 99 |
+| Owner | 32 | 92 | 6 | 32 | 12 | 174 |
+
+The owner run checks ten plans and the public run eight with `ct validate --strict` and `ct lines --strict`. The owner scan reports 157 source patterns including 12 partial matches and zero missing. A partial source match cannot verify a live event. The existing provider matrix separately runs 126 cases across the two clients and rejects the deliberately wrong winner on both.
+
+[The runner](../tests/communications.py) extracts immutable archives. Disposable manifests observe the loaded namespaces and assert the actual order. Only the test directories receive a simulated game endpoint. For command checks the real CheckThat addon loads last as the test root because CheckThat dependencies are simulated by the runner. Separate standalone checks exercise missing, late and API 1 through 5 providers. For transactions, run the player addons in both directions, then leave each out in turn. CheckThat stays outside the player set as the offline runner.
+
+[Command assertions](../tests/communications/chat.lua) check local chat before wrapping, aliases, login, reload, invalid input, repeated toggles, log access and cancellation. Check the [message counts](../tasks/plan.md#measured-replies) together with content, recording state, string entries and timestamped entries. A duplicated real reply and help padded to status length must fail the corresponding assertions. SellThat currently returns help for status and debug, keeps recording, and opens the viewer for `log clear`. Its reply fails the target recording-status check. Don’t Do That currently echoes a technical marker alongside the acknowledgement. These are baselines for the host pilots. No outgoing chat is allowed.
+
+## Transaction evidence
+
+- [Closest Vendor #115](https://github.com/NullStatBonus/wow-closestvendor/issues/115) and [#109](https://github.com/NullStatBonus/wow-closestvendor/issues/109). Full bags block restock. With space for 600 arrows, three unguarded orders yield 600 and cost 1,500 copper. With the guard, three requests and three prompt observations leave only one answerable question. One approval yields 200 for 500 copper. Preserve the request wording until verified. The fix must account for every order exactly once.
+- [Don’t Do That #121](https://github.com/NullStatBonus/wow-dontdothat/issues/121). A 500-copper bundle shrinks from five to one before confirmation. Both acceptance buttons currently send ten units for 5,000 copper on both APIs. Require zero stale calls after the fix. An unchanged offer costs 1,000 once despite a repeated callback. Decline, Escape and close leave money and stock untouched. The popup has no timer. Wait 31 seconds, verify no automatic purchase, then cancel. Check manual toast position, recap preferences and protected material where installed.
+- [SellThat #92](https://github.com/NullStatBonus/wow-sellthat/issues/92). One verified stack and one refused attempt produce one receipt. Late bag changes and unrelated cash produce no second receipt. In a separate partial sale, two units return 200 copper less 80 cost exactly once with either event first. An expired inventory change earns no credit.
+- [SellThat #102](https://github.com/NullStatBonus/wow-sellthat/issues/102). An eligible stack of 20 Arcanite Bars reaches the auction sell slot. After a real sweep, KeepThat reports protection when marking the item or switching profiles. The pinned SellThat still stages the stack once in either case. Require zero staging calls after the fix. No auction is submitted.
+
+## Formatter decision
+
+[Issue #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) awaits [Closest Vendor #120](https://github.com/NullStatBonus/wow-closestvendor/issues/120) and [Don’t Do That #125](https://github.com/NullStatBonus/wow-dontdothat/issues/125). Neither pilot input embeds LTT. Closest Vendor’s `Core.lua` escapes pipes before printing. Don’t Do That’s `Core/Slash.lua` uses AceConsole, while `UI/Alert.lua` separately formats warnings. Shared wording alone does not establish removable logic.
+
+KeepThat already calls `NewCopyWindow` in `Debug/Export.lua`, `NewConfirmation` in `Core/Adapter.lua` and `LibraryVersions` and `VersionReport` in `Core/Libraries.lua`. SellThat calls the copy and confirmation APIs in `UI/LogWindow.lua` and `UI/Merchant.lua`. Check those existing capabilities before adding any API.
+
+After both pilot PRs land, link their commits and compare the same commands and synthetic inputs before and after extraction. Record duplicated operations, production lines removed per host after adapters and fallback, translation changes separately, packaged ZIP bytes and warm median and p95 cost per event under the same interpreter and machine. Include plain text, trusted links, untrusted pipes and missing or older providers. Keep dispatch, history, clocks, redaction, profiles, transactions and protected inputs in the hosts. If both hosts cannot remove duplicated logic, keep the conventions and tests. A runtime proposal needs separate approval, a new minor, both load orders, rollback and compatibility evidence. No tag for this tooling change.
+
+## Native review
+
+Use a test character with the matching addon versions. Check chat wrapping and links with `/cvn help` and `/cvn misspelt`. Try `/ddt debug on`, inspect `/ddt log`, then restore the prior recording setting. Open a clear confirmation only to cancel it. Verify local chat and retained history after reload. At a vendor, dismiss any question without accepting. Do not reproduce purchases, sales or auction staging on live inventory. Hardware input, sound, native popups and server outcomes require separate host verification.
