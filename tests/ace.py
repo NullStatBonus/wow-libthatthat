@@ -6,6 +6,8 @@ from subprocess import run
 import sys
 from tempfile import TemporaryDirectory
 
+from packages import VERSIONS, bundle
+
 libs = Path(sys.argv[1])
 modules = ("CallbackHandler-1.0", "AceDB-3.0", "AceConsole-3.0", "AceGUI-3.0",
            "AceConfig-3.0", "AceDBOptions-3.0")
@@ -22,5 +24,19 @@ with TemporaryDirectory(dir=".") as tmp:
         (addon / f"SettingsFixture_{flavor}.toc").write_text(
             f"## Interface: {interface}\n## Title: SettingsFixture\n## SavedVariables: FixtureDB\n"
             + "\n".join(files) + "\n")
-    run([os.environ.get("CT", "ct"), "test", str(addon), "--tests", "tests/ace",
-         "--client", "both", "--strict"], check=True)
+
+    def test(directory):
+        run([os.environ.get("CT", "ct"), "test", str(addon), "--tests", directory,
+             "--client", "both", "--strict"], check=True)
+
+    test("tests/ace")
+    # Each reload starts on the frozen embed. Only the first login loads the
+    # later provider, so LibStub never has to downgrade a table in place.
+    runtime = addon / "LibThatThat-1.0.lua"
+    bootstrap = b"""
+ns.beforeLoad,ns.reason=ns.LTTProvider(8,"NewSettingsWindow")
+function ns.loadNewer(...)
+"""
+    runtime.write_bytes(bundle()[VERSIONS] + bootstrap + runtime.read_bytes()
+                        + b"\nend\n" + Path("tests/fixtures/minor8.lua").read_bytes())
+    test("tests/rollback")
