@@ -43,19 +43,19 @@ def run_case(base, root, case, notices=False, normal=False, mutation=False):
         runtime = folder / SCRIPTS[1]
         if name == CV:
             runtime.parent.mkdir(parents=True)
-            data = (bundle()[SCRIPTS[1]] if minor == 9 else
+            data = (bundle()[SCRIPTS[1]] if minor == 10 else
                     Path(f"tests/fixtures/minor{minor}.lua").read_bytes())
             runtime.write_bytes(data)
             (folder / VERSIONS).write_text(
                 'local _,ns=...\nns.LibThatThatPins={{major="LibThatThat-1.0",minor=%d}}\n' % minor)
-        elif minor == 9:
+        elif minor == 10:
             for path, data in bundle(base / name / "Libs").items():
                 (folder / path).write_bytes(data)
-        elif minor == 8:
-            data = Path("tests/fixtures/minor8.lua").read_bytes()
+        elif minor in (8, 9, 10):
+            data = Path(f"tests/fixtures/minor{minor}.lua").read_bytes()
             lines = (folder / VERSIONS).read_bytes().splitlines(keepends=True)
-            lines[2] = ('    {major="LibThatThat-1.0", minor=8, sha256="%s"},\n'
-                        % sha256(data).hexdigest()).encode()
+            lines[2] = ('    {major="LibThatThat-1.0", minor=%d, sha256="%s"},\n'
+                        % (minor, sha256(data).hexdigest())).encode()
             runtime.write_bytes(data)
             (folder / VERSIONS).write_bytes(b"".join(lines))
         print(name, minor, sha256(runtime.read_bytes()).hexdigest(), flush=True)
@@ -121,21 +121,21 @@ def main():
         for name, minor in ((KT, 6), (peer, 7)):
             if args.keepthat_only and name != KT:
                 continue
-            for version in (minor, 8, 9):
+            for version in (minor, 8, 9, 10):
                 scenario(base, [(name, version)])
         if args.keepthat_only:
             return
-        for kt in (6, 8, 9):
-            for version in (7, 8, 9):
+        for kt in (6, 8, 9, 10):
+            for version in (7, 8, 9, 10):
                 pair = [(KT, kt), (peer, version)]
                 scenario(base, pair)
                 scenario(base, pair[::-1])
-        pair = [(KT, 9), (peer, 9)]
+        pair = [(KT, 10), (peer, 10)]
         for order in (pair, pair[::-1]):
             scenario(base, order, notices=True)
         scenario(base, pair, normal=True)
-        print(f"{KT} + {peer} passed 48 standalone and mixed, 4 notice and 2 normal cells")
-        scenario(base, [(KT, 6), (peer, 9)], mutation=True)
+        print(f"{KT} + {peer} passed 80 standalone and mixed, 4 notice and 2 normal cells")
+        scenario(base, [(KT, 6), (peer, 10)], mutation=True)
 
 
 if __name__ == "__main__":

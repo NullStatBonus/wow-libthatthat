@@ -225,3 +225,71 @@ ct.test("ordinary Ace rows align without changing the global checkbox",function(
     ctx.eq(check.checkbg:GetPoint(1),"TOPLEFT")
     ctx.eq(check.text:GetAlpha(),1)
 end)
+
+ct.test("opt-in recovery contains Ace and custom page failures in one shell",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local registry=LibStub("AceConfigRegistry-3.0")
+    local dialog=LibStub("AceConfigDialog-3.0")
+    local stale
+    local fail,attempts,cleaned,fallback=true,0,0,0
+    local reports={}
+    local opts={retry="Again",report=function(id,phase,err)
+        reports[#reports+1]={id,phase,err}
+    end}
+    local err={}
+    registry:RegisterOptionsTable("Recovery",{type="group",name="Recovery",args={
+        ace={type="group",name="Embedded",args={enabled={type="toggle",name="Enabled",get=function()return false end}}}}})
+    local view=assert(lib.NewSettingsWindow({app="Recovery",title="KeepThat",recovery=opts,
+        scope=function()return "Default" end,fallback=function()fallback=fallback+1 end,
+        pages={{id="home",title="Home",render=function()return 40 end},
+            {id="appearance",title="Appearance",render=function(_,_,v)
+                attempts=attempts+1
+                if fail then stale=v.Guard(function()error("stale")end); v.OnLeave(function()cleaned=cleaned+1 end); error(err) end
+                return 55
+            end},{id="ace",title="Embedded"}}}))
+    local f=view.frame
+    assert(view.Open("appearance"))
+    ctx.eq(reports[1][2],"open")
+    ctx.eq(reports[1][3],err)
+    ctx.eq(cleaned,1)
+    stale()
+    ctx.eq(view.status.button.title:GetText(),"Again")
+    assert(view.Refresh())
+    f:SetWidth(490)
+    ctx.eq(attempts,1)
+    view.status.button:Click()
+    ctx.eq(attempts,2)
+    ctx.eq(reports[2][2],"retry")
+    fail=false
+    local notice=view.status
+    view.status.button:Click()
+    ctx.eq(notice.frame:IsShown(),false)
+    ctx.eq(view.status,nil)
+    fail=true
+    view.Refresh()
+    ctx.eq(reports[3][2],"refresh")
+    view.Select("home")
+    view.Select("appearance")
+    ctx.eq(reports[4][2],"select")
+    fail=false
+    view.Retry()
+    fail=true
+    f:GetScript("OnSizeChanged")(f)
+    ctx.eq(reports[5][2],"resize")
+    local open=dialog.Open
+    dialog.Open=function(...) open(...);error(err) end
+    view.Select("ace")
+    ctx.eq(view.pane,nil)
+    ctx.eq(reports[6][1],"ace")
+    dialog.Open=open
+    assert(view.Retry())
+    assert(view.pane)
+    opts.message=function()error("localization")end
+    ctx.eq(view.Select("appearance"),nil)
+    ctx.eq(reports[#reports][2],"recovery")
+    assert(view.Select("home"))
+    ctx.eq(f,view.frame)
+    ctx.eq(fallback,0)
+    view.Close()
+    ctx.eq(f:IsShown(),false)
+end)

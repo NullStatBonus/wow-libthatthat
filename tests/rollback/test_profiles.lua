@@ -1,5 +1,5 @@
 local ct=...
-ct.test("Ace settings survive minor 8 to 9 and a fresh login with only 8",{
+ct.test("Ace settings survive minor 10 upgrade and a fresh login with the previous embed",{
     checkThat="missing",
     savedVariables={FixtureDB={profiles={Default={enabled=false,limit=0,future={unknown=42}}}}},
 },function(ctx)
@@ -8,8 +8,8 @@ ct.test("Ace settings survive minor 8 to 9 and a fresh login with only 8",{
         ctx.eq(ctx.ns.reason,"missing")
         local db=LibStub("AceDB-3.0"):New("FixtureDB",nil,true)
         local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
-        ctx.eq(minor,8)
-        local provider,why=ctx.ns.LTTProvider(9,"NewControl")
+        ctx.eq(minor,ctx.ns.frozen)
+        local provider,why=ctx.ns.LTTProvider(10,"NewControl")
         ctx.eq(provider,nil)
         ctx.eq(why,"older")
         local name="RollbackSettings"
@@ -27,10 +27,10 @@ ct.test("Ace settings survive minor 8 to 9 and a fresh login with only 8",{
     ctx.eq(db.profile.enabled,false)
     local frame=assert(view.frame)
     ctx.ns.loadNewer()
-    local active,minor=ctx.ns.LTTProvider(9,"NewControl")
+    local active,minor=ctx.ns.LTTProvider(10,"NewControl")
     ctx.eq(active,lib)
-    ctx.eq(minor,9)
-    local unavailable,why=ctx.ns.LTTProvider(9,"MissingOptionalMethod")
+    ctx.eq(minor,10)
+    local unavailable,why=ctx.ns.LTTProvider(10,"MissingOptionalMethod")
     ctx.eq(unavailable,nil)
     ctx.eq(why,"MissingOptionalMethod")
     assert(view.Open("home"))

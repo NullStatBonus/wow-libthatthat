@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.9](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.9) · **Next** independent addon adoption · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+**Current release** [v1.0.9](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.9) · **Next** 1.0.10 shared presentation · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -17,12 +17,20 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 [PR #29](https://github.com/NullStatBonus/wow-libthatthat/pull/29) automated the mixed-version matrix without changing the shipped Lua. The [merged owner push](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50330741532) passed 54 KeepThat and SellThat cases, including both load orders, and verified all ten client manifests. The [public fixture run](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50326298016) passed 54 cases with KeepThat and a test-only Closest Vendor embed. Both clients rejected the deliberately wrong winner in each run.
 
-The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8, loads minor 9 while the window is open and reloads with only minor 8. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8 or 9, loads minor 10 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+
+## 1.0.10 shared presentation · release candidate
+
+[Migration guide and native review](docs/SHARED.md) · [Test addon](samples/SharedCheck.lua)
+
+The owner approved the interactive seven-tab HTML review before implementation. #31 and #32 cover in-window settings recovery and measured forms. #33 and #34 share the native color bridge and sound selector. #35 adds rich toast rows and optional queue lifetime. #36 and #37 cover reusable icon overlays and ordered tooltip contributions.
+
+The expanded offline matrix covers 80 standalone and mixed cases, four notification cases and two normal-load cases per host pair across both clients. The candidate still needs green release CI, native review, a merge and a tag. Keep real bag providers, native tooltip integration and host migrations in the consumer issues.
 
 ## Current work
 
 1. **Verify adoption.** Track each host’s [migration and rollback](docs/ADOPTION.md), including [KeepThat #83](https://github.com/NullStatBonus/wow-keepthat/issues/83) and [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4). Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
-2. **Evaluate [later decisions](#later-decisions).** No 1.0.10 scope is committed. An isolated Don’t Do That default at Y −288 cleared the other two previews by at least 12 units in four offline cases. Production defaults remain unchanged. Verify long text, movement, reset and scale under [DDT #122](https://github.com/NullStatBonus/wow-dontdothat/issues/122) before adding coordination APIs. A second three-action confirmation consumer is still needed.
+2. **Evaluate [later decisions](#later-decisions).** An isolated Don’t Do That default at Y −288 cleared the other two previews by at least 12 units in four offline cases. Production defaults remain unchanged. Verify long text, movement, reset and scale under [DDT #122](https://github.com/NullStatBonus/wow-dontdothat/issues/122) before adding coordination APIs. A second three-action confirmation consumer is still needed.
 
 ## 1.0.8 consolidation
 

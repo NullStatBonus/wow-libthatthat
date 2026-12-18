@@ -301,8 +301,8 @@ local function render(body,width,view)
     area.Refresh(width,math.max(48,view.scroll:GetHeight()-top),height+36)
     return top+area.frame:GetHeight()
 end
-SLASH_LTTRELEASECHECK1="/lttcheck"
-SlashCmdList.LTTRELEASECHECK=function()
+SLASH_LTTRELEASECHECK91="/lttcheck9"
+SlashCmdList.LTTRELEASECHECK9=function()
     if not window then
         window=assert(lib.NewWindow({title="LibThatThat · active minor "..minor,width=810,height=610,
             status=function()return status end,render=render}))
