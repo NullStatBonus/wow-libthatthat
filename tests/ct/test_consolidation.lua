@@ -25,7 +25,11 @@ ct.test("picker answers belong to the visible edit session",function(ctx)
     ctx.eq(writes,1)
     local live=library().NewFieldRow(UIParent,{title="Color",kind="color",
         get=function()return value end,set=function(rgb) writes=writes+1;value=rgb end,
-        pick=function(_,accept) calls.live=accept;return true end})
+        pick=function(rgb,accept)
+            calls.live=accept
+            accept(rgb) -- SetupColorPickerAndShow calls swatchFunc before returning.
+            return true
+        end})
     live.control:Click()
     calls.live(blue);calls.live(red);calls.live({1,0,0})
     ctx.eq(writes,3)

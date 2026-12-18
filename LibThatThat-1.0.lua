@@ -2682,17 +2682,20 @@ local function field(parent,o,inline)
             else
                 local token={}
                 picker=token
-                -- A successful live picker (AceGUI) returns true and may send
-                -- multiple changes followed by the same confirmed color.
+                -- Blizzard echoes the initial swatch during setup, before the
+                -- host can return true to identify a live picker.
                 local live=o.pick(o.get(),function(rgb)
                     if picker~=token then return end
                     if stale() or disabled(o) or not f:IsVisible() then picker=nil;return end
-                    if not token.live then picker=nil end
+                    if not token.live then
+                        if token.answered then return end
+                        token.answered=true
+                    end
                     local old=o.get()
                     if old[1]~=rgb[1] or old[2]~=rgb[2] or old[3]~=rgb[3] then write(rgb) end
                 end)
                 token.live=live==true
-                if live==false and picker==token then picker=nil end
+                if picker==token and (live==false or (not token.live and token.answered)) then picker=nil end
             end
         end)
         if kind=="color" then view.swatch=color(view.control,0,0,0,1) end

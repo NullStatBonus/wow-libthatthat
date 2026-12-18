@@ -18,3 +18,31 @@ ct.test("native review fixture opens and dismisses both dialogs", {checkThat="mi
     w.Close();ctx.slash("/lttcheck")
     ctx.eq(w.frame:IsVisible(),true)
 end)
+
+ct.test("swatch setup, successive drags and cancel repaint the displayed preview",{checkThat="missing"},function(ctx)
+    ctx.slash("/lttcheck")
+    local picker,info,r,g,b={},nil
+    function picker:GetColorRGB() return r,g,b end
+    function picker:SetupColorPickerAndShow(options)
+        info=options
+        r,g,b=info.r,info.g,info.b
+        info.swatchFunc()
+    end
+    ColorPickerFrame=picker
+    local fill=ctx.ns.toast.rows[1].fill
+    local paint=fill.SetColorTexture
+    local seen
+    fill.SetColorTexture=function(self,red,green,blue,alpha)
+        seen={red,green,blue}
+        paint(self,red,green,blue,alpha)
+    end
+    ctx.ns.editor.rows.color.control:Click()
+    r,g,b=1,0,0
+    info.swatchFunc()
+    ctx.same(seen,{1,0,0},"first drag")
+    r,g,b=0,0,1
+    info.swatchFunc()
+    ctx.same(seen,{0,0,1},"second drag")
+    info.cancelFunc()
+    ctx.same(seen,{info.r,info.g,info.b},"restore original background")
+end)

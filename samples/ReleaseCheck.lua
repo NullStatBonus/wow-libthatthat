@@ -24,6 +24,7 @@ local function render(body,w,view)
                     cancelFunc=function()accept(rgb) end})
                 return true
             end})
+        ns.editor,ns.toast=editor,toast
         editor.frame:SetPoint("TOPLEFT")
         period=lib.NewControl(body,{kind="dropdown",choices={{id="today",title="Today"},
             {id="month",title="Last 30 days"}},get=function()return selection end,
