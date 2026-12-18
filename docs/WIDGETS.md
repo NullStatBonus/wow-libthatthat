@@ -31,7 +31,7 @@ Enter, Tab or `row.Commit()` submits one validated total when changed. Shift+Tab
 | --- | --- |
 | text, number | Optional unit. Number accepts min, max, integer and invalid message. |
 | money | One copper amount. Localize gold, silver, copper, invalidGold and invalidCoins via strings. |
-| range | Numeric min, max, optional step and unit. Changes while dragging. |
+| range | Numeric min, max, optional step and unit. Changes while dragging. Set exact=true for typed entry, including fields.scale in NewAppearanceEditor. Enter or Tab commits on-step values. Escape discards edits. Rejection restores the saved value. Supply reflow() to reposition content below the editor when error text changes its height. |
 | check | Boolean with a native checkbox and clickable label. |
 | choice | choices with id, title and optional disabledReason. Reads and writes an ID. |
 | color | RGB array in 0–1. pick(rgb, accept) opens the host picker. Call accept(newRGB) once. For a live AceGUI picker return true to keep the callback open for successive distinct RGB edits. Hide, replacement, scope changes and disabling invalidate old callbacks. |
@@ -69,7 +69,7 @@ Append the ordered descriptors from `IntegrationPages(title, providers)` before 
 
 ## Trackers and windows
 
-`NewTracker(parent, options)` reads items() returning rows with id, title, optional detail, trailing text, tip and disabledReason. Call Refresh(width,height) initially and Refresh() on data changes. Minimum size is 160 by 120. Pass search=false to omit search or match(item,query) for custom filtering. Use empty for localized empty text. Optional selected() and select(id) synchronize the host. Selection survives filtering. Only the explicit actionTitle button calls run(id). Recheck eligibility in the host.
+`NewTracker(parent, options)` reads items() returning rows with id, title, optional detail, trailing text, tip and disabledReason. Call Refresh(width,height) initially and Refresh() on data changes. Default minimum size is 160 by 120 with 46-high rows. Set rowHeight=16 or 20 for compact rows that grow with text and allow width 130. Supply secondary=function(id) ... end and item.secondary={title="+",tip="Expand",disabledReason=nil} for an independent action. Focus(index,true) addresses that visible secondary button. Hosts own paging, targeting and protected actions. Pass search=false to omit search or match(item,query) for custom filtering. Use empty for localized empty text. Optional selected() and select(id) synchronize the host. Selection survives filtering. Only the explicit actionTitle button calls run(id). Recheck eligibility in the host.
 
 `NewWindow({title, parent, width, height, render, status, actions, closed})` provides a standalone movable window. Only title and render are required. Reuse controls in render(body,width,view) and return the full scroll height. Optional status() supplies progress text. Footer actions take title, run(view) and optional disabled(). Open(optionalEditBox) restores focus to that visible input on close. Call Refresh() after changes and Close() to dismiss. Use NewCompanionWindow for Blizzard attachments.
 

@@ -9,4 +9,4 @@
 
 ## 3. Release
 - [x] 3.1 Update documentation and pins and run local suites.
-- [ ] 3.2 Verify PR CI and request native validation.
+- [x] 3.2 Verify PR CI and request native validation.

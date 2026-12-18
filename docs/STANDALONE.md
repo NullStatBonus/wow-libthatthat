@@ -1,4 +1,4 @@
-# Standalone widgets · LibThatThat 1.0.8
+# Standalone widgets · LibThatThat 1.0.9
 
 Use each component under the host frame of your choice. No settings page, window, Ace module, shared screen structure or database is required. The host supplies localized strings, validates business actions and owns navigation and state.
 
@@ -40,6 +40,8 @@ Use `kind` below. Read through get and commit through set. Programmatic changes 
 | stepper | Numeric input with decrement and increment, bounds and step (default 1). |
 | range | Native slider with min, max, optional step and unit. |
 | color | RGB array of three values in 0–1. Supply pick(rgb,accept) to open the host's picker and call accept only on acceptance. |
+
+Button controllers provide SetText(text), GetText(), Resize(width,height) and SetDisabled(reason). Pass nil to restore availability. Money controls expose Focus("gold"), Focus("silver") and Focus("copper"). Range controls accept exact=true for typed entry.
 
 For input fields use [the field validation contract](WIDGETS.md). No routine Reset buttons. Reserve room for inline errors and remeasure following controls after reflow. Minimum widths are 156 for money, 104 for stepper, 96 for range, 76 for search and 36 for color. Allow another 56 for an input unit. Button and grouped controls support explicit Focus(index) outside combat. Arrows move the highlight, Enter or Space activates and Escape or Blur() releases keyboard focus. Reuse NewActionMenu for independent context commands. Its Open(anchor,entries,callback,width) returns the item ID through callback. Popups are screen-clamped and scroll long menus. Escape and arrow keys work outside combat.
 
