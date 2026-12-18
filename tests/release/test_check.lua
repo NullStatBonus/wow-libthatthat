@@ -3,8 +3,9 @@ ct.test("native review fixture opens and dismisses both dialogs", {checkThat="mi
     ctx.slash("/lttcheck")
     local w=ctx.ns.check
     ctx.eq(w.frame:IsVisible(),true)
-    for _,button in ipairs(w.buttons) do
-        button:Click()
+    ctx.ns.tabs.buttons[7]:Click()
+    for _,button in ipairs(ctx.ns.prompts) do
+        button.buttons[1]:Click()
         local found=false
         for _,f in ipairs({w.frame:GetChildren()}) do
             if f:IsVisible() and f:GetFrameStrata()=="FULLSCREEN_DIALOG" then
@@ -49,6 +50,7 @@ end)
 
 ct.test("clicking the period twice dismisses without changing the selection",{checkThat="missing"},function(ctx)
     ctx.slash("/lttcheck")
+    ctx.ns.tabs.buttons[6]:Click()
     local period=ctx.ns.period
     local trigger=period.buttons[1]
     trigger:Click()
@@ -64,19 +66,53 @@ end)
 
 ct.test("public currency focus, reusable buttons and compact tracker review",{checkThat="missing"},function(ctx)
     ctx.slash("/lttcheck")
+    local tabs=ctx.ns.tabs.buttons
+    tabs[2]:Click()
     local r=ctx.ns.review
     r.buttons[2].buttons[1]:Click()
     ctx.eq(r.money.inputs.silver:HasFocus(),true)
-    r.apply.buttons[1]:Click()
-    ctx.eq(r.apply.GetText(),"Saved")
+    for _,key in ipairs({"gold","silver","copper"}) do
+        local n=tonumber(r.money.inputs[key]:GetText())
+        r.money.arrows[key].up:Click()
+        ctx.eq(tonumber(r.money.inputs[key]:GetText()),n+1)
+        r.money.arrows[key].down:Click()
+    end
+    ctx.eq(r.price:GetText(),"Price · 12g 40s 0c")
+    r.test.buttons[1]:Click()
+    ctx.eq(r.test.GetText(),"Clicked")
     r.toggle.buttons[1]:Click()
-    ctx.eq(r.apply.Focus(),nil)
-    r.vendor.rows[1].secondary:Click()
-    ctx.eq(r.vendor.selected,nil)
-    r.select.buttons[1]:Click();r.select.menu.buttons[2]:Click()
-    ctx.eq(r.checklist.rows[14]:IsShown(),true)
-    r.checklist.rows[1].secondary:Click()
-    ctx.eq(r.checklist.selected,nil)
-    r.select.buttons[1]:Click();r.select.menu.buttons[3]:Click()
-    ctx.eq(r.checklist.rows[14]:IsShown(),false)
+    ctx.eq(r.test.Focus(),nil)
+    tabs[3]:Click()
+    ctx.ns.vendor.rows[1].secondary:Click()
+    ctx.eq(ctx.ns.vendor.selected,nil)
+    tabs[4]:Click()
+    local list=ctx.ns.checklist
+    ctx.eq(list.rows[14]:IsShown(),true)
+    list.rows[1].secondary:Click()
+    ctx.eq(list.selected,nil)
+    tabs[5]:Click()
+    ctx.ns.about.toggle:Click()
+    ctx.eq(ctx.ns.about.detail:IsShown(),true)
+    tabs[1]:Click()
+    ctx.eq(ctx.ns.editor.frame:IsVisible(),true)
+    ctx.eq(r.money.frame:IsVisible(),false)
+end)
+
+ct.test("Sales passes wheel to the test page while tabs stay fixed",{checkThat="missing"},function(ctx)
+    ctx.slash("/lttcheck")
+    local ns=ctx.ns
+    ns.tabs.buttons[6]:Click()
+    local scroll=ns.sales.scroll
+    local wheel=scroll:GetScript("OnMouseWheel")
+    wheel(scroll,-1)
+    ctx.eq(ns.area.frame:GetVerticalScroll(),32)
+    ctx.eq(ns.check.scroll:GetVerticalScroll(),0)
+    ns.period.buttons[1]:Click()
+    ns.period.menu.buttons[2]:Click()
+    wheel(scroll,-1)
+    ctx.eq(scroll:GetVerticalScroll(),32)
+    ctx.eq(ns.area.frame:GetVerticalScroll(),0)
+    ns.tabs.buttons[1]:Click()
+    ctx.eq(ns.sales.frame:IsVisible(),false)
+    ctx.eq(ns.area.frame:GetVerticalScroll(),0)
 end)

@@ -2470,8 +2470,18 @@ function lib.MoneyCopper(goldAmount,silver,copper)
     return amount
 end
 
-local function inputBox(parent)
-    local box=CreateFrame("EditBox",nil,parent,"InputBoxTemplate")
+local function inputBox(parent,framed)
+    local box=CreateFrame("EditBox",nil,parent,not framed and "InputBoxTemplate" or nil)
+    if framed then
+        local edge=color(box,.34,.44,.52,1)
+        local fill=box:CreateTexture(nil,"BORDER")
+        fill:SetColorTexture(.067,.114,.161,1)
+        fill:SetPoint("TOPLEFT",1,-1)
+        fill:SetPoint("BOTTOMRIGHT",-1,1)
+        box:SetTextInsets(5,4,0,0)
+        box:SetScript("OnEditFocusGained",function() edge:SetColorTexture(1,.81,.42,1) end)
+        box:SetScript("OnEditFocusLost",function() edge:SetColorTexture(.34,.44,.52,1) end)
+    end
     box:SetAutoFocus(false)
     box:SetFontObject("GameFontHighlight")
     return box
@@ -2568,6 +2578,21 @@ function lib.NewActionMenu(parent)
     return view
 end
 
+local function coinArrow(parent,up,run)
+    local b=CreateFrame("Button",nil,parent)
+    b:SetSize(24,16)
+    color(b,.10,.18,.24,1)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    for i=0,4 do
+        local line=b:CreateTexture(nil,"ARTWORK")
+        line:SetColorTexture(1,.81,.42,1)
+        line:SetSize(2*i+1,1)
+        line:SetPoint("CENTER",0,(2-i)*(up and 1 or -1))
+    end
+    b:SetScript("OnClick",run)
+    return b
+end
+
 -- Native rows for custom screens. Existing AceConfig pages retain their own dispatch.
 local function field(parent,o,inline)
     if not widgetHost(parent,o) or (not inline and not validText(o.title)) then return nil,"field" end
@@ -2645,8 +2670,8 @@ local function field(parent,o,inline)
         return true
     end
     if inline then view.Submit=write end
-    function view.Commit()
-        if not dirty then return false end
+    local function commit(coin,delta)
+        if not dirty and not coin then return false end
         if view.slider then
             local n=tonumber(view.inputs.value:GetText())
             if not n then return fail(o.invalid) end
@@ -2661,6 +2686,12 @@ local function field(parent,o,inline)
                 if text:match("^%d+$") then return tonumber(text) end
             end
             value,why=lib.MoneyCopper(part("gold"),part("silver"),part("copper"))
+            if value and coin then
+                local n=part(coin)+delta
+                if n<0 or (coin~="gold" and n>99) then return false end
+                value=value+delta*({gold=10000,silver=100,copper=1})[coin]
+                if not whole(value) then return fail(o.invalid) end
+            end
             if not value then
                 return fail(why=="gold" and tr("invalidGold","Enter a whole, nonnegative gold amount.")
                     or tr("invalidCoins","Silver and copper must each be 0–99."))
@@ -2674,6 +2705,8 @@ local function field(parent,o,inline)
         end
         return write(value)
     end
+    function view.Commit()return commit()end
+    if money and o.arrows then view.arrows={} end
     local keys=money and {"gold","silver","copper"} or {"value"}
     local captions={}
     if editable or (kind=="range" and o.exact) then
@@ -2685,8 +2718,21 @@ local function field(parent,o,inline)
             return true
         end
         for i,key in ipairs(keys) do
-            local box=inputBox(controls)
+            local box=inputBox(controls,view.arrows)
             view.inputs[key]=box
+            if view.arrows then
+                local function step(delta)
+                    if box:IsVisible() and not disabled(o) and not stale() then commit(key,delta) end
+                end
+                local up=coinArrow(controls,true,function()step(1)end)
+                local down=coinArrow(controls,false,function()step(-1)end)
+                up:SetPoint("TOPLEFT",box,"TOPRIGHT",0,0)
+                down:SetPoint("BOTTOMLEFT",box,"BOTTOMRIGHT",0,0)
+                view.arrows[key]={up=up,down=down}
+                box:SetScript("OnArrowPressed",function(_,keyName)
+                    if keyName=="UP" then step(1) elseif keyName=="DOWN" then step(-1) end
+                end)
+            end
             if money then
                 captions[i]=label(controls,"GameFontHighlightSmall",tr(key,({"Gold","Silver","Copper"})[i]),0,0,70)
                 captions[i]:SetTextColor(unpack(({{1,.8,.35},{.85,.9,1},{1,.65,.45}})[i]))
@@ -2791,7 +2837,7 @@ local function field(parent,o,inline)
         y=y+(validText(help:GetText()) and help:GetStringHeight()+5 or 0)
         local cy=stacked and y+4 or 5
         if inline then cy,y=0,0 end
-        local h=money and 48 or 30
+        local h=view.arrows and 52 or money and 48 or 30
         place(controls,f,x,cy,w-x,h)
         if view.reset then place(view.reset,controls,w-x-54,h-29,54,28) end
         if editable then
@@ -2800,7 +2846,11 @@ local function field(parent,o,inline)
             for i,key in ipairs(keys) do
                 local x=(i-1)*step+6
                 if money then place(captions[i],controls,x,0,step-6,18) end
-                place(view.inputs[key],controls,x,h-28,step-(i==#keys and 6 or 10),26)
+                if view.arrows then
+                    place(view.inputs[key],controls,x,20,step-34,32)
+                else
+                    place(view.inputs[key],controls,x,h-28,step-(i==#keys and 6 or 10),26)
+                end
             end
         elseif view.slider then
             local length=inner
@@ -2844,6 +2894,11 @@ local function field(parent,o,inline)
             if money and not parts[1] then parts={} end
             for i,key in ipairs(keys) do
                 local box=view.inputs[key]
+                if view.arrows then
+                    local pair=view.arrows[key]
+                    pair.up:SetEnabled(not reason)
+                    pair.down:SetEnabled(not reason)
+                end
                 box:EnableMouse(not reason)
                 if reason then box:ClearFocus() end
                 box:SetAlpha(reason and .48 or 1)

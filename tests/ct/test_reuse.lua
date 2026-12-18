@@ -101,3 +101,43 @@ ct.test("features and provenance follow active LibStub without trusting the embe
     ctx.eq(ctx.ns.LTTProvider(9,"NotProvided"),nil)
     ctx.eq(ctx.ns.LTTProvider(10,"NewTracker"),nil)
 end)
+
+ct.test("currency steppers respect drafts, limits, scope and disabled state",function(ctx)
+    local value,calls,locked,scope=9999,0,false,1
+    local money=assert(library().NewControl(UIParent,{kind="money",arrows=true,
+        get=function()return value end,scope=function()return scope end,
+        disabled=function()if locked then return "Locked" end end,
+        set=function(n)calls=calls+1;value=n end}))
+    local a=money.arrows
+    ctx.eq(money.inputs.gold:GetWidth(),money.inputs.copper:GetWidth())
+    a.gold.down:Click()
+    a.silver.up:Click()
+    a.copper.up:Click()
+    ctx.eq(calls,0)
+    a.gold.up:Click()
+    ctx.eq(value,19999)
+    a.silver.down:Click()
+    ctx.eq(value,19899)
+    a.copper.down:Click()
+    ctx.eq(value,19898)
+    local gold=money.inputs.gold
+    gold:SetText("32")
+    gold:GetScript("OnTextChanged")(gold,true)
+    gold:GetScript("OnArrowPressed")(gold,"UP")
+    ctx.eq(value,339898)
+    ctx.eq(calls,4)
+    locked=true
+    a.gold.up:Click()
+    locked=false
+    scope=2
+    a.silver.down:Click()
+    ctx.eq(calls,4)
+    money.Refresh()
+    gold:SetText("bad")
+    gold:GetScript("OnTextChanged")(gold,true)
+    a.copper.down:Click()
+    ctx.eq(calls,4)
+    money.Discard()
+    ctx.eq(gold:GetText(),"33")
+    money.Clear()
+end)
