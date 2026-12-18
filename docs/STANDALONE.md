@@ -1,4 +1,4 @@
-# Standalone widgets · LibThatThat 1.0.7
+# Standalone widgets · LibThatThat 1.0.8
 
 Use each component under the host frame of your choice. No settings page, window, Ace module, shared screen structure or database is required. The host supplies localized strings, validates business actions and owns navigation and state.
 

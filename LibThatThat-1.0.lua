@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 7)
+local lib = stub:NewLibrary("LibThatThat-1.0", 8)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -412,7 +412,17 @@ function lib.NewToastStack(parent, width, capacity)
         for _,row in ipairs(stack.rows) do row:SetWidth(w) end
         return true
     end
-    function stack.Render(items, background, text, icon)
+    function stack.Render(items, background, text, icon, style)
+        local scale=1
+        local tint
+        if style~=nil then
+            if type(style)~="table" then return nil,"style" end
+            scale,tint=style.scale or 1,style.color
+            if not atLeast(scale,.001) or width/scale<60 or (tint~=nil and
+                (type(tint)~="table" or not level(tint[1]) or not level(tint[2]) or not level(tint[3]))) then
+                return nil,"style"
+            end
+        end
         if type(items) ~= "table" or #items > capacity or not (level(background) and level(text)
             and level(icon)) then return nil, "stack" end
         for i = 1, #items do
@@ -426,6 +436,13 @@ function lib.NewToastStack(parent, width, capacity)
         local height = 0
         for i, item in ipairs(items) do
             local row = stack.rows[i] or create(i)
+            if style or row.styled then
+                row:SetScale(scale)
+                row:SetWidth(width/scale)
+                if tint then row.fill:SetColorTexture(tint[1],tint[2],tint[3],1)
+                else row.fill:SetColorTexture(0,0,0,1) end
+                row.styled=style~=nil
+            end
             row.icon:SetTexture(item.icon)
             row.icon:SetShown(item.icon ~= nil)
             row.accent:Hide()
@@ -437,14 +454,14 @@ function lib.NewToastStack(parent, width, capacity)
             local x = item.icon and 44 or 8
             row.message:ClearAllPoints()
             row.message:SetPoint("TOPLEFT", row, "TOPLEFT", x, -8)
-            row.message:SetWidth(width-x-8)
+            row.message:SetWidth(width/scale-x-8)
             row.message:SetText(item.text)
             local h = math.max(item.icon and 44 or 32, row.message:GetStringHeight()+16)
             row:SetHeight(h)
             local ok, reason = lib.ApplySurface(row.targets, background, text, icon)
             if not ok then return nil, reason end
             row:Show()
-            height = height+h+(i > 1 and 8 or 0)
+            height = height+(h+(i > 1 and 8 or 0))*scale
         end
         for i = #items+1, #stack.rows do
             local row = stack.rows[i]
@@ -1350,6 +1367,7 @@ end
 local function viewport(parent)
     local scroll = CreateFrame("ScrollFrame",nil,parent,"UIPanelScrollFrameTemplate")
     local body = CreateFrame("Frame",nil,scroll)
+    scroll.scrollBarHideable=true
     scroll:SetScrollChild(body)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel",function(s,delta)
@@ -1726,7 +1744,10 @@ local function collectionRow(parent)
 end
 
 local function setOffset(scroll,offset,extent)
-    scroll:SetVerticalScroll(math.max(0,math.min(offset,extent-scroll:GetHeight())))
+    local overflow=extent-scroll:GetHeight()
+    scroll:SetVerticalScroll(math.max(0,math.min(offset,overflow)))
+    local bar=scroll.ScrollBar
+    if bar then bar:SetShown(overflow>0) end
 end
 
 local function newDetail(parent,owner,source)
@@ -2495,7 +2516,7 @@ function lib.NewActionMenu(parent)
         body:SetSize(width-36,y)
         place(scroll,f,5,5,width-36,height)
         f:SetSize(width,height+10)
-        scroll:SetVerticalScroll(0)
+        setOffset(scroll,0,y)
         focus(1)
         if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
         f:Show()
@@ -2528,9 +2549,18 @@ local function field(parent,o,inline)
     help:SetTextColor(.76,.74,.7)
     view.error=err
     if inline then title:Hide(); help:Hide() end
-    local width,dirty,scope,rendering,busy
+    local width,dirty,scope,rendering,busy,picker
     local tr=function(k,default) return collectionText(o,k,default) end
+    local function rangeValue(value)
+        view.slider:SetValue(value)
+        view.amount:SetText(tostring(value)..(o.unit or ""))
+    end
     local function fail(why)
+        if view.slider then
+            rendering=true
+            rangeValue(o.get())
+            rendering=false
+        end
         err:SetText(why or tr("invalid","Invalid value"))
         if width then view.Layout(width) end
         if o.reflow then o.reflow() end
@@ -2540,7 +2570,7 @@ local function field(parent,o,inline)
         return o.scope and scope~=o.scope()
     end
     local function write(value,reset)
-        if busy or rendering then return false end
+        if busy or rendering or (o.visible and not o.visible()) then return false end
         if disabled(o) or stale() then view.Refresh(true); return false end
         if not reset then
             if kind=="choice" then
@@ -2637,7 +2667,10 @@ local function field(parent,o,inline)
         slider:GetThumbTexture():SetSize(22,22)
         local track=rule(slider,0,10,100,3)
         slider:SetScript("OnValueChanged",function(_,v)
-            if not rendering and not busy then write(v) end
+            if rendering or busy then return end
+            local step=o.step or 1
+            local n=o.min+math.floor((v-o.min)/step+.5)*step
+            write(math.max(o.min,math.min(o.max,n)))
         end)
         view.slider,view.track=slider,track
         view.amount=label(controls,"GameFontHighlight","",0,0,56)
@@ -2647,10 +2680,19 @@ local function field(parent,o,inline)
             if disabled(o) then return end
             if kind=="choice" then view.menu.Open(view.control,o.choices,function(id) write(id) end)
             else
-                local owner=scope
-                o.pick(o.get(),function(rgb)
-                    if owner==scope and f:IsVisible() then write(rgb) end
+                local token={}
+                picker=token
+                -- A successful live picker (AceGUI) returns true and may send
+                -- multiple changes followed by the same confirmed color.
+                local live=o.pick(o.get(),function(rgb)
+                    if picker~=token then return end
+                    if stale() or disabled(o) or not f:IsVisible() then picker=nil;return end
+                    if not token.live then picker=nil end
+                    local old=o.get()
+                    if old[1]~=rgb[1] or old[2]~=rgb[2] or old[3]~=rgb[3] then write(rgb) end
                 end)
+                token.live=live==true
+                if live==false and picker==token then picker=nil end
             end
         end)
         if kind=="color" then view.swatch=color(view.control,0,0,0,1) end
@@ -2714,8 +2756,9 @@ local function field(parent,o,inline)
         return bottom
     end
     function view.Refresh(discard)
-        local reason=disabled(o)
-        if discard or stale() or reason then
+        local reason,changed=disabled(o),stale()
+        if changed or reason then picker=nil end
+        if discard or changed or reason then
             dirty=nil
             if view.menu then view.menu.Close() end
         end
@@ -2723,7 +2766,7 @@ local function field(parent,o,inline)
         local value=o.get()
         rendering=true
         help:SetText(type(reason)=="string" and reason or o.help or "")
-        if not dirty then err:SetText("") end
+        if not dirty and (not view.slider or discard or changed or reason) then err:SetText("") end
         if view.reset then view.reset:Update(false,reason) end
         if editable then
             local parts=money and {lib.MoneyParts(value)} or {value}
@@ -2743,8 +2786,7 @@ local function field(parent,o,inline)
             title:SetAlpha(reason and .5 or 1)
         elseif view.slider then
             view.slider:SetEnabled(not reason)
-            view.slider:SetValue(value)
-            view.amount:SetText(tostring(value)..(o.unit or ""))
+            rangeValue(value)
         else
             local text=""
             if kind=="choice" then
@@ -2760,6 +2802,7 @@ local function field(parent,o,inline)
         if width then return view.Layout(width) end
     end
     f:SetScript("OnHide",function()
+        picker=nil
         if dirty then view.Refresh(true) end
         for _,box in pairs(view.inputs) do box:ClearFocus() end
         if view.menu then view.menu.Close() end
@@ -2908,13 +2951,18 @@ function lib.NewConfirmation(parent)
     f:SetPoint("CENTER")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
-    local title=label(f,"GameFontNormalLarge","",16,16,100)
-    local detail=label(f,"GameFontHighlight","",0,0,100)
-    local status=lib.NewStatus(f)
-    local view={frame=f,status=status}
+    local scroll,body=viewport(f)
+    local title=label(body,"GameFontNormalLarge","",0,0,100)
+    local detail=label(body,"GameFontHighlight","",0,0,100)
+    local status=lib.NewStatus(body)
+    local view={frame=f,status=status,scroll=scroll}
     local pending
     function view.Close() f:Hide() end
     escapeFrame(f,view.Close)
+    parent:HookScript("OnHide",view.Close)
+    f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    f:RegisterEvent("UI_SCALE_CHANGED")
+    f:SetScript("OnEvent",function() if pending then view.Refresh() end end)
     f:SetScript("OnHide",function()
         local request=pending
         pending=nil
@@ -2929,17 +2977,29 @@ function lib.NewConfirmation(parent)
         if r.canConfirm then ready,why=r.canConfirm() end
         if pending~=r then return end
         if ready then why=nil end
-        local w=math.min(420,UIParent:GetWidth()-56)
-        title:SetWidth(w)
-        title:SetText(r.title)
-        local y=title:GetStringHeight()+28
-        detail:ClearAllPoints()
-        detail:SetPoint("TOPLEFT",16,-y)
-        detail:SetWidth(w)
-        detail:SetText(r.summary)
-        y=y+detail:GetStringHeight()+12
-        status.frame:SetPoint("TOPLEFT",16,-y)
-        y=y+status.Render(w,ready and "warning" or "error",r.label,why or r.reason)+14
+        local w=math.max(1,math.min(420,UIParent:GetWidth()-56))
+        local available=math.max(1,UIParent:GetHeight()-102)
+        local function measure(width)
+            body:SetWidth(width)
+            title:SetWidth(width)
+            title:SetText(r.title)
+            local y=title:GetStringHeight()+12
+            detail:ClearAllPoints()
+            detail:SetPoint("TOPLEFT",0,-y)
+            detail:SetWidth(width)
+            detail:SetText(r.summary)
+            y=y+detail:GetStringHeight()+12
+            status.frame:ClearAllPoints()
+            status.frame:SetPoint("TOPLEFT",0,-y)
+            return y+status.Render(width,ready and "warning" or "error",r.label,why or r.reason)
+        end
+        local extent=measure(w)
+        if extent>available then extent=measure(math.max(1,w-28)) end
+        body:SetHeight(extent)
+        local h=math.min(available,extent)
+        place(scroll,f,16,16,body:GetWidth(),h)
+        setOffset(scroll,scroll:GetVerticalScroll(),extent)
+        local y=h+30
         view.cancel.title:SetText(r.cancelTitle or CANCEL)
         view.confirm.title:SetText(r.confirmTitle)
         view.confirm:Update(false,not ready)
@@ -2963,6 +3023,7 @@ function lib.NewConfirmation(parent)
             if not validText(r[k]) then return nil,k end
         end
         pending=r
+        scroll:SetVerticalScroll(0)
         f:Show()
         view.Refresh()
         f:Raise()
@@ -3141,7 +3202,7 @@ end
 local function form(parent,o)
     local f=CreateFrame("Frame",nil,parent)
     local view={frame=f,rows={}}
-    local order={}
+    local order,bindings={},{}
     local function add(key,title,kind,options)
         local row=options or {}
         row.title,row.kind,row.strings=collectionText(o,key,title),kind,o.strings
@@ -3153,15 +3214,25 @@ local function form(parent,o)
             if ok~=false then view.Refresh() end
             return ok,why
         end
-        view.rows[key]=assert(lib.NewFieldRow(f,row))
+        bindings[key]=row
+        if not row.visible then view.rows[key]=assert(lib.NewFieldRow(f,row)) end
         order[#order+1]=key
     end
     local function layout(w,y)
         for _,key in ipairs(order) do
-            local row=view.rows[key]
-            row.Refresh()
-            row.frame:SetPoint("TOPLEFT",0,-y)
-            y=y+row.Layout(w)+3
+            local row,options=view.rows[key],bindings[key]
+            if options.visible and not options.visible() then
+                if row then row.frame:Hide() end
+            else
+                if not row then
+                    row=assert(lib.NewFieldRow(f,options))
+                    view.rows[key]=row
+                end
+                row.frame:Show()
+                row.Refresh()
+                row.frame:SetPoint("TOPLEFT",0,-y)
+                y=y+row.Layout(w)+3
+            end
         end
         return y
     end
@@ -3169,20 +3240,50 @@ local function form(parent,o)
 end
 
 function lib.NewAppearanceEditor(parent,o)
-    if not widgetHost(parent,o) or type(o.pick)~="function" or type(o.preview)~="function"
-        or type(o.resetPosition)~="function" then return nil,"appearance" end
-    local move,why=lib.NewMove(o.move)
-    if not move then return nil,why end
+    if not widgetHost(parent,o) or (o.fields~=nil and type(o.fields)~="table")
+        or (o.preview~=nil and type(o.preview)~="function") then return nil,"appearance" end
+    local fields=o.fields or {}
+    local move,why
+    if o.move~=false then
+        move,why=lib.NewMove(o.move)
+        if not move then return nil,why end
+    end
+    if (fields.color~=false and type(o.pick)~="function")
+        or (o.resetPosition~=false and type(o.resetPosition)~="function") then return nil,"appearance" end
+    local entries={{"color","Background color","color"},{"background","Background","range"},
+        {"text","Text","range"},{"icon","Icon","range"},{"scale","Scale","range"},{"locked","Lock position","check"}}
+    -- Validate every descriptor before calling a host getter.
+    for _,entry in ipairs(entries) do
+        local key,kind=entry[1],entry[3]
+        local cfg=fields[key]
+        if cfg~=false and (key~="locked" or move or cfg~=nil) then
+            if cfg==nil then cfg={} end
+            if type(cfg)~="table" then return nil,key end
+            for _,name in ipairs({"min","max","step"}) do
+                if cfg[name]~=nil and type(cfg[name])~="number" then return nil,key end
+            end
+            for _,name in ipairs({"visible","disabled","get","set","validate"}) do
+                if cfg[name]~=nil and type(cfg[name])~="function" then return nil,key end
+            end
+            local row={visible=cfg.visible,disabled=cfg.disabled,get=cfg.get,set=cfg.set,validate=cfg.validate}
+            if kind=="range" then
+                row.min=cfg.min or (key=="scale" and 75 or 0)
+                row.max=cfg.max or (key=="scale" and 125 or 100)
+                row.step=cfg.step or 1
+                row.unit=cfg.unit or "%"
+                if type(row.min)~="number" or type(row.max)~="number" or not (row.min<row.max)
+                    or row.min==-math.huge or row.max==math.huge or not atLeast(row.step,.000001)
+                    or type(row.unit)~="string" then return nil,key end
+            elseif key=="color" then row.pick=o.pick
+            elseif move then row.get=row.get or o.move.locked end
+            entry[4]=row
+        end
+    end
     local view,add,layout=form(parent,o)
     local f=view.frame
     local session,owner,width
-    local function locked() return o.move.locked()~=false or not o.move.owner() end
-    add("color","Background color","color",{pick=o.pick})
-    for _,entry in ipairs({{"background","Background"},{"text","Text"},{"icon","Icon"},{"scale","Scale"}}) do
-        local scale=entry[1]=="scale"
-        add(entry[1],entry[2],"range",{min=scale and 75 or 0,max=scale and 125 or 100,unit="%"})
-    end
-    add("locked","Lock position","check",{get=o.move.locked})
+    local function locked() return move and (o.move.locked()~=false or not o.move.owner()) end
+    for _,entry in ipairs(entries) do if entry[4] then add(unpack(entry)) end end
     local function finish(confirm)
         if not session then return end
         local token=session
@@ -3192,39 +3293,50 @@ function lib.NewAppearanceEditor(parent,o)
         if not ok and o.onError then o.onError(reason) end
         view.Refresh()
     end
-    view.move=action(f,collectionText(o,"move","Move preview"),function()
-        if not session and not locked() then
-            owner=o.move.owner()
-            local reason
-            session,reason=move.Begin()
-            if not session and o.onError then o.onError(reason) end
-            if session and not f:IsVisible() then finish(false) end
-            view.Refresh()
-        end
-    end)
-    view.reset=action(f,collectionText(o,"resetPosition","Reset position"),function()
-        if not session and not locked() then o.resetPosition(); view.Refresh() end
-    end)
-    view.done=action(f,collectionText(o,"done","Done"),function() finish(true) end)
-    view.cancel=action(f,collectionText(o,"cancel","Cancel"),function() finish(false) end)
+    if move then
+        view.move=action(f,collectionText(o,"move","Move preview"),function()
+            if not session and not locked() then
+                owner=o.move.owner()
+                local reason
+                session,reason=move.Begin()
+                if not session and o.onError then o.onError(reason) end
+                if session and not f:IsVisible() then finish(false) end
+                view.Refresh()
+            end
+        end)
+        view.done=action(f,collectionText(o,"done","Done"),function() finish(true) end)
+        view.cancel=action(f,collectionText(o,"cancel","Cancel"),function() finish(false) end)
+    end
+    if o.resetPosition then
+        view.reset=action(f,collectionText(o,"resetPosition","Reset position"),function()
+            if not session and not locked() then o.resetPosition(); view.Refresh() end
+        end)
+    end
     f:SetScript("OnHide",function() finish(false) end)
     function view.Refresh(w)
         width=w or width or 320
         if session and (locked() or owner~=o.move.owner()) then finish(false); return f:GetHeight() end
-        local y=layout(width,o.preview(f,width)+6)
-        for i,b in ipairs({view.reset,view.move,view.cancel,view.done}) do
-            b:SetShown((i>2)==(session~=nil))
-            b:Update(false,i<=2 and locked())
-            place(b,f,(i-1)%2*width/2,y,width/2-4,30)
+        local y=layout(width,o.preview and o.preview(f,width)+6 or 0)
+        local function button(b,right,editing)
+            if not b then return end
+            b:SetShown(editing==(session~=nil))
+            b:Update(false,not editing and locked())
+            place(b,f,right and width/2 or 0,y,width/2-4,30)
         end
-        f:SetSize(width,y+32)
-        return y+32
+        button(view.reset,false,false)
+        button(view.move,view.reset~=nil,false)
+        button(view.cancel,false,true)
+        button(view.done,true,true)
+        if view.move or view.reset then y=y+32 end
+        f:SetSize(width,y)
+        return y
     end
     return view
 end
 
 function lib.NewNotificationPreview(parent,o)
     if not widgetHost(parent,o) or not entriesValid(o.samples,"text") or not entriesValid(o.sounds)
+        or (o.appearance~=nil and type(o.appearance)~="function")
         or type(o.play)~="function" or type(o.preview)~="function" then return nil,"notifications" end
     local view,add,layout=form(parent,o)
     local f=view.frame
@@ -3250,8 +3362,11 @@ function lib.NewNotificationPreview(parent,o)
     view.stack=lib.NewToastStack(f,240,1)
     function view.Refresh(w)
         width=w or width or 320
-        view.stack.SetWidth(width)
-        assert(view.stack.Render({sample},1,1,1))
+        local style=o.appearance and o.appearance(sample) or {}
+        if type(style)~="table" then return nil,"style" end
+        if not view.stack.SetWidth(width) then return nil,"width" end
+        local ok,why=view.stack.Render({sample},style.background or 1,style.text or 1,style.icon or 1,style)
+        if not ok then return nil,why end
         local y=layout(width,view.stack.height+6)
         view.play:Update(false,not playable())
         place(view.play,f,0,y,width/2-4,30)
@@ -3448,7 +3563,25 @@ local function selectionControl(parent,o)
                         labels[#labels+1]=c.title
                     end
                 end
-                text=(o.format and o.format(labels) or (#labels>0 and table.concat(labels,", ") or text)).." ▾"
+                text=o.format and o.format(labels) or (#labels>0 and table.concat(labels,", ") or text)
+                if not b.indicator then
+                    local arrow=CreateFrame("Frame",nil,b)
+                    arrow:SetSize(12,6)
+                    arrow:SetPoint("CENTER",b,"RIGHT",-14,0)
+                    for j=0,5 do
+                        local line=arrow:CreateTexture(nil,"OVERLAY")
+                        line:SetColorTexture(1,.81,.42,1)
+                        line:SetSize(12-2*j,1)
+                        line:SetPoint("CENTER",0,3-j)
+                    end
+                    b.indicator=arrow
+                    -- A legacy host may supply its own indicator after construction.
+                    b:HookScript("OnShow",function() arrow:SetShown(b.indicator==arrow) end)
+                    v.arrow=arrow
+                end
+                v.arrow:SetShown(b.indicator==v.arrow)
+                b.title:SetMaxLines(1)
+                b.title:SetWordWrap(false)
             elseif command then on=o.selected and o.selected() or false
             else
                 on=not not o.get()
@@ -3466,7 +3599,7 @@ local function selectionControl(parent,o)
             end
             b.title:SetShown(kind~="icon")
             b.title:SetPoint("LEFT",x,0)
-            b.title:SetWidth(math.max(1,bw-x-6))
+            b.title:SetWidth(math.max(1,bw-x-(menu and 26 or 6)))
             if kind~="icon" then h=math.max(h,b.title:GetStringHeight()+10) end
         end
         for i,b in ipairs(v.buttons) do
@@ -4000,8 +4133,12 @@ function lib.NewDrawer(parent,o)
         key,restore=id,restoreFocus
         title:SetText(text)
         scroll:SetVerticalScroll(0)
-        local ok,why=v.Refresh()
-        if not ok then key,restore=nil,nil; return nil,why end
+        local ran,ok,why=pcall(v.Refresh)
+        if not ran or not ok then
+            key,restore=nil,nil
+            if not ran then error(ok,0) end
+            return nil,why
+        end
         f:Show()
         return true
     end

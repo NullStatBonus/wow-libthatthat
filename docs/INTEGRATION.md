@@ -1,4 +1,4 @@
-# Integrate LibThatThat-1.0 minor 7
+# Integrate LibThatThat-1.0 minor 8
 
 Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
 
@@ -58,7 +58,7 @@ The icon argument is a texture ID or path. Resolve item icons in the host. Build
 | `NewSettings(parent, width, pages)` | Width ≥400. Give each page a unique string id, title and scope. First page opens. Attach controls to `content[id]` using returned `width`. Call `Select(id)` to navigate. Invalid IDs leave the current pane intact. |
 | `NewChoices(parent, width, entries, read, choose)` | Width ≥120. Each key choice has id, title and description. Selection comes from read() after every click, including rejection. Call Refresh() after a profile switch. Buttons and total height are exposed. Keep routine controls compact. |
 | `NewActions(parent, width, actions)` | One row of equal buttons with 8-unit gaps. Supply id, title and run per action. Allow ≥88 units per button plus gaps. Anchor the row beside previews or below the moving surface. Host owns lock, reset and confirmation behavior. |
-| `NewToastStack(parent, width, capacity)` | Width ≥120. Render a dense array in display order plus background, text and icon alpha in [0,1]. Each row needs text, with optional icon and RGB accent. Rows wrap, use 28-unit icons and 8-unit gaps. Invalid snapshots are rejected before rendering. Render an empty list to clear. Host owns expiry, priority and capacity decisions. |
+| `NewToastStack(parent, width, capacity)` | Width ≥120. Render a dense array in display order plus background, text and icon alpha in [0,1]. Each row needs text, with optional icon and RGB accent. Rows wrap, use 28-unit icons and 8-unit gaps. Invalid snapshots are rejected before rendering. An optional fifth argument accepts a background RGB array in `color` and a positive `scale` multiplier. The stack wraps within the requested displayed width and reports scaled height. Render an empty list to clear. Host owns expiry, priority and capacity decisions. |
 | `LibraryVersions(pins)` | Fresh rows with major, embedded, active, status, embedded revision and file sha256. Status is matching, newer, older or missing. Never derive a loaded commit from a minor. |
 | `VersionReport(pins)` | Generate multiline diagnostic text with embedded SHA-256, known source revision, active minor and comparison status. |
 | `NewAbout(parent, width, pins, strings)` | Width ≥180. First pin stays visible. Toggle shows module minors and known source revision. Refresh() queries LibStub again. Use the page scope for addon version. |
