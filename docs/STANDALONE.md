@@ -1,4 +1,4 @@
-# Standalone widgets · LibThatThat 1.0.8
+# Standalone widgets · LibThatThat 1.0.9
 
 Use each component under the host frame of your choice. No settings page, window, Ace module, shared screen structure or database is required. The host supplies localized strings, validates business actions and owns navigation and state.
 
@@ -41,6 +41,8 @@ Use `kind` below. Read through get and commit through set. Programmatic changes 
 | range | Native slider with min, max, optional step and unit. |
 | color | RGB array of three values in 0–1. Supply pick(rgb,accept) to open the host's picker and call accept only on acceptance. |
 
+Button controllers provide SetText(text), GetText(), Resize(width,height) and SetDisabled(reason). Pass nil to restore availability. Money controls and settings rows show built-in coin icons beside localized denomination labels. Money controls expose Focus("gold"), Focus("silver") and Focus("copper"). Set `arrows=true` on a money control or field row for three equal boxes with independent up and down buttons. Arrow keys also step the focused field. Each step validates the full draft and calls the host setter once for a valid change. Gold stops at zero. Silver and copper stay within 0–99 without carrying or borrowing. Omit arrows for the previous layout. Range controls accept exact=true for typed entry.
+
 For input fields use [the field validation contract](WIDGETS.md). No routine Reset buttons. Reserve room for inline errors and remeasure following controls after reflow. Minimum widths are 156 for money, 104 for stepper, 96 for range, 76 for search and 36 for color. Allow another 56 for an input unit. Button and grouped controls support explicit Focus(index) outside combat. Arrows move the highlight, Enter or Space activates and Escape or Blur() releases keyboard focus. Reuse NewActionMenu for independent context commands. Its Open(anchor,entries,callback,width) returns the item ID through callback. Popups are screen-clamped and scroll long menus. Escape and arrow keys work outside combat.
 
 ## Charts and sparklines
@@ -77,7 +79,7 @@ chart.Render({
 | NewSummaryCard(parent, options) | Supply id, title, optional icon, tip, color, selected() returning the active ID and select(id). A second click returns nil to clear isolation. Render(width,amountText,secondaryText,rows,opacity) returns height. Card ID matches its spark series. |
 | NewDataTable(parent, options) | columns contain unique id, title, optional positive weight and numeric=true for right alignment. Render(rows,width,height,totals,offset) accepts preformatted cells keyed by column ID, stable row.id, optional tip and disabledReason. Fixed headers and optional totals surround a scrolling pool. Supply select(id,row), selected(), optional empty text and bind(button,row,width,rowHeight) to reuse custom children such as a passive sparkline. Rebind or hide each child every time. Host owns sorting and which columns fit. |
 | NewDrawer(parent, options) | Supply back text, render(body,width,key,view) returning extent, optional closed(key). Open(key,title,restoreFocus) overlays that parent. Close, Back or Escape dismisses it. Supply a function to restore focus. Keep the original view mounted to preserve filters and scroll. Refresh remeasures content. |
-| NewScrollArea(parent) | Anchor frame and place children on body. Refresh(width,height,contentHeight,optionalOffset) clamps offset and reserves 28 pixels for the standard scrollbar. |
+| NewScrollArea(parent) | Anchor frame and place children on body. Refresh(width,height,contentHeight,optionalOffset) clamps offset and reserves 28 pixels for the standard scrollbar. Nested tables and trackers scroll first. At either limit the enclosing LTT viewport takes the wheel. Drawers isolate their content. |
 | NewScrollbar(parent, options) | Standalone vertical slider. Bind get and set to the host pixel offset. Refresh(viewportHeight,contentHeight) updates bounds without a callback. |
 
 ## SellThat coverage
