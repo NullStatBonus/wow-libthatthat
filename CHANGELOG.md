@@ -1,6 +1,12 @@
 # Changelog
 
-## LibThatThat-1.0 minor 10 (1.0.10 candidate)
+## LibThatThat-1.0 minor 11 (1.0.11 candidate)
+
+- Choose a tint parent, drawing layer and sublevel independently of borders and badges.
+- Opt into shared Shift refresh on supported item tooltips. Existing registrations survive live upgrades.
+- See [examples and native acceptance](docs/ITEM-PARITY.md).
+
+## LibThatThat-1.0 minor 10 (1.0.10)
 
 - Recover failed settings pages in place and compose responsive forms.
 - Opt into native RGB selection and reuse the preview sound selector.

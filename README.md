@@ -1,8 +1,8 @@
 # LibThatThat-1.0
 
-Embed **minor 10** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
+Embed **minor 11** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
 
-[Shared presentation and migration](docs/SHARED.md) · [Standalone controls and charts](docs/STANDALONE.md) · [Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
+[Bag tint and live Shift](docs/ITEM-PARITY.md) · [Shared presentation and migration](docs/SHARED.md) · [Standalone controls and charts](docs/STANDALONE.md) · [Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 
 The library renders into your frames. Your addon owns localized text, profiles, navigation policy, expiration, animation, triggers, game actions and confirmation. A complete adoption includes the settings and domain views in the [consumer issues](openspec/changes/plan-addon-adoption/tasks.md). No consumer is migrated by installing these files.
 
@@ -22,8 +22,8 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 | Target | Evidence |
 |---|---|
-| `make test-standard` | LuaJIT contracts, frozen minors 1–9, compatible synthetic revisions and pinned sample installs |
-| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8 or 9 → 10 → original rollback across both clients |
+| `make test-standard` | LuaJIT contracts, frozen minors 1–10, compatible synthetic revisions and pinned sample installs |
+| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8, 9 or 10 → 11 → original rollback across both clients |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |

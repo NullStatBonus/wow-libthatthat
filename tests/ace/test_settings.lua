@@ -293,3 +293,24 @@ ct.test("opt-in recovery contains Ace and custom page failures in one shell",fun
     view.Close()
     ctx.eq(f:IsShown(),false)
 end)
+
+ct.test("recovery sample replaces the review window and restores it on close",function(ctx)
+    ctx.slash("/lttcheck")
+    local ns=ctx.ns
+    local lib=LibStub("LibThatThat-1.0")
+    local original=lib.NewSettingsWindow
+    local shell
+    lib.NewSettingsWindow=function(host)
+        shell=assert(original(host))
+        return shell
+    end
+    for _,button in ipairs(ns.sharedPage.rows[3].buttons) do
+        button:Click()
+        ctx.eq(ns.shared.frame:IsVisible(),false)
+        ctx.eq(shell.frame:IsVisible(),true)
+        shell.Retry()
+        ctx.eq(ns.shared.frame:IsVisible(),false)
+        shell.Close()
+        ctx.eq(ns.shared.frame:IsVisible(),true)
+    end
+end)

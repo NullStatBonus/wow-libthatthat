@@ -16,7 +16,8 @@ with TemporaryDirectory(dir=".") as tmp:
     addon.mkdir()
     copyfile("vendor/LibStub.lua", addon / "LibStub.lua")
     copyfile("LibThatThat-1.0.lua", addon / "LibThatThat-1.0.lua")
-    files = ["LibStub.lua", "LibThatThat-1.0.lua"]
+    copyfile("samples/SharedCheck.lua", addon / "SharedCheck.lua")
+    files = ["LibStub.lua", "LibThatThat-1.0.lua", "SharedCheck.lua"]
     for module in modules:
         copytree(libs / module, addon / module)
         files.append(f"{module}\\{module}.xml")
@@ -38,7 +39,7 @@ ns.beforeLoad,ns.reason=ns.LTTProvider(8,"NewSettingsWindow")
 function ns.loadNewer(...)
 """
     current = runtime.read_bytes()
-    for old in (8, 9):
+    for old in (8, 9, 10):
         runtime.write_bytes(bundle()[VERSIONS] + f"\nns.frozen={old}\n".encode()
                             + bootstrap + current + b"\nend\n"
                             + Path(f"tests/fixtures/minor{old}.lua").read_bytes())
