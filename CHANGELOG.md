@@ -1,6 +1,13 @@
 # Changelog
 
-## LibThatThat-1.0 minor 8 (1.0.8 candidate)
+## LibThatThat-1.0 minor 9 (1.0.9 candidate)
+
+- Opt into exact range entry, currency focus, button sizing and disabled reasons.
+- Compact trackers support wrapped rows and separate secondary actions.
+- Report embedded and active libraries and check required methods at use time.
+- Generate independent Ace3 addons and verify both client inventories and archives with [developer tools](docs/TOOLING.md).
+
+## LibThatThat-1.0 minor 8 (1.0.8)
 
 - Scope picker callbacks to the active edit and restore rejected slider values.
 - Keep confirmation actions visible, draw dropdown arrows without font glyphs, hide unused scrollbars and recover failed drawer opens.

@@ -1,6 +1,6 @@
 # LibThatThat-1.0
 
-Embed **minor 8** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
+Embed **minor 9** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
 
 [Standalone controls and charts](docs/STANDALONE.md) · [Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 
@@ -22,7 +22,7 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 | Target | Evidence |
 |---|---|
-| `make test-standard` | LuaJIT contracts, frozen minors 1–7, compatible synthetic revisions and pinned sample installs |
+| `make test-standard` | LuaJIT contracts, frozen minors 1–8, compatible synthetic revisions and pinned sample installs |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
@@ -33,11 +33,11 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 ### Release candidate checks
 
-Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttcheck` to check scale, opacity, the color picker, sales dropdown, scrolling, drawer and confirmation buttons. The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
+Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttcheck` to check scale, opacity, the color picker, sales dropdown, scrolling, drawer and confirmation buttons. Scroll down for currency focus, button state, compact lists and library diagnostics. The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
 
-Run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat containing the [pinned commits](tests/consumers.py). It extracts immutable copies, observes the actual dependency order, then runs 24 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
+Run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat containing the [pinned commits](tests/consumers.py). It extracts immutable copies, observes the actual dependency order, then runs 48 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
 
-CI runs the strict CheckThat suite, the release fixture and the public KeepThat pilot. The full matrix requires local access to private SellThat. Record those results in the PR.
+CI runs the strict CheckThat suite, the release fixture and pilots for KeepThat, CheckThat and two [generated addons](docs/TOOLING.md). The full matrix requires local access to private SellThat. Record those results in the PR.
 
 ## Embed contract
 
