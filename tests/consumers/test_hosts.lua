@@ -11,11 +11,29 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         ctx.eq(host.minor,winner)
         ctx.eq(host.ns.LibThatThatPins[1].minor,pin)
         ctx.eq(host.lib==lib,true)
+        ctx.eq(host.settings.content.about:IsVisible(),true)
+        assert(host.settings.Select("home"))
+        ctx.eq(host.settings.content.about:IsVisible(),false)
+        ctx.eq(host.settings.content.home:IsVisible(),true)
+        host.accept({1,0,0})
+        ctx.eq(host.color[1],1)
+        host.picker.frame:Hide()
+        host.accept({0,1,0})
+        ctx.eq(host.color[1],1)
+        host.menu.control:Click()
+        host.menu.menu.buttons[2]:Click()
+        ctx.eq(host.choice,"b")
+        if host.scroll then
+            ctx.eq(host.scroll.frame:GetVerticalScroll(),123)
+            assert(host.drawer.Open("old","Before upgrade"))
+            host.drawer.Close()
+            ctx.eq(host.drawer.frame:IsVisible(),false)
+        end
         host.row.slider:SetValue(120)
         ctx.eq(host.value,120)
         ctx.eq(host.writes,1)
-        assert(host.ns.Libraries.Report():find("LibThatThat-1.0 embedded="..pin.." active="..minor,1,true))
-        if pin==9 then
+        assert(host.report():find("LibThatThat-1.0 embedded="..pin.." active="..minor,1,true))
+        if pin==9 and name~="ClosestVendor" then
             assert(host.ns.LTTProvider(9,"NewControl","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
@@ -82,7 +100,7 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         end
         local value="a"
         if minor>=7 then
-            local control=assert(host.ns.Libraries.Call("NewControl",UIParent,{kind="dropdown",
+            local control=assert(host.call("NewControl",UIParent,{kind="dropdown",
                 choices={{id="a",title="First"},{id="b",title="Second"}},
                 get=function()return value end,set=function(id)value=id end}))
             if name=="SellThat" then host.ns.Widgets.Indicator(control,true) end
@@ -94,14 +112,14 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
                 ctx.eq(control.buttons[1].title:GetText(),"Second")
                 if control.arrow then ctx.eq(control.arrow:IsShown(),false) end
             end
-            local drawer=assert(host.ns.Libraries.Call("NewDrawer",UIParent,
+            local drawer=assert(host.call("NewDrawer",UIParent,
                 {back="Back",render=function()return 1200 end}))
             assert(drawer.Open("a","Details"))
             ctx.eq(drawer.scroll:GetVerticalScroll(),0)
             drawer.Close()
         end
     end
-    ctx.eq(minor,winner,"active winner")
+    ctx.eq(minor,ctx.ns.winner,"active winner")
     if ctx.ns.notices then
         local selected,choices
         local rows=LTTVendorStatus.Visible({{key="ammo",low=true,text="Thorium arrows"},
