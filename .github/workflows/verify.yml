@@ -64,6 +64,14 @@ jobs:
           make test-ct CT=.consumers/wow-checkthat/tools/ct
           CT=.consumers/wow-checkthat/tools/ct python3 tests/checklist.py .consumers/wow-checkthat
           CT=.consumers/wow-checkthat/tools/ct python3 tests/starter.py .consumers/wow-keepthat/KeepThat/Libs
+      - name: Ace3 settings and profile rollback · Era and Forever
+        run: |
+          runner="$PWD/.consumers/wow-checkthat"
+          "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare era --helper GameTooltipMixin.OnLoadGameTooltip
+          "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare forever
+          export CT_UI_SOURCE_ERA="$runner/build/wus-classic_era"
+          export CT_UI_SOURCE_FOREVER="$runner/build/wus-forever"
+          make test-ace CT="$runner/tools/ct" ACE_LIBS=.consumers/wow-keepthat/KeepThat/Libs
       - name: Public mixed-version matrix · KeepThat and Closest Vendor
         if: steps.sellthat.outcome == 'skipped'
         run: CT=.consumers/wow-checkthat/tools/ct python3 tests/consumers.py --public .consumers
