@@ -141,3 +141,20 @@ ct.test("currency steppers respect drafts, limits, scope and disabled state",fun
     ctx.eq(gold:GetText(),"33")
     money.Clear()
 end)
+
+ct.test("coin icons stay paired with translated labels on rows and controls",function(ctx)
+    local lib=library()
+    for _,build in ipairs({lib.NewFieldRow,lib.NewControl}) do
+        local money=assert(build(UIParent,{kind="money",title="Price",get=function()return 0 end,
+            set=function()end,strings={gold="Or",silver="Argent",copper="Cuivre"}}))
+        money.Layout(396)
+        local labels={}
+        for _,region in ipairs({money.inputs.gold:GetParent():GetRegions()}) do
+            if region.GetText then labels[region:GetText() or ""]=true end
+        end
+        for coin,name in pairs({Gold="Or",Silver="Argent",Copper="Cuivre"}) do
+            ctx.ok(labels["|TInterface\\MoneyFrame\\UI-"..coin.."Icon:12:12|t "..name])
+        end
+        money.frame:Hide()
+    end
+end)

@@ -2734,7 +2734,10 @@ local function field(parent,o,inline)
                 end)
             end
             if money then
-                captions[i]=label(controls,"GameFontHighlightSmall",tr(key,({"Gold","Silver","Copper"})[i]),0,0,70)
+                local coin=({"Gold","Silver","Copper"})[i]
+                local icon="|TInterface\\MoneyFrame\\UI-"..coin.."Icon:12:12|t "
+                captions[i]=label(controls,"GameFontHighlightSmall",icon..tr(key,coin),0,0,70)
+                captions[i]:SetMaxLines(1)
                 captions[i]:SetTextColor(unpack(({{1,.8,.35},{.85,.9,1},{1,.65,.45}})[i]))
             end
             box:SetScript("OnTextChanged",function() if not rendering then dirty=true end end)
