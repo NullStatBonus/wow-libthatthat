@@ -2678,7 +2678,9 @@ local function field(parent,o,inline)
         if kind=="choice" then view.menu=lib.NewActionMenu(f) end
         view.control=action(controls,"",function()
             if disabled(o) then return end
-            if kind=="choice" then view.menu.Open(view.control,o.choices,function(id) write(id) end)
+            if kind=="choice" then
+                if view.menu.frame:IsShown() then return view.menu.Close() end
+                view.menu.Open(view.control,o.choices,function(id) write(id) end)
             else
                 local token={}
                 picker=token
@@ -3490,6 +3492,7 @@ local function selectionControl(parent,o)
             if kind=="multi" then o.set(id,not o.get(id))
             elseif id~=o.get() then o.set(id) end
         elseif menu then
+            if v.menu.frame:IsShown() then return v.menu.Close() end
             local entries={}
             for i,item in ipairs(o.choices) do
                 local on=kind=="multi" and o.get(item.id) or (kind~="multi" and o.get()==item.id)

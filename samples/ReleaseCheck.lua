@@ -29,6 +29,7 @@ local function render(body,w,view)
         period=lib.NewControl(body,{kind="dropdown",choices={{id="today",title="Today"},
             {id="month",title="Last 30 days"}},get=function()return selection end,
             set=function(id)selection=id;view.Refresh()end})
+        ns.period=period
         drawer=lib.NewDrawer(view.frame,{back="Back",render=function(parent,width,id)
             if not ns.detail then
                 ns.detail=parent:CreateFontString(nil,"OVERLAY","GameFontHighlight")

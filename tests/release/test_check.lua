@@ -46,3 +46,18 @@ ct.test("swatch setup, successive drags and cancel repaint the displayed preview
     info.cancelFunc()
     ctx.same(seen,{info.r,info.g,info.b},"restore original background")
 end)
+
+ct.test("clicking the period twice dismisses without changing the selection",{checkThat="missing"},function(ctx)
+    ctx.slash("/lttcheck")
+    local period=ctx.ns.period
+    local trigger=period.buttons[1]
+    trigger:Click()
+    ctx.eq(period.menu.frame:IsShown(),true)
+    trigger:Click()
+    ctx.eq(period.menu.frame:IsShown(),false)
+    ctx.eq(trigger.title:GetText(),"Today")
+    trigger:Click()
+    period.menu.buttons[2]:Click()
+    ctx.eq(trigger.title:GetText(),"Last 30 days")
+    ctx.eq(period.menu.frame:IsShown(),false)
+end)

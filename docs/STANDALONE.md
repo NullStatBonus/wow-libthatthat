@@ -34,7 +34,7 @@ Use `kind` below. Read through get and commit through set. Programmatic changes 
 | toggle, disclosure | title, get() boolean and set(boolean). The host decides which content opens. |
 | check | Standard native checkbox. Position any label in the host. |
 | segments, tabs, radio | choices with unique string id, title and optional disabledReason. Read and set an ID. Groups wrap at minWidth (default 94). |
-| dropdown, multi | Same choices. For multi, get(id) returns a boolean and set(id,checked) updates only that option. Optional format(selectedTitles) supplies the compact caption. Assign a fresh choices array and refresh when options change. |
+| dropdown, multi | Same choices. Click the trigger again to close without changing the selection. For multi, get(id) returns a boolean and set(id,checked) updates only that option. Optional format(selectedTitles) supplies the compact caption. Assign a fresh choices array and refresh when options change. |
 | text, number, money | Enter or Tab submits, Escape discards. Commit() validates the current draft. Discard() rereads the host. Refresh preserves an unfinished same-scope draft. Use number with min, max, integer and optional unit. Money takes whole copper, with three independent labeled boxes and no automatic carry. |
 | search | Live text by default. Set live=false for explicit commit. The clear button submits an empty string. |
 | stepper | Numeric input with decrement and increment, bounds and step (default 1). |
