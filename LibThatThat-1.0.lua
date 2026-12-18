@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 8)
+local lib = stub:NewLibrary("LibThatThat-1.0", 9)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -490,13 +490,28 @@ function lib.LibraryVersions(pins)
             or (pin.sha256 ~= nil and (type(pin.sha256) ~= "string" or #pin.sha256 ~= 64
                 or not pin.sha256:match("^%x+$"))) then return nil, "pin" end
         seen[pin.major] = true
-        local _, active = stub:GetLibrary(pin.major, true)
+        local ok, provider, active = pcall(stub.GetLibrary, stub, pin.major, true)
+        if not ok or type(provider)~="table" or not atLeast(active,0) then provider,active=nil,nil end
         local status = "missing"
         if type(active) == "number" then
             status = active == pin.minor and "matching" or active > pin.minor and "newer" or "older"
         end
+        local features={}
+        if pin.features~=nil then
+            if type(pin.features)~="table" then return nil,"features" end
+            local ids={}
+            for j,feature in ipairs(pin.features) do
+                if type(feature)~="table" or not validText(feature.id) or ids[feature.id]
+                    or not feature.id:match("^[%w_-]+$") or not validText(feature.method)
+                    or not atLeast(feature.minimum or 0,0) then return nil,"feature" end
+                ids[feature.id]=true
+                features[j]={id=feature.id,title=feature.title or feature.id,
+                    available=active~=nil and active>=(feature.minimum or 0)
+                        and type(provider[feature.method])=="function"}
+            end
+        end
         rows[i] = {major=pin.major, embedded=pin.minor, active=active, status=status,
-            revision=pin.revision, sha256=pin.sha256}
+            revision=pin.revision, sha256=pin.sha256,features=features}
     end
     return rows
 end
@@ -509,6 +524,10 @@ function lib.VersionReport(pins)
         lines[i] = ("%s embedded=%d active=%s status=%s source=%s sha256=%s"):format(
             row.major, row.embedded, row.active or "-", row.status,
             row.revision or "unknown", row.sha256 or "unknown")
+        lines[i]=lines[i].." activeSource=unknown"
+        for _,feature in ipairs(row.features) do
+            lines[i]=lines[i].." "..feature.id.."="..tostring(feature.available)
+        end
     end
     return table.concat(lines, "\n")
 end
@@ -536,7 +555,13 @@ function lib.NewAbout(parent, width, pins, strings)
                 .."  "..strings.active.." "..(row.active or "—").."  "..strings[row.status]
             if i == 1 then title:SetText(value)
             else lines[#lines+1] = value end
-            if row.revision then lines[#lines+1] = row.major.." @ "..row.revision:sub(1, 12) end
+            if row.revision then
+                lines[#lines+1] = row.major.." "..strings.embedded.." @ "..row.revision:sub(1, 12)
+            end
+            for _,feature in ipairs(row.features) do
+                lines[#lines+1]=feature.title.." · "..(feature.available and
+                    (strings.available or "Available") or (strings.unavailable or "Unavailable"))
+            end
         end
         local y = title:GetStringHeight()+8
         toggle:ClearAllPoints()
@@ -2554,9 +2579,11 @@ local function field(parent,o,inline)
     local function rangeValue(value)
         view.slider:SetValue(value)
         view.amount:SetText(tostring(value)..(o.unit or ""))
+        if view.inputs.value and not dirty then view.inputs.value:SetText(tostring(value)) end
     end
     local function fail(why)
         if view.slider then
+            dirty=nil
             rendering=true
             rangeValue(o.get())
             rendering=false
@@ -2602,7 +2629,14 @@ local function field(parent,o,inline)
     end
     if inline then view.Submit=write end
     function view.Commit()
-        if not editable or not dirty then return false end
+        if not dirty then return false end
+        if view.slider then
+            local n=tonumber(view.inputs.value:GetText())
+            if not n then return fail(o.invalid) end
+            local steps=(n-o.min)/(o.step or 1)
+            if n~=o.max and math.abs(steps-math.floor(steps+.5))>1e-7 then return fail(o.invalid) end
+            return write(n)
+        end
         local value,why
         if money then
             local function part(key)
@@ -2625,7 +2659,14 @@ local function field(parent,o,inline)
     end
     local keys=money and {"gold","silver","copper"} or {"value"}
     local captions={}
-    if editable then
+    if editable or (kind=="range" and o.exact) then
+        function view.Focus(key)
+            local box=view.inputs[key or keys[1]]
+            if not box or disabled(o) or not box:IsVisible() or stale() then return nil,"focus" end
+            box:SetFocus()
+            box:HighlightText()
+            return true
+        end
         for i,key in ipairs(keys) do
             local box=inputBox(controls)
             view.inputs[key]=box
@@ -2649,7 +2690,8 @@ local function field(parent,o,inline)
             end)
         end
         if o.unit then view.unit=label(controls,"GameFontHighlightSmall",o.unit,0,0,48) end
-    elseif kind=="check" then
+    end
+    if kind=="check" then
         local function toggle()
             if not write(not o.get()) then view.control:SetChecked(not not o.get()) end
         end
@@ -2674,7 +2716,8 @@ local function field(parent,o,inline)
         end)
         view.slider,view.track=slider,track
         view.amount=label(controls,"GameFontHighlight","",0,0,56)
-    else
+        if o.exact then view.amount:Hide() end
+    elseif not editable then
         if kind=="choice" then view.menu=lib.NewActionMenu(f) end
         view.control=action(controls,"",function()
             if disabled(o) then return end
@@ -2743,9 +2786,15 @@ local function field(parent,o,inline)
                 place(view.inputs[key],controls,x,h-28,step-(i==#keys and 6 or 10),26)
             end
         elseif view.slider then
-            place(view.slider,controls,0,4,inner,22)
-            view.track:SetWidth(inner)
-            place(view.amount,controls,inner+6,0,48,28)
+            local length=inner
+            if o.exact then
+                local unit=view.unit and math.min(48,view.unit:GetStringWidth()+4) or 0
+                length=math.max(14,inner-unit-8)
+                place(view.inputs.value,controls,length+10,0,46,26)
+                if view.unit then place(view.unit,controls,length+60,0,unit,28) end
+            else place(view.amount,controls,inner+6,0,48,28) end
+            place(view.slider,controls,0,4,length,22)
+            view.track:SetWidth(length)
         elseif kind=="check" then
             place(view.control,controls,stacked and 0 or inner-28,0,28,28)
             if inline then view.labelButton:Hide() else place(view.labelButton,f,0,0,tw,y) end
@@ -2791,6 +2840,10 @@ local function field(parent,o,inline)
             title:SetAlpha(reason and .5 or 1)
         elseif view.slider then
             view.slider:SetEnabled(not reason)
+            if o.exact then
+                view.inputs.value:EnableMouse(not reason)
+                if reason then view.inputs.value:ClearFocus() end
+            end
             rangeValue(value)
         else
             local text=""
@@ -3044,13 +3097,50 @@ function lib.NewTracker(parent,o)
     local scroll,body=viewport(f)
     local empty=label(body,"GameFontHighlight","",8,10,100)
     local view={frame=f,scroll=scroll,rows={},query="",filtered={}}
-    local height=46
+    local compact=o.rowHeight~=nil
+    local height=o.rowHeight or 46
+    if not atLeast(height,16) or (o.secondary and type(o.secondary)~="function") then return nil,"row" end
+    local measure=label(body,"GameFontHighlightSmall","",0,0,100)
+    measure:Hide()
+    local tops,focus={}
+    local function blur()
+        if focus then focus:UnlockHighlight();focus=nil;f:EnableKeyboard(false) end
+    end
+    function view.Focus(index,secondary)
+        local b=view.rows[index]
+        if secondary and b then b=b.secondary end
+        if not b or not b:IsVisible() or b.reason or InCombatLockdown() then return nil,"focus" end
+        blur()
+        focus=b
+        b:LockHighlight()
+        f:EnableKeyboard(true)
+        f:SetPropagateKeyboardInput(true)
+        return true
+    end
+    f:SetScript("OnHide",blur)
+    f:SetScript("OnKeyDown",function(_,key)
+        if not focus or InCombatLockdown() then return end
+        local enter=key=="ENTER" or key=="SPACE"
+        f:SetPropagateKeyboardInput(not enter and key~="ESCAPE")
+        if enter then
+            local b=focus
+            blur()
+            if b.run and not b.reason then b.run() end
+        elseif key=="ESCAPE" then blur() end
+    end)
     local function paint()
+        blur()
         local w=body:GetWidth()
-        local start=math.floor(scroll:GetVerticalScroll()/height)
+        local offset=scroll:GetVerticalScroll()
+        local start=math.floor(offset/height)
+        if compact then
+            start=0
+            while tops[start+2] and tops[start+2]<=offset do start=start+1 end
+        end
         local count=math.min(#view.filtered-start,math.ceil(scroll:GetHeight()/height)+1)
         for i=1,count do
-            local item=view.filtered[start+i]
+            local index=start+i
+            local item=view.filtered[index]
             local b=view.rows[i] or collectionRow(body)
             view.rows[i]=b
             b:Bind(item.title,function()
@@ -3059,9 +3149,23 @@ function lib.NewTracker(parent,o)
                 paint()
                 if o.select then o.select(item.id) end
             end,item.id==view.selected,item.disabledReason)
-            place(b,body,0,(start+i-1)*height,w,height-2)
+            local top=compact and tops[index] or (index-1)*height
+            local rh=compact and tops[index+1]-top or height-2
+            local extra=o.secondary and item.secondary
+            local main=w-(extra and 22 or 0)
+            place(b,body,0,top,main,rh)
+            if extra then
+                local button=b.secondary or collectionRow(body)
+                b.secondary=button
+                button:Bind(extra.title,function()o.secondary(item.id)end,false,extra.disabledReason)
+                button.title:SetPoint("CENTER")
+                button.title:SetWidth(20)
+                button.title:SetJustifyH("CENTER")
+                button.tip=extra.tip or extra.title
+                place(button,body,main+1,top,21,rh)
+            elseif b.secondary then b.secondary.run=nil;b.secondary:Hide() end
             b.tip=item.tip or item.title..(item.detail and ("\n"..item.detail) or "")
-            local tw=w-20
+            local tw=main-(compact and 8 or 20)
             if item.trailing then
                 b.info:SetText(item.trailing)
                 b.info:ClearAllPoints()
@@ -3071,17 +3175,27 @@ function lib.NewTracker(parent,o)
                 b.info:Show()
                 tw=tw-w*.3
             end
-            b.title:SetPoint("TOPLEFT",10,-6)
-            b.title:SetWidth(tw)
-            b.title:SetMaxLines(item.detail and 1 or 2)
-            if not b.detail then b.detail=label(b,"GameFontHighlightSmall","",10,24,100) end
-            b.detail:SetWidth(tw)
-            b.detail:SetMaxLines(1)
-            b.detail:SetText(item.detail or "")
+            if compact then
+                b.title:SetFontObject("GameFontHighlightSmall")
+                b.title:SetPoint("LEFT",4,0)
+                b.title:SetMaxLines(0)
+                b.title:SetText(item.title..(item.detail and ("\n"..item.detail) or ""))
+                b.title:SetWidth(tw)
+            else
+                b.title:SetPoint("TOPLEFT",10,-6)
+                b.title:SetWidth(tw)
+                b.title:SetMaxLines(item.detail and 1 or 2)
+                if not b.detail then b.detail=label(b,"GameFontHighlightSmall","",10,24,100) end
+                b.detail:SetWidth(tw)
+                b.detail:SetMaxLines(1)
+                b.detail:SetText(item.detail or "")
+            end
         end
         for i=math.max(count,0)+1,#view.rows do
-            view.rows[i].run=nil
-            view.rows[i]:Hide()
+            local b=view.rows[i]
+            b.run=nil
+            b:Hide()
+            if b.secondary then b.secondary.run=nil;b.secondary:Hide() end
         end
         if view.action then
             view.action:Update(false,not view.current or view.current.disabledReason)
@@ -3104,6 +3218,17 @@ function lib.NewTracker(parent,o)
         empty:SetShown(#matches==0)
         empty:SetText(o.empty or "No matches")
         local extent=math.max(1,#matches)*height
+        if compact then
+            tops={0}
+            local w=body:GetWidth()
+            for i,item in ipairs(matches) do
+                local tw=w-8-(o.secondary and item.secondary and 22 or 0)-(item.trailing and w*.3 or 0)
+                measure:SetWidth(tw)
+                measure:SetText(item.title..(item.detail and ("\n"..item.detail) or ""))
+                tops[i+1]=tops[i]+math.max(height,measure:GetStringHeight()+2)
+            end
+            extent=math.max(height,tops[#matches+1])
+        end
         body:SetHeight(extent)
         setOffset(scroll,offset,extent)
         paint()
@@ -3125,10 +3250,16 @@ function lib.NewTracker(parent,o)
     function view.Refresh(w,h)
         local items=o.items()
         if type(items)~="table" or (#items>0 and not entriesValid(items)) then return nil,"items" end
+        for _,item in ipairs(items) do
+            if item.secondary and (type(item.secondary)~="table" or not validText(item.secondary.title)) then
+                return nil,"secondary"
+            end
+        end
         view.items=items
         if o.selected then view.selected=o.selected() end
         w,h=w or f:GetWidth(),h or f:GetHeight()
-        if w<160 or h<120 then return nil,"size" end
+        local minimum=height+(view.search and 32 or 0)+(view.action and 34 or 0)
+        if w<(compact and 130 or 160) or h<(compact and minimum or 120) then return nil,"size" end
         f:SetSize(w,h)
         local top,bottom=0,h
         if view.search then place(view.search,f,6,0,w-12,26); top=32 end
@@ -3274,6 +3405,7 @@ function lib.NewAppearanceEditor(parent,o)
             if kind=="range" then
                 row.min=cfg.min or (key=="scale" and 75 or 0)
                 row.max=cfg.max or (key=="scale" and 125 or 100)
+                row.exact=cfg.exact
                 row.step=cfg.step or 1
                 row.unit=cfg.unit or "%"
                 if type(row.min)~="number" or type(row.max)~="number" or not (row.min<row.max)
@@ -3478,10 +3610,27 @@ local function selectionControl(parent,o)
     if kind=="icon" and not o.icon then return nil,"icon" end
     local f=CreateFrame("Frame",nil,parent)
     local v={frame=f,buttons={}}
-    local width,scope,focused
+    local width,scope,focused,caption,buttonHeight,blocked
+    if kind=="button" then
+        function v.SetText(text)
+            if not validText(text) then return nil,"title" end
+            caption=text
+            return v.Refresh()
+        end
+        function v.GetText() return caption or o.title end
+        function v.Resize(w,h)
+            if not atLeast(w,24) or not atLeast(h,16) then return nil,"size" end
+            buttonHeight=h
+            return v.Refresh(w)
+        end
+        function v.SetDisabled(reason)
+            blocked=reason
+            return v.Refresh()
+        end
+    end
     if menu then v.menu=lib.NewActionMenu(f) end
     local function activate(id)
-        if disabled(o) or (o.scope and o.scope()~=scope) then return end
+        if blocked or disabled(o) or (o.scope and o.scope()~=scope) then return end
         if command then return o.run(o.id) end
         if id then
             local found
@@ -3512,7 +3661,8 @@ local function selectionControl(parent,o)
     function v.Focus(index)
         local count=grouped and #o.choices or 1
         index=index or 1
-        if not whole(index) or index<1 or index>count or not f:IsVisible() or InCombatLockdown() then
+        if not whole(index) or index<1 or index>count or not f:IsVisible() or InCombatLockdown()
+            or blocked or disabled(o) or v.buttons[index].reason then
             return nil,"focus"
         end
         v.Blur()
@@ -3557,8 +3707,9 @@ local function selectionControl(parent,o)
                 v.buttons[i]=b
             end
             local item=grouped and o.choices[i] or o
-            local reason=disabled(o) or item.disabledReason or nil
-            local text,on=item.title or "",false
+            local reason=blocked or disabled(o) or item.disabledReason or nil
+            if reason and focused==i then v.Blur() end
+            local text,on=caption or item.title or "",false
             if grouped then
                 on=o.get()==item.id
                 if kind=="radio" then text=(on and "(•) " or "( ) ")..text end
@@ -3606,7 +3757,11 @@ local function selectionControl(parent,o)
             b.title:SetShown(kind~="icon")
             b.title:SetPoint("LEFT",x,0)
             b.title:SetWidth(math.max(1,bw-x-(menu and 26 or 6)))
-            if kind~="icon" then h=math.max(h,b.title:GetStringHeight()+10) end
+            if buttonHeight then
+                b.title:SetJustifyH("CENTER")
+                b.title:SetMaxLines(1)
+                h=buttonHeight
+            elseif kind~="icon" then h=math.max(h,b.title:GetStringHeight()+10) end
         end
         for i,b in ipairs(v.buttons) do
             if i>count then b.run=nil; b:Hide()

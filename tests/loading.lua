@@ -15,11 +15,11 @@ file:close()
 local _, newPool = dofile("tests/copy.lua")
 local function copy(env, minor, name)
     load(env, "vendor/LibStub.lua")
-    if minor <= 7 and not name then
+    if minor <= 8 and not name then
         load(env, "tests/fixtures/minor"..minor..".lua")
         return env.LibStub:GetLibrary(major)
     end
-    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 8%)',
+    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 9%)',
         'NewLibrary("'..(name or major)..'", '..minor..')')
     assert(n == 1)
     setfenv(assert(loadstring(code)), env)()
@@ -52,7 +52,7 @@ env.LibStub:NewLibrary(major, 1)
 incomplete.NewMove = nil
 unavailable(env)
 
-for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, {3,3}, {3,4}, {4,3}, {4,4}, {4,5}, {5,4}, {5,5}, {5,6}, {6,5}, {6,6}, {6,7}, {7,6}, {7,7}, {7,8}, {8,7}, {8,8}, {6,8}, {8,6}, {8,9}, {9,8}}) do
+for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, {3,3}, {3,4}, {4,3}, {4,4}, {4,5}, {5,4}, {5,5}, {5,6}, {6,5}, {6,6}, {6,7}, {7,6}, {7,7}, {7,8}, {8,7}, {8,8}, {6,8}, {8,6}, {8,9}, {9,8}, {9,9}, {9,6}, {6,9}, {7,9}, {9,7}, {10,9}, {9,10}}) do
     env = fresh()
     local lib = copy(env, order[1])
     local gui, controller = newPool()

@@ -39,6 +39,8 @@ jobs:
           .checkthat/.venv/bin/pip install -r .checkthat/requirements.txt
           make test-ct CT=.checkthat/tools/ct
           CT=.checkthat/tools/ct python3 tests/consumers.py --keepthat-only .consumers
+          CT=.checkthat/tools/ct python3 tests/checklist.py .checkthat
+          CT=.checkthat/tools/ct python3 tests/starter.py .consumers/wow-keepthat/KeepThat/Libs
       - name: Verify downstream packaging at this commit
         run: python3 tools/embed.py build/embed --revision "$GITHUB_SHA"
       - name: Prepare disposable in-game review addon

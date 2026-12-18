@@ -15,13 +15,35 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         ctx.eq(host.value,120)
         ctx.eq(host.writes,1)
         assert(host.ns.Libraries.Report():find("LibThatThat-1.0 embedded="..pin.." active="..minor,1,true))
-        if name=="KeepThat" and minor==8 then
+        if pin==9 then
+            assert(host.ns.LTTProvider(9,"NewControl","VersionReport"))
+            local report=lib.VersionReport(host.ns.LibThatThatPins)
+            assert(report:find("activeSource=unknown",1,true))
+            for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do
+                ctx.eq(row.status,"matching",row.major)
+            end
+        end
+        if name=="SellThat" and minor==9 then
+            local build=host.ns.Libraries.Widget
+            local button=assert(build("NewControl","Resize SetText Focus SetDisabled",UIParent,
+                {kind="button",title="Apply",run=function()end}))
+            assert(button.Resize(110,22))
+            assert(button.SetText("Save"))
+            assert(button.Focus())
+            button.SetDisabled("Locked")
+            ctx.eq(button.Focus(),nil)
+            local money=assert(build("NewControl","Focus",UIParent,
+                {kind="money",get=function()return 12300 end,set=function()end}))
+            for _,key in ipairs({"gold","silver","copper"}) do assert(money.Focus(key)) end
+            money.Clear()
+        end
+        if name=="KeepThat" and minor>=8 then
             local ns=host.ns
             local args=ns.Options.Tree().args.appearance.args
             local fields={color=false}
             for key,id in pairs({scale="scale",text="textOpacity",icon="iconOpacity",background="backgroundOpacity"}) do
                 local a=args[id]
-                fields[key]={min=a.min,max=a.max,step=a.step,get=a.get,
+                fields[key]={exact=minor>=9,min=a.min,max=a.max,step=a.step,get=a.get,
                     disabled=function()return a.disabled() and "Disabled" end,
                     set=function(v)a.set(nil,v) end}
             end
@@ -35,6 +57,16 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
             for _,value in ipairs({50,200,100}) do
                 editor.rows.scale.slider:SetValue(value)
                 ctx.eq(args.scale.get(),value)
+            end
+            if minor==9 then
+                local row=editor.rows.scale
+                assert(row.Focus())
+                local box=row.inputs.value
+                box:SetText("170")
+                box:GetScript("OnTextChanged")(box,true)
+                box:GetScript("OnEnterPressed")(box)
+                ctx.eq(args.scale.get(),170)
+                row.slider:SetValue(100)
             end
             local preview=assert(lib.NewNotificationPreview(UIParent,{
                 samples={{id="a",title="Loot",text="Arcane Crystal",icon=12360}},
@@ -71,6 +103,23 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
     end
     ctx.eq(minor,winner,"active winner")
     if ctx.ns.notices then
+        local selected,choices
+        local rows=LTTVendorStatus.Visible({{key="ammo",low=true,text="Thorium arrows"},
+            {key="bags",low=false,text="Free slots"}},{})
+        local tracker=lib.NewTracker(UIParent,{rowHeight=16,search=false,items=function()
+            local list={}
+            for i,row in ipairs(rows) do
+                list[i]={id=row.key,title=row.text,secondary={title=">",tip="Other vendors"}}
+            end
+            return list
+        end,select=function(id) selected=id end,secondary=function(id)choices=id end})
+        assert(tracker.Refresh(130,64))
+        for _,scale in ipairs({.5,2}) do
+            tracker.frame:SetScale(scale)
+            tracker.rows[1].secondary:Click()
+            ctx.eq(choices,"ammo")
+            ctx.eq(selected,nil)
+        end
         local commands,cfg=LTTVendorCommands,{hudTextAlpha=100,hudScale=100,hudAlpha=80}
         local fields={color=false,icon=false}
         for k,key in pairs({scale="hudScale",text="hudTextAlpha",background="hudAlpha"}) do

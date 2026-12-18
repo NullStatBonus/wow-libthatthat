@@ -35,3 +35,10 @@ pilot-keepthat: verify
 .PHONY: test-ace
 test-ace:
 	CT="$(CT)" python3 -B tests/ace.py "$(ACE_LIBS)"
+
+.PHONY: test-inventories test-starter
+test-inventories:
+	CT="$(CT)" python3 -B tests/inventory_hosts.py
+
+test-starter:
+	CT="$(CT)" python3 -B tests/starter.py "$(ACE_LIBS)"
