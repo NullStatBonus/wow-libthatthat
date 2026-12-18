@@ -37,7 +37,7 @@ Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract 
 
 Run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat containing the [pinned commits](tests/consumers.py). It extracts immutable copies, observes the actual dependency order, then runs 48 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
 
-CI runs the strict CheckThat suite, the release fixture and pilots for KeepThat, CheckThat and two [generated addons](docs/TOOLING.md). The full matrix requires local access to private SellThat. Record those results in the PR.
+CI runs the strict CheckThat suite, the release fixture and pilots for KeepThat, CheckThat and two [generated addons](docs/TOOLING.md). Owner pushes run the full KeepThat and SellThat matrix plus all ten manifest inventories. The SellThat checkout uses the read-only deploy key in the Actions secret `SELLTHAT_READ_ONLY_KEY`. A failed checkout fails that run. PRs and other pushes use `python3 tests/consumers.py --public` with a test-only Closest Vendor embed in place of SellThat. Both paths reject a deliberately incorrect LibStub winner on each client. [Roadmap and evidence](ROADMAP.md).
 
 ## Embed contract
 

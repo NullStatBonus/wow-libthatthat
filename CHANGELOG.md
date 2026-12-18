@@ -1,6 +1,6 @@
 # Changelog
 
-## LibThatThat-1.0 minor 9 (1.0.9 candidate)
+## LibThatThat-1.0 minor 9 (1.0.9)
 
 - Show built-in coin icons on money fields. Opt into independent gold, silver and copper arrows.
 - Support exact range entry, currency focus, button sizing and disabled reasons.

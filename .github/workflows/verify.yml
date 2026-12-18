@@ -8,7 +8,7 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node 24
         with:
@@ -24,7 +24,7 @@ jobs:
         with:
           repository: NullStatBonus/wow-checkthat
           ref: 806f51ec482719320e281de100aca0445d0fbcfd
-          path: .checkthat
+          path: .consumers/wow-checkthat
           persist-credentials: false
       - name: Check out KeepThat with embedded minor 6
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -33,14 +33,47 @@ jobs:
           ref: 08dec92c63b548aa8a171cf386e6b25487073117
           path: .consumers/wow-keepthat
           persist-credentials: false
+      - name: Check out Closest Vendor
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-closestvendor
+          ref: 3fa86da2d094a376d17133f22113602a29c1a199
+          path: .consumers/wow-closest-vendor
+          persist-credentials: false
+      - name: Check out Don't Do That
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-dontdothat
+          ref: a14f4452e103aa8e3850e0a33bdb3b87104b8d35
+          path: .consumers/wow-dontdothat
+          persist-credentials: false
+      - name: Check out private SellThat on owner pushes only
+        id: sellthat
+        if: github.event_name == 'push' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-sellthat
+          ref: 8920ee9ab150303db804c6cd95b1e2a01d2bf633
+          path: .consumers/wow-sellthat
+          ssh-key: ${{ secrets.SELLTHAT_READ_ONLY_KEY }}
+          persist-credentials: false
       - name: CheckThat offline · Era and Forever
         run: |
-          python3 -m venv .checkthat/.venv
-          .checkthat/.venv/bin/pip install -r .checkthat/requirements.txt
-          make test-ct CT=.checkthat/tools/ct
-          CT=.checkthat/tools/ct python3 tests/consumers.py --keepthat-only .consumers
-          CT=.checkthat/tools/ct python3 tests/checklist.py .checkthat
-          CT=.checkthat/tools/ct python3 tests/starter.py .consumers/wow-keepthat/KeepThat/Libs
+          python3 -m venv .consumers/wow-checkthat/.venv
+          .consumers/wow-checkthat/.venv/bin/pip install -r .consumers/wow-checkthat/requirements.txt
+          make test-ct CT=.consumers/wow-checkthat/tools/ct
+          CT=.consumers/wow-checkthat/tools/ct python3 tests/checklist.py .consumers/wow-checkthat
+          CT=.consumers/wow-checkthat/tools/ct python3 tests/starter.py .consumers/wow-keepthat/KeepThat/Libs
+      - name: Public mixed-version matrix · KeepThat and Closest Vendor
+        if: steps.sellthat.outcome == 'skipped'
+        run: CT=.consumers/wow-checkthat/tools/ct python3 tests/consumers.py --public .consumers
+      - name: Private mixed-version matrix and five real inventories
+        if: steps.sellthat.outcome == 'success'
+        env:
+          CT: .consumers/wow-checkthat/tools/ct
+        run: |
+          python3 tests/consumers.py .consumers
+          python3 tests/inventory_hosts.py .consumers
       - name: Verify downstream packaging at this commit
         run: python3 tools/embed.py build/embed --revision "$GITHUB_SHA"
       - name: Prepare disposable in-game review addon
