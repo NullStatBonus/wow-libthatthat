@@ -1,5 +1,13 @@
 # Changelog
 
+## LibThatThat-1.0 minor 10 (1.0.10 candidate)
+
+- Recover failed settings pages in place and compose responsive forms.
+- Opt into native RGB selection and reuse the preview sound selector.
+- Style two-line toasts and optionally queue, animate and expire them.
+- Attach independent decorations and ordered tooltip sections.
+- See [examples and compatibility notes](docs/SHARED.md).
+
 ## LibThatThat-1.0 minor 9 (1.0.9)
 
 - Show built-in coin icons on money fields. Opt into independent gold, silver and copper arrows.
