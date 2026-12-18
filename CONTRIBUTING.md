@@ -19,4 +19,4 @@ Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs witho
 
 Original library code and documentation use the [MIT license](LICENSE). LibStub retains its public-domain notice. Existing third-party material remains subject to its own terms.
 
-The [CI workflow](.github/workflows/verify.yml) runs standard tests, CheckThat offline on both clients, the KeepThat pilot and downstream packaging on pushes and pull requests. Run OpenSpec, policy and the full private consumer matrix locally. Use LF endings to preserve file hashes.
+The [CI workflow](.github/workflows/verify.yml) runs standard tests, CheckThat offline on both clients, real Ace3 profile rollback, the [consumer matrix](README.md#release-candidate-checks) and downstream packaging. Owner pushes include private SellThat and all ten manifest checks. Run OpenSpec and policy locally. Update [the roadmap](ROADMAP.md) when scope, evidence or release status changes. Use LF endings to preserve file hashes.
