@@ -49,6 +49,15 @@ ct.test("independent toolbar, menu clamping, refresh, disabled and changed choic
     local flags={}
     local multi=lib.NewControl(p,{kind="multi",choices=choices,get=function(k) return flags[k] end,
         set=function(k,b) flags[k]=b;calls=calls+1 end})
+    local choice=lib.NewFieldRow(p,{kind="choice",title="Source",choices=choices,get=o.get,set=o.set})
+    for _,control in ipairs({choice,multi}) do
+        local trigger=control.control or control.buttons[1]
+        trigger:Click()
+        ctx.eq(control.menu.frame:IsShown(),true)
+        trigger:Click()
+        ctx.eq(control.menu.frame:IsShown(),false)
+        ctx.eq(calls,0)
+    end
     multi.buttons[1]:Click()
     multi.menu.buttons[2]:Click()
     ctx.eq(flags.v,true)
