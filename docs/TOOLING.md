@@ -34,4 +34,4 @@ SecondThat generated, verified and tested in 3.2s, 162855 bytes
 test: 2 passed, 0 failed
 ```
 
-Local run at a179b51 with dependencies available. Each independent run passed four checks across Era and Forever, followed by one coexistence check per client. Timing covers generation, package verification and offline testing. Measure human setup time separately through the first custom feature. Runtime Lua grew from 168,700 to 176,022 bytes (+4.3%). Consumer code reduction and in-game refresh timings remain adoption measurements.
+Local run at a179b51 with dependencies available. Each independent run passed four checks across Era and Forever, followed by one coexistence check per client. Timing covers generation, package verification and offline testing. Measure human setup time separately through the first custom feature. Runtime Lua grew from 168,700 to 176,505 bytes (+4.6%). Consumer code reduction and in-game refresh timings remain adoption measurements.

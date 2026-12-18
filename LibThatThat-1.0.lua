@@ -1389,15 +1389,32 @@ local function registerPane(gui)
     end,1)
 end
 
+local function scrollWheel(s,delta)
+    local offset=s:GetVerticalScroll()
+    local target=math.max(0,math.min(s:GetVerticalScrollRange(),offset-delta*32))
+    if target~=offset then
+        s:SetVerticalScroll(target)
+        return
+    end
+    -- Only chain shared viewports. Drawers and host wheel handlers are boundaries.
+    local parent=s:GetParent()
+    while parent do
+        local handler=parent:GetScript("OnMouseWheel")
+        if handler then
+            if handler==scrollWheel then scrollWheel(parent,delta) end
+            return
+        end
+        parent=parent:GetParent()
+    end
+end
+
 local function viewport(parent)
     local scroll = CreateFrame("ScrollFrame",nil,parent,"UIPanelScrollFrameTemplate")
     local body = CreateFrame("Frame",nil,scroll)
     scroll.scrollBarHideable=true
     scroll:SetScrollChild(body)
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel",function(s,delta)
-        s:SetVerticalScroll(math.max(0,math.min(s:GetVerticalScrollRange(),s:GetVerticalScroll()-delta*32)))
-    end)
+    scroll:SetScript("OnMouseWheel",scrollWheel)
     return scroll,body
 end
 
