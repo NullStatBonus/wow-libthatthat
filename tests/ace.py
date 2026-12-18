@@ -27,7 +27,7 @@ with TemporaryDirectory(dir=".") as tmp:
 
     def test(directory):
         run([os.environ.get("CT", "ct"), "test", str(addon), "--tests", directory,
-             "--client", "both", "--strict"], check=True)
+             "--client", "both", "--strict", "--ui-source"], check=True)
 
     test("tests/ace")
     # Each reload starts on the frozen embed. Only the first login loads the
