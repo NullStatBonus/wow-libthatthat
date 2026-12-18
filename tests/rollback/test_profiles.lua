@@ -1,5 +1,5 @@
 local ct=...
-ct.test("Ace settings survive minor 10 upgrade and a fresh login with the previous embed",{
+ct.test("Ace settings survive minor 11 upgrade and a fresh login with the previous embed",{
     checkThat="missing",
     savedVariables={FixtureDB={profiles={Default={enabled=false,limit=0,future={unknown=42}}}}},
 },function(ctx)
@@ -9,7 +9,7 @@ ct.test("Ace settings survive minor 10 upgrade and a fresh login with the previo
         local db=LibStub("AceDB-3.0"):New("FixtureDB",nil,true)
         local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
         ctx.eq(minor,ctx.ns.frozen)
-        local provider,why=ctx.ns.LTTProvider(10,"NewControl")
+        local provider,why=ctx.ns.LTTProvider(11,"NewControl")
         ctx.eq(provider,nil)
         ctx.eq(why,"older")
         local name="RollbackSettings"
@@ -27,10 +27,10 @@ ct.test("Ace settings survive minor 10 upgrade and a fresh login with the previo
     ctx.eq(db.profile.enabled,false)
     local frame=assert(view.frame)
     ctx.ns.loadNewer()
-    local active,minor=ctx.ns.LTTProvider(10,"NewControl")
+    local active,minor=ctx.ns.LTTProvider(11,"NewControl")
     ctx.eq(active,lib)
-    ctx.eq(minor,10)
-    local unavailable,why=ctx.ns.LTTProvider(10,"MissingOptionalMethod")
+    ctx.eq(minor,11)
+    local unavailable,why=ctx.ns.LTTProvider(11,"MissingOptionalMethod")
     ctx.eq(unavailable,nil)
     ctx.eq(why,"MissingOptionalMethod")
     assert(view.Open("home"))
@@ -54,4 +54,36 @@ ct.test("Ace settings survive minor 10 upgrade and a fresh login with the previo
     ctx.eq(db.profile.limit,0)
     ctx.eq(db.profile.future.unknown,42)
     view.Close()
+end)
+
+ct.test("active minor 10 tooltip registry survives the minor 11 upgrade",function(ctx)
+    if ctx.ns.frozen~=10 then return end
+    local lib=LibStub("LibThatThat-1.0")
+    local tips=lib.ItemTooltips
+    local tip={hooks={},calls=0}
+    function tip:HasScript()return true end
+    function tip:HookScript(k,fn)assert(not self.hooks[k]);self.hooks[k]=fn end
+    function tip:IsShown()return true end
+    function tip:GetItem()return "Bar","item:12360" end
+    function tip:AddLine()self.calls=self.calls+1 end
+    function tip:RefreshData()
+        self.hooks.OnTooltipCleared()
+        self.hooks.OnTooltipSetItem()
+    end
+    TooltipDataProcessor=nil
+    tips.Register("A","old",1,function()return {heading="A"} end)
+    local old=assert(tips.Attach(tip))
+    tip.hooks.OnTooltipSetItem()
+    ctx.eq(tip.calls,1)
+    ctx.ns.loadNewer()
+    ctx.eq(lib.ItemTooltips,tips)
+    local detach=assert(tips.AttachWithShift(tip))
+    ctx.modifier("shift",true)
+    ctx.eq(tip.calls,2)
+    detach()
+    ctx.modifier("shift",false)
+    ctx.eq(tip.calls,2)
+    tip:RefreshData()
+    ctx.eq(tip.calls,3)
+    old()
 end)

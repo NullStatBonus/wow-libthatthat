@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 10)
+local lib = stub:NewLibrary("LibThatThat-1.0", 11)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -4857,11 +4857,25 @@ function lib.NewToastQueue(parent,width,capacity,o)
 end
 
 -- Only regions created here are modified. One pool per drawing parent.
-function lib.NewIconOverlay(target)
-    if not target or not target.GetParent then return nil,"target" end
-    local parent=target.CreateTexture and target or target:GetParent()
-    if not parent or not parent.CreateTexture then return nil,"target" end
-    if InCombatLockdown() and parent.IsProtected and parent:IsProtected() then return nil,"combat" end
+function lib.NewIconOverlay(target,options)
+    if type(target)~="table" or not target.GetParent then return nil,"target" end
+    if options~=nil and type(options)~="table" then return nil,"options" end
+    local o=options or {}
+    local layer,depth=o.tintLayer,o.tintSublevel
+    if layer==nil then layer="OVERLAY" end
+    if depth==nil then depth=1 end
+    if layer~="BACKGROUND" and layer~="BORDER" and layer~="ARTWORK" and layer~="OVERLAY"
+        or type(depth)~="number" or depth%1~=0 or depth< -8 or depth>7 then return nil,"layer" end
+    local parent=o.parent
+    if parent==nil then parent=target.CreateTexture and target or target:GetParent() end
+    if type(parent)~="table" or not parent.CreateTexture or not parent.CreateFontString or not parent.HookScript then
+        return nil,"target"
+    end
+    local function protected()
+        return InCombatLockdown() and ((parent.IsProtected and parent:IsProtected())
+            or (target.IsProtected and target:IsProtected()))
+    end
+    if protected() then return nil,"combat" end
     lib.overlayPools=lib.overlayPools or {}
     local pool=lib.overlayPools[parent]
     if not pool then
@@ -4878,6 +4892,8 @@ function lib.NewIconOverlay(target)
         for i=1,6 do slot[i]=parent:CreateTexture(nil,"OVERLAY",nil,1) end
         pool[#pool+1]=slot
     end
+    -- A minor 10 slot may already exist. Only its first region is the tint.
+    slot[1]:SetDrawLayer(layer,depth)
     local v={}
     slot.owner=v
     function v.Clear()
@@ -4894,7 +4910,7 @@ function lib.NewIconOverlay(target)
     function v.Update(o)
         if slot.owner~=v then return nil,"released" end
         v.Clear()
-        if InCombatLockdown() and parent.IsProtected and parent:IsProtected() then return nil,"combat" end
+        if protected() then return nil,"combat" end
         if type(o)~="table" or not rgb(o.color) or not level(o.opacity)
             or (o.blend and o.blend~="ADD" and o.blend~="BLEND" and o.blend~="MOD")
             or (o.badge and not validText(o.badge)) then return nil,"decoration" end
@@ -4902,12 +4918,20 @@ function lib.NewIconOverlay(target)
         local function draw(i,point,other,w,h)
             local t=slot[i]
             t:ClearAllPoints()
-            t:SetPoint(point,target,point)
-            if other then t:SetPoint(other,target,other) end
+            if i==1 then
+                -- Seed the region with the current icon size, then track both
+                -- edges as the host resizes or reuses the slot.
+                t:SetSize(target:GetWidth(),target:GetHeight())
+                t:SetAllPoints(target)
+            else
+                t:SetPoint(point,target,point)
+                if other then t:SetPoint(other,target,other) end
+            end
             if w then t:SetWidth(w) end
             if h then t:SetHeight(h) end
+            t:SetColorTexture(o.color[1],o.color[2],o.color[3],1)
             t:SetBlendMode(o.blend or "BLEND")
-            t:SetColorTexture(o.color[1],o.color[2],o.color[3],o.opacity)
+            t:SetAlpha(o.opacity)
             t:Show()
         end
         if o.tint~=false then draw(1,"TOPLEFT","BOTTOMRIGHT") end
@@ -5031,7 +5055,8 @@ function lib.NewTooltipSections()
                 if item==hook.item then return end
                 clear()
                 hook.item=item
-                for listener in pairs(hook.listeners) do listener.Render(tip,item,IsShiftKeyDown()) end
+                hook.shift=not not IsShiftKeyDown()
+                for listener in pairs(hook.listeners) do listener.Render(tip,item,hook.shift) end
             end
             local api=_G.TooltipDataProcessor
             local kind=_G.Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
@@ -5065,3 +5090,71 @@ end
 
 -- All independently installed addons share one ordering domain for native tips.
 lib.ItemTooltips=lib.ItemTooltips or lib.NewTooltipSections()
+
+-- Extend the live registry in place, including providers and hooks from minor 10.
+do
+    local watched={}
+    local events,shift
+    local function refresh(tip,requests)
+        local hook=lib.tooltipHooks[tip]
+        -- A native redraw of the main tooltip can already have rebuilt its comparisons.
+        if not hook or not hook.item or requests.busy or hook.shift==shift then return end
+        if tip.IsForbidden and tip:IsForbidden() then return end
+        if not tip:IsShown() or (tip.IsVisible and not tip:IsVisible()) then return end
+        local item=hook.item
+        for listener in pairs(hook.listeners) do listener.Clear(tip) end
+        local function rebuild()
+            if tip.RefreshData and (not tip.GetPrimaryTooltipInfo or tip:GetPrimaryTooltipInfo()) then
+                return tip:RefreshData()
+            end
+            if tip.UpdateTooltip then return tip:UpdateTooltip() end
+            for _,request in ipairs(requests) do
+                if request.redraw and request.redraw(tip,item,shift)~=false then return end
+            end
+        end
+        -- Native clears invalidate hook.item before the next item post-call.
+        -- Keep the duplicate guard intact when a refresh is unavailable.
+        requests.busy=true
+        pcall(rebuild)
+        requests.busy=nil
+    end
+    local function modifier(_,_,key)
+        if key~="LSHIFT" and key~="RSHIFT" then return end
+        local down=not not IsShiftKeyDown()
+        if down==shift then return end
+        shift=down
+        local primary=_G.GameTooltip
+        if watched[primary] then pcall(refresh,primary,watched[primary]) end
+        for tip,requests in pairs(watched) do
+            if tip~=primary then pcall(refresh,tip,requests) end
+        end
+    end
+    function lib.ItemTooltips.AttachWithShift(tip,redraw)
+        if redraw~=nil and type(redraw)~="function" then return nil,"redraw" end
+        if not tip or not tip.IsShown then return nil,"tooltip" end
+        local detach,why=lib.ItemTooltips.Attach(tip)
+        if not detach then return nil,why end
+        if not events then
+            events=CreateFrame("Frame")
+            events:SetScript("OnEvent",modifier)
+        end
+        if not next(watched) then
+            shift=not not IsShiftKeyDown()
+            events:RegisterEvent("MODIFIER_STATE_CHANGED")
+        end
+        local requests=watched[tip] or {}
+        watched[tip]=requests
+        local token={redraw=redraw}
+        requests[#requests+1]=token
+        return function()
+            if not detach then return end
+            detach()
+            detach=nil
+            for i,entry in ipairs(requests) do
+                if entry==token then table.remove(requests,i); break end
+            end
+            if #requests==0 then watched[tip]=nil end
+            if not next(watched) then events:UnregisterEvent("MODIFIER_STATE_CHANGED") end
+        end
+    end
+end

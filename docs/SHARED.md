@@ -1,6 +1,6 @@
-# Shared presentation · 1.0.10 candidate
+# Shared presentation · 1.0.10
 
-Use the generated provider check at the point of use. Each example assumes a host-owned parent frame, translated strings and host callbacks. The [disposable review addon](../samples/SharedCheck.lua) has runnable examples. This candidate does not change any consumer pin.
+Use the generated provider check at the point of use. Each example assumes a host-owned parent frame, translated strings and host callbacks. The [disposable review addon](../samples/SharedCheck.lua) has runnable examples. See [minor 11](ITEM-PARITY.md) for configurable tint depth and opt-in stationary Shift refresh.
 
 ```lua
 local ui, reason = ns.LTTProvider(10, "NewForm", "NewSoundPicker")
@@ -109,8 +109,8 @@ local detach = tips.Attach(GameTooltip)
 
 Attach each comparison tooltip separately. Call remove and detach on disable. One shared hook per target dispatches through the active table. Lowest priority number first, then owner and section ID. Re-registering a key supersedes the old provider. Return nil for no section. A deferred provider can call reply(section) once. Hiding, clearing, changing items and removal invalidate old responses.
 
-The native path prefers TooltipDataProcessor and falls back to OnTooltipSetItem. Unsupported attachment returns nil and a reason. Native lines are append-only. Shift changes, late data after other lines have been added and provider changes wait for the next native rebuild. Cache late data in the host. Never clear or reanchor the player's tooltip. For immediate preview updates use a separate NewTooltipSections(), populate it and call Render(preview, itemID, shift, redraw). The preview supplies AddLine and AddDoubleLine. Only a host-owned preview may clear its own content and call the draw function supplied to redraw.
+The original Attach path prefers TooltipDataProcessor and falls back to OnTooltipSetItem. Unsupported attachment returns nil and a reason. Native lines are append-only. Shift changes, late data after other lines have been added and provider changes wait for the next native rebuild. Cache late data in the host. Never clear or reanchor the player's tooltip. For immediate preview updates use a separate NewTooltipSections(), populate it and call Render(preview, itemID, shift, redraw). The preview supplies AddLine and AddDoubleLine. Only a host-owned preview may clear its own content and call the draw function supplied to redraw.
 
 ## Native verification
 
-Install the CI review addon on Classic Era and Forever with an Ace3 host enabled. Run /lttcheck. Exercise all seven tabs, including keyboard Cancel, channel playback, queue expiry, movement and profile switching. /lttcheck9 keeps the earlier smoke suite. The synthetic overlays and tooltip preview do not verify real bag providers, third-party skins or comparison tooltip hooks. Verify those integrations separately in the consumer sessions. No addon settings or inventories are changed by the sample.
+Install the CI review addon on Classic Era and Forever with an Ace3 host enabled. Run /lttcheck with the matching 1.0.10 sample. Exercise all seven tabs, including keyboard Cancel, channel playback, queue expiry, movement and profile switching. /lttcheck9 keeps the earlier smoke suite. The synthetic overlays and tooltip preview do not verify real bag providers, third-party skins or comparison tooltip hooks. Verify those integrations separately in the consumer sessions. No addon settings or inventories are changed by the sample.

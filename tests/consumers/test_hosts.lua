@@ -1,4 +1,123 @@
 local ct=...
+-- Use the pinned KeepThat provider callbacks with synthetic buttons. Substitute
+-- only the host drawing boundary, never edit the staged integration sources.
+local function bags(ctx,ns,lib)
+    local original=ns.Overlay
+    local slot=CreateFrame("Button",nil,UIParent)
+    local later=CreateFrame("Button",nil,UIParent)
+    slot.icon=slot:CreateTexture(nil,"BORDER")
+    slot.icon:SetSize(36,36)
+    slot.icon:SetTexture(134459)
+    local textHost=CreateFrame("Frame",nil,slot)
+    textHost:SetAllPoints(slot)
+    slot._textOverlay=textHost
+    local count=textHost:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    count:SetText("12")
+    local marks={}
+    local calls=0
+    local function hide(button)
+        ctx.eq(button,slot)
+        for _,mark in pairs(marks) do mark.Clear() end
+    end
+    ns.Overlay={Hide=hide,Apply=function(button,id,location,host,owner)
+        assert(button==slot or button==later)
+        ctx.eq(host,owner=="ellesmereui" and textHost or nil)
+        local parent=host or button
+        local layer=host and "BACKGROUND" or "ARTWORK"
+        local mark=marks[parent]
+        if not mark then
+            mark=assert(lib.NewIconOverlay(host or button.icon,{parent=parent,tintLayer=layer,tintSublevel=1}))
+            marks[parent]=mark
+        end
+        if id==12360 then
+            assert(mark.Update({color={1,.75,0},opacity=.15,blend="ADD"}))
+        else mark.Clear() end
+        local shown=0
+        for _,region in ipairs({parent:GetRegions()}) do
+            local draw,depth=region:GetDrawLayer()
+            if draw==layer and depth==1 and region:IsShown() then shown=shown+1 end
+        end
+        ctx.eq(shown,id==12360 and 1 or 0,owner)
+        ctx.eq(count:GetText(),"12")
+        calls=calls+1
+    end}
+    local adapter=ns.Adapter
+    local hook,read=adapter.HookBlizzardBags,adapter.ContainerItemID
+    local paint,item
+    adapter.HookBlizzardBags=function(fn)paint=fn;return {"fixture"}end
+    adapter.ContainerItemID=function()return item end
+    ns.Blizzard.Start({guard=function(fn)return fn end})
+    for _,id in ipairs({12360,14047,12360,false}) do
+        item=id or nil
+        paint(slot,0,1)
+    end
+    adapter.HookBlizzardBags,adapter.ContainerItemID=hook,read
+    ctx.eq(calls,4)
+    if ct.client=="forever" then
+        local bank=CreateFrame("Frame","Baganator_SingleViewBankViewFrame1",UIParent)
+        local context={guard=function(fn)return fn end}
+        local adopt,paintEUI,inventory,bankPaint=nil,nil,0,0
+        local function details(self,id) self.BGR={itemID=id} end
+        local mixin={SetItemDetails=details}
+        slot.SetItemDetails,later.SetItemDetails=details,details
+        slot.BGR={itemID=12360}
+        later.icon=later:CreateTexture(nil,"BORDER")
+        later.icon:SetTexture(134459)
+        later.icon:SetSize(36,36)
+        local saved={}
+        local function provide(key,value)
+            saved[#saved+1]={key,_G[key]}
+            _G[key]=value
+        end
+        provide("BaganatorClassicLiveContainerItemButtonMixin",mixin)
+        provide("Baganator",{API={Skins={
+            RegisterListener=function(fn)adopt=fn end,
+            GetAllFrames=function()return {{regionType="ItemButton",region=slot}} end}}})
+        provide("Bagnon",{ContainerItem={Update=function()end}})
+        provide("EUI_Bags",{
+            RegisterItemOverlayIcon=function(_,fn)paintEUI=fn end,
+            UnregisterItemOverlayIcon=function()paintEUI=nil end,
+            RefreshInventory=function()inventory=inventory+1 end})
+        provide("EUI_BankFrame",{RefreshBank=function()bankPaint=bankPaint+1 end})
+        local hookMethod=adapter.HookMethod
+        adapter.HookMethod=function(target,key,fn)
+            if target==mixin then return false end -- frozen Baganator mixin
+            local base=target[key]
+            target[key]=function(...)base(...);fn(...)end
+            return true
+        end
+        assert(ns.Baganator.Detect() and ns.Bagnon.Detect() and ns.EllesmereUI.Detect())
+        ns.Baganator.Start(context)
+        ctx.eq(calls,5)
+        adopt({regionType="ItemButton",region=later})
+        adopt({regionType="ItemButton",region=later})
+        ctx.eq(calls,6)
+        ns.Bagnon.Start(context)
+        ns.EllesmereUI.Start(context)
+        ns.EllesmereUI.Repaint()
+        ctx.eq(inventory,1)
+        ctx.eq(bankPaint,1)
+        for _,id in ipairs({12360,14047,12360,false}) do
+            item=id or nil
+            slot:SetItemDetails(item)
+            later:SetParent(bank)
+            later:SetItemDetails(item)
+            slot.info,slot.bag={itemID=item},0
+            Bagnon.ContainerItem.Update(slot)
+            paintEUI(slot,{info=slot.info,bag=0,slot=1})
+            paintEUI(slot,{info=slot.info,bag=-1,slot=1})
+        end
+        paintEUI(slot,{bag=0,slot=0})
+        ns.EllesmereUI.Stop()
+        ctx.eq(paintEUI,nil)
+        ctx.eq(calls,26)
+        adapter.HookMethod=hookMethod
+        for _,pair in ipairs(saved) do _G[pair[1]]=pair[2] end
+    end
+    for _,mark in pairs(marks) do mark.Release() end
+    ns.Overlay=original
+end
+
 ct.test("real host instances survive mixed loading", {checkThat="missing"},function(ctx)
     local expected=ctx.ns.expected
     local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
@@ -33,8 +152,9 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         ctx.eq(host.value,120)
         ctx.eq(host.writes,1)
         assert(host.report():find("LibThatThat-1.0 embedded="..pin.." active="..minor,1,true))
-        if pin==10 and name~="ClosestVendor" then
-            assert(host.ns.LTTProvider(10,"NewForm","VersionReport"))
+        if name=="KeepThat" and minor==11 then bags(ctx,host.ns,lib) end
+        if pin==11 and name~="ClosestVendor" then
+            assert(host.ns.LTTProvider(11,"NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
             for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do

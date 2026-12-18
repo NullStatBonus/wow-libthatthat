@@ -1,4 +1,6 @@
-# Integrate LibThatThat-1.0 minor 10
+# Integrate LibThatThat-1.0 minor 11
+
+See [item presentation](ITEM-PARITY.md) for optional tint layers and native Shift refresh.
 
 See [shared presentation](SHARED.md) for minor 10 capabilities, lifecycle and fallback.
 
