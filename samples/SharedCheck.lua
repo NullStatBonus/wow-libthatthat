@@ -57,11 +57,11 @@ function build.Recovery()
         actions(button("Appearance",function()open("appearance")end),button("Integrations",function()open("integration")end))}
 end
 local function sound(fixed)
-    local state={sound=fixed and "level" or "pack",channel="Master"}
+    local state={sound=fixed and "warning" or "pack",channel="Master"}
     local loaded,muted=true,false
     local function list()
-        local sounds={{id="none",title="None",silent=true},{id="level",title="Level up"}}
-        if loaded then sounds[3]={id="pack",title="Artisan pack · Hammer on the anvil"} end
+        local sounds={{id="none",title="None",silent=true},{id="warning",title="Raid warning"}}
+        if loaded then sounds[3]={id="pack",title="Demo pack · Ready check"} end
         return sounds
     end
     return widget(function(p)
@@ -70,8 +70,8 @@ local function sound(fixed)
             get=function(k)return state[k]end,set=function(k,v)state[k]=v end,
             muted=function()if muted then return "Channel muted" end end,
             play=function(id,ch)
-                local ok=PlaySound(id=="level" and 888 or 856,ch)
-                if not ok then return false,"Playback unavailable" end
+                local ok=PlaySound(id=="warning" and 8959 or 8960,ch)
+                if not ok then return false,"Playback unavailable on "..ch..". Check game sound settings." end
             end})
     end),actions(button("Toggle pack",function()loaded=not loaded;window.Refresh()end),
         button("Toggle mute",function()muted=not muted;window.Refresh()end))

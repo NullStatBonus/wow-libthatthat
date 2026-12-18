@@ -135,3 +135,21 @@ ct.test("shared presentation review opens all seven tabs at three widths",functi
     end
     ns.shared.Close()
 end)
+
+ct.test("demo plays ready check on Master and raid warning on SFX only on request",function(ctx)
+    local calls={}
+    PlaySound=function(id,channel)
+        calls[#calls+1]=id.."/"..channel
+        return true
+    end
+    ctx.slash("/lttcheck")
+    ctx.ns.sharedTabs.buttons[4]:Click()
+    local rows=ctx.ns.sharedPage.rows
+    ctx.eq(#calls,0)
+    rows[3].play:Click()
+    rows[4].buttons[1]:Click()
+    rows[3].play:Click()
+    rows[4].buttons[1]:Click()
+    rows[6].play:Click()
+    ctx.eq(table.concat(calls,","),"8960/Master,8959/SFX")
+end)
