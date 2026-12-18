@@ -153,3 +153,26 @@ ct.test("demo plays ready check on Master and raid warning on SFX only on reques
     rows[6].play:Click()
     ctx.eq(table.concat(calls,","),"8960/Master,8959/SFX")
 end)
+
+ct.test("bag count survives tint and the hover sample tracks Shift",function(ctx)
+    ctx.slash("/lttcheck")
+    local ns=ctx.ns
+    ns.sharedTabs.buttons[6]:Click()
+    for _,button in ipairs(ns.sharedPage.rows[3].buttons) do
+        button:Click()
+        for _,slot in ipairs(ns.slots) do ctx.eq(slot.count:GetText(),"12") end
+    end
+    local recycle=ns.sharedPage.rows[5].buttons[1]
+    recycle:Click()
+    recycle:Click()
+    ctx.eq(ns.slots[4].count:GetText(),"3")
+    ns.sharedTabs.buttons[7]:Click()
+    ns.hover:GetScript("OnEnter")(ns.hover)
+    local short=GameTooltip:NumLines()
+    ctx.modifier("shift",true)
+    ctx.eq(GameTooltip:NumLines(),short+2)
+    ctx.modifier("shift",false)
+    ctx.eq(GameTooltip:NumLines(),short)
+    ns.hover:GetScript("OnLeave")(ns.hover)
+    ctx.eq(GameTooltip:IsShown(),false)
+end)

@@ -1,4 +1,4 @@
--- Disposable 1.0.10 review. All examples are isolated from the installed hosts.
+-- Disposable 1.0.11 review. All examples are isolated from the installed hosts.
 local _,ns=...
 local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
 local window,tabs,area
@@ -170,59 +170,100 @@ function build.Toasts()
         end)}
 end
 function build.Overlays()
-    local tint,marked,badge=15,true,true
-    return {widget(function(p)
-        local frame=CreateFrame("Frame",nil,p)
-        local slots={}
-        for i=1,2 do
-            local icon=frame:CreateTexture(nil,"ARTWORK")
-            icon:SetSize(54,54)
-            icon:SetPoint("TOPLEFT",(i-1)*72,0)
-            slots[i]={icon=icon,a=lib.NewIconOverlay(icon),b=lib.NewIconOverlay(icon)}
-        end
-        return {frame=frame,Refresh=function()
-            for _,s in ipairs(slots) do
-                s.icon:SetTexture(marked and 134459 or 132903)
-                if marked then s.a.Update({color={1,.7,0},opacity=tint/100,border=true}) else s.a.Clear() end
-                if badge then s.b.Update({color={1,0,0},opacity=1,tint=false,badge="!",corner=true}) else s.b.Clear() end
-            end
-            return 56
-        end}
-    end),{kind="range",title="Gold tint",unit="%",min=0,max=100,get=function()return tint end,
-        set=function(v)tint=v;window.Refresh()end},
-        actions(button("Recycle slot",function()marked=not marked;window.Refresh()end),
-            button("Toggle badge",function()badge=not badge;window.Refresh()end))}
-end
-function build.Tooltips()
-    local sections=lib.NewTooltipSections()
-    local shift,other,extra=false,false,true
-    sections.Register("KeepThat","item",1,function()
-        return {heading="Blacksmithing",rows={{label="Owned",value="12 / 30"},{label="Remaining",value="18",shift=true}}}
-    end)
-    sections.Register("SellThat","item",2,function()
-        if extra then return {heading="SellThat",rows={{label="Market value",value="2g 45s"}},status="Hold"} end
-    end)
-    sections.Register("ClosestVendor","item",3,function()
-        if extra then return {heading="Closest Vendor",rows={{label="Vendor value",value="15s"}}} end
-    end)
-    return {actions(button("Toggle Shift",function()shift=not shift;window.Refresh()end),
-        button("Change item",function()other=not other;window.Refresh()end),
-        button("Toggle providers",function()extra=not extra;window.Refresh()end)),
+    local tint,state,bank=15,1,false
+    local function strength(value)
+        return button(value.."%",function()tint=value;window.Refresh()end)
+    end
+    return {message("Synthetic bag layouts. Click a slot to verify input. Check counts and borders at each tint strength."),
+        actions(strength(0),strength(15),strength(65),strength(100)),
         widget(function(p)
-            local f=CreateFrame("Frame",nil,p)
-            local text=f:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-            text:SetPoint("TOPLEFT")
-            text:SetJustifyH("LEFT")
-            local lines
-            function f:AddLine(line)table.insert(lines,"|cffffcc66"..line.."|r")end
-            function f:AddDoubleLine(k,v)table.insert(lines,k.."    "..v)end
-            return {frame=f,Refresh=function(w)
-                lines={other and "Runecloth" or "Arcanite Bar","Crafting material"," "}
-                sections.Render(f,other and 2 or 1,shift)
-                text:SetWidth(w)
-                text:SetText(table.concat(lines,"\n"))
-                return text:GetStringHeight()+10
+            local frame=CreateFrame("Frame",nil,p)
+            local slots={}
+            for i,name in ipairs({"Blizzard","Baganator","Bagnon","EllesmereUI Bags"}) do
+                local slot=CreateFrame("Button",nil,frame)
+                slot:SetSize(58,58)
+                local icon=slot:CreateTexture(nil,"BORDER")
+                icon:SetAllPoints()
+                local host=slot
+                if i==4 then
+                    host=CreateFrame("Frame",nil,slot)
+                    host:SetAllPoints(slot)
+                    host:SetFrameLevel(slot:GetFrameLevel()+3)
+                end
+                local count=host:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+                count:SetPoint("BOTTOMRIGHT",-3,3)
+                local caption=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+                caption:SetPoint("TOP",slot,"BOTTOM",0,-6)
+                caption:SetText(name)
+                slot:SetScript("OnClick",function()show(name.." · Click received")end)
+                local mark=assert(lib.NewIconOverlay(i==4 and host or icon,
+                    {parent=host,tintLayer=i==4 and "BACKGROUND" or "ARTWORK",tintSublevel=1}))
+                slots[i]={button=slot,icon=icon,count=count,mark=mark,border=lib.NewIconOverlay(slot)}
+            end
+            ns.slots=slots
+            return {frame=frame,Refresh=function(w)
+                local cols=w<520 and 2 or 4
+                for i,s in ipairs(slots) do
+                    s.button:ClearAllPoints()
+                    s.button:SetPoint("TOPLEFT",((i-1)%cols+.5)*w/cols-29,-math.floor((i-1)/cols)*96)
+                    s.count:SetText(({"12","","3"})[state])
+                    s.icon:SetTexture(({134459,nil,132903})[state])
+                    if state==1 then
+                        s.mark.Update({color={1,.75,0},opacity=tint/100,blend="ADD"})
+                    else s.mark.Clear() end
+                    if state==2 then s.border.Clear()
+                    else s.border.Update({tint=false,color={.25,.62,1},opacity=1,border=true,corner=true}) end
+                end
+                return 96*4/cols
             end}
+        end),
+        actions(button("Recycle slot",function()state=state%3+1;show(({"Arcanite Bar","Empty","Runecloth"})[state])end),
+            button("Move bags / bank",function()bank=not bank;show(bank and "Bank" or "Bags")end))}
+end
+
+function build.Tooltips()
+    return {message("Hover Arcanite Bar. Press and release either Shift without moving. Stock and Recipe should appear together. The price stays visible."),
+        widget(function(p)
+            local f=CreateFrame("Button",nil,p)
+            local text=f:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+            text:SetPoint("CENTER")
+            text:SetText("|T134459:36|t  Arcanite Bar ×12")
+            local tips=lib.ItemTooltips
+            local tip=GameTooltip
+            local detach,removeStock,removePrice
+            local function leave()
+                if not detach then return end
+                detach();removeStock();removePrice()
+                detach=nil
+                if tip:IsOwned(f) then tip:Hide() end
+            end
+            local function enter()
+                if detach then return end
+                detach=tips.AttachWithShift(tip,function(t,id)
+                    if id==12360 and t:IsOwned(f) then t:SetHyperlink("item:12360") end
+                end)
+                if not detach then return show("Native item tooltip unavailable") end
+                removeStock=tips.Register("LTTReleaseCheck","stock",10,function(id)
+                    if id==12360 and tip:IsOwned(f) then
+                        return {heading="KeepThat · Blacksmithing",separator=true,rows={
+                            {label="Stock",value="12",shift=true},
+                            {label="Recipe",value="Arcanite Reaper",shift=true}}}
+                    end
+                end)
+                removePrice=tips.Register("LTTReleaseCheck","price",20,function(id)
+                    if id==12360 and tip:IsOwned(f) then
+                        return {rows={{label="SellThat",value="2g 45s"}}}
+                    end
+                end)
+                tip:SetOwner(f,"ANCHOR_RIGHT")
+                tip:SetHyperlink("item:12360")
+                tip:Show()
+            end
+            f:SetScript("OnEnter",enter)
+            f:SetScript("OnLeave",leave)
+            f:SetScript("OnHide",leave)
+            ns.hover=f
+            return {frame=f,Refresh=function()return 84 end}
         end)}
 end
 local function render(body,w,view)

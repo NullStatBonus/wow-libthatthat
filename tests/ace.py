@@ -38,7 +38,7 @@ ns.beforeLoad,ns.reason=ns.LTTProvider(8,"NewSettingsWindow")
 function ns.loadNewer(...)
 """
     current = runtime.read_bytes()
-    for old in (8, 9):
+    for old in (8, 9, 10):
         runtime.write_bytes(bundle()[VERSIONS] + f"\nns.frozen={old}\n".encode()
                             + bootstrap + current + b"\nend\n"
                             + Path(f"tests/fixtures/minor{old}.lua").read_bytes())

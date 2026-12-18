@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.9](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.9) · **Next** 1.0.10 shared presentation · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+**Current release** [v1.0.9](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.9) · **Merged** 1.0.10 · **Next** 1.0.11 item presentation · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -17,15 +17,21 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 [PR #29](https://github.com/NullStatBonus/wow-libthatthat/pull/29) automated the mixed-version matrix without changing the shipped Lua. The [merged owner push](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50330741532) passed 54 KeepThat and SellThat cases, including both load orders, and verified all ten client manifests. The [public fixture run](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50326298016) passed 54 cases with KeepThat and a test-only Closest Vendor embed. Both clients rejected the deliberately wrong winner in each run.
 
-The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8 or 9, loads minor 10 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8, 9 or 10, loads minor 11 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
 
-## 1.0.10 shared presentation · release candidate
+## 1.0.11 item presentation · in review
+
+The interactive four-layout mock passed browser tests and received owner approval before implementation. The candidate runtime is 211,547 bytes. The expanded matrix covers 120 standalone and mixed-load cases plus six notification and normal-load cases per consumer pair. An upgrade fixture verifies that a live minor 10 registry keeps its providers.
+
+[Bag tint depth #39](https://github.com/NullStatBonus/wow-libthatthat/issues/39) and [stationary Shift refresh #40](https://github.com/NullStatBonus/wow-libthatthat/issues/40) unblock two remaining [KeepThat #82](https://github.com/NullStatBonus/wow-keepthat/issues/82) adapters. Keep native checks open until verified on both clients and all three Forever providers. See the [verification plan](docs/ITEM-PARITY.md).
+
+## 1.0.10 shared presentation · merged
 
 [Migration guide and native review](docs/SHARED.md) · [Test addon](samples/SharedCheck.lua)
 
 The owner approved the interactive seven-tab HTML review before implementation. #31 and #32 cover in-window settings recovery and measured forms. #33 and #34 share the native color bridge and sound selector. #35 adds rich toast rows and optional queue lifetime. #36 and #37 cover reusable icon overlays and ordered tooltip contributions.
 
-The expanded offline matrix covers 80 standalone and mixed cases, four notification cases and two normal-load cases per host pair across both clients. The candidate still needs green release CI, native review, a merge and a tag. Keep real bag providers, native tooltip integration and host migrations in the consumer issues.
+The expanded offline matrix covers 80 standalone and mixed cases, four notification cases and two normal-load cases per host pair across both clients. [PR #38](https://github.com/NullStatBonus/wow-libthatthat/pull/38) merged at [7e74775](https://github.com/NullStatBonus/wow-libthatthat/commit/7e74775e60e308f32b32b8264b70d53dc4098844) with [green main CI](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50383095971). The untagged runtime is 207,848 bytes, SHA-256 `35630a80cb3c684b1ed0b38fd95e2febbc7d692684ab4969b2cb4b16709a13ba`. Keep real bag providers, native tooltip integration and host migrations in the consumer issues.
 
 ## Current work
 
