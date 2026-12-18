@@ -3350,6 +3350,12 @@ local function form(parent,o)
             if ok~=false then view.Refresh() end
             return ok,why
         end
+        if row.exact then
+            row.reflow=function()
+                view.Refresh()
+                if o.reflow then o.reflow() end
+            end
+        end
         bindings[key]=row
         if not row.visible then view.rows[key]=assert(lib.NewFieldRow(f,row)) end
         order[#order+1]=key

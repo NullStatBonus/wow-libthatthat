@@ -40,7 +40,8 @@ def create(name, output, ace, revision):
                 f"## SavedVariables: {name}DB", *entries, ""]))
         (addon / VERSIONS).write_bytes(bundle(libs, revision)[VERSIONS])
         (project / "tests").mkdir()
-        copyfile(source / "test_settings.lua", project / "tests/test_settings.lua")
+        test = (source / "test_settings.lua").read_text().replace("__ADDON__",name)
+        (project / "tests/test_settings.lua").write_text(test)
         package(addon, project / f"{name}.zip")
         project.rename(output)
 

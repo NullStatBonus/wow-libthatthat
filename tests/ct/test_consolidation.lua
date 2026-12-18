@@ -124,7 +124,7 @@ ct.test("KT appearance bindings and CV text floor without private row replacemen
     local values={background=80,text=90,icon=100,scale=100}
     local visible,blocked,writes=false,true,0
     local options={
-        fields={color=false,scale={min=50,max=200,step=5},text={min=20,disabled=function()
+        fields={color=false,scale={min=50,max=200,step=5,exact=true},text={min=20,disabled=function()
             if blocked then return "Turn on the HUD" end end},icon=false,
             background={min=.25,max=100,step=.5,unit="pt",visible=function()return visible end}},
         move=false,resetPosition=false,
@@ -132,6 +132,13 @@ ct.test("KT appearance bindings and CV text floor without private row replacemen
         set=function(k,v)writes=writes+1;values[k]=v end}
     local editor=assert(l.NewAppearanceEditor(UIParent,options))
     local short=editor.Refresh(320)
+    local input=editor.rows.scale.inputs.value
+    input:SetText("126")
+    input:GetScript("OnTextChanged")(input,true)
+    input:GetScript("OnEnterPressed")(input)
+    assert(editor.frame:GetHeight()>short)
+    input:GetScript("OnEscapePressed")(input)
+    ctx.eq(editor.frame:GetHeight(),short)
     ctx.eq(editor.rows.icon,nil)
     ctx.eq(editor.rows.text.slider:IsEnabled(),false)
     editor.rows.text.slider:SetValue(10)

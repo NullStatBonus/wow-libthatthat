@@ -21,3 +21,14 @@ ct.test("settings, profile persistence and diagnostics without a runtime test de
     ctx.eq(ctx.ns.addon.db.profile.greet,false)
     ctx.eq(ctx.ns.addon.db.profile.future.value,123)
 end)
+
+ct.test("upgrade keeps an existing disabled preference and unknown fields",{
+    checkThat="missing",
+    savedVariables={__ADDON__DB={profiles={Default={greet=false,future={value=42}}}}},
+},function(ctx)
+    local profile=ctx.ns.addon.db.profile
+    ctx.eq(profile.greet,false)
+    ctx.eq(profile.future.value,42)
+    ctx.slash("/"..ctx.ns.addon:GetName():lower())
+    ctx.eq(ctx.ns.window.id,"home")
+end)

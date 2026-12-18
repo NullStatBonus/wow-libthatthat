@@ -108,7 +108,7 @@ local function render(body,w,view)
             get=function(k)return state[k] end,
             set=function(k,v) state[k]=v;view.Refresh() end,
             fields={scale={min=50,max=200,step=5,exact=true}},move=false,resetPosition=false,
-            preview=paint,pick=function(rgb,accept)
+            reflow=function()view.Refresh()end,preview=paint,pick=function(rgb,accept)
                 ColorPickerFrame:SetupColorPickerAndShow({r=rgb[1],g=rgb[2],b=rgb[3],
                     swatchFunc=function()accept({ColorPickerFrame:GetColorRGB()}) end,
                     cancelFunc=function()accept(rgb) end})
