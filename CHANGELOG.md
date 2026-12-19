@@ -4,6 +4,7 @@
 
 - Make [Raised Steel](docs/BUTTONS.md) the default for action buttons. Add Gold Outline and Burnished Gold as host choices.
 - Give diagnostics, exports and quick copy a shared window with independent snapshots and pooled Ace editors (#69).
+- Keep Settings, Log and copy previews together with their controls on overlap, drag and refocus. Stop covered controls receiving clicks, wheel input or Escape (#71).
 - Wrap narrow window actions, use shared compact Settings navigation and restore Ace command appearance when releasing a page.
 
 ## LibThatThat-1.0 minor 12 (1.0.12 candidate)
