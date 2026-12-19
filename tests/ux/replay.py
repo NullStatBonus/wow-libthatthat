@@ -18,7 +18,9 @@ with TemporaryDirectory() as folder:
             for mode in cases:
                 run(["luajit", root / "replay.lua", root, mode, toc, Path(folder) / "wayfarer.json"],
                     cwd=toolkit, check=True)
+            if toolkit == current:
+                run(["luajit", root / "replay.lua", root, "revised", toc], cwd=toolkit, check=True)
             if toc == "16001":
                 for mode in cases + ["contradicted"]:
                     run(["luajit", root / "replay.lua", root, "ddt-" + mode, toc, Path(folder) / "ddt.json",
-                         ddt / "DontDoThat/CheckThat.lua"], cwd=toolkit, check=True)
+                         ddt / "DontDoThat/CheckThat.lua", ddt / "DontDoThat/UI/Demo.lua"], cwd=toolkit, check=True)

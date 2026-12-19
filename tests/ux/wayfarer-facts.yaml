@@ -1,0 +1,34 @@
+ct: 1
+kind: plan
+purpose: feature
+addon: Wayfarer
+title: Wayfarer revised fact fixture
+preamble: This sample tests the revised host and its matching plan with CheckThat Report.
+handoff: A sample leaves this step unverified. Only an actual simulated decision resolves it.
+logs:
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+sections:
+- id: decisions
+  title: One decision
+  steps:
+  - id: cancel
+    title: Decline training
+    action:
+      kind: manual
+      text: Decline the simulated trainer purchase.
+    expect: Training was declined.
+    verify: [assertions]
+    auto: true
+    timeout: 30
+    assertions:
+    - kind: fact
+      source: facts
+      addon: Wayfarer
+      key: training_declined
+      op: eq
+      value: true
+      label: Training declined

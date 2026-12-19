@@ -4,6 +4,19 @@
 
 Give a returning player three answers at the point of action. What needs attention? What exactly will happen? How can I back out? Routine play stays quiet. Deliver the working examples, checks and any demonstrated shared fixes in LTT before changing production addons. The owner reviews the combined result once.
 
+## Combined review ready
+
+Run **/lttux** from [the combined test addon](COMBINED-REVIEW.md). All nine reference tasks share the existing minor 12 runtime. The [evidence matrix](COMBINED-REVIEW.md#evidence-for-adoption) separates offline results, reproduced host defects and unverified native checks. Complete the joint review before changing consumer pins.
+
+| Checkpoint | Delivery |
+| --- | --- |
+| A | [#60](https://github.com/NullStatBonus/wow-libthatthat/pull/60) contract, [#61](https://github.com/NullStatBonus/wow-libthatthat/pull/61) compatibility and [#62](https://github.com/NullStatBonus/wow-libthatthat/pull/62) visual review |
+| B | [#63](https://github.com/NullStatBonus/wow-libthatthat/pull/63) decisions and amounts |
+| C | [#64](https://github.com/NullStatBonus/wow-libthatthat/pull/64) item protection |
+| D | [#65](https://github.com/NullStatBonus/wow-libthatthat/pull/65) channels and simultaneous notices |
+| E | [#66](https://github.com/NullStatBonus/wow-libthatthat/pull/66) settings, Move and Dock |
+| F | [Practice and combined review](COMBINED-REVIEW.md#preview-boundaries) · [#58][58] and [#59][59] |
+
 ## Delivery order
 
 GitHub issues hold the full acceptance criteria. Each row below is a merge checkpoint. Split a checkpoint into small PRs when the examples, tests or shared fixes can be reviewed separately. Include the relevant #50 clauses, proof and remaining limits in every PR.
