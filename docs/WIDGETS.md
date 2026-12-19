@@ -75,7 +75,7 @@ Append the ordered descriptors from `IntegrationPages(title, providers)` before 
 
 ## Decisions and feedback
 
-`NewStatus(parent).Render(width, kind, label, text, caption, callback)` returns height. Use info, warning, error or success and a visible severity label. Omit caption and callback for read-only status.
+`NewStatus(parent).Render(width, kind, label, text, caption, callback)` returns height. Use info, warning, error or success and a visible severity label. Omit caption and callback for read-only status. See the [state and exact amount reference](MERCHANT-REVIEW.md#status-and-amounts) and [merchant handoff](MERCHANT-REVIEW.md#merchant).
 
 `NewConfirmation(parent).Open(request)` requires title, summary, label, reason, confirmTitle and confirm(). Include subject, quantity, formatted price and resulting balance in the summary where relevant. Supply cancelTitle, cancel() and canConfirm() as needed. The last returns true or false and an explanation. Refresh() and the confirm click recheck eligibility. A second Open returns nil and busy. Close(), Escape outside combat and hide cancel. Only an eligible click dispatches confirm once. Long title, summary and reason text scroll together above a fixed action footer. Preserve stock dialogs and validate the live transaction inside the addon.
 

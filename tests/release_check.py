@@ -13,12 +13,13 @@ dest.parent.mkdir(exist_ok=True)
 with TemporaryDirectory(dir=dest.parent) as tmp:
     folder = Path(tmp) / "LTTReleaseCheck"
     stage(folder, bundle())
-    copyfile("samples/ReleaseCheck.lua", folder / "ReleaseCheck.lua")
-    copyfile("samples/SharedCheck.lua", folder / "SharedCheck.lua")
+    samples = ["ReleaseCheck.lua", "SharedCheck.lua", "UXCheck.lua", "Decisions.lua"]
+    for sample in samples:
+        copyfile(Path("samples") / sample, folder / sample)
     for client, interface in clients.items():
         (folder / f"{folder.name}_{client}.toc").write_text("\n".join([
             f"## Interface: {interface}", "## Title: LibThatThat release check",
-            "## Version: 1.0.12", *SCRIPTS, "ReleaseCheck.lua", "SharedCheck.lua", ""]))
+            "## Version: 1.0.12", *SCRIPTS, *samples, ""]))
     run([os.environ.get("CT", "ct"), "test", folder, "--tests", "tests/release",
          "--client", "both", "--strict"], check=True)
     with ZipFile(dest, "w", ZIP_DEFLATED) as archive:
