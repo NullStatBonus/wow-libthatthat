@@ -4,9 +4,9 @@
 
 Give a returning player three answers at the point of action. What needs attention? What exactly will happen? How can I back out? Routine play stays quiet. Deliver the working examples, checks and any demonstrated shared fixes in LTT before changing production addons. The owner reviews the combined result once.
 
-## Combined review ready
+## LTT reference work complete
 
-Run **/lttux** from [the combined test addon](COMBINED-REVIEW.md). All nine reference tasks share the existing minor 12 runtime. The [evidence matrix](COMBINED-REVIEW.md#evidence-for-adoption) separates offline results, reproduced host defects and unverified native checks. Complete the joint review before changing consumer pins.
+Issues #50–59 closed with the six checkpoints below. The owner tested the [combined build](COMBINED-REVIEW.md#native-results) and reported no corrections. All nine **/lttux** tasks use the existing minor 12 runtime. The [evidence matrix](COMBINED-REVIEW.md#evidence-for-adoption) distinguishes the working examples from failures in pinned addons. Use the [contract checklist](ADOPTION.md#contract-v1-in-each-integration) for each independent adoption review.
 
 | Checkpoint | Delivery |
 | --- | --- |
@@ -15,7 +15,7 @@ Run **/lttux** from [the combined test addon](COMBINED-REVIEW.md). All nine refe
 | C | [#64](https://github.com/NullStatBonus/wow-libthatthat/pull/64) item protection |
 | D | [#65](https://github.com/NullStatBonus/wow-libthatthat/pull/65) channels and simultaneous notices |
 | E | [#66](https://github.com/NullStatBonus/wow-libthatthat/pull/66) settings, Move and Dock |
-| F | [Practice and combined review](COMBINED-REVIEW.md#preview-boundaries) · [#58][58] and [#59][59] |
+| F | [#67](https://github.com/NullStatBonus/wow-libthatthat/pull/67) [practice and combined review](COMBINED-REVIEW.md#preview-boundaries) · [#58][58] and [#59][59] |
 
 ## Delivery order
 
