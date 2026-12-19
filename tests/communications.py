@@ -98,7 +98,7 @@ def exercise(base, cli, order, suites):
                     print(case["client"], case["name"], case["detail"][:1000])
             raise SystemExit(f"Failed or skipped communication cases for {order}: {suites}")
         expected = {"chat": 1, "api": 6, "orders": 2, "guard": 9, "bundles": 1,
-                    "sales": 2, "protected": 2, "settlement": 2, "amounts": 1}
+                    "sales": 2, "protected": 3, "settlement": 2, "amounts": 1}
         total = sum(expected[s] for s in suites)
         for client in ("era", "forever"):
             if data["confidence"][client]["passed"] != total:
