@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibThatThat · Player decisions</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10171d;color:#f4f1ea;margin:0;font:16px/1.45 system-ui;color-scheme:dark}
+main{max-width:1060px;margin:auto;padding:24px 12px}
+h1,h2,h3,p{margin:0}h1{font:40px Georgia;margin:8px 0}h2{font:24px/1.16 Georgia;color:var(--gold,#ffde96)}
+p+*,form>*+*{margin-top:8px}
+small,.muted{color:#c6d2da}#amount{font-weight:600;color:var(--mint,#a3f5db)}
+small{letter-spacing:.07em;font-size:13px}
+nav,.tools,footer,header{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+nav{margin:20px 0 12px}
+button,select,input{font:inherit;color:#f8fafc;border:1px solid #829baa;background:#182834;padding:6px 12px;border-radius:5px;max-width:100%;cursor:pointer}
+button[aria-pressed=true],button:hover,.accept{background:#1d473f;border-color:#91dec5;color:#c9ffeb}
+button:disabled{color:#c6c6c6;cursor:default;background:#303740}
+:focus-visible{outline:3px solid #ffde96;outline-offset:2px;box-shadow:0 0 0 6px #152331}
+label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=checkbox]{height:18px;width:18px;margin:0}
+.tools{gap:12px;margin-bottom:16px}
+.scene{background:radial-gradient(ellipse at 70% 20%,#304651,#192631 60%,#122029);
+ min-height:360px;display:grid;place-items:center;padding:16px 8px;border-radius:8px}
+.light{background:linear-gradient(130deg,#e0e9eb,#fffceb)}
+.gray{filter:grayscale(1)}
+.panel{width:min(100%,320px);border:1px solid #667d8b;border-radius:8px;overflow-wrap:anywhere;
+ background:#142430;box-shadow:0 12px 24px #0005;max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+.panel.clear{background:none;border-color:transparent;box-shadow:none}
+.light .clear{color:#10222e;--mint:#05553e;--gold:#6f3e00}
+.panel[data-task="stock"]{width:min(100%,360px)}
+.panel[data-task="sale"]{width:min(100%,420px)}
+.panel[data-task="ammo"]{width:min(100%,280px)}
+header,footer{padding:12px;flex-shrink:0}
+header{justify-content:space-between;font-size:14px;color:var(--mint,#a3f5db)}
+header span{font-size:12px;text-transform:uppercase}
+#amount{padding:0 12px 8px;flex-shrink:0}
+footer{border-top:1px solid #526572}
+.clear footer{border-color:transparent}
+.content{overflow:auto;overscroll-behavior:contain;padding:4px 12px 12px}
+.content>*+*{margin-top:12px}
+.details{padding:12px 0 4px}
+output{display:block;margin:12px auto;min-height:24px;color:#b7f9dc}
+dialog{padding:16px;width:min(380px,calc(100% - 24px));background:#182935;color:#f4f1ea;
+ max-height:calc(100dvh - 24px);border:1px solid #8da6b4;border-radius:8px;overflow-wrap:anywhere}
+dialog::backdrop{background:#050d15bf}
+dialog footer{padding:12px 0 0;margin-top:12px}
+form input{width:88px;cursor:text}
+[role=alert]{color:#ffcf9d}
+[hidden]{display:none!important}
+@media(max-height:420px){header,footer{padding:8px}button{padding:4px 8px}h2{font-size:20px}}
+</style>
+<main>
+<small>LIBTHATTHAT &nbsp; / &nbsp; PLAYER EXPERIENCE V1</small>
+<h1>Player decisions</h1>
+<p class="muted">Interactive samples. No live orders, saved exceptions, navigation or sound.</p>
+<nav aria-label="Player tasks"></nav>
+<div class="tools">
+<label>Sample language <select id="locale"><option value="en">English</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="zh">中文</option></select></label>
+<label><input id="gray" type="checkbox">Grayscale</label>
+<label><input id="light" type="checkbox">Light scene</label>
+<label><input id="clear" type="checkbox">0% background</label>
+<label id="quantity" hidden>Bag count <select id="count"><option>8</option><option>1</option><option>0</option></select></label>
+</div>
+<section class="scene" aria-label="Simulated game">
+<article class="panel" aria-labelledby="title">
+<header><strong id="host"></strong><span id="sample"></span></header>
+<p id="amount"></p>
+<div class="content" tabindex="0" role="region" aria-labelledby="title">
+<h2 id="title"></h2><p id="reason"></p>
+<button id="more" aria-haspopup="dialog"></button>
+<div class="details" id="lasting"><p id="scope"></p><button id="allow" aria-describedby="amount scope"></button></div>
+</div>
+<footer><button id="exit"></button><button class="accept" id="once" aria-describedby="amount"></button></footer>
+</article>
+<button id="again" hidden>Replay sample</button>
+</section>
+<output aria-live="polite"></output>
+<p class="muted">Use Details to inspect the sample. Escape closes the active layer. The percentage editor changes only this sample’s text size.</p>
+<dialog aria-labelledby="detailTitle">
+<h2 id="detailTitle"></h2><p id="detailText"></p>
+<form novalidate>
+<label><span id="scale"></span><input type="text" inputmode="numeric" id="value" aria-describedby="error" autocomplete="off"></label>
+<p role="alert" id="error"></p>
+<footer><button type="button" id="back"></button><button id="apply"></button></footer>
+</form>
+</dialog></main>
+<script>
+const $=s=>document.querySelector(s), id=s=>document.getElementById(s)
+const tasks={buy:["Don’t Do That","Purchase"],sale:["SellThat","Sale"],stock:["KeepThat","Protection"],ammo:["Closest Vendor","Notice"]}
+const copy={
+en:{
+ buttons:["Sample","Details","Cancel","Close","Text size · 80–120%","Apply","Enter a whole number from 80 to 120.","Buy and always allow","Sample closed. No changes."],
+ buy:["Buy 200 arrows for 5s?","Bundle 1 of 3 · 200 arrows · 500 copper","Save your gold. This spends money reserved for your mount.","The full plan is 600 arrows for 15s. Buy once covers only the bundle shown.","Buy once","Always Allow buys this bundle and allows these arrows for this character until revoked."],
+ sale:["Sell 3 stacks of [Runecloth] for 42s?","3 Runecloth stacks · Expected proceeds 4,200 copper","One protected stack stays in your bags.","The vendor must confirm the sale. Cost is unknown, so profit is unknown.","Sell 3 stacks"],
+ stock:["Keep · Blacksmithing","[Arcanite Bar] × 8 in bags","Bank unknown. Open your bank to refresh.","Leveling is a crafting category. KeepThat supplies the protection mark. SellThat checks it separately."],
+ ammo:["Low ammo · 32 arrows left","Visit an ammunition vendor.","","Restocking is off. This reminder starts no route."]
+},
+de:{
+ buttons:["Beispiel","Details","Abbrechen","Schließen","Textgröße · 80–120 %","Übernehmen","Gib eine ganze Zahl zwischen 80 und 120 ein.","Kaufen und immer erlauben","Beispiel geschlossen. Keine Änderungen."],
+ buy:["200 Pfeile für 5 Silber kaufen?","Bündel 1 von 3 · 200 Pfeile · 500 Kupfer","Spare dein Gold. Mit diesem Kauf gibst du einen Teil deiner Rücklagen für das Reittier aus.","Geplant sind insgesamt 600 Pfeile für 15 Silber. Die einmalige Freigabe gilt nur für dieses Bündel.","Einmal kaufen","Immer erlauben kauft dieses Bündel und erlaubt diesem Charakter den Kauf dieser Pfeile bis zum Widerruf."],
+ sale:["3 Stapel [Runenstoff] für 42 Silber verkaufen?","3 Stapel Runenstoff · Erwarteter Erlös 4.200 Kupfer","Ein geschützter Stapel bleibt in deinen Taschen.","Der Händler muss den Verkauf bestätigen. Ohne Einkaufspreis ist der Gewinn unbekannt.","3 Stapel verkaufen"],
+ stock:["Behalten · Schmiedekunst","8 [Arkanitbarren] in den Taschen","Bankbestand unbekannt. Öffne zum Aktualisieren deine Bank.","Die Kategorie Stufenaufstieg gehört zum Handwerksberuf. SellThat überprüft die Schutzmarkierung erneut."],
+ ammo:["Wenig Munition · Noch 32 Pfeile","Besuche einen Munitionshändler.","","Automatischer Nachkauf ist ausgeschaltet. Kein Wegpunkt gesetzt."]
+},
+ru:{
+ buttons:["Пример","Подробнее","Отмена","Закрыть","Размер текста · 80–120%","Применить","Введите целое число от 80 до 120.","Купить и всегда разрешать","Пример закрыт без изменений."],
+ buy:["Купить 200 стрел за 5 серебряных монет?","Связка 1 из 3 · 200 стрел · 500 медных монет","Поберегите золото. На покупку уйдёт часть накоплений на ездовое животное.","Всего запланировано 600 стрел за 15 серебряных монет. Разовое согласие относится только к этой связке.","Купить один раз","Постоянное разрешение покупает эту связку и действует для этих стрел у этого персонажа до отмены."],
+ sale:["Продать 3 стопки [Руническая ткань] за 42 серебряные монеты?","3 стопки рунной ткани · Ожидаемая выручка 4 200 медных монет","Одна защищённая стопка останется в сумках.","Дождитесь подтверждения торговца. Затраты и прибыль неизвестны.","Продать 3 стопки"],
+ stock:["Оставить · Кузнечное дело","В сумках 8 шт. [Арканитовый слиток]","Остаток в банке неизвестен. Откройте банк для обновления.","Метка относится к профессии. Перед продажей SellThat снова проверит защиту."],
+ ammo:["Мало боеприпасов · Осталось 32 стрелы","Посетите торговца боеприпасами.","","Автопокупка отключена. Маршрут не изменён."]
+},
+zh:{
+ buttons:["示例","详情","取消","关闭","文字大小 · 80–120%","应用","请输入 80 到 120 之间的整数。","购买并始终允许","已关闭示例。没有更改。"],
+ buy:["花费5银币购买200支箭？","第1捆，共3捆 · 200支箭 · 500铜币","节省金币。这会花掉你为坐骑存下的钱。","计划共购买600支箭，总价15银币。单次购买仅适用于这一捆。","仅购买一次","始终允许会购买此捆，并允许此角色购买这种箭，直到撤销。"],
+ sale:["以42银币出售3组[符文布]？","3组符文布 · 预计收入 4200铜币","受保护的1组物品将留在背包中。","请等待商人确认。成本和利润未知。","出售3组"],
+ stock:["保留 · 锻造","背包中有8个[奥金锭]","银行库存未知。打开银行以刷新。","练级是专业分类。出售前SellThat会重新检查保护标记。"],
+ ammo:["弹药不足 · 剩余32支箭","请前往弹药商处。","","自动补货已关闭。没有设置路标。"]
+}}
+const counts={
+ en:["[Arcanite Bar] × 0 in bags","[Arcanite Bar] × 1 in bags"],
+ de:["0 [Arkanitbarren] in den Taschen","1 [Arkanitbarren] in den Taschen"],
+ ru:["В сумках 0 шт. [Арканитовый слиток]","В сумках 1 шт. [Арканитовый слиток]"],
+ zh:["背包中有0个[奥金锭]","背包中有1个[奥金锭]"]}
+let task="buy",size=100
+const panel=$(".panel"),scene=$(".scene"),dialog=$("dialog"),output=$("output")
+function render(focus){
+ const lang=id("locale").value, c=copy[lang], a=c[task], b=c.buttons
+ for(const el of [panel,dialog,output])el.lang=lang
+ for(const button of $("nav").children)button.setAttribute("aria-pressed",button.dataset.id===task)
+ panel.hidden=false;panel.dataset.task=task;id("again").hidden=true;output.textContent=""
+ const text={host:tasks[task][0],sample:b[0],title:a[0],amount:a[1],reason:a[2],more:b[1],exit:a[4]?b[2]:b[3],
+   once:a[4],scope:a[5],allow:b[7],detailTitle:a[0],detailText:a[3],scale:b[4],back:b[2],apply:b[5]}
+ for(const [key,value] of Object.entries(text))id(key).textContent=value||""
+ id("quantity").hidden=task!=="stock"
+ if(a[4])panel.insertBefore(id("amount"),$(".content"))
+ else id("title").after(id("amount"))
+ if(task==="stock")id("amount").textContent=counts[lang][id("count").value]||a[1]
+ id("lasting").hidden=!a[5];id("once").hidden=!a[4];id("reason").hidden=!a[2]
+ $(".content").scrollTop=0
+ if(focus)id("exit").focus({preventScroll:true})
+ if(focus)panel.scrollIntoView({block:"center"})
+}
+function finish(action){
+ panel.hidden=true;id("again").hidden=false
+ output.textContent=action?copy[panel.lang].buttons[0]+" · "+action:copy[panel.lang].buttons[8]
+ id("again").focus()
+}
+for(const [key,labels] of Object.entries(tasks)){
+ const button=document.createElement("button");button.textContent=labels[1];button.dataset.id=key
+ button.onclick=()=>{task=key;render(true)};$("nav").append(button)
+}
+id("locale").onchange=()=>render(false)
+id("count").onchange=()=>render(false)
+for(const [key,target] of [["gray",scene],["light",scene],["clear",panel]])
+ id(key).onchange=()=>target.classList.toggle(key,id(key).checked)
+id("exit").onclick=()=>finish()
+for(const key of ["once","allow"])id(key).onclick=()=>finish(id(key).textContent)
+id("again").onclick=()=>render(true)
+panel.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish()}}
+panel.onfocusin=()=>requestAnimationFrame(()=>{
+ if(!panel.hidden && panel.contains(document.activeElement))panel.scrollIntoView({block:"center"})
+})
+const input=id("value")
+id("more").onclick=()=>{
+ input.value=size;id("error").textContent="";input.removeAttribute("aria-invalid")
+ dialog.showModal();id("back").focus()
+}
+id("back").onclick=()=>dialog.close()
+$("form").onsubmit=e=>{
+ e.preventDefault()
+ if(!/^(?:[89]\d|1[01]\d|120)$/.test(input.value)){
+   id("error").textContent=copy[panel.lang].buttons[6];input.setAttribute("aria-invalid","true");input.focus();return
+ }
+ size=Number(input.value);$(".content").style.fontSize=size+"%";dialog.close()
+}
+render(false)
+</script></html>
