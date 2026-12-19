@@ -1,8 +1,8 @@
-# Button styles and copy windows · 1.0.13
+# Button styles and copy windows · 1.0.14
 
 [Issue #69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [Player contract](UX-CONTRACT.md) · [Integration checklist](ADOPTION.md#contract-v1-in-each-integration) · [Copy lifecycle](../RETROFIT.md)
 
-**Raised Steel is the default.** KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat should omit the option. No player setting or SavedVariables migration is required. Existing LTT calls get the new presentation when constructed with active minor 13. Previously opened windows keep their original implementation.
+**Raised Steel is the default.** KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat should omit the option. No player setting or SavedVariables migration is required. Existing LTT calls get the new presentation when constructed with active minor 14. Previously opened windows keep their original implementation.
 
 The owner reviewed all three designs against black and charcoal backgrounds, including SellThat’s five log actions, copy previews, KeepThat exports and Profiles. The letter is a review label. Use the lowercase value in Lua.
 
@@ -18,7 +18,7 @@ Use a local constant across independently created windows. Check the active prov
 
 ```lua
 local style = "outline"
-local lib, reason = ns.LTTProvider(13, "SetButtonStyle", "NewWindow", "NewCopyWindow")
+local lib, reason = ns.LTTProvider(14, "SetButtonStyle", "NewWindow", "NewCopyWindow")
 if not lib then return nil, reason end
 
 local report = assert(lib.NewWindow({
@@ -32,6 +32,39 @@ local copy = assert(lib.NewCopyWindow(gui, {buttonStyle = style}))
 - For other controls inside your own frame, call `lib.SetButtonStyle(root, style)` before creating them. Commands use the closest styled ancestor. Pass nil to remove that root’s override for future controls. Existing controls keep their original appearance. Invalid styles return nil and `"buttonStyle"`. Do not bind a shared Blizzard parent.
 - Check the actual method at use time. Keep safe fallbacks with older or missing libraries. An existing minor 12 chat or logging call can keep its lower capability requirement.
 - Commands have an idle boundary, hover, pressed and disabled feedback. Lists, informational cards and navigation keep their selection marks. Test a narrow log with two rows of actions. Changing width must leave the status and scrollable report reachable.
+
+## Action states
+
+The 1.0.14 review selected **A for interaction states**. The 1.0.13 palette remains **B, Raised Steel**. Use the API names in code. All five addons keep Steel. No global theme switch is needed.
+
+- Focus uses an ice-blue perimeter over a dark keyline. Hover on Steel is cool and pressing darkens the face. A selection mark continues to identify the selected item while focus moves.
+- A disabled command has a solid slate face and legible light text. Give `NewControl` buttons a localized `SetDisabled(reason)` and clear it with `SetDisabled(nil)`. Keep important blockers visible in the status or summary as well. Do not dim a parent or reskin the underlying frame.
+- Use `NewStatus(parent).Render(width, kind, prefix, text, caption, callback)`. Supply localized words even in color. The stripe uses sky blue for `info`, orange for `warning`, rose for `error` and green for `success`. Keep selection gold distinct. No sound or color is needed to interpret the text.
+
+A window may offer one recommended, reversible next step. Omit `primary` on ordinary actions. Never infer it from action order or translated labels. Leave Clear, Reset, purchases and confirmations unaccented. If every command is gold, an inset stripe still identifies the primary.
+
+```lua
+local lib, reason = ns.LTTProvider(14, "NewWindow")
+if not lib then return nil, reason end
+local report = assert(lib.NewWindow({
+    title = L["Report"], render = renderReport,
+    actions = {
+        {title = L["Refresh"], run = refreshReport},
+        {title = L["Review"], primary = true, run = reviewSnapshot},
+    },
+}))
+report.Open()
+```
+
+`primary` accepts a boolean. Multiple true values or a non-boolean return `nil, "primary"`. The flag changes appearance only. A host may deliberately call `report.FocusAction(2)` from its navigation path after opening. Use the one-based index in the original action list. An unavailable action returns `nil, "focus"`. Avoid automatic focus on open. Arrows skip unavailable actions. Enter or Space invokes the focused command once and ends focus. Escape leaves focus, then closes the window. `report.BlurAction()` leaves focus explicitly. Menus, confirmations and other foreground windows clear it. Confirmation highlights the safe exit without binding Enter to acceptance.
+
+Keep the host’s current filter, selection, scroll position and validation. When returning from details, reveal the selected item and its current price or warning before restoring focus. Use the host's existing navigation. No new global key binding is required.
+
+### Review and native checks
+
+The owner, agy and the independent reviewer selected A using [UX-9](UX-CONTRACT.md). The gold underline blended into Burnished Gold. Side rails crowded short controls. The working browser comparison covered five tasks, three designs, three layouts and four label sets, including German, Russian and Chinese. Task copy was English. The revised narrow example kept the price visible on return and stopped splitting words unnecessarily. [Client simulations](../tests/ace/test_states.lua) exercise focus, colors, disabled state, layout and input isolation.
+
+On Era and Forever, test both backgrounds, all author palettes, grayscale, narrow and wide layouts, and UI scales of 75% and 100%. Verify the ring survives clipping, hover and pressed states differ, and the localized reason remains readable. Type into a search box with a report open. Cover it with a confirmation or another addon. Escape should dismiss only the intended layer. Reopen and repeat in the opposite load order. Check the host’s own actions and tab order with native input. Record client builds, language and results separately.
 
 ## Ace boundaries
 

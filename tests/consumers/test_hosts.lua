@@ -162,8 +162,19 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
             ctx.eq(lib.FormatChatLine,nil)
             ctx.eq(lib.NewLogger,nil)
         end
-        if pin==13 and name~="ClosestVendor" then
-            assert(host.ns.LTTProvider(13,"SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
+        if minor>=14 then
+            -- Re-resolve through the original host after a later embed wins.
+            local report=assert(host.call("NewWindow",{title=name,render=function()return 60 end,
+                actions={{title="Close",run=function()end},{title="Review",primary=true,run=function()end}}}))
+            report.Open()
+            ctx.eq(report.buttons[1].buttonStyle,"steel")
+            ctx.eq(report.buttons[2].buttonStyle,"gold")
+            assert(report.FocusAction(2))
+            report.Close()
+            ctx.eq(report.buttons[2].focusRing[1]:IsShown(),false)
+        end
+        if pin==14 and name~="ClosestVendor" then
+            assert(host.ns.LTTProvider(14,"SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
             for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do
