@@ -1882,6 +1882,47 @@ local function editState(container, saved)
     end
 end
 
+-- Native top-level compositing keeps each window's paint together. Separate
+-- the input levels too, including the +20 inspector and its nested controls.
+local windows,windowClicks={}
+local function windowOwner(hit)
+    while hit and hit~=UIParent and not hit:IsForbidden() do
+        for _,w in ipairs(windows) do
+            if w==hit then return w end
+        end
+        hit=hit:GetParent()
+    end
+end
+
+local function forgetWindow(f)
+    for i,w in ipairs(windows) do
+        if w==f then table.remove(windows,i); break end
+    end
+    if #windows<2 and windowClicks then windowClicks:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
+end
+
+local function raiseWindow(f)
+    if not f:IsVisible() or windows[#windows]==f then return end
+    local focus=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+    local owner=windowOwner(focus)
+    if owner and owner~=f then focus:ClearFocus() end
+    forgetWindow(f)
+    windows[#windows+1]=f
+    for i,w in ipairs(windows) do w:SetFrameLevel(1+(i-1)*32) end
+    f:Raise()
+    if #windows==2 then
+        if not windowClicks then
+            windowClicks=CreateFrame("Frame")
+            windowClicks:SetScript("OnEvent",function()
+                -- A click on an exposed control need not reach its root.
+                local owner=windowOwner(GetMouseFoci()[1])
+                if owner then raiseWindow(owner) end
+            end)
+        end
+        windowClicks:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    end
+end
+
 local function windowFrame(host,view)
     local f,surface = lib.NewPanel(host.parent or UIParent,host.rgb)
     assert(f,surface)
@@ -1889,6 +1930,9 @@ local function windowFrame(host,view)
     roots[f]=host.buttonStyle
     f:Hide()
     f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true)
+    f:SetFlattensRenderLayers(true)
+    f:SetScript("OnShow",raiseWindow)
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:SetResizable(true)
@@ -1897,8 +1941,10 @@ local function windowFrame(host,view)
     f:SetSize(math.max(340,math.min(host.width or 940,UIParent:GetWidth()-32)),
         math.max(270,math.min(host.height or 620,UIParent:GetHeight()-32)))
     f:EnableMouse(true)
+    f:EnableMouseWheel(true)
+    f:SetScript("OnMouseWheel",function() end)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart",f.StartMoving)
+    f:SetScript("OnDragStart",function() raiseWindow(f); f:StartMoving() end)
     f:SetScript("OnDragStop",f.StopMovingOrSizing)
     local grip = CreateFrame("Button",nil,f)
     grip:SetPoint("BOTTOMRIGHT",-2,2)
@@ -1986,7 +2032,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         release()
         if picker then picker.Clear() end
     end
-    f:SetScript("OnHide",cleanup)
+    f:SetScript("OnHide",function() forgetWindow(f); cleanup() end)
     function view.Close()
         f:Hide()
         cleanup()
@@ -2181,7 +2227,10 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         end
         return result,reason
     end
-    function view.Open(id) return view.Select(id or view.id or order[1]) end
+    function view.Open(id)
+        if f:IsVisible() then raiseWindow(f) end
+        return view.Select(id or view.id or order[1])
+    end
     function view.Refresh()
         if f:IsShown() then return view.Select(view.id,"refresh") end
     end
@@ -3586,6 +3635,10 @@ local function copyContainer(gui)
     local heading=windowHeading(f,surface,"")
     local hint=label(f,"GameFontHighlightSmall","",0,0,100)
     widget.content,widget.heading,widget.hint=content,heading,hint
+    f:SetScript("OnMouseWheel",function(_,delta)
+        local box=widget.children[1]
+        if box and box.scrollFrame then scrollWheel(box.scrollFrame,delta) end
+    end)
     function widget.Close() f:Hide() end
     widget.close=closeButton(f,widget,4)
     local all=action(f,rawget(_G,"SELECT_ALL") or "Ctrl+A",function()
@@ -3625,13 +3678,14 @@ local function copyContainer(gui)
             math.min(quick and 200 or 460,math.max(270,UIParent:GetHeight()-32)))
         layout()
         f:Show()
-        f:Raise()
+        raiseWindow(f)
     end
     function widget:OnRelease()
         heading:SetText("")
         hint:SetText("")
     end
     f:SetScript("OnHide",function()
+        forgetWindow(f)
         f:StopMovingOrSizing()
         widget:Fire("OnClose")
     end)
@@ -3745,16 +3799,18 @@ function lib.NewWindow(host)
     end
     f:SetScript("OnSizeChanged",function() if f:IsShown() then view.Refresh() end end)
     f:SetScript("OnHide",function()
+        local foreground=windows[#windows]==f
+        forgetWindow(f)
         f:StopMovingOrSizing()
         if host.closed then host.closed(view) end
-        if focus and focus:IsVisible() then focus:SetFocus() end
+        if foreground and focus and focus:IsVisible() then focus:SetFocus() end
         focus=nil
     end)
     function view.Open(restoreFocus)
         if not f:IsShown() then focus=restoreFocus end
         view.Refresh()
         f:Show()
-        f:Raise()
+        raiseWindow(f)
     end
     return view
 end
@@ -3764,9 +3820,12 @@ function lib.NewConfirmation(parent)
     local f=lib.NewPanel(parent)
     f:Hide()
     f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetToplevel(true)
     f:SetPoint("CENTER")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
+    f:EnableMouseWheel(true)
+    f:SetScript("OnMouseWheel",function() end)
     local scroll,body=viewport(f)
     local title=label(body,"GameFontNormalLarge","",0,0,100)
     local detail=label(body,"GameFontHighlight","",0,0,100)

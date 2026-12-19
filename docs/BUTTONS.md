@@ -52,3 +52,16 @@ The compact Settings picker uses LTT. Embedded Ace execute buttons borrow the ho
 [Real Ace tests](../tests/ace/test_actions.lua) cover independent windows, interrupted edits, old callbacks, pooled reuse, compact navigation, action layout and an ordinary Ace button outside the pane. [Rollback](../tests/rollback/test_profiles.lua) preserves existing profiles. Use the [contract evidence procedure](UX-CONTRACT.md#how-to-verify-adoption) for each host.
 
 On Classic Era and WoW Forever, open a filtered log at narrow width and low UI scale. Check the title, copy hint, readable idle buttons and full scrolling region. Open a snapshot, allow another event, manually select part of the text and copy to a local editor. Verify exact Unicode and line breaks. Escape should leave the log and its filter intact. Test simultaneous owners and a quick copy closed by Enter. Check one compact Profiles page and an unrelated Ace window for style leakage. Record these native results separately from simulations.
+
+## Overlapping windows
+
+[Issue #71](https://github.com/NullStatBonus/wow-libthatthat/issues/71) applies to the original minor 13 build at `2f13487`. Replace any copies of that build, including test addons, before mixed testing. Check the packaged [SHA-256](../SHA256SUMS). LibStub keeps the first copy at the same minor. A version display of 13 alone cannot distinguish these builds.
+
+Keep the existing constructors. LTT handles layering, focus and wheel boundaries. Avoid setting strata, raising individual controls or adding an input shield in the host.
+
+1. Test Classic Era and WoW Forever at 100% and 75% scale. Open `/st settings about`, then `/st log`. Search for `login`, scroll down, and drag Log left and down so its close icon sits behind a centered preview.
+2. Open Support summary. Inspect the covered Log close icon, scroll arrows and Settings navigation. Select text and click and scroll over those locations. Only the foreground preview should respond. Confirm the copy in a local editor.
+3. Press Escape and verify Log retains the filter and scroll position. Repeat with Visible events. Click an exposed control on the other window, drag and refocus. The entire window should come forward. Escape must reach the active window.
+4. Open a KeepThat export alongside the SellThat preview. Close in both orders, reopen with changed text and check independent selection and contents. Verify any confirmation stays above its owner and cancel without clearing data.
+
+Record client build, scale, package pins, load order, painting and input separately. The [real Ace regression tests](../tests/ace/test_stacking.lua) exercise simulated levels and targeting. Native drawing and clipboard behavior require a game client.
