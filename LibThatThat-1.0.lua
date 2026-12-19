@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 13)
+local lib = stub:NewLibrary("LibThatThat-1.0", 14)
 if not lib then return end
 
 local function invoke(fn, ...)
@@ -564,20 +564,84 @@ local function inheritedStyle(frame)
     return "steel"
 end
 
-local function paintCommand(b,style)
-    local p=palettes[style]
+-- Keep focus independent of hover, selection and the button's palette.
+-- Allocate only on first keyboard use. The dark keyline also works on gold.
+local function ring(b,shown)
+    if shown and not b.focusRing then
+        b.focusRing={}
+        for inset=0,1 do
+            for i,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+                local t=b:CreateTexture(nil,"OVERLAY",nil,5+inset)
+                if inset==0 then t:SetColorTexture(.03,.06,.09,1)
+                else t:SetColorTexture(.635,.886,1,1) end
+                local d=i%2==1 and inset or -inset
+                if i<=2 then
+                    t:SetPoint(side.."LEFT",inset,-d)
+                    t:SetPoint(side.."RIGHT",-inset,-d)
+                    t:SetHeight(4-2*inset)
+                else
+                    t:SetPoint("TOP"..side,d,-inset)
+                    t:SetPoint("BOTTOM"..side,d,inset)
+                    t:SetWidth(4-2*inset)
+                end
+                table.insert(b.focusRing,t)
+            end
+        end
+    end
+    if b.focusRing then for _,t in ipairs(b.focusRing) do t:SetShown(shown) end end
+end
+
+local releaseFocus,focusTarget
+local function clearFocus()
+    if releaseFocus then releaseFocus() end
+end
+local function takeFocus(b,release)
+    clearFocus()
+    releaseFocus,focusTarget=release,b
+    if not b.focusRing then
+        local function lost()
+            if focusTarget==b then clearFocus() end
+        end
+        b:HookScript("OnHide",lost)
+        b:HookScript("OnDisable",lost)
+        b:HookScript("OnEvent",function(_,event)
+            if event=="PLAYER_REGEN_DISABLED" then lost() end
+        end)
+    end
+    b:RegisterEvent("PLAYER_REGEN_DISABLED")
+    ring(b,true)
+end
+local function dropFocus(b,release)
+    if releaseFocus==release then releaseFocus,focusTarget=nil,nil end
+    b:UnregisterEvent("PLAYER_REGEN_DISABLED")
+    ring(b,false)
+end
+
+local blockedFace={edge={.322,.357,.4},top={.141,.157,.18},ink={.702,.733,.78}}
+local function paintCommand(b,style,blocked)
+    local p=blocked and blockedFace or palettes[style]
     b.buttonStyle=style
+    b.blocked=not not blocked
+    if b.primary then b.primary:SetShown(not blocked) end
+    if style=="steel" then b.hover:SetColorTexture(.64,.85,1,.21)
+    else b.hover:SetColorTexture(1,.88,.64,.16) end
+    b.hover:SetShown(not blocked)
     local fill=b.fill
     if fill.SetGradient and CreateColor then
         fill:SetColorTexture(1,1,1,1)
-        fill:SetGradient("VERTICAL",CreateColor(unpack(p.bottom)),CreateColor(unpack(p.top)))
+        fill:SetGradient("VERTICAL",CreateColor(unpack(p.bottom or p.top)),CreateColor(unpack(p.top)))
     else fill:SetColorTexture(unpack(p.top)) end
     for i,edge in ipairs(b.edges) do
-        local boost=i==1 and style~="outline" and .18 or 0
+        local boost=i==1 and not blocked and style~="outline" and .18 or 0
         local rgb=p.edge
         edge:SetColorTexture(math.min(1,rgb[1]+boost),math.min(1,rgb[2]+boost),math.min(1,rgb[3]+boost),1)
     end
     if b.title then b.title:SetTextColor(unpack(p.ink)) end
+end
+
+local function updateCommand(b)
+    local blocked=not b:IsEnabled()
+    if b.blocked~=blocked then paintCommand(b,b.buttonStyle,blocked) end
 end
 
 local function commandFace(b,parent,borrowed)
@@ -597,10 +661,11 @@ local function commandFace(b,parent,borrowed)
         end
         b.edges[i]=edge
     end
+    b.hover=frame:CreateTexture(nil,"HIGHLIGHT")
+    b.hover:SetAllPoints()
     if borrowed then return end
-    local hover=b:CreateTexture(nil,"HIGHLIGHT")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1,.88,.64,.16)
+    b:SetScript("OnDisable",updateCommand)
+    b:SetScript("OnEnable",updateCommand)
     if b.SetPushedTexture then
         local pushed=b:CreateTexture(nil,"BORDER")
         pushed:SetAllPoints()
@@ -617,8 +682,6 @@ local function textButton(parent)
     b.title:SetJustifyH("CENTER")
     b:SetFontString(b.title)
     commandFace(b,parent)
-    b:SetScript("OnDisable",function(self) self:SetAlpha(.5) end)
-    b:SetScript("OnEnable",function(self) self:SetAlpha(1) end)
     return b
 end
 
@@ -1476,8 +1539,8 @@ local function action(parent, title, run, plain)
         if plain then
             self.fill:SetAlpha(selected and 1 or .32)
             self.title:SetTextColor(unpack(selected and gold or cream))
-        end
-        self:SetAlpha(disabled and .48 or 1)
+            self:SetAlpha(disabled and .48 or 1)
+        else updateCommand(self) end
     end
     b:Update(false,false)
     return b
@@ -1589,8 +1652,8 @@ end
 
 -- Separate the registrations from a previously loaded minor 5 pane.
 -- Older live panes keep their registered layout until released.
-local paneType = "LibThatThatSettingsPaneV3"
-local rows = "LibThatThatRowsV3"
+local paneType = "LibThatThatSettingsPaneV4"
+local rows = "LibThatThatRowsV4"
 
 -- Ace still owns the click, validation and confirmation. Lease only the
 -- appearance of execute buttons while their enclosing LTT pane is active.
@@ -1609,11 +1672,22 @@ local function dressCommands(pane,group,style)
             pane.buttons[widget]=face
             face.title=widget.text
             face.original={widget.text:GetTextColor()}
-            paintCommand(face,style)
+            local highlight=b:GetHighlightTexture()
+            if highlight then
+                face.alpha=highlight:GetAlpha()
+                highlight:SetAlpha(0)
+            end
+            for _,event in ipairs({"OnEnable","OnDisable"}) do
+                local previous=b:GetScript(event)
+                face[event]=previous
+                b:SetScript(event,function(self,...)
+                    if previous then previous(self,...) end
+                    if face.title then paintCommand(face,style,not self:IsEnabled()) end
+                end)
+            end
+            paintCommand(face,style,not b:IsEnabled())
             face.fill:Show()
-            local alpha=b:IsEnabled() and 1 or .48
-            face.fill:SetAlpha(alpha)
-            for _,edge in ipairs(face.edges) do edge:SetAlpha(alpha);edge:Show() end
+            for _,edge in ipairs(face.edges) do edge:Show() end
         elseif widget.children then
             dressCommands(pane,widget,style)
         end
@@ -1750,6 +1824,12 @@ local function registerPane(gui)
         function pane:ReleaseChildren()
             for widget,face in pairs(self.buttons) do
                 face.fill:Hide()
+                face.hover:Hide()
+                local b=widget.frame
+                b:SetScript("OnEnable",face.OnEnable)
+                b:SetScript("OnDisable",face.OnDisable)
+                if face.alpha then b:GetHighlightTexture():SetAlpha(face.alpha) end
+                face.OnEnable,face.OnDisable,face.alpha=nil,nil,nil
                 for _,edge in ipairs(face.edges) do edge:Hide() end
                 face.title:SetTextColor(unpack(face.original))
                 face.title,face.original=nil,nil
@@ -1903,6 +1983,7 @@ end
 
 local function raiseWindow(f)
     if not f:IsVisible() or windows[#windows]==f then return end
+    clearFocus()
     local focus=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
     local owner=windowOwner(focus)
     if owner and owner~=f then focus:ClearFocus() end
@@ -3055,6 +3136,52 @@ local function disabled(options)
     return options.disabled and options.disabled() or nil
 end
 
+-- Only the front layer and its children may accept keyboard commands.
+local popups={}
+local function popLayer(f)
+    for i=#popups,1,-1 do
+        if popups[i]==f then table.remove(popups,i); return end
+    end
+end
+local function pushLayer(f)
+    clearFocus()
+    popLayer(f)
+    popups[#popups+1]=f
+end
+local function activeLayer(f)
+    local front=windows[#windows]
+    local owner=windowOwner(f)
+    for i=#popups,1,-1 do
+        local popup=popups[i]
+        local root=windowOwner(popup)
+        if not root or root==front or popup:GetFrameStrata()=="FULLSCREEN_DIALOG" then
+            while f and f~=UIParent do
+                if f==popup then return true end
+                f=f:GetParent()
+            end
+            return false
+        end
+    end
+    return not owner or owner==front
+end
+local function canFocus(f)
+    return not InCombatLockdown() and f:IsVisible() and activeLayer(f)
+        and not (_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus())
+end
+
+-- Release the last consumed key before lockdown prevents propagation changes.
+local function combatRelease(f,release)
+    f:SetScript("OnEvent",function()
+        if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
+        release()
+    end)
+    f:HookScript("OnShow",function()
+        if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
+        f:RegisterEvent("PLAYER_REGEN_DISABLED")
+    end)
+    f:HookScript("OnHide",function() f:UnregisterEvent("PLAYER_REGEN_DISABLED") end)
+end
+
 -- Menus use host IDs, never display text, for dispatch.
 function lib.NewActionMenu(parent)
     if not parent then return nil,"parent" end
@@ -3069,6 +3196,8 @@ function lib.NewActionMenu(parent)
     local current,items,choose
     function view.Close() f:Hide() end
     f:SetScript("OnHide",function()
+        popLayer(f)
+        if current then ring(view.buttons[current],false) end
         items,choose,current=nil,nil,nil
         f:Hide()
         for _,b in ipairs(view.buttons) do b.run=nil end
@@ -3080,21 +3209,22 @@ function lib.NewActionMenu(parent)
         callback(id)
     end
     local function focus(i)
+        if current then ring(view.buttons[current],false) end
         current=(i-1)%#items+1
         local b=view.buttons[current]
+        ring(b,true)
         local offset=scroll:GetVerticalScroll()
         if b.top<offset then scroll:SetVerticalScroll(b.top)
         elseif b.bottom>offset+scroll:GetHeight() then
             scroll:SetVerticalScroll(b.bottom-scroll:GetHeight())
         end
-        for j,b in ipairs(view.buttons) do
-            if items[j] then b:Update(j==current,items[j].disabledReason~=nil) end
-        end
     end
     f:EnableKeyboard(true)
     f:SetPropagateKeyboardInput(true)
+    combatRelease(f,view.Close)
     f:SetScript("OnKeyDown",function(_,key)
         if InCombatLockdown() or not items then return end
+        if not activeLayer(f) then f:SetPropagateKeyboardInput(true); return end
         f:SetPropagateKeyboardInput(key~="ESCAPE" and key~="UP" and key~="DOWN" and key~="ENTER")
         if key=="ESCAPE" then view.Close()
         elseif key=="ENTER" then selectItem(current)
@@ -3128,6 +3258,7 @@ function lib.NewActionMenu(parent)
         place(scroll,f,5,5,width-36,height)
         f:SetSize(width,height+10)
         setOffset(scroll,0,y)
+        pushLayer(f)
         focus(1)
         if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
         f:Show()
@@ -3607,11 +3738,13 @@ function lib.IntegrationPages(title,providers)
     return pages
 end
 
-local function escapeFrame(f,close)
+local function escapeFrame(f,close,handle)
     f:EnableKeyboard(true)
     f:SetPropagateKeyboardInput(true)
     f:SetScript("OnKeyDown",function(_,key)
         if InCombatLockdown() then return end
+        if not activeLayer(f) then f:SetPropagateKeyboardInput(true); return end
+        if handle and handle(key) then return end
         f:SetPropagateKeyboardInput(key~="ESCAPE")
         if key=="ESCAPE" then close() end
     end)
@@ -3627,7 +3760,7 @@ end
 
 -- Share the window chrome while letting Ace own the single scrolling editor.
 -- Register our own container, never patch Ace's Frame or pooled edit widgets.
-local copyType="LTT13Copy"
+local copyType="LTT14Copy"
 local function copyContainer(gui)
     local widget={type=copyType}
     local f,surface=windowFrame({width=640,height=460},widget)
@@ -3710,7 +3843,7 @@ function lib.NewStatus(parent)
     local message=label(f,"GameFontHighlight","",12,7,100)
     local run
     local button=action(f,"",function() if run then run() end end)
-    local tones={info=cream,warning=gold,error={1,.52,.42},success={.55,.9,.65}}
+    local tones={info={.478,.796,1},warning={1,.596,.243},error={1,.471,.537},success={.51,.898,.675}}
     local view={frame=f,message=message,button=button}
     function view.Render(w,kind,prefix,text,caption,callback)
         if not tones[kind] or not validText(prefix) or not validText(text)
@@ -3737,9 +3870,15 @@ function lib.NewWindow(host)
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.title) or type(host.render)~="function" then return nil,"window" end
     if host.actions and type(host.actions)~="table" then return nil,"actions" end
+    local primary
     for _,item in ipairs(host.actions or {}) do
         if type(item)~="table" or not validText(item.title) or type(item.run)~="function" then
             return nil,"action"
+        end
+        if item.primary~=nil and type(item.primary)~="boolean" then return nil,"primary" end
+        if item.primary then
+            if primary then return nil,"primary" end
+            primary=item
         end
     end
     local view={buttons={}}
@@ -3751,11 +3890,65 @@ function lib.NewWindow(host)
     view.scroll,view.body,view.status=scroll,body,status
     function view.Close() f:Hide() end
     view.close=closeButton(f,view,4)
-    escapeFrame(f,view.Close)
+    local focused
+    function view.BlurAction()
+        if focused then dropFocus(view.buttons[focused],view.BlurAction); focused=nil end
+    end
+    function view.FocusAction(index)
+        local b=view.buttons[index]
+        if not b or not canFocus(b) or not b:IsEnabled() or disabled(host.actions[index]) then
+            return nil,"focus"
+        end
+        takeFocus(b,view.BlurAction)
+        focused=index
+        return true
+    end
+    escapeFrame(f,view.Close,function(key)
+        if not canFocus(f) then
+            view.BlurAction()
+            f:SetPropagateKeyboardInput(true)
+            return true
+        end
+        if not focused then return end
+        local delta=({LEFT=-1,UP=-1,RIGHT=1,DOWN=1})[key]
+        local submit=key=="ENTER" or key=="SPACE"
+        if not delta and not submit and key~="ESCAPE" then return end
+        f:SetPropagateKeyboardInput(false)
+        if delta then
+            local n=#view.buttons
+            for step=1,n do
+                if view.FocusAction((focused-1+step*delta)%n+1) then return true end
+            end
+        end
+        local b=view.buttons[focused]
+        view.BlurAction()
+        if submit and b:IsVisible() and b:IsEnabled() then b:Click() end
+        return true
+    end)
     for i,item in ipairs(host.actions or {}) do
-        view.buttons[i]=action(f,item.title,function()
+        local b=action(f,item.title,function()
+            view.BlurAction()
             if not disabled(item) then item.run(view) end
         end)
+        view.buttons[i]=b
+        if item.primary then
+            local mark=b:CreateTexture(nil,"ARTWORK")
+            mark:SetPoint("TOPLEFT",5,-6)
+            mark:SetPoint("BOTTOMLEFT",5,6)
+            mark:SetWidth(3)
+            mark:SetColorTexture(.16,.1,.025,1)
+            b.primary=mark
+            paintCommand(b,"gold")
+        end
+        -- Keep translated words intact when a wider column can fit them.
+        b.minimum=100
+        b.title:SetWordWrap(false)
+        for word in item.title:gmatch("%S+") do
+            b.title:SetText(word)
+            b.minimum=math.max(b.minimum,b.title:GetStringWidth()+28)
+        end
+        b.title:SetText(item.title)
+        b.title:SetWordWrap(true)
     end
     function view.Refresh()
         local w,h=f:GetWidth(),f:GetHeight()
@@ -3766,19 +3959,29 @@ function lib.NewWindow(host)
         if count>0 then
             -- Leave enough room for translated actions, including five in a
             -- 340-wide log. Measure each row before reserving the scroll area.
-            local columns=math.max(1,math.floor((w-30)/100))
-            for row=math.ceil(count/columns),1,-1 do
-                local first=(row-1)*columns+1
-                local last=math.min(row*columns,count)
+            local starts,minimum={1},0
+            for i,b in ipairs(view.buttons) do
+                minimum=math.max(minimum,b.minimum)
+                if i>starts[#starts] and (i-starts[#starts]+1)*minimum>w-30 then
+                    starts[#starts+1],minimum=i,b.minimum
+                end
+            end
+            -- Five single-column actions still leave room for status and report
+            -- at the minimum height. Keep the target at least 24 units tall.
+            local compact=#starts*36+144>h
+            local gap=compact and 2 or 6
+            for row=#starts,1,-1 do
+                local first,last=starts[row],(starts[row+1] or count+1)-1
                 local step=(w-30)/(last-first+1)
-                local height=30
+                local height=compact and 24 or 30
                 for i=first,last do
                     local b=view.buttons[i]
                     b:Update(false,disabled(host.actions[i]))
+                    if focused==i and not b:IsEnabled() then view.BlurAction() end
                     b:SetWidth(step-6)
-                    height=math.max(height,b.title:GetStringHeight()+10)
+                    height=math.max(height,b.title:GetStringHeight()+gap+4)
                 end
-                bottom=bottom-height-6
+                bottom=bottom-height-gap
                 for i=first,last do
                     place(view.buttons[i],f,12+(i-first)*step,bottom,step-6,height)
                 end
@@ -3791,7 +3994,7 @@ function lib.NewWindow(host)
             bottom=bottom-sh
             place(status,f,14,bottom,w-44,sh)
         end
-        place(scroll,f,14,50,w-50,bottom-54)
+        place(scroll,f,14,50,w-50,math.max(1,bottom-54))
         body:SetWidth(w-50)
         local extent=math.max(1,host.render(body,w-50,view))
         body:SetHeight(extent)
@@ -3799,6 +4002,7 @@ function lib.NewWindow(host)
     end
     f:SetScript("OnSizeChanged",function() if f:IsShown() then view.Refresh() end end)
     f:SetScript("OnHide",function()
+        view.BlurAction()
         local foreground=windows[#windows]==f
         forgetWindow(f)
         f:StopMovingOrSizing()
@@ -3806,6 +4010,7 @@ function lib.NewWindow(host)
         if foreground and focus and focus:IsVisible() then focus:SetFocus() end
         focus=nil
     end)
+    combatRelease(f,view.BlurAction)
     function view.Open(restoreFocus)
         if not f:IsShown() then focus=restoreFocus end
         view.Refresh()
@@ -3839,6 +4044,8 @@ function lib.NewConfirmation(parent)
     f:RegisterEvent("UI_SCALE_CHANGED")
     f:SetScript("OnEvent",function() if pending then view.Refresh() end end)
     f:SetScript("OnHide",function()
+        popLayer(f)
+        ring(view.cancel,false)
         local request=pending
         pending=nil
         f:Hide()
@@ -3897,6 +4104,8 @@ function lib.NewConfirmation(parent)
         for _,k in ipairs({"title","summary","label","reason","confirmTitle"}) do
             if not validText(r[k]) then return nil,k end
         end
+        pushLayer(f)
+        ring(view.cancel,true)
         pending=r
         scroll:SetVerticalScroll(0)
         f:Show()
@@ -3921,15 +4130,14 @@ function lib.NewTracker(parent,o)
     measure:Hide()
     local tops,focus={}
     local function blur()
-        if focus then focus:UnlockHighlight();focus=nil;f:EnableKeyboard(false) end
+        if focus then dropFocus(focus,blur);focus=nil;f:EnableKeyboard(false) end
     end
     function view.Focus(index,secondary)
         local b=view.rows[index]
         if secondary and b then b=b.secondary end
-        if not b or not b:IsVisible() or b.reason or InCombatLockdown() then return nil,"focus" end
-        blur()
+        if not b or not canFocus(b) or b.reason then return nil,"focus" end
+        takeFocus(b,blur)
         focus=b
-        b:LockHighlight()
         f:EnableKeyboard(true)
         f:SetPropagateKeyboardInput(true)
         return true
@@ -3937,6 +4145,7 @@ function lib.NewTracker(parent,o)
     f:SetScript("OnHide",blur)
     f:SetScript("OnKeyDown",function(_,key)
         if not focus or InCombatLockdown() then return end
+        if not canFocus(focus) then blur(); return end
         local enter=key=="ENTER" or key=="SPACE"
         f:SetPropagateKeyboardInput(not enter and key~="ESCAPE")
         if enter then
@@ -4474,20 +4683,19 @@ local function selectionControl(parent,o)
     -- Keyboard capture is explicit. A toolbar never intercepts gameplay on mount.
     function v.Blur()
         if not focused then return end
-        v.buttons[focused]:UnlockHighlight()
+        dropFocus(v.buttons[focused],v.Blur)
         focused=nil
         f:EnableKeyboard(false)
     end
     function v.Focus(index)
         local count=grouped and #o.choices or 1
         index=index or 1
-        if not whole(index) or index<1 or index>count or not f:IsVisible() or InCombatLockdown()
+        if not whole(index) or index<1 or index>count or not canFocus(v.buttons[index])
             or blocked or disabled(o) or v.buttons[index].reason then
             return nil,"focus"
         end
-        v.Blur()
+        takeFocus(v.buttons[index],v.Blur)
         focused=index
-        v.buttons[index]:LockHighlight()
         f:EnableKeyboard(true)
         f:SetPropagateKeyboardInput(true)
         return true
@@ -4495,6 +4703,7 @@ local function selectionControl(parent,o)
     f:SetScript("OnHide",v.Blur)
     f:SetScript("OnKeyDown",function(_,key)
         if not focused or InCombatLockdown() then return end
+        if not canFocus(v.buttons[focused]) then v.Blur(); return end
         local count=grouped and #o.choices or 1
         local delta=({LEFT=-1,RIGHT=1,UP=-1,DOWN=1})[key]
         if delta then v.Focus((focused-1+delta)%count+1) end
@@ -5118,11 +5327,13 @@ function lib.NewDrawer(parent,o)
             if not ran then error(ok,0) end
             return nil,why
         end
+        pushLayer(f)
         f:Show()
         return true
     end
     f:SetScript("OnSizeChanged",function() if f:IsVisible() then v.Refresh() end end)
     f:SetScript("OnHide",function()
+        popLayer(f)
         local focus,old=restore,key
         key,restore=nil,nil
         f:Hide()

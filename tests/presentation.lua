@@ -42,6 +42,7 @@ function frame:GetTop() return self.top end
 function frame:GetEffectiveScale() return self.scale end
 function frame:SetScript(key,fn) self.scripts[key]=fn end
 function frame:SetEnabled(v) self.enabled=v end
+function frame:IsEnabled() return self.enabled~=false end
 function frame:SetShown(state) self.shown=state end
 function frame:Hide() self:SetShown(false) end
 function frame:Show() self:SetShown(true) end
@@ -151,7 +152,7 @@ return function(lib, ns, name)
     assert(not lib.LibraryVersions({{major="a",minor=-1}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,revision=false}}))
     assert(not lib.VersionReport({{major="Ace",minor=3,sha256="wrong"}}))
-    assert(ns.LibThatThatPins[1].minor==13 and #ns.LibThatThatPins[1].sha256==64)
+    assert(ns.LibThatThatPins[1].minor==14 and #ns.LibThatThatPins[1].sha256==64)
     local ace = "Ace"..name.."-3.0"
     ns.LibThatThatPins[2] = {major=ace, minor=7}
     local pages, choices, stack, about = ns.presentation(root, create("Frame"), 640, host)
@@ -168,7 +169,7 @@ return function(lib, ns, name)
     pages.tree.buttons.about:Click()
     assert(pages.content.about.parent.shown and not pages.content.alerts.parent.shown)
     assert(not pages.Select("bad") and pages.tree.buttons.about.mark.shown)
-    assert(about.title.text:find("Embedded 13  Active 13") and not about.detail.shown)
+    assert(about.title.text:find("Embedded 14  Active 14") and not about.detail.shown)
     assert(ns.versionReport():find("status=missing"))
     LibStub:NewLibrary(ace, 6)
     about.toggle:Click()
