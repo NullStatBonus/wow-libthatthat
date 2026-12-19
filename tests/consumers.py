@@ -5,16 +5,17 @@ import json
 import os
 from pathlib import Path
 from shutil import copyfile, copytree
-from subprocess import check_output, run
+from subprocess import run
 from tempfile import TemporaryDirectory
 
 from packages import bundle, clients, SCRIPTS, VERSIONS
+import communications
 
 KT, ST, CV = "KeepThat", "SellThat", "ClosestVendor"
 pins = {
     KT: ("keepthat", "08dec92c63b548aa8a171cf386e6b25487073117"),
     ST: ("sellthat", "8920ee9ab150303db804c6cd95b1e2a01d2bf633"),
-    "ClosestVendor": ("closest-vendor", "3fa86da2d094a376d17133f22113602a29c1a199"),
+    "ClosestVendor": ("closest-vendor", "64f26c60fc1ddc7b4f9a605eee80a6d9e964d24b"),
     "DontDoThat": ("dontdothat", "a14f4452e103aa8e3850e0a33bdb3b87104b8d35"),
 }
 fixtures = Path("tests/consumers")
@@ -105,19 +106,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("projects", type=Path, nargs="?", default=Path(".."))
     parser.add_argument("--keepthat-only", action="store_true")
+    parser.add_argument("--communications-only", action="store_true")
+    parser.add_argument("--require-parity", action="store_true",
+                        help="Fail if any pinned merchant or auction defect reproduces")
     parser.add_argument("--public", action="store_true",
                         help="Stage LTT in Closest Vendor instead of using private SellThat")
     args = parser.parse_args()
+    if args.keepthat_only and (args.communications_only or args.require_parity):
+        parser.error("Communication tests need the public host set")
+    if not args.keepthat_only:
+        communications.verify(args.projects, pins, args.public, args.require_parity)
+        if args.communications_only:
+            return
     peer = CV if args.public else ST
     with TemporaryDirectory(dir=".") as temp:
         base = Path(temp)
-        for name, (repo, sha) in pins.items():
+        for name, pin in pins.items():
             if (args.keepthat_only and name != KT) or (args.public and name == ST):
                 continue
-            source = args.projects / ("wow-" + repo)
-            print(name, sha, flush=True)
-            archive = check_output(["git", "-C", source, "archive", sha, name])
-            run(["tar", "-xf", "-", "-C", base], input=archive, check=True)
+            communications.extract(args.projects, pin, base, name)
         for name, minor in ((KT, 6), (peer, 7)):
             if args.keepthat_only and name != KT:
                 continue
