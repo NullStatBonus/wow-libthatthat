@@ -55,6 +55,8 @@ Show an essential warning without Shift. On Shift add known stock, missing stock
 
 ## D · Keep notices useful without drowning out a decision
 
+[Migration table, measured bounds, layout selection and native checklist](NOTICES.md) · `/lttux` → Alerts and Corners
+
 1. **UX-4** · Build the migration table and runnable examples around `NewSoundPicker` and existing notice controls. DDT can retain chat with sound and banner off. CV keeps Warning for existing users without a style, Toast for fresh installs and chat-only preferences. KT keeps None, muted, missing pack and disabled live loot distinct. Test missing keys, explicit false and a second reload. Play once on the chosen channel or show why unavailable. Check one style, at most one cue per event, independent recap, unchanged protection and no migration that turns sound on. Repaint, resolve, recur, defer through combat and change scope.
 2. **UX-5** · Extend [the current height check](../tests/consumers/test_hosts.lua) into a bounds report. Reproduce KT 140–187, DDT 160–235 and CV 200–271 at 0.25s. Require both old overlaps as a negative control. Try [DDT #122][ddt122] Y −288 as one input. Measure actual rectangles during entry, stacking, wrapping, expiry and release. Use pairs and all three, both orders, scale extremes, short screens, translation and a real decision during a preview. Cover private-source-free fixtures and the pinned hosts.
 
