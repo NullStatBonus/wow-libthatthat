@@ -26,6 +26,13 @@ jobs:
           ref: 806f51ec482719320e281de100aca0445d0fbcfd
           path: .consumers/wow-checkthat
           persist-credentials: false
+      - name: Check out the previous CheckThat for frozen plan and saved run replay
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-checkthat
+          ref: f80e05d24f742c67897ce0cf3aac74e98fbd5eab
+          path: .consumers/checkthat-1.4
+          persist-credentials: false
       - name: Check out KeepThat with minor 11 and its minor 6 ancestor
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -65,6 +72,8 @@ jobs:
           make test-ct CT=.consumers/wow-checkthat/tools/ct
           CT=.consumers/wow-checkthat/tools/ct python3 tests/checklist.py .consumers/wow-checkthat
           CT=.consumers/wow-checkthat/tools/ct python3 tests/starter.py .consumers/wow-keepthat/KeepThat/Libs
+      - name: UX-10 · Unchanged integrations and prior saved runs
+        run: python3 tests/ux/replay.py .consumers/checkthat-1.4 .consumers/wow-checkthat .consumers/wow-dontdothat
       - name: Ace3 settings and profile rollback · Era and Forever
         run: |
           runner="$PWD/.consumers/wow-checkthat"
