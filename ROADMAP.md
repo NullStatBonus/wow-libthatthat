@@ -47,7 +47,7 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 ## Current work
 
-1. **Before adoption** · [Shared player experience roadmap for #50–59](docs/ROADMAP-UX-V1.md) · Approved. Use the [v1 contract](docs/UX-CONTRACT.md) for every design review. Start with one safe merchant decision and the exact amount it authorizes. Apply the accessibility and evidence checks to every step.
+1. **Before adoption** · [Shared player experience roadmap for #50–59](docs/ROADMAP-UX-V1.md) · [Combined review ready](docs/COMBINED-REVIEW.md). Nine reference tasks on `/lttux` use the existing minor 12 runtime. Review native behavior on Era and Forever under the [v1 contract](docs/UX-CONTRACT.md). Keep the reproduced production failures open in their host projects.
 2. **After the LTT review** · Resume each host’s [migration and rollback](docs/ADOPTION.md), including [KeepThat #83](https://github.com/NullStatBonus/wow-keepthat/issues/83) and [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4). Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
 
 ## 1.0.8 consolidation
