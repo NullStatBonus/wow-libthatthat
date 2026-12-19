@@ -7,7 +7,7 @@ ct.test("SellThat and KeepThat copy snapshots use independent shared shells",fun
     local shells={}
     gui.Create=function(self,kind,...)
         local widget=create(self,kind,...)
-        if kind=="Frame" or kind=="LTT13Copy" then shells[#shells+1]=widget end
+        if kind=="Frame" or kind=="LTT14Copy" then shells[#shells+1]=widget end
         return widget
     end
     local st=assert(lib.NewCopyWindow(gui))
@@ -15,7 +15,7 @@ ct.test("SellThat and KeepThat copy snapshots use independent shared shells",fun
     local text=string.rep("20:01:08 [SellThat] [INFO] [core] login\n",40).."Étoffe × 14 中文"
     assert(st.Show("diagnostics","Visible events",text,"Ctrl+C"))
     local a=assert(shells[1])
-    ctx.eq(a.type,"LTT13Copy","stock Ace frame leaked into diagnostics")
+    ctx.eq(a.type,"LTT14Copy","stock Ace frame leaked into diagnostics")
     ctx.eq(a.heading:GetText(),"Visible events")
     ctx.eq(a.hint:GetText(),"Ctrl+C")
     ctx.eq(a.selectAll.buttonStyle,"steel")
@@ -122,12 +122,22 @@ ct.test("compact navigation and Ace commands use the host style without leaking 
     ctx.eq(command.type,"Button")
     local face=view.pane.buttons[command]
     ctx.eq(face.buttonStyle,"gold")
+    local frame=command.frame
+    local enable,disable,alpha=face.OnEnable,face.OnDisable,face.alpha
+    command:SetDisabled(true)
+    ctx.ok(face.blocked and not face.hover:IsShown())
+    command:SetDisabled(false)
+    ctx.ok(not face.blocked and face.hover:IsShown())
     command.frame:Click()
     ctx.eq(count,1)
     view.picker.buttons[1]:Click()
     view.picker.menu.buttons[2]:Click()
     ctx.eq(view.id,"about")
     ctx.eq(face.fill:IsShown(),false)
+    ctx.eq(face.hover:IsShown(),false)
+    ctx.eq(frame:GetScript("OnEnable"),enable)
+    ctx.eq(frame:GetScript("OnDisable"),disable)
+    if alpha then ctx.eq(frame:GetHighlightTexture():GetAlpha(),alpha) end
     view.Close()
     local stock=gui:Create("Button")
     ctx.eq(stock.frame.buttonStyle,nil)

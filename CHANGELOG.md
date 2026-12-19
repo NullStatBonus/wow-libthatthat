@@ -1,5 +1,11 @@
 # Changelog
 
+## LibThatThat-1.0 minor 14 (1.0.14)
+
+- Distinguish keyboard focus, selection and hover. Keep disabled labels opaque on shared commands and restore borrowed Ace styles on release.
+- Add deliberate keyboard navigation and one optional `primary=true` action to [window footers](docs/BUTTONS.md#action-states). Keep Raised Steel as the default. Reserve more space for long translated words.
+- Pair localized status text with separate blue, orange, rose and green stripes. Preserve all earlier signatures and host ownership of actions.
+
 ## LibThatThat-1.0 minor 13 (1.0.13)
 
 - Make [Raised Steel](docs/BUTTONS.md) the default for action buttons. Add Gold Outline and Burnished Gold as host choices.
