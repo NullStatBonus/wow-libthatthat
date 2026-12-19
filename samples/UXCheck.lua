@@ -57,7 +57,8 @@ local function render(parent,width)
 end
 SLASH_LTTUX1="/lttux"
 SlashCmdList.LTTUX=function()
-    local lib=ns.LTTProvider(12,"NewWindow","NewForm","NewStatus","NewControl","NewConfirmation")
+    local lib=ns.LTTProvider(12,"NewWindow","NewForm","NewStatus","NewControl","NewConfirmation","NewToastStack","NewToastQueue",
+        "NewSoundPicker","NewMove","NewDrawer","NewCompanionWindow","NewPanel","NewActions")
     if not lib then DEFAULT_CHAT_FRAME:AddMessage("[LTT] Review controls unavailable.") return end
     UX.lib=lib
     if not window then

@@ -78,6 +78,25 @@ local cases={
 
 local function exercise(lib)
     assert(not lib.NewCopyWindow(nil) and not lib.NewCopyWindow({Create=error}))
+    -- Host allowlist. Only the version inventory and reviewed issue summary
+    -- enter this copy slot, even when a local report changes during review.
+    local source={player="Mira-Test",profile="Private Alt",history={"hidden note"},
+        chat="Local reply",evidence="confirm: declined",summary="No active alert",
+        pins={{major="LibThatThat-1.0",minor=12,owner="Mira-Test"}}}
+    local function preview()
+        return source.summary.."\\n"..assert(lib.VersionReport(source.pins))
+    end
+    local shown=preview()
+    for _,value in ipairs({source.player,source.profile,source.history[1],source.chat,source.evidence}) do
+        assert(not shown:find(value,1,true))
+    end
+    source.summary="Later event"
+    local report=pool()
+    local slot=lib.NewCopyWindow(report)
+    assert(slot.Show("diagnostics","Support",shown,hint))
+    assert(report.box.selected==shown and report.box.selected~=preview())
+    assert(slot.Close())
+    report:clean()
     for _,entry in ipairs(cases) do
         local gui=pool()
         local c=assert(lib.NewCopyWindow(gui))
