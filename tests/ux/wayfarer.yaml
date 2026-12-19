@@ -1,0 +1,54 @@
+ct: 1
+kind: plan
+purpose: feature
+addon: Wayfarer
+title: Wayfarer compatibility fixture
+preamble: This independent sample has no live purchase endpoint. Use simulated answers only.
+handoff: Keep the recorded run across reload.
+logs:
+  debug:
+    global: WayfarerDB
+    path: history
+    format: strings
+    cap: 20
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+sections:
+- id: decisions
+  title: One decision
+  steps:
+  - id: cancel
+    title: Decline the question
+    action:
+      kind: manual
+      text: Cancel the simulated training prompt.
+    expect: The log records a decline.
+    verify: [assertions]
+    auto: true
+    timeout: 30
+    assertions:
+    - kind: log
+      source: debug
+      pattern: "^confirm: declined "
+      scope: attempt
+      label: Declined
+  - id: spent
+    title: Confirm the amount
+    action:
+      kind: manual
+      text: Request the simulation total.
+    expect: No money was spent.
+    verify: [assertions]
+    auto: true
+    timeout: 30
+    assertions:
+    - kind: fact
+      source: facts
+      addon: Wayfarer
+      key: spent
+      op: eq
+      value: 0
+      label: Zero copper
