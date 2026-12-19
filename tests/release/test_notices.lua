@@ -27,7 +27,11 @@ ct.test("silent upgrades, explicit false, missing keys and repeated migration",f
             local d=ux.Channels("DDT",{},existing)
             ctx.eq(d.style,existing and "warning" or "toast")
             ctx.eq(d.channel,"Master");ctx.eq(d.sound,"raidwarning")
-            local c=ux.Channels("CV",{autoNotice=key(a)},existing)
+            local c=ux.Channels("CV",{autoNotice=key(a),chat=key(a)},existing)
+            ctx.eq(c.recap,a~=false)
+            local style=existing and "toast" or "warning"
+            ctx.eq(ux.Channels("CV",{notificationStyle=style},existing).style,style)
+            ctx.eq(ux.Channels("DDT",{alertStyle=style},existing).style,style)
             ctx.eq(c.channel,nil)
             ctx.eq(c.style,existing and "warning" or "toast")
             ctx.eq(c.audio,a~=false);ctx.eq(c.visual,a~=false)
@@ -45,6 +49,7 @@ ct.test("silent upgrades, explicit false, missing keys and repeated migration",f
         local k=ux.Channels("KT",{toast=key(a),toastSound="missing",toastSoundChannel="SFX"})
         ctx.eq(k.audio,a==true);ctx.eq(k.visual,a==true)
         ctx.eq(k.sound,"missing");ctx.eq(k.channel,"SFX")
+        ctx.eq(k.recap,false)
     end
 end)
 
@@ -72,7 +77,8 @@ ct.test("one sound per active condition, no replay after scope change or resolut
     click(8,1);assert(a.warning())
     rows[2].control:Click();assert(not a.warning())
     click(8,2)
-    rows[2].control:Click();rows[3].control:Click();a.state.style="toast"
+    rows[2].control:Click();rows[3].control:Click()
+    rows[5].control:Click();rows[5].menu.buttons[1]:Click();ctx.eq(a.state.style,"toast")
     click(8,1);click(8,1)
     ctx.eq(a.count.visual,2);ctx.eq(a.count.sound,2)
     rows[2].control:Click();assert(not a.queue.clock:GetScript("OnUpdate"))
@@ -80,6 +86,15 @@ ct.test("one sound per active condition, no replay after scope change or resolut
     click(8,2);click(8,1)
     ctx.eq(a.count.visual,3);ctx.eq(a.count.sound,3)
     ctx.eq(table.concat(calls,","),"8959/SFX,8959/SFX,8959/SFX")
+    rows[5].control:Click();rows[5].menu.buttons[2]:Click()
+    assert(not a.queue.clock:GetScript("OnUpdate"))
+    for _,id in ipairs({"none","missing"}) do
+        a.state.sound=id;click(8,2);click(8,1);a.picker.play:Click()
+        ctx.eq(#calls,3)
+    end
+    local failures=0
+    PlaySound=function()failures=failures+1;return false end
+    a.state.sound="raidwarning";click(8,2);a.picker.play:Click();ctx.eq(failures,1)
     local events={}
     local observe,resume=ux.Conditions(function(id)events[#events+1]=id end)
     observe("ammo","A",true);observe(nil);resume("ammo","A")
@@ -109,6 +124,7 @@ ct.test("two and three rendered queues during entry, translation, burst and rele
                 for _,burst in ipairs({false,true}) do
                     local long=burst and "Unzureichende Munition. Besuche einen Händler, um deine Vorräte aufzufüllen."
                     trial.show(scale,long,burst,skip,160)
+                    if screen[1]==580 and scale>=1 and skip~=1 then assert(trial.deferred[1]) end
                     for _,seconds in ipairs({0,.1,.15,3.8,4.1}) do
                         if seconds>0 then ctx.advance(seconds) end
                         local w,h=unpack(screen)
@@ -116,7 +132,7 @@ ct.test("two and three rendered queues during entry, translation, burst and rele
                         for i,row in ipairs(trial.rows) do
                             local expected=i~=skip and not trial.deferred[i]
                             ctx.eq(row.anchor:IsVisible(),expected)
-                            if i~=skip and (i==3 or (scale==1 and not burst and w>=940)) then assert(expected) end
+                            if i~=skip and (i==3 or (scale==1 and w>=940)) then assert(expected) end
                             if expected then
                                 local visible=0
                                 for _,f in ipairs(row.queue.stack.rows) do
@@ -147,11 +163,21 @@ ct.test("two and three rendered queues during entry, translation, burst and rele
             end
         end
     end
+    screenFrame:SetSize(580,330)
+    trial.show(2,"Mehrere\nZeilen\nWarnung",true,nil,160)
+    assert(trial.deferred[1] and trial.deferred[2] and not trial.deferred[3])
+    ctx.eq(trial.rows[3].queue.stack.rows[1].message:GetText(),"Sample · Save your gold")
+    screenFrame:SetSize(580,200)
+    trial.show(2,nil,true,nil,160)
+    for i,row in ipairs(trial.rows) do
+        assert(trial.deferred[i] and not row.anchor:IsVisible() and not row.queue.clock:GetScript("OnUpdate"))
+    end
 end)
 ct.test("prompt stays reachable and cancellation drains the burst queue",function(ctx)
     local ux,rows=open(ctx,"Corners")
     rows[3].buttons[3]:Click()
     local question=ux.noticeQuestion
+    rows[4].buttons[2]:Click()
     ctx.advance(.25)
     for _,button in ipairs({question.confirm,question.cancel}) do
         assert(button:IsVisible() and button:IsEnabled())
