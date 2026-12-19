@@ -13,7 +13,7 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.10](#1010-shared-presentation--merged) | [#38](https://github.com/NullStatBonus/wow-libthatthat/pull/38) · [7e74775](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50383095971) | 207,848 | Untagged merge. 80 standalone and mixed, 4 notice and 2 normal dependency cases per pair |
 | [1.0.11](#1011-item-presentation--released) | [#41](https://github.com/NullStatBonus/wow-libthatthat/pull/41) · [9d7fd38](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50395772829) | 211,886 | 120 standalone and mixed plus 6 notice and normal dependency cases per pair. Native host checks remain open |
 | [1.0.12 candidate](#1012-local-chat--candidate) | [#47](https://github.com/NullStatBonus/wow-libthatthat/pull/47) · [c29cbf8](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50420081625) | 223,645 | 168 standalone and mixed, 4 notice and 2 normal dependency cases per pair. [UX v1 checks](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50431912615) use the same runtime. |
-| [1.0.13 candidate](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) | 233,135 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.13](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [#71](https://github.com/NullStatBonus/wow-libthatthat/issues/71) | 235,293 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -26,6 +26,8 @@ The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with m
 ## 1.0.13 buttons and copy
 
 [Author options, Ace boundaries and native checklist](docs/BUTTONS.md) · [Runtime hashes](SHA256SUMS)
+
+The first minor 13 build exposed a stacking problem on WoW Forever. The corrected build groups each window with its controls, handles focus changes and keeps wheel input inside the foreground panel. Repeat the [overlap checks](docs/BUTTONS.md#overlapping-windows) on both native clients. Refresh every minor 13 embed together for mixed-addon testing. LibStub keeps the first equal minor it loads.
 
 The owner selected Raised Steel after comparing three browser variants. All five addons inherit it. Gold Outline and Burnished Gold are opt-in styles for other authors. The shared copy shell addresses the change in presentation reported in SellThat. KeepThat can retain its existing call, too. Real Ace and simulated client checks cover both report paths. Native appearance, clipboard behavior and the remaining host migrations need separate evidence. Retain minor 12 as a frozen rollback fixture.
 
