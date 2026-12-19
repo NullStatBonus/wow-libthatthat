@@ -1,5 +1,5 @@
 local ct=...
-ct.test("Ace settings survive minor 13 upgrade and a fresh login with the previous embed",{
+ct.test("Ace settings survive minor 14 upgrade and a fresh login with the previous embed",{
     checkThat="missing",
     savedVariables={FixtureDB={profiles={Default={enabled=false,limit=0,future={unknown=42}}}}},
 },function(ctx)
@@ -9,10 +9,10 @@ ct.test("Ace settings survive minor 13 upgrade and a fresh login with the previo
         local db=LibStub("AceDB-3.0"):New("FixtureDB",nil,true)
         local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
         ctx.eq(minor,ctx.ns.frozen)
-        local provider,why=ctx.ns.LTTProvider(13,"SetButtonStyle")
+        local provider,why=ctx.ns.LTTProvider(14,"SetButtonStyle")
         ctx.eq(provider,nil)
         ctx.eq(why,"older")
-        ctx.eq(lib.SetButtonStyle,nil)
+        if minor<13 then ctx.eq(lib.SetButtonStyle,nil) end
         local name="RollbackSettings"
         LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable(name,
             {type="group",name="Rollback",args={profiles=assert(lib.ProfileOptions(db))}})
@@ -27,10 +27,23 @@ ct.test("Ace settings survive minor 13 upgrade and a fresh login with the previo
     ctx.eq(db:GetCurrentProfile(),"Default")
     ctx.eq(db.profile.enabled,false)
     local frame=assert(view.frame)
+    local gui=LibStub("AceGUI-3.0")
+    if ctx.ns.frozen==13 then
+        local copy=assert(lib.NewCopyWindow(gui))
+        assert(copy.Show("quick","Old","old","Copy"))
+        assert(copy.Close())
+        ctx.ok(gui:GetWidgetVersion("LTT13Copy"))
+    end
     ctx.ns.loadNewer()
-    local active,minor=ctx.ns.LTTProvider(13,"SetButtonStyle")
+    local active,minor=ctx.ns.LTTProvider(14,"SetButtonStyle")
     ctx.eq(active,lib)
-    ctx.eq(minor,13)
+    ctx.eq(minor,14)
+    if ctx.ns.frozen==13 then
+        local copy=assert(active.NewCopyWindow(gui))
+        assert(copy.Show("quick","New","new","Copy"))
+        ctx.ok(gui:GetWidgetVersion("LTT14Copy"))
+        assert(copy.Close())
+    end
     ctx.eq(active.FormatChatLine("Pilot","OK"),"|cff8ee6c2[Pilot]|r OK")
     local history={}
     local logger=assert(active.NewLogger({addon="Pilot",entries=history}))
@@ -62,7 +75,7 @@ ct.test("Ace settings survive minor 13 upgrade and a fresh login with the previo
     view.Close()
 end)
 
-ct.test("active minor 10 tooltip registry survives the minor 13 upgrade",function(ctx)
+ct.test("active minor 10 tooltip registry survives the minor 14 upgrade",function(ctx)
     if ctx.ns.frozen<10 then return end
     local lib=LibStub("LibThatThat-1.0")
     local tips=lib.ItemTooltips
