@@ -88,6 +88,8 @@ Use Move for explicit placement changes. Done commits once. Cancel, Escape, lock
 
 ## UX-9 · Readability and input
 
+[Visual roles and keyboard checks](VISUAL-ROLES.md) · [Interactive examples](ux-review.html)
+
 Use consistent heading, body, secondary text, warning and action roles, client fonts and localized whole phrases. Keep host-specific meanings and saved appearance. At zero background opacity remove fill and edges independently of text and icons. Provide visible focus, plain words for color or audio cues, a non-hover route to critical details and a reachable dismiss action. Escape dismisses the active layer safely where supported. Do not intercept gameplay keys or modify protected controls.
 
 **Example.** KT’s “Leveling”, DDT’s “Save your gold” and CV’s “Low ammo” retain different meanings in grayscale. Long labels wrap without hiding price, action or Cancel. ST’s report returns to the invoking row after closing details.
