@@ -41,6 +41,23 @@ The first argument anchors all regions. The optional parent owns them and their 
 
 KeepThat chooses the button, icon or text host in its own integration. Blizzard, Baganator and Bagnon use the ordinary path. EllesmereUI supplies the separate text host. Do not infer a bag implementation from frame names in LTT. The [consumer fixture](../tests/consumers/test_hosts.lua) runs pinned KeepThat registration and paint code against simulated provider APIs, buttons and hooks. It substitutes a test renderer at the Overlay.Apply boundary. This exercises the proposed integration without changing KeepThat or loading third-party addons.
 
+## Protection before price · #53
+
+[UX-3](UX-CONTRACT.md#ux-3--protection-before-price) · [Working example](../samples/ItemAdvice.lua) · [Both orders](../tests/release/test_items.lua) · [Real integration flag](../tests/communications/test_protected.lua)
+
+Use one section per owner and fact. KT’s materials section at priority 10 states “Keep · Blacksmithing”. ST’s market section at 20 states “Excluded from sale” only when its active integration confirms the mark. Shift adds stock, unknown bank information or an eligible stack’s price basis and age. Protection and exclusions remain visible without Shift. The Items page repeats essential information outside the tooltip.
+
+| Material state | ST response |
+| --- | --- |
+| Eligible, current quote | Show the estimate for the stack. Keep cost, proceeds and quote age available. |
+| Integration off | Explain how to review Settings. Avoid an inferred verdict. |
+| Missing provider or unknown answer | Withdraw both exclusion and sale advice, even when the last snapshot included a verdict. |
+| Unavailable or stale quote | State the uncertainty. Never promote it to an actionable price. |
+
+Removing a presentation section and losing the protection check are independent events. Read prepared facts only. On item change or provider loss invalidate cached authority and rebuild on the owning surface. Never clear someone else's tooltip. Recheck the current slot, protection, scope and permission before staging. Ordering alone cannot prevent a transaction.
+
+In `/lttux` open Items and compare all four states. On the native sample hover the stack, hold and release Shift, change the item and leave the page. Check the stack count, item link and return to normal behavior. The fallback shows changes on the next native rebuild. Native placement, actual provider tint layers and comparison redraw remain separate checks under #39 and #40.
+
 ## #40 · Refresh stationary tooltips
 
 Use the shared registry for all native contributions. Keep the current host refresh on older providers. When opting in, remove the duplicate host modifier listener. The original Attach method remains available without modifier handling.

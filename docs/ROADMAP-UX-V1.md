@@ -47,6 +47,8 @@ CheckThat owns backward compatibility. Use its real replay fixtures and publishe
 
 ## C · Read protection before price · UX-3
 
+[Priority map and in-game exercise](ITEM-PARITY.md#protection-before-price--53) · [Reference composition](../samples/ItemAdvice.lua)
+
 Use the [item hooks](ITEM-PARITY.md) and KT’s existing materials priority 10. Pair them with an ST market section at 20 in a reference composition. Check the real integration flag, active mark, unavailable or unknown protection, disabled integration and either provider absent. Priority is presentation only. The seller must recheck before acting.
 
 Show an essential warning without Shift. On Shift add known stock, missing stock, price basis and age. Compare normal and comparison tooltips, both registration orders, stationary Shift, rebuild, reused bag slots, a late reply and an older provider’s next-rebuild fallback. Assert one heading per section, original links and counts, no invented verdict, no stale tint, no hover scan or forced clear. Keep native layering and redraw evidence tied to #39 and #40.
