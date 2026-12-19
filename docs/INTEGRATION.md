@@ -1,4 +1,6 @@
-# Integrate LibThatThat-1.0 minor 12
+# Integrate LibThatThat-1.0 minor 13
+
+[Command styles and copy windows](BUTTONS.md) default to Raised Steel for every host. Authors can opt into a different style on their own windows.
 
 Use [NewLogger](LOGGING.md) to bind local history, levels, debug recording and log command actions to the host. Use [FormatChatLine](COMMUNICATIONS.md#local-chat-api) for local replies with a shared title, literal text and explicit trusted game links.
 

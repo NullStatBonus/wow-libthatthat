@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · **Candidate** [1.0.12 local chat](#1012-local-chat--candidate) · [Player messages, diagnostics and evidence](tasks/plan.md)
+**Current release** [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · **Candidate** [1.0.13 buttons and copy](#1013-buttons-and-copy) · [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -13,6 +13,7 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.10](#1010-shared-presentation--merged) | [#38](https://github.com/NullStatBonus/wow-libthatthat/pull/38) · [7e74775](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50383095971) | 207,848 | Untagged merge. 80 standalone and mixed, 4 notice and 2 normal dependency cases per pair |
 | [1.0.11](#1011-item-presentation--released) | [#41](https://github.com/NullStatBonus/wow-libthatthat/pull/41) · [9d7fd38](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50395772829) | 211,886 | 120 standalone and mixed plus 6 notice and normal dependency cases per pair. Native host checks remain open |
 | [1.0.12 candidate](#1012-local-chat--candidate) | [#47](https://github.com/NullStatBonus/wow-libthatthat/pull/47) · [c29cbf8](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50420081625) | 223,645 | 168 standalone and mixed, 4 notice and 2 normal dependency cases per pair. [UX v1 checks](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50431912615) use the same runtime. |
+| [1.0.13 candidate](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) | 233,135 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -21,6 +22,12 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 [PR #29](https://github.com/NullStatBonus/wow-libthatthat/pull/29) automated the mixed-version matrix without changing the shipped Lua. The [merged owner push](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50330741532) passed 54 KeepThat and SellThat cases, including both load orders, and verified all ten client manifests. The [public fixture run](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50326298016) passed 54 cases with KeepThat and a test-only Closest Vendor embed. Both clients rejected the deliberately wrong winner in each run.
 
 The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8 through 11, loads minor 12 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+
+## 1.0.13 buttons and copy
+
+[Author options, Ace boundaries and native checklist](docs/BUTTONS.md) · [Runtime hashes](SHA256SUMS)
+
+The owner selected Raised Steel after comparing three browser variants. All five addons inherit it. Gold Outline and Burnished Gold are opt-in styles for other authors. The shared copy shell addresses the change in presentation reported in SellThat. KeepThat can retain its existing call, too. Real Ace and simulated client checks cover both report paths. Native appearance, clipboard behavior and the remaining host migrations need separate evidence. Retain minor 12 as a frozen rollback fixture.
 
 ## 1.0.12 local chat · candidate
 
@@ -48,7 +55,7 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 ## Current work
 
-1. **LTT reference work complete** · [#50–59](docs/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The existing minor 12 pin stands. Reproduced host failures remain open.
+1. **LTT reference work complete** · [#50–59](docs/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The reference work used minor 12. The new action styles require minor 13. Reproduced host failures remain open.
 2. **Independent addon reviews** · Apply the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) before migrating each host. Track [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [two communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) separately. Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
 
 ## 1.0.8 consolidation

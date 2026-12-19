@@ -32,6 +32,7 @@ function frame:SetText(t)
 end
 function frame:GetText() return self.text end
 function frame:GetFontString() return self:CreateFontString() end
+function frame:GetStringHeight() return 14 end
 function frame:GetStringWidth() return #self.text*7 end
 function frame:GetNumLetters() return #self.text end
 function frame:HighlightText(a,b) self.selected=not a and not b end

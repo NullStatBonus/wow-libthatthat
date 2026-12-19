@@ -30,6 +30,8 @@ end
 showText("diagnostics", title, report, L["Press Ctrl+A to select everything, then Ctrl+C to copy."])
 ```
 
+With minor 13, [the copy shell](docs/BUTTONS.md) matches the host window. Optional `NewCopyWindow(gui, {buttonStyle="outline"})` sets the presentation for one controller. Omit the option for Raised Steel. Only the host chooses the snapshot and what to redact.
+
 `NewCopyWindow(gui)` returns a controller or nil and a reason. Use dot calls. `Show(kind, title, text, hint)` and `Close()` return true or nil and a reason. The host owns the controller and supplies plain strings, including localized title and keyboard instructions. Do not put links or custom markup in the title or hint. No automatic chat, file, network or clipboard output. Only pass text the player should see and copy.
 
 | Kind | Initial size | Use |

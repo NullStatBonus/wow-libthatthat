@@ -162,8 +162,8 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
             ctx.eq(lib.FormatChatLine,nil)
             ctx.eq(lib.NewLogger,nil)
         end
-        if pin==12 and name~="ClosestVendor" then
-            assert(host.ns.LTTProvider(12,"FormatChatLine","NewLogger","NewForm","VersionReport"))
+        if pin==13 and name~="ClosestVendor" then
+            assert(host.ns.LTTProvider(13,"SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
             for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do
