@@ -1,6 +1,6 @@
 # Implementation briefs for the five addons
 
-[Shared settings contract](SETTINGS.md) · [Packaging and diagnostics](INTEGRATION.md) · [Library issue 4](https://github.com/NullStatBonus/wow-libthatthat/issues/4)
+[Player experience v1](UX-CONTRACT.md) · [Shared settings contract](SETTINGS.md) · [Packaging and diagnostics](INTEGRATION.md) · [Library issue 4](https://github.com/NullStatBonus/wow-libthatthat/issues/4)
 
 Each addon ships independently. The acceptance test starts with what a player sees after opening Settings. Embedding a new file or decorating a few existing widgets leaves the adoption incomplete.
 

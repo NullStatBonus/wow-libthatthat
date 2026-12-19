@@ -1,6 +1,6 @@
 # Cross-addon communication checks
 
-[Roadmap #42](https://github.com/NullStatBonus/wow-libthatthat/issues/42) · [Chat #43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) · [Merchant and auction #44](https://github.com/NullStatBonus/wow-libthatthat/issues/44)
+[Player experience v1](UX-CONTRACT.md) · [Roadmap #42](https://github.com/NullStatBonus/wow-libthatthat/issues/42) · [Chat #43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) · [Merchant and auction #44](https://github.com/NullStatBonus/wow-libthatthat/issues/44)
 
 These checks record **what the pinned addons do today**. A green build includes exact reproductions of three host defects. It does not certify a safe purchase or sale. Each reproduction has its own assertions, issue number and count in the job summary. A new failure, wrong amount, vanished reproduction, skipped case or missing plan fails the build.
 

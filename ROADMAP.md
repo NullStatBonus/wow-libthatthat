@@ -47,8 +47,8 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 ## Current work
 
-1. **Verify adoption.** Track each host’s [migration and rollback](docs/ADOPTION.md), including [KeepThat #83](https://github.com/NullStatBonus/wow-keepthat/issues/83) and [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4). Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
-2. **Evaluate [later decisions](#later-decisions).** An isolated Don’t Do That default at Y −288 cleared the other two previews by at least 12 units in four offline cases. Production defaults remain unchanged. Verify long text, movement, reset and scale under [DDT #122](https://github.com/NullStatBonus/wow-dontdothat/issues/122) before adding coordination APIs. A second three-action confirmation consumer is still needed.
+1. **Before adoption** · [Shared player experience roadmap for #50–59](docs/ROADMAP-UX-V1.md) · Approved. Use the [v1 contract](docs/UX-CONTRACT.md) for every design review. Start with one safe merchant decision and the exact amount it authorizes. Apply the accessibility and evidence checks to every step.
+2. **After the LTT review** · Resume each host’s [migration and rollback](docs/ADOPTION.md), including [KeepThat #83](https://github.com/NullStatBonus/wow-keepthat/issues/83) and [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4). Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
 
 ## 1.0.8 consolidation
 
@@ -82,7 +82,7 @@ Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] check
 ## Rules for every release
 
 - Preserve public APIs and the LibStub major. Publish each changed runtime with a new minor. Verify independent install, upgrade and rollback on both clients.
-- Before visual implementation, open a functional addon-specific HTML mock with realistic synthetic data in a browser and record explicit owner approval. Repeat for material changes. Track native verification separately from simulations.
+- For #50–59 the owner delegated LTT visual selection to [agy and independent adversarial review](docs/ROADMAP-UX-V1.md#review-and-merge-rules). Production addon UI still requires a functional addon-specific HTML mock with realistic synthetic data in a browser and explicit owner approval. Repeat for material changes. Track native verification separately from simulations.
 - Keep gameplay, transactions, protected actions, profiles and saved data in the addon. Prefer configurable components that preserve each addon’s workflow.
 - Record results against the [success measures](docs/ROADMAP-1.0.8.md#success-measures). Proposed targets include 25% less migrated adapter code, a tested starter in 30 minutes or less, and no more than 10% growth in p95 refresh time.
 - In each implementation PR, update current work, shipped scope, remaining gates and evidence. At release, record the tag, commit, runtime checksum and compatibility evidence in [#1](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Update this roadmap and the [consumer adoption plans](docs/ROADMAP-1.0.8.md#adoption-amendments) with shipped and deferred scope.
