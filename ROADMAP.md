@@ -12,6 +12,7 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.9](#109-reusable-controls) | [#28](https://github.com/NullStatBonus/wow-libthatthat/pull/28) · [03712de](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50319935548) | 179,156 | 48 standalone and mixed, 4 notice, 2 normal dependency cases passed locally |
 | [1.0.10](#1010-shared-presentation--merged) | [#38](https://github.com/NullStatBonus/wow-libthatthat/pull/38) · [7e74775](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50383095971) | 207,848 | Untagged merge. 80 standalone and mixed, 4 notice and 2 normal dependency cases per pair |
 | [1.0.11](#1011-item-presentation--released) | [#41](https://github.com/NullStatBonus/wow-libthatthat/pull/41) · [9d7fd38](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50395772829) | 211,886 | 120 standalone and mixed plus 6 notice and normal dependency cases per pair. Native host checks remain open |
+| [1.0.12 candidate](#1012-local-chat--candidate) | [#47](https://github.com/NullStatBonus/wow-libthatthat/pull/47) · [c29cbf8](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50420081625) | 223,645 | 168 standalone and mixed, 4 notice and 2 normal dependency cases per pair. [UX v1 checks](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50431912615) use the same runtime. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -47,8 +48,8 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 ## Current work
 
-1. **Before adoption** · [Shared player experience roadmap for #50–59](docs/ROADMAP-UX-V1.md) · [Combined review ready](docs/COMBINED-REVIEW.md). Nine reference tasks on `/lttux` use the existing minor 12 runtime. Review native behavior on Era and Forever under the [v1 contract](docs/UX-CONTRACT.md). Keep the reproduced production failures open in their host projects.
-2. **After the LTT review** · Resume each host’s [migration and rollback](docs/ADOPTION.md), including [KeepThat #83](https://github.com/NullStatBonus/wow-keepthat/issues/83) and [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4). Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
+1. **LTT reference work complete** · [#50–59](docs/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The existing minor 12 pin stands. Reproduced host failures remain open.
+2. **Independent addon reviews** · Apply the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) before migrating each host. Track [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [two communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) separately. Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
 
 ## 1.0.8 consolidation
 
