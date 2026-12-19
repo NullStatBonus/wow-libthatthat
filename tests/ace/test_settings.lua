@@ -314,3 +314,41 @@ ct.test("recovery sample replaces the review window and restores it on close",fu
         ctx.eq(ns.shared.frame:IsVisible(),true)
     end
 end)
+
+ct.test("UX-6 nested links, keyboard and single legacy fallback",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local function content()return 50 end
+    local pages={{id="home",title="Home",render=content},{id="appearance",title="Appearance",render=content}}
+    local missing="Provider unavailable. Use original settings."
+    local providers=lib.IntegrationPages("Integrations",{
+        {id="bags",title="Bags",description="Item marks",render=content},
+        {id="legacy",title="Original",description="Older provider",disabled=function()return missing end,legacy=true}})
+    for _,page in ipairs(providers) do pages[#pages+1]=page end
+    pages[#pages+1]={id="about",title="About",render=content}
+    local v,legacy,opens=nil,CreateFrame("Frame",nil,UIParent),0
+    legacy:Hide()
+    v=assert(lib.NewSettingsWindow({app="Routing",title="Settings",pages=pages,
+        fallback=function(id,why)
+            ctx.eq(id,"integrations/legacy");ctx.eq(why,"legacy page")
+            assert(not v.frame:IsShown())
+            legacy.message=missing
+            legacy:Show();opens=opens+1
+        end}))
+    local old=IsAltKeyDown
+    IsAltKeyDown=function()return true end
+    for i,w in ipairs({940,340}) do
+        legacy:Hide()
+        v.frame:SetSize(w,420)
+        assert(v.Open("home"))
+        for _,id in ipairs({"appearance","integrations","integrations/bags"}) do
+            v.frame:GetScript("OnKeyDown")(v.frame,"DOWN")
+            ctx.eq(v.id,id)
+        end
+        assert(v.Select("about"));assert(v.Select("integrations/bags"))
+        v.frame:GetScript("OnKeyDown")(v.frame,"DOWN")
+        assert(legacy:IsVisible() and not v.frame:IsVisible())
+        ctx.eq(legacy.message,missing);ctx.eq(opens,i)
+    end
+    IsAltKeyDown=old
+    legacy:Hide()
+end)

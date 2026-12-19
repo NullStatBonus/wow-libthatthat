@@ -98,7 +98,8 @@ def exercise(base, cli, order, suites):
                     print(case["client"], case["name"], case["detail"][:1000])
             raise SystemExit(f"Failed or skipped communication cases for {order}: {suites}")
         expected = {"chat": 1, "api": 6, "orders": 2, "guard": 9, "bundles": 1,
-                    "sales": 2, "protected": 3, "settlement": 2, "amounts": 1, "layout": 1}
+                    "sales": 2, "protected": 3, "settlement": 2, "amounts": 1, "layout": 1,
+                    "scope": 1}
         total = sum(expected[s] for s in suites)
         for client in ("era", "forever"):
             if data["confidence"][client]["passed"] != total:
@@ -125,7 +126,7 @@ def verify(projects, pins, public, require_parity):
         extract(projects, pins[KT], older, KT)
         results = exercise(older, cli, [KT], ["chat"])
         for name in inputs:
-            suites = ["chat"] if name == CT else ["chat", "api"]
+            suites = ["chat"] if name == CT else ["chat", "api", "scope"]
             if name in (KT, ST):
                 suites.append("amounts")
             results.update(exercise(base, cli, [name], suites))
