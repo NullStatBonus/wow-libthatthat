@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 12)
+local lib = stub:NewLibrary("LibThatThat-1.0", 13)
 if not lib then return end
 
 local function invoke(fn, ...)
@@ -405,9 +405,14 @@ function lib.NewMove(host)
     return move
 end
 
+local acquireCopyFrame, palettes
 -- The host supplies its existing AceGUI and retains one controller per copy slot.
 -- No GUI lookup, report generation or fallback output at library load time.
-function lib.NewCopyWindow(gui)
+function lib.NewCopyWindow(gui,options)
+    if options~=nil and type(options)~="table" then return nil,"options" end
+    local style=options and options.buttonStyle
+    if style==nil then style="steel" end
+    if not palettes[style] then return nil,"buttonStyle" end
     if type(gui) ~= "table" or type(gui.Create) ~= "function" or type(gui.Release) ~= "function" then
         return nil, "AceGUI"
     end
@@ -424,6 +429,7 @@ function lib.NewCopyWindow(gui)
         for event, original in pairs(view.scripts) do
             attempt(view.edit.SetScript, view.edit, event, original or nil)
         end
+        if view.edit and view.edit.ClearFocus then attempt(view.edit.ClearFocus,view.edit) end
         if view.box then
             attempt(view.box.SetText, view.box, "")
             -- AddChild inserts before layout. A failed layout can still own the box.
@@ -446,12 +452,15 @@ function lib.NewCopyWindow(gui)
 
     local function open(view, kind, title, text, hint)
         local quick = kind == "quick"
-        local frame = assert(gui:Create("Frame"), "Frame")
+        local frame = assert(acquireCopyFrame(gui), "Frame")
         view.frame = frame
         frame:SetTitle(title)
         frame:SetStatusText(hint)
-        frame:SetWidth(quick and 440 or 640)
-        frame:SetHeight(quick and 200 or 460)
+        if frame.Present then frame:Present(style,quick)
+        else
+            frame:SetWidth(quick and 440 or 640)
+            frame:SetHeight(quick and 200 or 460)
+        end
         frame:SetLayout("Fill")
         local function close()
             if active == view then copy.Close() end
@@ -531,6 +540,88 @@ local function color(frame, r, g, b, alpha)
     region:SetAllPoints(frame)
     return region
 end
+
+-- A provider can serve many unrelated addons. Only walk the creating frame's
+-- ancestors. A root binds future commands, never other addons or existing UI.
+palettes = {
+    steel={edge={.56,.61,.66},top={.28,.32,.38},bottom={.11,.14,.18},ink={1,.95,.86}},
+    outline={edge={.76,.60,.33},top={.065,.055,.04},bottom={.065,.055,.04},ink={1,.92,.76}},
+    gold={edge={.93,.8,.53},top={.92,.79,.51},bottom={.79,.60,.31},ink={.16,.1,.025}},
+}
+local roots=setmetatable({},{__mode="k"})
+function lib.SetButtonStyle(root,style)
+    if type(root)~="table" or root==UIParent or type(root.GetParent)~="function" then return nil,"parent" end
+    if style~=nil and not palettes[style] then return nil,"buttonStyle" end
+    roots[root]=style
+    return true
+end
+
+local function inheritedStyle(frame)
+    while frame and frame~=UIParent do
+        if roots[frame] then return roots[frame] end
+        frame=frame.GetParent and frame:GetParent()
+    end
+    return "steel"
+end
+
+local function paintCommand(b,style)
+    local p=palettes[style]
+    b.buttonStyle=style
+    local fill=b.fill
+    if fill.SetGradient and CreateColor then
+        fill:SetColorTexture(1,1,1,1)
+        fill:SetGradient("VERTICAL",CreateColor(unpack(p.bottom)),CreateColor(unpack(p.top)))
+    else fill:SetColorTexture(unpack(p.top)) end
+    for i,edge in ipairs(b.edges) do
+        local boost=i==1 and style~="outline" and .18 or 0
+        local rgb=p.edge
+        edge:SetColorTexture(math.min(1,rgb[1]+boost),math.min(1,rgb[2]+boost),math.min(1,rgb[3]+boost),1)
+    end
+    if b.title then b.title:SetTextColor(unpack(p.ink)) end
+end
+
+local function commandFace(b,parent,borrowed)
+    local frame=borrowed or b
+    b.fill=b.fill or color(frame,1,1,1,1)
+    b.edges={}
+    for i,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+        local edge=frame:CreateTexture(nil,borrowed and "ARTWORK" or "BORDER",nil,2)
+        if i<=2 then
+            edge:SetPoint(side.."LEFT")
+            edge:SetPoint(side.."RIGHT")
+            edge:SetHeight(1)
+        else
+            edge:SetPoint("TOP"..side)
+            edge:SetPoint("BOTTOM"..side)
+            edge:SetWidth(1)
+        end
+        b.edges[i]=edge
+    end
+    if borrowed then return end
+    local hover=b:CreateTexture(nil,"HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(1,.88,.64,.16)
+    if b.SetPushedTexture then
+        local pushed=b:CreateTexture(nil,"BORDER")
+        pushed:SetAllPoints()
+        pushed:SetColorTexture(0,0,0,.22)
+        b:SetPushedTexture(pushed)
+    end
+    paintCommand(b,inheritedStyle(parent))
+end
+
+local function textButton(parent)
+    local b=CreateFrame("Button",nil,parent)
+    b.title=label(b,"GameFontHighlight","",0,0,0)
+    b.title:SetPoint("BOTTOMRIGHT")
+    b.title:SetJustifyH("CENTER")
+    b:SetFontString(b.title)
+    commandFace(b,parent)
+    b:SetScript("OnDisable",function(self) self:SetAlpha(.5) end)
+    b:SetScript("OnEnable",function(self) self:SetAlpha(1) end)
+    return b
+end
+
 
 local function stripe(frame)
     local region = frame:CreateTexture(nil, "ARTWORK")
@@ -848,7 +939,7 @@ function lib.NewAbout(parent, width, pins, strings)
         if not validText(strings[key]) then return nil, key end
     end
     local title = label(parent, "GameFontHighlight", "", 0, 0, width)
-    local toggle = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    local toggle = textButton(parent)
     toggle:SetWidth(width)
     toggle:SetHeight(26)
     local detail = label(parent, "GameFontHighlightSmall", "", 0, 0, width)
@@ -905,7 +996,7 @@ function lib.NewActions(parent, width, actions)
     local result = {buttons={}, height=28}
     local step = (width+8)/#actions
     for i, action in ipairs(actions) do
-        local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        local button = textButton(parent)
         button:SetPoint("TOPLEFT", parent, "TOPLEFT", (i-1)*step, 0)
         button:SetSize(step-8, result.height)
         button:SetText(action.title)
@@ -1110,7 +1201,7 @@ local function companionGroup(host)
 end
 
 local function companionButton(frame, title, width, x, y, run)
-    local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    local b = textButton(frame)
     b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", x, -y)
     b:SetSize(width, 24)
     b:SetText(title)
@@ -1141,6 +1232,7 @@ function lib.NewCompanionWindow(host, options)
         or type(host.GetEffectiveScale) ~= "function" or type(options) ~= "table"
         or not validText(options.title) or not atLeast(options.width, 320)
         or not atLeast(options.height, 120) then return nil, "window" end
+    if options.buttonStyle~=nil and not palettes[options.buttonStyle] then return nil,"buttonStyle" end
     local width, height = options.width, options.height
     local inner, y, bottom = width-24, 44, height-12
     local tabs, settings = options.tabs, options.settings
@@ -1171,6 +1263,7 @@ function lib.NewCompanionWindow(host, options)
 
     local group = companionGroup(host)
     local f = CreateFrame("Frame", nil, host)
+    roots[f]=options.buttonStyle
     f:Hide()
     f:SetSize(width, height)
     f:SetFrameStrata("HIGH")
@@ -1365,20 +1458,25 @@ local function place(frame, parent, x, y, w, h)
     frame:SetSize(w, h)
 end
 
-local function action(parent, title, run)
+local function action(parent, title, run, plain)
     local b = CreateFrame("Button", nil, parent)
     b.title = label(b,"GameFontHighlight",title,12,0,100)
     b.title:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",-10,0)
     b.title:SetWidth(0)
     b.fill = color(b,.18,.14,.08,.8)
     b.mark = stripe(b)
-    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    if not plain then
+        commandFace(b,parent)
+        b.title:SetJustifyH("CENTER")
+    else b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight") end
     b:SetScript("OnClick",run)
     function b:Update(selected, disabled)
         self:SetEnabled(not disabled)
         self.mark:SetShown(selected)
-        self.fill:SetAlpha(selected and 1 or .32)
-        self.title:SetTextColor(unpack(selected and gold or cream))
+        if plain then
+            self.fill:SetAlpha(selected and 1 or .32)
+            self.title:SetTextColor(unpack(selected and gold or cream))
+        end
         self:SetAlpha(disabled and .48 or 1)
     end
     b:Update(false,false)
@@ -1394,7 +1492,7 @@ function lib.NewChoiceCards(parent, entries, read, choose, multiple)
         local b = action(deck.frame,"",function()
             local on, disabled = read(item.id)
             if not disabled and (multiple or not on) then choose(item.id, not on) end
-        end)
+        end,true)
         b.title:ClearAllPoints()
         b.title:SetPoint("TOPLEFT",14,-12)
         b.help = label(b,"GameFontHighlightSmall",item.description,14,36,100)
@@ -1490,8 +1588,37 @@ function lib.NewFeaturePage(entries, pins, strings)
 end
 
 -- Separate the registrations from a previously loaded minor 5 pane.
-local paneType = "LibThatThatSettingsPaneV2"
-local rows = "LibThatThatRowsV2"
+-- Older live panes keep their registered layout until released.
+local paneType = "LibThatThatSettingsPaneV3"
+local rows = "LibThatThatRowsV3"
+
+-- Ace still owns the click, validation and confirmation. Lease only the
+-- appearance of execute buttons while their enclosing LTT pane is active.
+local aceFaces=setmetatable({},{__mode="k"})
+local function dressCommands(pane,group,style)
+    for _,widget in ipairs(group.children or {}) do
+        if widget.type=="Button" and widget.text and not pane.buttons[widget] then
+            local b=widget.frame
+            local face=aceFaces[b]
+            if not face then
+                face={fill=b:CreateTexture(nil,"ARTWORK",nil,1)}
+                face.fill:SetAllPoints()
+                commandFace(face,nil,b)
+                aceFaces[b]=face
+            end
+            pane.buttons[widget]=face
+            face.title=widget.text
+            face.original={widget.text:GetTextColor()}
+            paintCommand(face,style)
+            face.fill:Show()
+            local alpha=b:IsEnabled() and 1 or .48
+            face.fill:SetAlpha(alpha)
+            for _,edge in ipairs(face.edges) do edge:SetAlpha(alpha);edge:Show() end
+        elseif widget.children then
+            dressCommands(pane,widget,style)
+        end
+    end
+end
 local unitSlot,resetSlot=56,62
 local function fieldColumns(width)
     local stacked=width<400
@@ -1617,10 +1744,17 @@ local function registerPane(gui)
     gui:RegisterWidgetType(paneType,function()
         local frame = CreateFrame("Frame",nil,UIParent)
         local pane = {type=paneType,frame=frame,content=CreateFrame("Frame",nil,frame),
-            lines={},restore={},anchors={},cards={},decks={}}
+            lines={},restore={},anchors={},cards={},decks={},buttons={}}
         pane.content:SetAllPoints(frame)
         function pane:OnAcquire() self.frame:Show() end
         function pane:ReleaseChildren()
+            for widget,face in pairs(self.buttons) do
+                face.fill:Hide()
+                for _,edge in ipairs(face.edges) do edge:Hide() end
+                face.title:SetTextColor(unpack(face.original))
+                face.title,face.original=nil,nil
+                self.buttons[widget]=nil
+            end
             for glyph,point in pairs(self.anchors) do
                 glyph:ClearAllPoints()
                 glyph:SetPoint(unpack(point))
@@ -1689,6 +1823,7 @@ local function registerPane(gui)
                     end
                 end
             end
+            dressCommands(self,scroll,inheritedStyle(self.frame))
             scroll:SetUserData(paneType,self)
             scroll:SetLayout(rows)
             scroll:DoLayout()
@@ -1751,6 +1886,7 @@ local function windowFrame(host,view)
     local f,surface = lib.NewPanel(host.parent or UIParent,host.rgb)
     assert(f,surface)
     view.frame,view.surface = f,surface
+    roots[f]=host.buttonStyle
     f:Hide()
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
@@ -1802,12 +1938,12 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
     local heading = label(f,"GameFontNormalLarge","",0,0,100)
     local hint = label(f,"GameFontHighlightSmall","",0,0,100)
     local area = CreateFrame("Frame",nil,f)
-    local pages,order,names,links = {},{},{},{}
+    local pages,order,choices,links = {},{},{},{}
     local lastGroup
     for i,page in ipairs(navigation) do
         local id = page.id
-        pages[id],order[i],names[id] = page,id,page.title
-        local b = action(list,page.title,function() view.Select(id) end)
+        pages[id],order[i],choices[i] = page,id,{id=id,title=page.title}
+        local b = action(list,page.title,function() view.Select(id) end,true)
         local group = page.group
         if i>=firstAddon then group = addonTitle end
         if group and (i==firstAddon or group~=lastGroup) then
@@ -1848,7 +1984,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         pending = nil
         if watching then registry.UnregisterCallback(view,"ConfigTableChange") watching=nil end
         release()
-        if picker then gui:Release(picker) picker=nil end
+        if picker then picker.Clear() end
     end
     f:SetScript("OnHide",cleanup)
     function view.Close()
@@ -1861,7 +1997,8 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if InCombatLockdown() then return end
         local move = IsAltKeyDown() and (key=="UP" or key=="DOWN")
         f:SetPropagateKeyboardInput(key~="ESCAPE" and not move)
-        if key=="ESCAPE" and view.collection and view.collection.inspector
+        if key=="ESCAPE" and picker and picker.menu.frame:IsShown() then picker.menu.Close()
+        elseif key=="ESCAPE" and view.collection and view.collection.inspector
             and view.collection.inspector.frame:IsShown() then view.collection.inspector.Close()
         elseif key=="ESCAPE" then view.Close()
         elseif move then
@@ -1897,18 +2034,14 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         nav:SetShown(not compact)
         if compact then
             if not picker then
-                picker = gui:Create("Dropdown")
-                picker.frame:SetParent(f)
-                picker:SetList(names,order)
-                picker:SetCallback("OnValueChanged",function(_,_,id) view.Select(id) end)
+                picker = assert(lib.NewControl(f,{kind="dropdown",choices=choices,width=w-32,
+                    get=function()return view.id end,set=function(id)view.Select(id)end}))
+                view.picker=picker
             end
-            picker:SetWidth(w-32)
-            picker.frame:ClearAllPoints()
-            picker.frame:SetPoint("TOPLEFT",f,"TOPLEFT",16,-60)
-            picker:SetValue(page.id)
+            place(picker.frame,f,16,60,w-32,picker.Refresh(w-32))
             picker.frame:Show()
         else
-            if picker then picker.frame:Hide() end
+            if picker then picker.Clear() end
             place(nav,f,10,66,158,h-84)
             local top,selectedTop,selectedBottom = 0
             for i,p in ipairs(navigation) do
@@ -2064,6 +2197,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
 end
 
 function lib.NewSettingsWindow(host)
+    if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.app) or not validText(host.title)
         or not entriesValid(host.pages) then return nil,"settings" end
     local navigation,firstAddon,reserved = orderedPages(host.pages)
@@ -2118,10 +2252,10 @@ local function collectionPanel(parent,source)
     return f
 end
 
-local function collectionRow(parent)
+local function collectionRow(parent,command)
     local b=action(parent,"",function(self)
         if self.run and not self.reason then self.run() end
-    end)
+    end,not command)
     b.icon=b:CreateTexture(nil,"ARTWORK")
     b.info=label(b,"GameFontHighlightSmall","",0,0,100)
     b.info:SetTextColor(.8,.77,.7)
@@ -3039,7 +3173,9 @@ local function field(parent,o,inline)
         return nil,"kind"
     end
     if kind=="color" and o.pick~=true and type(o.pick)~="function" then return nil,"picker" end
+    if o.buttonStyle~=nil and not palettes[o.buttonStyle] then return nil,"buttonStyle" end
     local f=CreateFrame("Frame",nil,parent)
+    roots[f]=o.buttonStyle
     local view={frame=f,inputs={}}
     local controls=CreateFrame("Frame",nil,f)
     local title=label(f,"GameFontHighlight",o.title,0,6,100)
@@ -3432,6 +3568,87 @@ local function escapeFrame(f,close)
     end)
 end
 
+local function windowHeading(f,surface,text)
+    local title=label(f,"GameFontNormalLarge",text,14,13,200)
+    title:SetTextColor(unpack(cream))
+    surface.text=title
+    surface.accent=rule(f,1,40,100,1)
+    return title
+end
+
+-- Share the window chrome while letting Ace own the single scrolling editor.
+-- Register our own container, never patch Ace's Frame or pooled edit widgets.
+local copyType="LTT13Copy"
+local function copyContainer(gui)
+    local widget={type=copyType}
+    local f,surface=windowFrame({width=640,height=460},widget)
+    local content=CreateFrame("Frame",nil,f)
+    local heading=windowHeading(f,surface,"")
+    local hint=label(f,"GameFontHighlightSmall","",0,0,100)
+    widget.content,widget.heading,widget.hint=content,heading,hint
+    function widget.Close() f:Hide() end
+    widget.close=closeButton(f,widget,4)
+    local all=action(f,rawget(_G,"SELECT_ALL") or "Ctrl+A",function()
+        local box=widget.children[1]
+        if box then box:SetFocus();box:HighlightText() end
+    end)
+    local done=action(f,CLOSE or "Close",widget.Close)
+    widget.selectAll=all
+    local function layout()
+        local w,h=f:GetWidth(),f:GetHeight()
+        if not w or not h then return end
+        heading:SetWidth(w-62)
+        local top=math.max(40,heading:GetStringHeight()+22)
+        place(surface.accent,f,1,top,w-2,1)
+        hint:SetWidth(w-32)
+        local footer=h-46
+        local bottom=footer-hint:GetStringHeight()-10
+        place(hint,f,14,bottom,w-32,footer-bottom)
+        local bw=math.floor((w-42)/2)
+        place(all,f,14,footer,bw,30)
+        place(done,f,22+bw,footer,bw,30)
+        place(content,f,14,top+8,w-30,math.max(32,bottom-top-22))
+    end
+    widget.OnWidthSet,widget.OnHeightSet=layout,layout
+    function widget:OnAcquire()
+        f:ClearAllPoints()
+        f:SetPoint("CENTER")
+        f:SetPropagateKeyboardInput(true)
+    end
+    function widget:SetTitle(value) heading:SetText(value) end
+    function widget:SetStatusText(value) hint:SetText(value) end
+    function widget:Present(style,quick)
+        paintCommand(all,style)
+        paintCommand(done,style)
+        f:SetResizeBounds(340,quick and 200 or 270)
+        f:SetSize(math.min(quick and 440 or 640,math.max(340,UIParent:GetWidth()-32)),
+            math.min(quick and 200 or 460,math.max(270,UIParent:GetHeight()-32)))
+        layout()
+        f:Show()
+        f:Raise()
+    end
+    function widget:OnRelease()
+        heading:SetText("")
+        hint:SetText("")
+    end
+    f:SetScript("OnHide",function()
+        f:StopMovingOrSizing()
+        widget:Fire("OnClose")
+    end)
+    escapeFrame(f,widget.Close)
+    return gui:RegisterAsContainer(widget)
+end
+
+acquireCopyFrame=function(gui)
+    -- Retain the original Create/Release contract for non-registering adapters.
+    if not gui.RegisterWidgetType then return gui:Create("Frame") end
+    if not gui:GetWidgetVersion(copyType) then
+        gui:RegisterWidgetType(copyType,function() return copyContainer(gui) end,1)
+    end
+    return gui:Create(copyType)
+end
+
+
 function lib.NewStatus(parent)
     if not parent then return nil,"parent" end
     local f=CreateFrame("Frame",nil,parent)
@@ -3463,6 +3680,7 @@ function lib.NewStatus(parent)
 end
 
 function lib.NewWindow(host)
+    if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.title) or type(host.render)~="function" then return nil,"window" end
     if host.actions and type(host.actions)~="table" then return nil,"actions" end
     for _,item in ipairs(host.actions or {}) do
@@ -3473,10 +3691,7 @@ function lib.NewWindow(host)
     local view={buttons={}}
     local f,surface=windowFrame(host,view)
     local focus
-    local title=label(f,"GameFontNormalLarge",host.title,14,13,200)
-    title:SetTextColor(unpack(cream))
-    surface.text=title
-    surface.accent=rule(f,1,40,100,1)
+    local title=windowHeading(f,surface,host.title)
     local scroll,body=viewport(f)
     local status=label(f,"GameFontHighlightSmall","",0,0,100)
     view.scroll,view.body,view.status=scroll,body,status
@@ -3495,11 +3710,24 @@ function lib.NewWindow(host)
         local bottom=h-12
         local count=#view.buttons
         if count>0 then
-            local step=(w-36)/count
-            bottom=bottom-34
-            for i,b in ipairs(view.buttons) do
-                b:Update(false,disabled(host.actions[i]))
-                place(b,f,12+(i-1)*step,bottom,step-5,30)
+            -- Leave enough room for translated actions, including five in a
+            -- 340-wide log. Measure each row before reserving the scroll area.
+            local columns=math.max(1,math.floor((w-30)/100))
+            for row=math.ceil(count/columns),1,-1 do
+                local first=(row-1)*columns+1
+                local last=math.min(row*columns,count)
+                local step=(w-30)/(last-first+1)
+                local height=30
+                for i=first,last do
+                    local b=view.buttons[i]
+                    b:Update(false,disabled(host.actions[i]))
+                    b:SetWidth(step-6)
+                    height=math.max(height,b.title:GetStringHeight()+10)
+                end
+                bottom=bottom-height-6
+                for i=first,last do
+                    place(view.buttons[i],f,12+(i-first)*step,bottom,step-6,height)
+                end
             end
         end
         if host.status then
@@ -3685,7 +3913,7 @@ function lib.NewTracker(parent,o)
             local main=w-(extra and 22 or 0)
             place(b,body,0,top,main,rh)
             if extra then
-                local button=b.secondary or collectionRow(body)
+                local button=b.secondary or collectionRow(body,true)
                 b.secondary=button
                 button:Bind(extra.title,function()o.secondary(item.id)end,false,extra.disabledReason)
                 button.title:SetPoint("CENTER")
@@ -3805,7 +4033,7 @@ end
 
 function lib.NewItemCue(parent,o)
     if not parent or type(o)~="table" then return nil,"cue" end
-    local f=action(parent,"",nil)
+    local f=action(parent,"",nil,true)
     local icon=f:CreateTexture(nil,"ARTWORK")
     place(icon,f,6,5,34,34)
     local badge=label(f,"GameFontNormalSmall","",48,24,100)
@@ -4141,6 +4369,7 @@ local function selectionControl(parent,o)
     if not command and not widgetHost(parent,o) then return nil,"binding" end
     if kind=="icon" and not o.icon then return nil,"icon" end
     local f=CreateFrame("Frame",nil,parent)
+    roots[f]=o.buttonStyle
     local v={frame=f,buttons={}}
     local width,scope,focused,caption,buttonHeight,blocked
     if kind=="button" then
@@ -4234,8 +4463,8 @@ local function selectionControl(parent,o)
         for i=1,count do
             local b=v.buttons[i]
             if not b then
-                b=collectionRow(f)
-                b:SetPushedTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
+                b=collectionRow(f,kind=="button" or kind=="icon" or menu)
+                if not b.buttonStyle then b:SetPushedTexture("Interface\\Buttons\\UI-Listbox-Highlight2") end
                 v.buttons[i]=b
             end
             local item=grouped and o.choices[i] or o
@@ -4289,6 +4518,7 @@ local function selectionControl(parent,o)
             b.title:SetShown(kind~="icon")
             b.title:SetPoint("LEFT",x,0)
             b.title:SetWidth(math.max(1,bw-x-(menu and 26 or 6)))
+            if kind=="button" and not item.icon then b.title:SetJustifyH("CENTER") end
             if buttonHeight then
                 b.title:SetJustifyH("CENTER")
                 b.title:SetMaxLines(1)
@@ -4308,6 +4538,7 @@ end
 
 function lib.NewControl(parent,o)
     if not parent or type(o)~="table" then return nil,"control" end
+    if o.buttonStyle~=nil and not palettes[o.buttonStyle] then return nil,"buttonStyle" end
     local fields={text=true,number=true,money=true,check=true,range=true,color=true,stepper=true,search=true}
     local build=fields[o.kind] and entryControl or selectionControl
     local v,why=build(parent,o)

@@ -34,7 +34,9 @@ Home comes first. Keep feature pages in host order. End with one localized **Add
 
 The original [v1.0.7 rollback baseline](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.7) is commit `06e198c875420d309f4d92053410b2b1fa3543a3`, SHA-256 `f4eda72841e5e593a4565fb21df0c31d2959b66349ae12f99ec369ce40833226`. Retain coverage with minor 7 still active and with minor 8 winning in both load orders.
 
-The latest tag is [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11). The chat and logging APIs require the merged **1.0.12 candidate**, LibStub minor 12, [commit `c29cbf81587cf04475aa098e9bb1f8f3fbab5b09`](https://github.com/NullStatBonus/wow-libthatthat/tree/c29cbf81587cf04475aa098e9bb1f8f3fbab5b09). Runtime SHA-256 is `2834d4e826bfec49f652c3c6bb7cd9cff872112a1d0e35eea0377be5317f3467`. The UX v1 reference work leaves those bytes unchanged. See the [release record](../ROADMAP.md) for prior pins.
+The current integration target is [1.0.13](BUTTONS.md), minor 13, runtime SHA-256 `5f055c1b040e5d0e611de763d227fc3670bdb78d1f1ddac42200c93fe639db18`. Use the verified commit in the adoption issue. Keep the default Raised Steel in all five addons.
+
+The latest tag is [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11). The chat and logging APIs first appeared in the merged **1.0.12 candidate**, LibStub minor 12, [commit `c29cbf81587cf04475aa098e9bb1f8f3fbab5b09`](https://github.com/NullStatBonus/wow-libthatthat/tree/c29cbf81587cf04475aa098e9bb1f8f3fbab5b09). Runtime SHA-256 is `2834d4e826bfec49f652c3c6bb7cd9cff872112a1d0e35eea0377be5317f3467`. The UX v1 reference work leaves those bytes unchanged. See the [release record](../ROADMAP.md) for prior pins.
 
 Keep each host’s approved baseline until it reviews a new pin. Verify the commit with `git rev-parse HEAD`, run `shasum -a 256 -c SHA256SUMS` and [compare the packaged files](TOOLING.md) against staging. Record the approved pin, extracted ZIP revision and active LibStub minor separately in [the adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Check required methods and controller capabilities at use time even when minors match.
 
