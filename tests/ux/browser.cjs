@@ -19,6 +19,27 @@ async function audit(page){
       if(node.scrollWidth>node.clientWidth+1 || (!node.matches(".content")&&node.scrollHeight>node.clientHeight+1))
         problems.push("clipped "+(node.id||node.tagName))
     }
+    // Compare text and actions with the least favorable stop of each scene.
+    const scene=panel.closest(".scene")
+    const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number)
+    function luminance(channels){
+      const weights=[.2126,.7152,.0722]
+      const mix=c=>c.reduce((sum,v,i)=>sum+v*weights[i],0)
+      if(scene.classList.contains("gray"))channels=channels.map(()=>mix(channels))
+      return mix(channels.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4))
+    }
+    const gradient=getComputedStyle(scene).backgroundImage.match(/rgb\([^)]+\)/g)
+    const backgrounds=panel.classList.contains("clear")?gradient:[getComputedStyle(panel).backgroundColor]
+    for(const id of ["host","sample","amount","title","reason","exit","more","once","allow"]){
+      const node=document.getElementById(id)
+      if(!node?.clientHeight||node.disabled)continue
+      const style=getComputedStyle(node)
+      const fg=luminance(rgb(style.color))
+      for(const base of node.tagName==="BUTTON"?[style.backgroundColor]:backgrounds){
+        const bg=luminance(rgb(base))
+        if((Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)<4.5)problems.push("contrast "+id)
+      }
+    }
     const exit=document.getElementById("exit"), r=exit.getBoundingClientRect()
     if(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)!==exit)problems.push("exit covered")
     if(document.activeElement!==exit||getComputedStyle(exit).outlineStyle==="none")problems.push("exit focus")
@@ -129,11 +150,11 @@ async function run(){
     // Make sure clipped amounts, blocked dismissal and missing focus cannot go green.
     await el('[data-id="buy"]').focus()
     await page.keyboard.press("Enter")
-    await page.addStyleTag({content:"#amount{height:1px;overflow:hidden}#exit{pointer-events:none;outline:none}"})
+    await page.addStyleTag({content:"#amount{height:1px;overflow:hidden}#exit{pointer-events:none;outline:none;color:#182834;background:#182834}"})
     const negative=await audit(page)
-    for(const failure of ["clipped amount","exit covered","exit focus"])assert(negative.includes(failure),failure)
+    for(const failure of ["clipped amount","exit covered","exit focus","contrast exit"])assert(negative.includes(failure),failure)
     assert.deepEqual(errors,[])
-    console.log(checks+" browser tasks passed, 3 injected failures detected")
+    console.log(checks+" browser tasks passed, 4 injected failures detected")
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1})

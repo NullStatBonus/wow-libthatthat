@@ -95,6 +95,7 @@ ct.test("one sound per active condition, no replay after scope change or resolut
     local failures=0
     PlaySound=function()failures=failures+1;return false end
     a.state.sound="raidwarning";click(8,2);a.picker.play:Click();ctx.eq(failures,1)
+    assert(a.picker.reason and a.picker.reason:find("Sound unavailable",1,true))
     local events={}
     local observe,resume=ux.Conditions(function(id)events[#events+1]=id end)
     observe("ammo","A",true);observe(nil);resume("ammo","A")

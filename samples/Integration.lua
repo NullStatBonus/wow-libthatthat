@@ -49,7 +49,12 @@ function ns.merchant(merchantFrame, settings, render)
             text="This tab lists protected stacks.", side="BOTTOM"},
         {id="refresh", target=panel.actions.refresh, title="Recheck",
             text="Refresh this list after your bags change.", side="TOP"},
-    }, {skip="Skip", back="Back", next="Next", finish="Finish"}))
+    }, {skip="Skip", back="Back", next="Next", finish="Finish"}, function(id)
+        local target = id=="keep" and panel.tabs.keep or panel.actions.refresh
+        if not target:IsVisible() then tour.Skip() end
+    end))
+    panel.tabs.keep:HookScript("OnHide", tour.Skip)
+    panel.actions.refresh:HookScript("OnHide", tour.Skip)
     panel.frame:SetScript("OnHide", tour.Skip)
     panel.frame:SetScript("OnShow", function() draw(1) end)
     if panel.frame:IsVisible() then draw(1) end

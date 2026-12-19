@@ -58,6 +58,31 @@ if mode:match("^ddt") then
     end
     assert(verdict(1)=="unverified" and not app.AutoSettle())
     if mode=="ddt-save" then return persist() end
+    -- Execute the host's actual sample popup with both responses under the
+    -- matching trainer plan. Observe effects independently of marker wording.
+    local timers,purchases,shown={},0,0
+    ddt.L=setmetatable({},{__index=function(_,k)return k end})
+    ddt.UIHelpers={BannerText=function(_,name)return name end}
+    local function bought()purchases=purchases+1 end
+    local game=setmetatable({DontDoThatDB=env.DontDoThatDB,StaticPopupDialogs={},
+        BuyMerchantItem=bought,BuyTrainerService=bought,
+        C_Timer={After=function(_,f)timers[#timers+1]=f end}}, {__index=_G})
+    game._G=game
+    game.StaticPopup_Show=function(id,text,_,data)
+        assert(id=="DONTDOTHAT_SAMPLE" and data.sample and text:find("Sample: Frost Nova",1,true))
+        shown=shown+1
+        return {}
+    end
+    setfenv(assert(loadfile(arg[6])),game)("DontDoThat",ddt)
+    local before=#log
+    for _,response in ipairs({"OnAccept","OnCancel"}) do
+        assert(ddt.Demo.Preview("prompt"))
+        game.StaticPopupDialogs.DONTDOTHAT_SAMPLE[response]()
+        assert(#log==before and purchases==0 and verdict(1)=="unverified" and not app.AutoSettle())
+    end
+    ddt.Demo.Interrupt()
+    for _,fire in ipairs(timers) do fire() end
+    assert(shown==2 and not ddt.Demo.Active() and #log==before and purchases==0)
     log[2]={t=1001,msg="sample confirm: declined Frost Nova"}
     assert(verdict(1)=="unverified")
     if mode~="ddt-missing" then
@@ -75,6 +100,33 @@ if mode:match("^ddt") then
     local record=assert(ns.Codec.Decode(assert(app.Export())))
     assert(record.steps[step.id].attempts[1].verdict==expected)
     io.write("DDT ",mode," ",expected,"\n")
+    return
+end
+-- Revised host and revised plan, independently of the frozen integration above.
+if mode=="revised" then
+    assert(app.ImportPlan(read(path.."/wayfarer-facts-1.5.ct")))
+    local run=assert(app.Start("Wayfarer"))
+    assert(run.planDigest=="362f0933")
+    app.Begin()
+    local purchases=0
+    local function answer(provider,decline,practice)
+        if practice then return end
+        if not decline then purchases=purchases+1 end
+        if not provider or type(provider.Report)~="function" then
+            return nil,"This test needs CheckThat Report."
+        end
+        return provider.Report("Wayfarer","training_declined",decline)
+    end
+    answer(api,true,true)
+    local ok,reason=answer({},true,false)
+    assert(not ok and reason:find("CheckThat Report",1,true) and not app.AutoSettle())
+    assert(answer(api,true,false))
+    local verdict=app.AutoSettle()
+    assert(verdict and verdict.verdict=="pass" and purchases==0 and #host.history==1)
+    -- A missing harness never owns the simulated purchase endpoint.
+    answer(nil,false,false)
+    assert(purchases==1)
+    io.write("Wayfarer ",toc," revised fact passed\n")
     return
 end
 local started = 0

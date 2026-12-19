@@ -61,7 +61,9 @@ UX-10 protects a working integration when only CheckThat changes. Run `python3 t
 
 - The two [frozen plan strings](../tests/ux/) were compiled once using `tools/ct compile` from CheckThat v1.4.0 (`f80e05d`). Their sources are [Wayfarer](../tests/ux/wayfarer.yaml) and [DDT purchases](https://github.com/NullStatBonus/wow-dontdothat/blob/a14f4452e103aa8e3850e0a33bdb3b87104b8d35/plans/dontdothat.purchases.yaml). Replay those bytes unchanged. Preserve this baseline when adding new integrations.
 - For each client, the independent Wayfarer fixture starts a run on 1.4, records a decline and saves the run while awaiting a total. Both harnesses must resume that same state, recognize the callback and match the verdicts from fresh imports. Old or unanchored log entries, missing values and a wrong total cannot pass. Only an explicit zero satisfies the second assertion.
-- The real DDT bridge registers when CheckThat arrives late. An API 1 stub without command or callback support is skipped. On Forever both versions run the trainer category of the original purchases plan from a fresh start and a saved attempt. Check the exported verdict for `ddt.p.8`. A decline passes, a missing decline stays unverified, and a later purchase line forces failure. This uses simulated logs only. Action tests must observe purchase calls separately.
+- The real DDT bridge registers when CheckThat arrives late. An API 1 stub without command or callback support is skipped. On Forever both versions run the trainer category of the original purchases plan from a fresh start and a saved attempt. Check the exported verdict for `ddt.p.8`. A decline passes, a missing decline stays unverified, and a later purchase line forces failure. Replay also opens the pinned host's sample trainer prompt and executes its Accept and Cancel callbacks. Neither writes gameplay evidence nor invokes a purchase. The positive and contradictory evidence controls use simulated logs. Action tests observe purchase calls separately.
+- Separately, [revised Wayfarer](../tests/ux/wayfarer-facts.yaml) on CheckThat 1.5 uses a `training_declined` fact instead of the decline line. Replay the [matching compiled plan](../tests/ux/wayfarer-facts-1.5.ct), check the missing Report message and observe the simulated purchase count independently. A practice response cannot settle the step.
+- The [support copy test](../tests/copy.lua) selects only the reviewed summary and library inventory. It excludes synthetic identities, profile names, private history, chat and gameplay markers, even after a newer event. [Log tests](../tests/ct/test_logging.lua) verify cancellation, superseded approvals, changed storage and a confirmed clear confined to the intended history.
 - Test a changed integration with its matching plan and declared requirements. Preserve the earlier pair for the harness comparison. Do not require a revised host to keep writing retired evidence. See [the version rules](UX-CONTRACT.md#ux-10--communications-and-checkthat-compatibility).
 
 ## Expected results
@@ -70,8 +72,8 @@ Counts **per client** on both Classic Era and WoW Forever. Each command case mak
 
 | Scope | Chat | Other checks | CV #115 | DDT #121 | ST #102 | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Public | 25 | 54 | 4 | 24 | — | 107 |
-| Owner | 32 | 108 | 6 | 32 | 12 | 190 |
+| Public | 25 | 57 | 4 | 24 | — | 110 |
+| Owner | 32 | 112 | 6 | 32 | 12 | 194 |
 
 The owner run checks ten plans and the public run eight with `ct validate --strict` and `ct lines --strict`. The owner scan reports 157 source patterns including 12 partial matches and zero missing. A partial source match cannot verify a live event. The existing provider matrix separately runs 174 cases across the two clients and rejects the deliberately wrong winner on both.
 
