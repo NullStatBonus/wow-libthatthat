@@ -13,7 +13,7 @@ dest.parent.mkdir(exist_ok=True)
 with TemporaryDirectory(dir=dest.parent) as tmp:
     folder = Path(tmp) / "LTTReleaseCheck"
     stage(folder, bundle())
-    samples = ["ReleaseCheck.lua", "SharedCheck.lua", "UXCheck.lua", "Decisions.lua"]
+    samples = ["ReleaseCheck.lua", "SharedCheck.lua", "UXCheck.lua", "Decisions.lua", "ItemAdvice.lua"]
     for sample in samples:
         copyfile(Path("samples") / sample, folder / sample)
     for client, interface in clients.items():

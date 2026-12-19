@@ -71,7 +71,7 @@ Counts **per client** on both Classic Era and WoW Forever. Each command case mak
 | Scope | Chat | Other checks | CV #115 | DDT #121 | ST #102 | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Public | 25 | 49 | 4 | 24 | — | 102 |
-| Owner | 32 | 96 | 6 | 32 | 12 | 178 |
+| Owner | 32 | 102 | 6 | 32 | 12 | 184 |
 
 The owner run checks ten plans and the public run eight with `ct validate --strict` and `ct lines --strict`. The owner scan reports 157 source patterns including 12 partial matches and zero missing. A partial source match cannot verify a live event. The existing provider matrix separately runs 174 cases across the two clients and rejects the deliberately wrong winner on both.
 
