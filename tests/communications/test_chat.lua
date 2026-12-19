@@ -1,0 +1,3 @@
+local ct = ...
+ct.test("player replies, evidence and cancellation",
+    {checkThat="missing",failOnError=true},require("chat"))

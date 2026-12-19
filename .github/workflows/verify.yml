@@ -26,18 +26,19 @@ jobs:
           ref: 806f51ec482719320e281de100aca0445d0fbcfd
           path: .consumers/wow-checkthat
           persist-credentials: false
-      - name: Check out KeepThat with embedded minor 6
+      - name: Check out KeepThat with minor 11 and its minor 6 ancestor
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: NullStatBonus/wow-keepthat
-          ref: 08dec92c63b548aa8a171cf386e6b25487073117
+          ref: cbccea520e08671c89cc196c48b814da63c1770e
+          fetch-depth: 5
           path: .consumers/wow-keepthat
           persist-credentials: false
       - name: Check out Closest Vendor
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: NullStatBonus/wow-closestvendor
-          ref: 3fa86da2d094a376d17133f22113602a29c1a199
+          ref: 64f26c60fc1ddc7b4f9a605eee80a6d9e964d24b
           path: .consumers/wow-closest-vendor
           persist-credentials: false
       - name: Check out Don't Do That
@@ -72,10 +73,10 @@ jobs:
           export CT_UI_SOURCE_ERA="$runner/build/wus-classic_era"
           export CT_UI_SOURCE_FOREVER="$runner/build/wus-forever"
           make test-ace CT="$runner/tools/ct" ACE_LIBS=.consumers/wow-keepthat/KeepThat/Libs
-      - name: Public mixed-version matrix · KeepThat and Closest Vendor
+      - name: Public chat, merchant and mixed-version checks
         if: steps.sellthat.outcome == 'skipped'
         run: CT=.consumers/wow-checkthat/tools/ct python3 tests/consumers.py --public .consumers
-      - name: Private mixed-version matrix and five real inventories
+      - name: Owner chat, merchant, auction, mixed-version and inventory checks
         if: steps.sellthat.outcome == 'success'
         env:
           CT: .consumers/wow-checkthat/tools/ct

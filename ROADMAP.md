@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.9](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.9) · **Merged** 1.0.10 · **Next** 1.0.11 item presentation · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+**Current release** [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · **In progress** [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -10,6 +10,8 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | --- | --- | ---: | --- |
 | [1.0.8](#108-consolidation) | [#27](https://github.com/NullStatBonus/wow-libthatthat/pull/27) · [f90728e](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50312376764) | 168,700 | 24 standalone and mixed, 4 notice, 2 normal dependency cases passed locally |
 | [1.0.9](#109-reusable-controls) | [#28](https://github.com/NullStatBonus/wow-libthatthat/pull/28) · [03712de](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50319935548) | 179,156 | 48 standalone and mixed, 4 notice, 2 normal dependency cases passed locally |
+| [1.0.10](#1010-shared-presentation--merged) | [#38](https://github.com/NullStatBonus/wow-libthatthat/pull/38) · [7e74775](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50383095971) | 207,848 | Untagged merge. 80 standalone and mixed, 4 notice and 2 normal dependency cases per pair |
+| [1.0.11](#1011-item-presentation--released) | [#41](https://github.com/NullStatBonus/wow-libthatthat/pull/41) · [9d7fd38](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50395772829) | 211,886 | 120 standalone and mixed plus 6 notice and normal dependency cases per pair. Native host checks remain open |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -19,9 +21,11 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8, 9 or 10, loads minor 11 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
 
-## 1.0.11 item presentation · in review
+## 1.0.11 item presentation · released
 
-The interactive four-layout mock passed browser tests and received owner approval before implementation. The candidate runtime is 211,886 bytes. The expanded matrix covers 120 standalone and mixed-load cases plus six notification and normal-load cases per consumer pair. An upgrade fixture verifies that a live minor 10 registry keeps its providers.
+[Tag and hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.11/SHA256SUMS) · [Tag CI passed](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50395772829) · Runtime SHA-256 `643e7ed7e0ae5a096755ae88b4f7bd3c1173f4b73aa28abcc00e708d48b06791`.
+
+The interactive four-layout mock passed browser tests and received owner approval before implementation. An upgrade fixture verifies that a live minor 10 registry keeps its providers.
 
 [Bag tint depth #39](https://github.com/NullStatBonus/wow-libthatthat/issues/39) and [stationary Shift refresh #40](https://github.com/NullStatBonus/wow-libthatthat/issues/40) unblock two remaining [KeepThat #82](https://github.com/NullStatBonus/wow-keepthat/issues/82) adapters. Keep native checks open until verified on both clients and all three Forever providers. See the [verification plan](docs/ITEM-PARITY.md).
 
@@ -57,6 +61,10 @@ Native review led to seven focused test tabs and wheel handoff at nested list bo
 ## Developer tooling
 
 Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] checked real registrations and packages across ten client manifests. [#26] generated two independent Ace3 projects with localized settings, diagnostics, profiles and offline tests. Each took under four seconds with dependencies installed. Runtime grew 6.2% from 1.0.8. No hosted addon must ship the build or test tools.
+
+## Player messages and diagnostics
+
+[Player messages, diagnostics and evidence](tasks/plan.md) compares the five addons with the December audit. Follow [tracker #42](https://github.com/NullStatBonus/wow-libthatthat/issues/42) and the [per-project checklist](tasks/todo.md). The [consumer checks](docs/COMMUNICATIONS.md) cover [chat #43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) and [transactions #44](https://github.com/NullStatBonus/wow-libthatthat/issues/44). Three known host defects remain visible in CI. Next, pilot compact replies in Closest Vendor and quiet debug recording in Don’t Do That. [Decision #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) requires demonstrated reuse before a runtime release. Existing integrations can proceed on 1.0.11.
 
 ## Later decisions
 
