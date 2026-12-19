@@ -69,6 +69,9 @@ ct.test("UX-5 actual preview bounds and guard priority",function(ctx)
     assert(ddt.Toast.ShowSample({tier="defer"},"Sample"))
     assert(ddt.Toast.Show({tier="defer"},"Actual warning"))
     assert(not ddt.Toast.HideSample() and DontDoThatToast:IsShown())
+    -- Pin a host gap. A second sample can replace a live warning on this revision.
+    assert(ddt.Toast.ShowSample({tier="defer"},"Later sample") and ddt.Toast.HideSample(),
+        "DDT now protects live notices from later samples. Update the adoption report.")
 
     local cvStyle=LTTObserved.ClosestVendor.Presentation
     for _,existing in ipairs({true,false}) do
@@ -78,6 +81,9 @@ ct.test("UX-5 actual preview bounds and guard priority",function(ctx)
         cvStyle.Migrate(cfg,true)
         ctx.eq(cfg.notificationStyle,existing and "warning" or "toast")
         ctx.eq(cfg.autoNotice,false);ctx.eq(cfg.remindSound,"none")
+        cfg.notificationStyle=existing and "toast" or "warning"
+        cvStyle.Migrate(cfg,existing)
+        ctx.eq(cfg.notificationStyle,existing and "toast" or "warning")
     end
     local alert,chat,audio,display=ddt.Alert,0,0,0
     local routes={}
@@ -87,9 +93,16 @@ ct.test("UX-5 actual preview bounds and guard priority",function(ctx)
     alert.PlaySound("raidwarning",{})
     alert.PlaySound("raidwarning",{alertChannel="SFX"})
     ctx.eq(table.concat(routes,","),"default,Master,SFX")
+    alert.Resolve=function(key)if key=="raidwarning" then return "soundkit",8959 end end
+    for _,key in ipairs({"none","missing"}) do
+        assert(alert.PlaySound(key,{alertChannel="SFX"}))
+    end
+    ctx.eq(table.concat(routes,","),"default,Master,SFX,SFX,SFX")
     alert.ChatLine=function()chat=chat+1 end
     alert.PlaySound=function()audio=audio+1 end
     alert.ShowVisual=function()display=display+1 end
     alert.Trigger({tier="defer"},"test",{alertsEnabled=false,alertChat=true},100)
     ctx.eq(chat,1);ctx.eq(audio,0);ctx.eq(display,0)
+    alert.Trigger({tier="defer"},"second",{alertsEnabled=true,alertChat=false,alertBanner=false},110)
+    ctx.eq(chat,1);ctx.eq(audio,1);ctx.eq(display,0)
 end)

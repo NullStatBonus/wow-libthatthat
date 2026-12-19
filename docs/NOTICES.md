@@ -35,6 +35,8 @@ CheckThat Era and Forever, both load orders, at 0.25 s after issuing all three p
 
 Repeating the previews at the candidate offset stays clear at 0.10 and 0.25 s. The test reloads a deliberate Y −140 overlap and resets DDT alone. A real DDT warning survives sample cancellation. [DDT #122](https://github.com/NullStatBonus/wow-dontdothat/issues/122) owns the production change. No existing position is migrated by LTT.
 
+**Host gaps at the DDT pin.** The reverse order fails. Calling ShowSample after Show takes over the live warning and HideSample can then dismiss it. A missing sound, including an unrecognized "none" key, can fall through to raidwarning when it is available. The owner test pins both observations with a controlled resolver. At adoption, check live ownership before showing a sample and suppress missing or silent keys before entering the host fallback. Verify the new behavior before removing these negative controls.
+
 ## When space runs short
 
 Both reviewers chose **B** from three browser trials. A staggered center fits ordinary 1280 × 900 previews. It conflicts on a translated 940 × 540 burst. B separates the corners and kept that burst clear. C deferred all three unnecessarily. At 580 × 420 and 200%, even B needs a width limit and a host-local fallback. This is a sample layout for testing independent defaults. No shared registry or positioning service.

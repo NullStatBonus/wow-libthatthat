@@ -53,7 +53,7 @@ ux.Page("Alerts",function(window)
     local queue,warning
     local prompt=ux.lib.NewConfirmation(window.frame)
     local function play(id,route)
-        if muted or id=="none" or not loaded then return false end
+        if muted or id~="raidwarning" or not loaded then return false end
         count.sound=count.sound+1
         count.route=route
         if not PlaySound(8959,route) then return false,"Sound unavailable. Check the selected channel." end
@@ -193,19 +193,22 @@ ux.Page("Corners",function(window)
     local trial=ux.NoticeTrial(UIParent)
     local dialog=ux.lib.NewConfirmation(window.frame)
     local function stop()trial.cancel() end
+    local function show(scale,text,burst)
+        trial.show(scale,text,burst,nil,dialog.frame:IsShown() and dialog.frame:GetHeight())
+    end
     local function question()
         trial.cancel()
         dialog.Open({title="Buy 200 arrows for 5s?",summary="One bundle · 500 copper",
             label="Sample",reason="The question and both buttons must stay clear.",
             confirmTitle="Buy once",cancelTitle="Cancel",confirm=stop,cancel=stop})
-        trial.show(1,nil,true,nil,dialog.frame:GetHeight())
+        show(1,nil,true)
     end
     ux.trial,ux.noticeQuestion=trial,dialog
     return {{heading="Compare three independent sample queues"},
         ux.Status(function()return "info","Look","Loot appears at upper left, low ammo at upper right and a warning at lower left. Crowded examples yield to the question."end),
-        ux.Actions("Three notices",function()trial.show(1)end,"Translated burst",function()
-            trial.show(1,"Besuche einen Händler, um deine Vorräte aufzufüllen.",true)
+        ux.Actions("Three notices",function()show(1)end,"Translated burst",function()
+            show(1,"Besuche einen Händler, um deine Vorräte aufzufüllen.",true)
         end,"With purchase",question),
-        ux.Actions("50%",function()trial.show(.5)end,"200%",function()trial.show(2)end,"Dismiss notices",stop)
+        ux.Actions("50%",function()show(.5)end,"200%",function()show(2)end,"Dismiss notices",stop)
     },function()dialog.Close();stop()end
 end)
