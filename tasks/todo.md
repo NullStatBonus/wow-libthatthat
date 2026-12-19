@@ -49,6 +49,8 @@ Start these independently of the pilots. Keep existing issue owners. Reproduce a
 
 ## 4. Verify the shared formatter and measure adoption
 
+- [x] **Runtime candidate.** [Logger #48](https://github.com/NullStatBonus/wow-libthatthat/issues/48) and [header colors #49](https://github.com/NullStatBonus/wow-libthatthat/issues/49) in [PR #47](https://github.com/NullStatBonus/wow-libthatthat/pull/47). Apply the [migration checklist](../docs/LOGGING.md#host-migration-checklist) in each host. Confirm native output separately.
+
 - [ ] **4A · LTT · S · after the two pilots.** [Current evidence and measurement procedure](../docs/COMMUNICATIONS.md#formatter-decision). Compare duplicated code, host lines removed, fallback cost, ZIP bytes and warm event time. Reuse existing `NewCopyWindow`, `NewConfirmation`, `LibraryVersions` and `VersionReport`. Verify that the shared formatter replaces local prefix and escaping code. Keep dispatch, report field selection, privacy, saved data and transactions in each host.
 - [x] **4B · Runtime candidate.** Owner approved building [FormatChatLine](../docs/COMMUNICATIONS.md#local-chat-api) before 4A. Minor 12 keeps old callers and late provider lookups working. The two pilot changes and their measurements remain separate.
 

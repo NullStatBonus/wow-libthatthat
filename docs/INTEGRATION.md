@@ -1,6 +1,6 @@
 # Integrate LibThatThat-1.0 minor 12
 
-Use [FormatChatLine](COMMUNICATIONS.md#local-chat-api) for local replies with a shared title, literal text and explicit trusted game links.
+Use [NewLogger](LOGGING.md) to bind local history, levels, debug recording and log command actions to the host. Use [FormatChatLine](COMMUNICATIONS.md#local-chat-api) for local replies with a shared title, literal text and explicit trusted game links.
 
 See [item presentation](ITEM-PARITY.md) for optional tint layers and native Shift refresh.
 

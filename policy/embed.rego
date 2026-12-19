@@ -6,6 +6,7 @@ import rego.v1
 expected := {
     "minor": "12",
     "localReply": "true",
+    "logging": "true",
     "home": "nil,home",
     "optional": "nil,Ace3",
     "versions": "2,12,newer,missing,5,older",

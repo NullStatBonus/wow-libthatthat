@@ -75,6 +75,7 @@ for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, 
     local winner, revision = copy(env, order[2])
     assert(lib == winner and revision == math.max(unpack(order)))
     assert((type(winner.FormatChatLine) == "function") == (revision >= 12))
+    assert((type(winner.NewLogger) == "function") == (revision >= 12))
     assert((type(winner.NewCopyWindow) == "function") == (revision >= 2))
     assert((type(winner.NewSettings) == "function") == (revision >= 3))
     assert((type(winner.NewTutorial) == "function") == (revision >= 4))

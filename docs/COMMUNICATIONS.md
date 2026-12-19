@@ -4,9 +4,11 @@
 
 These checks record **what the pinned addons do today**. A green build includes exact reproductions of three host defects. It does not certify a safe purchase or sale. Each reproduction has its own assertions, issue number and count in the job summary. A new failure, wrong amount, vanished reproduction, skipped case or missing plan fails the build.
 
+[Shared logger and log commands](LOGGING.md) · [Level and storage contracts](LOGGING.md#dot-call-reference)
+
 ## Local chat API
 
-`lib.FormatChatLine(title, ...)` is available in **LibThatThat-1.0 minor 12**. It returns one string or `nil, reason`. It never prints, sends messages, records history, installs hooks or registers commands. Pass the localized display name without brackets. The result starts with one mint `[Addon]` prefix. Use local dispatch that does not add a second title.
+`lib.FormatChatLine(title, ...)` is available in **LibThatThat-1.0 minor 12**. It returns one string or `nil, reason`. It never prints, sends messages, records history, installs hooks or registers commands. Pass the localized display name without brackets. Every result uses one `[Addon]` prefix. A string title gets mint brackets. For an addon-specific color, pass `{title = L["SellThat"], color = "eebe6a"}` as the first argument. Use exactly six hex digits without a leading hash. Use `color = false` to inherit the chat color. Color ends at the closing bracket. Style overrides and malformed colors fail with `style` or `color`. Use local dispatch that does not add a second title.
 
 ```lua
 local function reply(...)
@@ -81,7 +83,7 @@ The owner run checks ten plans and the public run eight with `ct validate --stri
 
 KeepThat already calls `NewCopyWindow` in `Debug/Export.lua`, `NewConfirmation` in `Core/Adapter.lua` and `LibraryVersions` and `VersionReport` in `Core/Libraries.lua`. SellThat calls the copy and confirmation APIs in `UI/LogWindow.lua` and `UI/Merchant.lua`. Check those existing capabilities before adding any API.
 
-After both pilot PRs land, link their commits and compare the same commands and synthetic inputs before and after extraction. Record duplicated operations, production lines removed per host after adapters and fallback, translation changes separately, packaged ZIP bytes and warm median and p95 cost per event under the same interpreter and machine. Include plain text, trusted links, untrusted pipes and missing or older providers. Keep dispatch, history, clocks, redaction, profiles, transactions and protected inputs in the hosts. Record actual reuse before proposing further shared logic. The formatter is the only new runtime surface.
+After both pilot PRs land, link their commits and compare the same commands and synthetic inputs before and after extraction. Record duplicated operations, production lines removed per host after adapters and fallback, translation changes separately, packaged ZIP bytes and warm median and p95 cost per event under the same interpreter and machine. Include plain text, trusted links, untrusted pipes and missing or older providers. Keep dispatch, history, clocks, redaction, profiles, transactions and protected inputs in the hosts. Record actual reuse before proposing further shared logic. [NewLogger](LOGGING.md) handles the separate internal history contract. Each host owns recording policy and disclosure.
 
 ## Native review
 

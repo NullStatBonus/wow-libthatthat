@@ -2,6 +2,8 @@
 
 ## LibThatThat-1.0 minor 12 (1.0.12 candidate)
 
+- Add [NewLogger](docs/LOGGING.md) for local timestamped history, TRACE through FATAL, debug gates, bounded storage and shared log commands. Try `/lttchat log` for six synthetic examples.
+- Keep every chat title bracketed, with an optional per-addon RGB color or inherited color.
 - Add [FormatChatLine](docs/COMMUNICATIONS.md#local-chat-api) for localized titles, literal text and explicit trusted links. Invalid content returns a reason and no line.
 - Try four local examples with `/lttchat` in the disposable review addon. Consumer commands and logs are unchanged.
 

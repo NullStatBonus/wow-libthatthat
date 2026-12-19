@@ -155,11 +155,15 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         if name=="KeepThat" and minor>=11 then bags(ctx,host.ns,lib) end
         if minor>=12 then
             ctx.eq(host.call("FormatChatLine",name,"Ready"),"|cff8ee6c2["..name.."]|r Ready")
+            local log=assert(host.call("NewLogger",{addon=name,entries={}}))
+            assert(log.Info("Load","Ready"))
+            ctx.eq(log.Lines()[1]:sub(10),"["..name.."] [INFO] [Load] Ready")
         else
             ctx.eq(lib.FormatChatLine,nil)
+            ctx.eq(lib.NewLogger,nil)
         end
         if pin==12 and name~="ClosestVendor" then
-            assert(host.ns.LTTProvider(12,"FormatChatLine","NewForm","VersionReport"))
+            assert(host.ns.LTTProvider(12,"FormatChatLine","NewLogger","NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
             for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do

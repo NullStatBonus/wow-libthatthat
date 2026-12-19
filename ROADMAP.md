@@ -23,11 +23,11 @@ The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with m
 
 ## 1.0.12 local chat · candidate
 
-The owner approved the [interactive preview](docs/chat-preview.html) and requested the [Lua API](docs/COMMUNICATIONS.md#local-chat-api) before the two addon pilots. Minor 12 adds one pure function. Addons still choose what to send and own all debug, logging, localization and transaction behavior. No production consumer has switched to this API yet.
+The owner approved the [interactive preview](docs/chat-preview.html) and requested the [Lua API](docs/COMMUNICATIONS.md#local-chat-api) before the two addon pilots. Minor 12 adds [NewLogger](docs/LOGGING.md) under [#48](https://github.com/NullStatBonus/wow-libthatthat/issues/48) and per-addon RGB or inherited colors under [#49](https://github.com/NullStatBonus/wow-libthatthat/issues/49). The owner chose a consistent bracketed chat title and local `HH:MM:SS [Addon] [LEVEL] [Area] message` log entries. Addons own storage, enabled state, localization, dispatch and transactions. No production consumer has switched to this API yet.
 
-Runtime size is 213,006 bytes, up 1,120. A ZIP containing only the runtime with Python's default DEFLATE grew from 51,379 to 51,719 bytes. On local LuaJIT 2.1, 100 timed batches of 1,000 calls after ten warm batches measured median and p95 batch averages of 0.74 and 1.51 µs per plain reply, 1.25 and 2.49 µs with one colored item link. Host dispatch, in-game cost and per-addon code reduction remain unmeasured.
+Runtime size is 223,645 bytes, up 11,759. A ZIP containing only the runtime with Python's default DEFLATE grew from 51,379 to 54,123 bytes. On local LuaJIT 2.1, 100 timed batches of 1,000 calls after ten warm batches measured median and p95 batch averages of 0.75 and 0.87 µs per plain reply, 1.19 and 1.29 µs with one colored item link, 0.054 and 0.055 µs for disabled debug and 0.57 and 0.58 µs per write at a 300-line cap with a fixed test timestamp. Host dispatch, in-game cost and per-addon code reduction remain unmeasured.
 
-The candidate matrix includes 168 standalone and mixed cases, four notice checks and two normal-load checks per pair across Era and Forever. The disposable addon adds `/lttchat` for native review. Keep [#45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) open for the adoption comparison.
+The candidate matrix includes 168 standalone and mixed cases, four notice checks and two normal-load checks per pair across Era and Forever. The disposable addon adds `/lttchat` and `/lttchat log` for native review. Keep [#45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) open for the adoption comparison.
 
 ## 1.0.11 item presentation · released
 

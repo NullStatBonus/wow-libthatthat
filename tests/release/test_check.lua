@@ -204,9 +204,9 @@ ct.test("local chat examples dispatch exactly once and invalid replies stay quie
     ctx.slash("/lttchat")
     local lines=ctx.said()
     ctx.eq(#lines,before+4)
-    ctx.eq(lines[before+1],"|cff8ee6c2[Closest Vendor]|r Unknown command. Type /cvn help.")
-    ctx.eq(lines[before+2],"|cff8ee6c2[Don't Do That]|r Debug recording on. Repeat the issue, then type /ddt log.")
-    ctx.eq(lines[before+3],"|cff8ee6c2[SellThat]|r Selected 20 × |cff1eff00|Hitem:12360|h[Arcanite Bar]|h|r")
+    ctx.eq(lines[before+1],"|cff33ffcc[Closest Vendor]|r Unknown command. Type /cvn help.")
+    ctx.eq(lines[before+2],"|cffff6666[Don't Do That]|r Debug recording on. Repeat the issue, then type /ddt log.")
+    ctx.eq(lines[before+3],"|cffeebe6a[SellThat]|r Selected 20 × |cff1eff00|Hitem:12360|h[Arcanite Bar]|h|r")
     ctx.eq(lines[before+4],"|cff8ee6c2[KeepThat]|r Profile ||cffff0000Bank||r selected.")
     ctx.slash("/lttchat long")
     ctx.eq(#ctx.said(),before+5)
@@ -214,5 +214,11 @@ ct.test("local chat examples dispatch exactly once and invalid replies stay quie
     ctx.slash("/lttchat empty")
     ctx.slash("/lttchat invalid")
     ctx.eq(#ctx.said(),before+5)
+    ctx.slash("/lttchat log")
+    ctx.eq(#ctx.said(),before+11)
+    for i,name in ipairs({"TRACE","DEBUG","INFO","WARN","ERROR","FATAL"}) do
+        local line=ctx.said()[before+5+i]
+        assert(line:match("^%d%d:%d%d:%d%d %[LTTReleaseCheck%] %["..name.."%] %[Sample%] .+"))
+    end
     ctx.eq(#ctx.sent(),0)
 end)

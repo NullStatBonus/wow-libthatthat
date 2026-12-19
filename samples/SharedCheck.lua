@@ -332,11 +332,22 @@ SlashCmdList.LTTCHATCHECK=function(command)
     elseif command=="invalid" then
         show("SellThat","Selected 20 × ",{link="|Hitem:12360"})
     elseif command=="long" then
-        show("Closest Vendor","Unbekannter Befehl. Gib /cvn help ein, um die Liste der verfügbaren Befehle anzuzeigen.")
+        show({title="Closest Vendor",color="33ffcc"},"Unbekannter Befehl. Gib /cvn help ein, um die Liste der verfügbaren Befehle anzuzeigen.")
+    elseif command=="log" then
+        local log=assert(active.NewLogger({addon="LTTReleaseCheck",entries={},level="TRACE"}))
+        log.Trace("Sample","Simulated visit started")
+        log.Debug("Sample","Scan complete")
+        log.Info("Sample","Found %d stacks",2)
+        log.Warn("Sample","Example bag is full")
+        log.Error("Sample","Simulated item lookup failed")
+        log.Fatal("Sample","Simulation stopped")
+        log.HandleCommand(command,{show=function(history)
+            for _,line in ipairs(history.Lines()) do DEFAULT_CHAT_FRAME:AddMessage(line) end
+        end})
     else
-        show("Closest Vendor","Unknown command. Type /cvn help.")
-        show("Don't Do That","Debug recording on. Repeat the issue, then type /ddt log.")
-        show("SellThat","Selected 20 × ",{link="|cff1eff00|Hitem:12360|h[Arcanite Bar]|h|r"})
+        show({title="Closest Vendor",color="33ffcc"},"Unknown command. Type /cvn help.")
+        show({title="Don't Do That",color="ff6666"},"Debug recording on. Repeat the issue, then type /ddt log.")
+        show({title="SellThat",color="eebe6a"},"Selected 20 × ",{link="|cff1eff00|Hitem:12360|h[Arcanite Bar]|h|r"})
         show("KeepThat","Profile |cffff0000Bank|r selected.")
     end
 end

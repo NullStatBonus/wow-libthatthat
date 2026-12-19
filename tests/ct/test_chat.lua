@@ -1,5 +1,22 @@
 local ct = ...
 
+ct.test("per-host title colors always use brackets and stop before the body",function(ctx)
+    local format = LibStub("LibThatThat-1.0").FormatChatLine
+    local opts={title="Nom |r",color="01A2b3"}
+    ctx.eq(format(opts,"Body"),"|cff01A2b3[Nom ||r]|r Body")
+    ctx.eq(format("Other","Body"),"|cff8ee6c2[Other]|r Body")
+    ctx.eq(format({title="Another",color=false},"Body"),"[Another] Body")
+    ctx.eq(format({title="Another"},"Body"),"|cff8ee6c2[Another]|r Body")
+    for _,color in ipairs({"#0088ff","FF00FF00","abc","aabbc|","aabbcc|r",1,true,{}}) do
+        local line,why=format({title="Name",color=color},"Body")
+        ctx.eq(line,nil)
+        ctx.eq(why,"color")
+    end
+    for _,style in ipairs({"plain","colon","|r"}) do
+        ctx.eq(format({title="Name",style=style},"Body"),nil)
+    end
+end)
+
 ct.test("local chat text stays literal and only explicit links survive", {checkThat="missing"}, function(ctx)
     local format = LibStub("LibThatThat-1.0").FormatChatLine
     local before = #ctx.said()

@@ -12,6 +12,7 @@ ct.test("Ace settings survive minor 12 upgrade and a fresh login with the previo
         local provider,why=ctx.ns.LTTProvider(12,"FormatChatLine")
         ctx.eq(provider,nil)
         ctx.eq(why,"older")
+        ctx.eq(lib.NewLogger,nil)
         local name="RollbackSettings"
         LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable(name,
             {type="group",name="Rollback",args={profiles=assert(lib.ProfileOptions(db))}})
@@ -31,6 +32,10 @@ ct.test("Ace settings survive minor 12 upgrade and a fresh login with the previo
     ctx.eq(active,lib)
     ctx.eq(minor,12)
     ctx.eq(active.FormatChatLine("Pilot","OK"),"|cff8ee6c2[Pilot]|r OK")
+    local history={}
+    local logger=assert(active.NewLogger({addon="Pilot",entries=history}))
+    assert(logger.Info("Settings","opened"))
+    ctx.eq(#history,1)
     local unavailable,why=ctx.ns.LTTProvider(12,"MissingOptionalMethod")
     ctx.eq(unavailable,nil)
     ctx.eq(why,"MissingOptionalMethod")
