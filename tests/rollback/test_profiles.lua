@@ -1,5 +1,5 @@
 local ct=...
-ct.test("Ace settings survive minor 11 upgrade and a fresh login with the previous embed",{
+ct.test("Ace settings survive minor 12 upgrade and a fresh login with the previous embed",{
     checkThat="missing",
     savedVariables={FixtureDB={profiles={Default={enabled=false,limit=0,future={unknown=42}}}}},
 },function(ctx)
@@ -9,7 +9,7 @@ ct.test("Ace settings survive minor 11 upgrade and a fresh login with the previo
         local db=LibStub("AceDB-3.0"):New("FixtureDB",nil,true)
         local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
         ctx.eq(minor,ctx.ns.frozen)
-        local provider,why=ctx.ns.LTTProvider(11,"NewControl")
+        local provider,why=ctx.ns.LTTProvider(12,"FormatChatLine")
         ctx.eq(provider,nil)
         ctx.eq(why,"older")
         local name="RollbackSettings"
@@ -27,10 +27,11 @@ ct.test("Ace settings survive minor 11 upgrade and a fresh login with the previo
     ctx.eq(db.profile.enabled,false)
     local frame=assert(view.frame)
     ctx.ns.loadNewer()
-    local active,minor=ctx.ns.LTTProvider(11,"NewControl")
+    local active,minor=ctx.ns.LTTProvider(12,"FormatChatLine")
     ctx.eq(active,lib)
-    ctx.eq(minor,11)
-    local unavailable,why=ctx.ns.LTTProvider(11,"MissingOptionalMethod")
+    ctx.eq(minor,12)
+    ctx.eq(active.FormatChatLine("Pilot","OK"),"|cff8ee6c2[Pilot]|r OK")
+    local unavailable,why=ctx.ns.LTTProvider(12,"MissingOptionalMethod")
     ctx.eq(unavailable,nil)
     ctx.eq(why,"MissingOptionalMethod")
     assert(view.Open("home"))
@@ -56,8 +57,8 @@ ct.test("Ace settings survive minor 11 upgrade and a fresh login with the previo
     view.Close()
 end)
 
-ct.test("active minor 10 tooltip registry survives the minor 11 upgrade",function(ctx)
-    if ctx.ns.frozen~=10 then return end
+ct.test("active minor 10 tooltip registry survives the minor 12 upgrade",function(ctx)
+    if ctx.ns.frozen<10 then return end
     local lib=LibStub("LibThatThat-1.0")
     local tips=lib.ItemTooltips
     local tip={hooks={},calls=0}

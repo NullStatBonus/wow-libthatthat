@@ -4,8 +4,34 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 11)
+local lib = stub:NewLibrary("LibThatThat-1.0", 12)
 if not lib then return end
+
+-- Strings are raw localized text. Only the host can vouch for a game link.
+function lib.FormatChatLine(title, ...)
+    if type(title) ~= "string" or not title:find("%S") or title:find("[%c%[%]]") then
+        return nil, "title"
+    end
+    local parts, visible = {}, false
+    for i = 1, select("#", ...) do
+        local part = select(i, ...)
+        if type(part) == "string" then
+            if part:find("%c") then return nil, "text" end
+            parts[i] = part:gsub("|", "||")
+            visible = visible or part:find("%S")
+        elseif type(part) == "table" then
+            local link = rawget(part, "link")
+            if type(link) ~= "string" or link:find("%c") then return nil, "link" end
+            local bare = link:match("^|c%x%x%x%x%x%x%x%x(.-)|r$") or link
+            if not bare:match("^|H%a[%w_]*:[^|]+|h%[[^|]+%]|h$") then return nil, "link" end
+            parts[i], visible = link, true
+        else
+            return nil, "text"
+        end
+    end
+    if not visible then return nil, "empty" end
+    return "|cff8ee6c2[" .. title:gsub("|", "||") .. "]|r " .. table.concat(parts)
+end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
 local function level(n)

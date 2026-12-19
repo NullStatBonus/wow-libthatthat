@@ -1,4 +1,4 @@
--- Disposable 1.0.11 review. All examples are isolated from the installed hosts.
+-- Disposable 1.0.12 review. All examples are isolated from the installed hosts.
 local _,ns=...
 local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
 local window,tabs,area,recovery
@@ -317,4 +317,26 @@ SlashCmdList.LTTRELEASECHECK=function()
     end
     if recovery and recovery.frame:IsShown() then recovery.Close();return end
     window.Open()
+end
+
+-- Pure formatting in the library, local dispatch in this disposable host.
+SLASH_LTTCHATCHECK1="/lttchat"
+SlashCmdList.LTTCHATCHECK=function(command)
+    local active=LibStub:GetLibrary("LibThatThat-1.0")
+    local function show(title,...)
+        local line=active.FormatChatLine(title,...)
+        if line then DEFAULT_CHAT_FRAME:AddMessage(line) end
+    end
+    if command=="empty" then
+        show("KeepThat","")
+    elseif command=="invalid" then
+        show("SellThat","Selected 20 × ",{link="|Hitem:12360"})
+    elseif command=="long" then
+        show("Closest Vendor","Unbekannter Befehl. Gib /cvn help ein, um die Liste der verfügbaren Befehle anzuzeigen.")
+    else
+        show("Closest Vendor","Unknown command. Type /cvn help.")
+        show("Don't Do That","Debug recording on. Repeat the issue, then type /ddt log.")
+        show("SellThat","Selected 20 × ",{link="|cff1eff00|Hitem:12360|h[Arcanite Bar]|h|r"})
+        show("KeepThat","Profile |cffff0000Bank|r selected.")
+    end
 end

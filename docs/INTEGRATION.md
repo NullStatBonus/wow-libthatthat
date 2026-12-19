@@ -1,4 +1,6 @@
-# Integrate LibThatThat-1.0 minor 11
+# Integrate LibThatThat-1.0 minor 12
+
+Use [FormatChatLine](COMMUNICATIONS.md#local-chat-api) for local replies with a shared title, literal text and explicit trusted game links.
 
 See [item presentation](ITEM-PARITY.md) for optional tint layers and native Shift refresh.
 

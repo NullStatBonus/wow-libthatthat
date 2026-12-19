@@ -1,6 +1,11 @@
 # Changelog
 
-## LibThatThat-1.0 minor 11 (1.0.11 candidate)
+## LibThatThat-1.0 minor 12 (1.0.12 candidate)
+
+- Add [FormatChatLine](docs/COMMUNICATIONS.md#local-chat-api) for localized titles, literal text and explicit trusted links. Invalid content returns a reason and no line.
+- Try four local examples with `/lttchat` in the disposable review addon. Consumer commands and logs are unchanged.
+
+## LibThatThat-1.0 minor 11 (1.0.11)
 
 - Choose a tint parent, drawing layer and sublevel independently of borders and badges.
 - Opt into shared Shift refresh on supported item tooltips. Existing registrations survive live upgrades.
