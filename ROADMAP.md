@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · **In progress** [Player messages, diagnostics and evidence](tasks/plan.md)
+**Current release** [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · **Candidate** [1.0.12 local chat](#1012-local-chat--candidate) · [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -19,7 +19,15 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 [PR #29](https://github.com/NullStatBonus/wow-libthatthat/pull/29) automated the mixed-version matrix without changing the shipped Lua. The [merged owner push](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50330741532) passed 54 KeepThat and SellThat cases, including both load orders, and verified all ten client manifests. The [public fixture run](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50326298016) passed 54 cases with KeepThat and a test-only Closest Vendor embed. Both clients rejected the deliberately wrong winner in each run.
 
-The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8, 9 or 10, loads minor 11 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8 through 11, loads minor 12 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+
+## 1.0.12 local chat · candidate
+
+The owner approved the [interactive preview](docs/chat-preview.html) and requested the [Lua API](docs/COMMUNICATIONS.md#local-chat-api) before the two addon pilots. Minor 12 adds [NewLogger](docs/LOGGING.md) under [#48](https://github.com/NullStatBonus/wow-libthatthat/issues/48) and per-addon RGB or inherited colors under [#49](https://github.com/NullStatBonus/wow-libthatthat/issues/49). The owner chose a consistent bracketed chat title and local `HH:MM:SS [Addon] [LEVEL] [Area] message` log entries. Addons own storage, enabled state, localization, dispatch and transactions. No production consumer has switched to this API yet.
+
+Runtime size is 223,645 bytes, up 11,759. A ZIP containing only the runtime with Python's default DEFLATE grew from 51,379 to 54,123 bytes. On local LuaJIT 2.1, 100 timed batches of 1,000 calls after ten warm batches measured median and p95 batch averages of 0.75 and 0.87 µs per plain reply, 1.19 and 1.29 µs with one colored item link, 0.054 and 0.055 µs for disabled debug and 0.57 and 0.58 µs per write at a 300-line cap with a fixed test timestamp. Host dispatch, in-game cost and per-addon code reduction remain unmeasured.
+
+The candidate matrix includes 168 standalone and mixed cases, four notice checks and two normal-load checks per pair across Era and Forever. The disposable addon adds `/lttchat` and `/lttchat log` for native review. Keep [#45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) open for the adoption comparison.
 
 ## 1.0.11 item presentation · released
 
@@ -64,7 +72,7 @@ Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] check
 
 ## Player messages and diagnostics
 
-[Player messages, diagnostics and evidence](tasks/plan.md) compares the five addons with the December audit. Follow [tracker #42](https://github.com/NullStatBonus/wow-libthatthat/issues/42) and the [per-project checklist](tasks/todo.md). The [consumer checks](docs/COMMUNICATIONS.md) cover [chat #43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) and [transactions #44](https://github.com/NullStatBonus/wow-libthatthat/issues/44). Three known host defects remain visible in CI. Next, pilot compact replies in Closest Vendor and quiet debug recording in Don’t Do That. [Decision #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) requires demonstrated reuse before a runtime release. Existing integrations can proceed on 1.0.11.
+[Player messages, diagnostics and evidence](tasks/plan.md) compares the five addons with the December audit. Follow [tracker #42](https://github.com/NullStatBonus/wow-libthatthat/issues/42) and the [per-project checklist](tasks/todo.md). The [consumer checks](docs/COMMUNICATIONS.md) cover [chat #43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) and [transactions #44](https://github.com/NullStatBonus/wow-libthatthat/issues/44). Three known host defects remain visible in CI. Next, pilot compact replies in Closest Vendor and quiet debug recording in Don’t Do That. [Decision #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) tracks actual changes in both hosts. Existing integrations can proceed on 1.0.11.
 
 ## Later decisions
 

@@ -15,11 +15,11 @@ file:close()
 local _, newPool = dofile("tests/copy.lua")
 local function copy(env, minor, name)
     load(env, "vendor/LibStub.lua")
-    if minor <= 10 and not name then
+    if minor <= 11 and not name then
         load(env, "tests/fixtures/minor"..minor..".lua")
         return env.LibStub:GetLibrary(major)
     end
-    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 11%)',
+    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 12%)',
         'NewLibrary("'..(name or major)..'", '..minor..')')
     assert(n == 1)
     setfenv(assert(loadstring(code)), env)()
@@ -52,7 +52,7 @@ env.LibStub:NewLibrary(major, 1)
 incomplete.NewMove = nil
 unavailable(env)
 
-for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, {3,3}, {3,4}, {4,3}, {4,4}, {4,5}, {5,4}, {5,5}, {5,6}, {6,5}, {6,6}, {6,7}, {7,6}, {7,7}, {7,8}, {8,7}, {8,8}, {6,8}, {8,6}, {8,9}, {9,8}, {9,9}, {9,6}, {6,9}, {7,9}, {9,7}, {10,9}, {9,10}, {10,10}, {8,10}, {10,8}, {11,10}, {10,11}, {11,11}, {11,9}, {9,11}, {12,11}, {11,12}}) do
+for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, {3,3}, {3,4}, {4,3}, {4,4}, {4,5}, {5,4}, {5,5}, {5,6}, {6,5}, {6,6}, {6,7}, {7,6}, {7,7}, {7,8}, {8,7}, {8,8}, {6,8}, {8,6}, {8,9}, {9,8}, {9,9}, {9,6}, {6,9}, {7,9}, {9,7}, {10,9}, {9,10}, {10,10}, {8,10}, {10,8}, {11,10}, {10,11}, {11,11}, {11,9}, {9,11}, {12,11}, {11,12}, {12,12}, {12,13}, {13,12}}) do
     env = fresh()
     local lib = copy(env, order[1])
     local gui, controller = newPool()
@@ -74,6 +74,8 @@ for _, order in ipairs({{1,2}, {2,1}, {1,1}, {2,2}, {2,3}, {3,2}, {1,3}, {3,1}, 
     load(env, "samples/Warning.lua", "Warning", ns)
     local winner, revision = copy(env, order[2])
     assert(lib == winner and revision == math.max(unpack(order)))
+    assert((type(winner.FormatChatLine) == "function") == (revision >= 12))
+    assert((type(winner.NewLogger) == "function") == (revision >= 12))
     assert((type(winner.NewCopyWindow) == "function") == (revision >= 2))
     assert((type(winner.NewSettings) == "function") == (revision >= 3))
     assert((type(winner.NewTutorial) == "function") == (revision >= 4))

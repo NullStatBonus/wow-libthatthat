@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibThatThat · Local chat</title>
+<style>
+*{box-sizing:border-box}body{background:#10171d;color:#edf2f3;font:16px/1.48 system-ui;margin:0;color-scheme:dark}
+main{max-width:1010px;margin:auto;padding:5vh 24px}h1{font:46px/1.1 Georgia;margin:10px 0}p{color:#b5c2ce;margin:10px 0}header,nav,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+nav{justify-content:flex-start;margin:24px 0 12px}button,input,select{border:1px solid #40505b;background:#202d36;color:inherit;border-radius:7px;font:inherit;padding:8px 14px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:#93a5b6}button[aria-pressed=true]{background:#14392f;color:#8ee6c2;border-color:#538673}label{color:#c1cdd7}
+strong,code{color:#f3c97e}strong{font-size:12px;text-transform:uppercase;letter-spacing:.13em}
+article{background:#18232c;border:1px solid #30414d;border-radius:10px;margin:15px 0;overflow:hidden}.bar{padding:12px 17px;border-bottom:1px solid #30414d;font-size:14px}
+#game{padding:22px 18px;background:linear-gradient(125deg,#080d11,#0e171d);font:17px/1.55 Arial,sans-serif;min-height:140px;overflow-wrap:anywhere}
+#game b{color:#8ee6c2;font-weight:400}#game a{color:#1eff00;cursor:help}#game p{margin:3px 0;color:#758b9c}#line{color:#fff}#line.narrow{max-width:240px}
+input[type=text]{width:100%;margin:7px 0 10px}small{color:#9fb1be}#detail{color:#a4e4cd}code{overflow-wrap:anywhere} .area{padding:16px}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:12px} @media(max-width:600px){footer{grid-template-columns:1fr}h1{font-size:36px}}
+#history{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 ui-monospace,monospace;background:#0b1216;padding:16px;margin:0}
+</style>
+<main>
+<header><strong>LibThatThat · 1.0.12 / Review</strong><label><input type="checkbox" id="narrow"> Narrow chat</label></header>
+<h1>Addon chat headers</h1>
+<p>Choose a host, change its color and switch between addons. Each example remembers its own color.</p>
+<nav id="cases" aria-label="Examples"></nav>
+<article><div class="bar"><strong>General · simulated chat</strong><small id="result"></small></div>
+<div id="game"><p>[19:03] You feel rested.</p><div id="line" aria-live="polite"></div><small id="detail"></small></div></article>
+<article><div class="bar"><strong>Host input</strong><code id="host"></code></div><div class="area">
+<div class="bar" style="padding:0 0 14px;margin-bottom:12px">
+<strong>[Addon]</strong>
+<label>Title color <input id="color" type="color" style="padding:3px;width:54px;height:40px;vertical-align:middle"></label>
+<code id="rgb"></code><label><input id="inherit" type="checkbox"> Use chat color</label></div>
+<label>Localized text<input id="message" type="text" autocomplete="off"></label>
+<div class="bar" style="padding:0;border:0"><small id="note"></small><button id="reset">Restore example</button></div>
+</div></article>
+<footer><div><strong>Shared Lua API</strong><p>Every name stays in brackets. Mint is the default. These controls simulate each addon's code. The message stays in the chat color and explicit game links keep their own colors.</p></div><div><strong>Addon responsibility</strong><p id="responsibility"></p></div></footer>
+<article><div class="bar"><strong>Local history · /lttchat log</strong>
+<label>Minimum level <select id="level"><option>TRACE</option><option>DEBUG</option><option>INFO</option><option>WARN</option><option>ERROR</option><option>FATAL</option><option>OFF</option></select></label></div>
+<pre id="history" aria-live="polite"></pre>
+<div class="bar"><small>Synthetic events · Local time · No automatic chat echo</small><small id="total"></small></div></article>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const examples=[
+["Closest Vendor","Closest Vendor","Unknown command. Type /cvn help.","/cvn misspelt","The addon replaces its 30-message typo reply with one correction."],
+["Don’t Do That","Don't Do That","Debug recording on. Repeat the issue, then type /ddt log.","/ddt debug on","The addon records the original debug marker and sends just one acknowledgement."],
+["SellThat · item","SellThat","Selected 20 × ","Item selected","The addon supplies a trusted item link. Click the link for a simulated tooltip."],
+["KeepThat · literal","KeepThat","Profile |cffff0000Bank|r selected.","Profile selected","Player input stays literal, including anything resembling a WoW color or hyperlink."],
+["Long translation","Closest Vendor","Unbekannter Befehl. Gib /cvn help ein, um die Liste der verfügbaren Befehle anzuzeigen.","/cvn misspelt","The host supplies the translation. The chat frame wraps it without another prefix."],
+["Empty","KeepThat","","No reply","No line is sent for empty content."],
+["Broken link","SellThat","Selected 20 × ","Invalid hyperlink","The API rejects a malformed link. The host can retry with a plain item name."]]
+let current=0
+const defaults={
+ "Closest Vendor":["#33ffcc",false],
+ "Don't Do That":["#ff6666",false],
+ SellThat:["#eebe6a",false],
+ KeepThat:["#8ee6c2",false]
+}
+const headers={}
+function render(){
+ const [,title,,action,desc]=examples[current],text=$("message").value,box=$("line")
+ const [color,inherit]=headers[title]||defaults[title]
+ $("color").value=color;$("color").disabled=inherit;$("inherit").checked=inherit
+ $("rgb").textContent=inherit?"Inherited":color.toUpperCase()
+ $("host").textContent=action;$("responsibility").textContent=desc;$("detail").textContent=""
+ box.replaceChildren(); box.classList.toggle("narrow",$("narrow").checked)
+ const error=current===6?"Invalid link":!text.trim()&&current!==2?"Empty message":""
+ $("note").textContent=error||"Plain input is always literal."
+ $("result").textContent=error?"No message · "+error:"1 local message"
+ if(error)return
+ const b=document.createElement("b"); b.style.color=inherit?"inherit":color
+ b.textContent="["+title+"]";box.append(b,document.createTextNode(" "+text))
+ if(current===2){
+  const a=document.createElement("a");a.href="#item";a.textContent="[Arcanite Bar]";a.onclick=e=>{e.preventDefault();$("detail").textContent="Arcanite Bar · Trade Goods · Item 12360"};box.append(a)
+ }
+}
+function choose(i){current=i;$("message").value=examples[i][2];$("narrow").checked=i===4;Array.from($("cases").children).forEach((b,j)=>b.setAttribute("aria-pressed",i===j));render()}
+examples.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>choose(i);$("cases").append(b)})
+for(const id of ["color","inherit"])$(id).oninput=()=>{
+ headers[examples[current][1]]=[$("color").value,$("inherit").checked];render()
+}
+$("message").oninput=render;$("narrow").onchange=render;$("reset").onclick=()=>{delete headers[examples[current][1]];choose(current)};choose(1)
+const messages=["Simulated visit started","Scan complete","Found 2 stacks","Example bag is full","Simulated item lookup failed","Simulation stopped"]
+function historyPreview(){
+ const level=$("level")
+ const lines=messages.map((text,i)=>"19:32:25 [LTTReleaseCheck] ["+level.options[i].text+"] [Sample] "+text).slice(level.selectedIndex)
+ $("history").textContent=lines.join("\n")||"Recording off"
+ $("total").textContent=lines.length+" / 6 records"
+}
+$("level").onchange=historyPreview;historyPreview()
+</script></html>

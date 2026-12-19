@@ -4,6 +4,34 @@
 
 These checks record **what the pinned addons do today**. A green build includes exact reproductions of three host defects. It does not certify a safe purchase or sale. Each reproduction has its own assertions, issue number and count in the job summary. A new failure, wrong amount, vanished reproduction, skipped case or missing plan fails the build.
 
+[Shared logger and log commands](LOGGING.md) · [Level and storage contracts](LOGGING.md#dot-call-reference)
+
+## Local chat API
+
+`lib.FormatChatLine(title, ...)` is available in **LibThatThat-1.0 minor 12**. It returns one string or `nil, reason`. It never prints, sends messages, records history, installs hooks or registers commands. Pass the localized display name without brackets. Every result uses one `[Addon]` prefix. A string title gets mint brackets. For an addon-specific color, pass `{title = L["SellThat"], color = "eebe6a"}` as the first argument. Use exactly six hex digits without a leading hash. Use `color = false` to inherit the chat color. Color ends at the closing bracket. Style overrides and malformed colors fail with `style` or `color`. Use local dispatch that does not add a second title.
+
+```lua
+local function reply(...)
+    local lib, why = ns.LTTProvider(12, "FormatChatLine")
+    if not lib then return nil, why end
+    local line, reason = lib.FormatChatLine(L["SellThat"], ...)
+    if not line then return nil, reason end
+    DEFAULT_CHAT_FRAME:AddMessage(line)
+    return true
+end
+
+reply(L["No items selected."])
+-- itemLink is a complete hyperlink from a trusted game API.
+reply(L["Selected 20 × "], {link = itemLink})
+```
+
+- Pass raw strings. The formatter escapes every literal pipe once. Supply spaces, punctuation, translations and formatted numbers in the host. Avoid pre-escaping and avoid echoing pasted commands.
+- Pass a trusted game hyperlink in a separate `{link = ...}` segment. A bare `|Htype:payload|h[label]|h` or the same link wrapped in `|cAARRGGBB…|r` is preserved byte for byte. Structural validation cannot establish origin, item existence or client support. Never wrap untrusted text in a link table. If game data is unavailable, use a localized plain name.
+- Invalid titles, control characters, unknown segment types, malformed links and whitespace-only bodies fail atomically. Reasons are `title`, `text`, `link` and `empty`. A rejected line does not authorize printing the raw input.
+- Use a fresh generated `ns.LTTProvider` lookup on each reply. If unavailable, keep the host’s prior safe output path. Route to only one sender. The host chooses message count, relevance, scope, suppression and diagnostic policy. Roll back the caller and its embed together.
+
+[Approved browser examples](chat-preview.html) cover normal, narrow, long translated, literal, empty and malformed cases. The [disposable review addon](../samples/SharedCheck.lua) registers `/lttchat`. Its four example lines do not change debug recording, select items or change profiles. Use `/lttchat long` to check wrapping. Both `/lttchat empty` and `/lttchat invalid` should be silent. The browser simulates item inspection. Confirm the native tooltip in game.
+
 ## Run locally
 
 Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits must both be present. For review commits outside the default branch, fetch the corresponding PR refs in the [audit table](../tasks/plan.md#what-changed-since-the-audit).
@@ -36,7 +64,7 @@ Counts **per client** on both Classic Era and WoW Forever. Each command case mak
 | Public | 25 | 46 | 4 | 24 | — | 99 |
 | Owner | 32 | 92 | 6 | 32 | 12 | 174 |
 
-The owner run checks ten plans and the public run eight with `ct validate --strict` and `ct lines --strict`. The owner scan reports 157 source patterns including 12 partial matches and zero missing. A partial source match cannot verify a live event. The existing provider matrix separately runs 126 cases across the two clients and rejects the deliberately wrong winner on both.
+The owner run checks ten plans and the public run eight with `ct validate --strict` and `ct lines --strict`. The owner scan reports 157 source patterns including 12 partial matches and zero missing. A partial source match cannot verify a live event. The existing provider matrix separately runs 174 cases across the two clients and rejects the deliberately wrong winner on both.
 
 [The runner](../tests/communications.py) extracts immutable archives. Disposable manifests observe the loaded namespaces and assert the actual order. Only the test directories receive a simulated game endpoint. For command checks the real CheckThat addon loads last as the test root because CheckThat dependencies are simulated by the runner. Separate standalone checks exercise missing, late and API 1 through 5 providers. For transactions, run the player addons in both directions, then leave each out in turn. CheckThat stays outside the player set as the offline runner.
 
@@ -49,13 +77,13 @@ The owner run checks ten plans and the public run eight with `ct validate --stri
 - [SellThat #92](https://github.com/NullStatBonus/wow-sellthat/issues/92). One verified stack and one refused attempt produce one receipt. Late bag changes and unrelated cash produce no second receipt. In a separate partial sale, two units return 200 copper less 80 cost exactly once with either event first. An expired inventory change earns no credit.
 - [SellThat #102](https://github.com/NullStatBonus/wow-sellthat/issues/102). An eligible stack of 20 Arcanite Bars reaches the auction sell slot. After a real sweep, KeepThat reports protection when marking the item or switching profiles. The pinned SellThat still stages the stack once in either case. Require zero staging calls after the fix. No auction is submitted.
 
-## Formatter decision
+## Formatter decision and remaining adoption
 
-[Issue #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) awaits [Closest Vendor #120](https://github.com/NullStatBonus/wow-closestvendor/issues/120) and [Don’t Do That #125](https://github.com/NullStatBonus/wow-dontdothat/issues/125). Neither pilot input embeds LTT. Closest Vendor’s `Core.lua` escapes pipes before printing. Don’t Do That’s `Core/Slash.lua` uses AceConsole, while `UI/Alert.lua` separately formats warnings. Shared wording alone does not establish removable logic.
+[Issue #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) now tracks adoption costs after owner approval to build the API first. Consumer work remains in [Closest Vendor #120](https://github.com/NullStatBonus/wow-closestvendor/issues/120) and [Don’t Do That #125](https://github.com/NullStatBonus/wow-dontdothat/issues/125). Neither pilot input embeds LTT. Closest Vendor’s `Core.lua` escapes pipes before printing. Don’t Do That’s `Core/Slash.lua` uses AceConsole, while `UI/Alert.lua` separately formats warnings. Shared wording alone does not establish removable logic.
 
 KeepThat already calls `NewCopyWindow` in `Debug/Export.lua`, `NewConfirmation` in `Core/Adapter.lua` and `LibraryVersions` and `VersionReport` in `Core/Libraries.lua`. SellThat calls the copy and confirmation APIs in `UI/LogWindow.lua` and `UI/Merchant.lua`. Check those existing capabilities before adding any API.
 
-After both pilot PRs land, link their commits and compare the same commands and synthetic inputs before and after extraction. Record duplicated operations, production lines removed per host after adapters and fallback, translation changes separately, packaged ZIP bytes and warm median and p95 cost per event under the same interpreter and machine. Include plain text, trusted links, untrusted pipes and missing or older providers. Keep dispatch, history, clocks, redaction, profiles, transactions and protected inputs in the hosts. If both hosts cannot remove duplicated logic, keep the conventions and tests. A runtime proposal needs separate approval, a new minor, both load orders, rollback and compatibility evidence. No tag for this tooling change.
+After both pilot PRs land, link their commits and compare the same commands and synthetic inputs before and after extraction. Record duplicated operations, production lines removed per host after adapters and fallback, translation changes separately, packaged ZIP bytes and warm median and p95 cost per event under the same interpreter and machine. Include plain text, trusted links, untrusted pipes and missing or older providers. Keep dispatch, history, clocks, redaction, profiles, transactions and protected inputs in the hosts. Record actual reuse before proposing further shared logic. [NewLogger](LOGGING.md) handles the separate internal history contract. Each host owns recording policy and disclosure.
 
 ## Native review
 
