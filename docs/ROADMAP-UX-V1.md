@@ -19,6 +19,8 @@ GitHub issues hold the full acceptance criteria. Each row below is a merge check
 
 ## A · Establish the review and test rules
 
+[Contract PR #60](https://github.com/NullStatBonus/wow-libthatthat/pull/60) · [CheckThat 1.4 → 1.5 replay and frozen plans](COMMUNICATIONS.md#frozen-checkthat-replay) · The compatibility fixtures cover an independent addon on both clients and DDT’s Forever-only trainer step. These results apply to the pinned integrations.
+
 1. Publish the reviewed v1 text in `docs/UX-CONTRACT.md`. Preserve UX-1 through UX-10, examples, host exceptions, issue map, evidence procedure and version rules. Link it from [ADOPTION](ADOPTION.md) and [COMMUNICATIONS](COMMUNICATIONS.md). Record the source revision. Close #50 on publication of the reviewed contract and map. Track work and native outcomes separately in #51–59 and [#1][1].
 2. Begin UX-9 now. Publish the visual roles and keyboard procedure, with a functional browser comparison and repeatable failures for clipped exact totals, covered exits and focus lost after Cancel. Apply it to B–F. A final pass in F checks the combined experience.
 3. Start UX-10 with [the existing plan checks](../tests/communications.py), [evidence reader](../tests/trackers/test_evidence.lua) and [#42][42], #43 and #44. Validating YAML alone misses saved runs and previously compiled plans. Keep chat, reviewed support copy, local logs and test evidence separate. Verify copy scope, redaction, confirmed clears and legacy commands.
