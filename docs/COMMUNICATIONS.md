@@ -55,6 +55,15 @@ make test-consumers
 
 Run the first command after `export` on a public checkout. The Make target includes private SellThat. To run just these checks, use `python3 -B tests/consumers.py --communications-only` with optional `--public`. Add `--require-parity` to exit unsuccessfully while any transaction defect reproduces. The normal build requires the exact pinned outcomes. Advance the host SHA, checkout in CI, expectation and counts together. When a host fixes a defect, replace its `REPRO` case with the intended assertion and remove that expected count. Revert those edits together on rollback.
 
+## Frozen CheckThat replay
+
+UX-10 protects a working integration when only CheckThat changes. Run `python3 tests/ux/replay.py PATH_TO_CT_1_4 PATH_TO_CT_1_5 PATH_TO_DDT` with the exact [CI checkouts](../.github/workflows/verify.yml). This developer check uses LuaJIT. It never opens a client, modifies another checkout or imports player data.
+
+- The two [frozen plan strings](../tests/ux/) were compiled once using `tools/ct compile` from CheckThat v1.4.0 (`f80e05d`). Their sources are [Wayfarer](../tests/ux/wayfarer.yaml) and [DDT purchases](https://github.com/NullStatBonus/wow-dontdothat/blob/a14f4452e103aa8e3850e0a33bdb3b87104b8d35/plans/dontdothat.purchases.yaml). Replay those bytes unchanged. Preserve this baseline when adding new integrations.
+- For each client, the independent Wayfarer fixture starts a run on 1.4, records a decline and saves the run while awaiting a total. Both harnesses must resume that same state, recognize the callback and match the verdicts from fresh imports. Old or unanchored log entries, missing values and a wrong total cannot pass. Only an explicit zero satisfies the second assertion.
+- The real DDT bridge registers when CheckThat arrives late. An API 1 stub without command or callback support is skipped. On Forever both versions run the trainer category of the original purchases plan from a fresh start and a saved attempt. Check the exported verdict for `ddt.p.8`. A decline passes, a missing decline stays unverified, and a later purchase line forces failure. This uses simulated logs only. Action tests must observe purchase calls separately.
+- Test a changed integration with its matching plan and declared requirements. Preserve the earlier pair for the harness comparison. Do not require a revised host to keep writing retired evidence. See [the version rules](UX-CONTRACT.md#ux-10--communications-and-checkthat-compatibility).
+
 ## Expected results
 
 Counts **per client** on both Classic Era and WoW Forever. Each command case makes multiple assertions. Reproductions count executions across orders, APIs, choices and participant sets.
