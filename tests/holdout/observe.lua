@@ -24,6 +24,14 @@ local function observe(name,value)
     io.write(name,"\t",tostring(value),"\n")
 end
 observe("minor",minor)
+local link="|Hspell:122|h[Frost Nova]|h"
+observe("localReply",lib.FormatChatLine("Host","|r ",{link=link})=="|cff8ee6c2[Host]|r ||r "..link
+    and lib.FormatChatLine("Host","before",{link=link.." extra"})==nil)
+local history={}
+local logger=assert(lib.NewLogger({addon="Host",entries=history,timestamp=function()return "00:00:00" end}))
+logger.Debug("Test","hidden")
+logger.Info("Test","recorded")
+observe("logging",#history==1 and history[1]=="00:00:00 [Host] [INFO] [Test] recorded")
 local view,reason=lib.NewSettingsWindow({app="App",title="App",pages={{id="page",title="Page"}}})
 observe("home",tostring(view)..","..tostring(reason))
 view,reason=lib.NewSettingsWindow({app="App",title="App",pages={{id="home",title="Home"}}})

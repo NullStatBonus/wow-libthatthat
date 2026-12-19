@@ -29,6 +29,8 @@ original = Path("LibThatThat-1.0.lua")
 verify(original)
 source = original.read_text()
 mutations = {
+    "localReply": ('parts[i] = part:gsub("|", "||")', 'parts[i] = part'),
+    "logging": ('local line = stamp .. prefix', 'local line = prefix'),
     "home": ('if not reserved.home then', 'if false then'),
     "optional": ('return nil,"Ace3"', 'return true,"Ace3"'),
     "versions": ("embedded=pin.minor", "embedded=active or 0"),

@@ -13,7 +13,7 @@
 | How much chat? | Quiet routine logins. One short reply to an explicit command. Up to three messages for help or status. Keep topic and full detail available. | A typo points to the right command. An unexpected scope change, actionable failure or important upgrade still gets an explanation. |
 | What does debug mean? | Record locally. Keep existing opt-in settings, evidence and retention. Preserve SellThat’s continuous history. | One acknowledgement explains what is recording and where to review it. A technical chat stream would require a separate explicit choice. |
 | What does Copy include? | A previewed, redacted support summary by default. Label any optional history or filtered selection explicitly. | The player can see exactly what will be copied. No automatic sharing. |
-| Where does the standard live? | Document the behavior and test it across addons. Consider a small LTT formatter after two pilots. | Consistent wording, prefixes and controls with independent installs. No central log, required companion or global chat interception. |
+| Where does the standard live? | Document the behavior and test it across addons. Use the [per-host logger](../docs/LOGGING.md) and approved [minor 12 formatter](../docs/COMMUNICATIONS.md#local-chat-api) for shared title and link handling. | Consistent wording, prefixes and controls with independent installs. No central log, required companion or global chat interception. |
 
 ## What changed since the audit
 
@@ -67,14 +67,14 @@ Use the same terms in Settings, tooltips, help, warnings, receipts and support r
 | **First independent addon PRs** | Closest Vendor compact commands and Don’t Do That quiet recording. Verify one useful correction and one acknowledgement with unchanged evidence. Review both examples before extracting shared code. |
 | **Support and transaction safety, starting immediately** | Fix copy scope and redaction in each host. Reproduce the linked merchant and auction risks independently of chat polish. A failed transaction test blocks that host’s affected behavior. |
 | **Remaining addon PRs** | KeepThat compact status and SellThat truthful commands, unified title and confirmed clear. Apply the standard to approved Settings, alert, tooltip and copy surfaces through existing adoption issues. |
-| **Possible LTT 1.0.12** | Reserve no tag yet. Compare the two pilots. Extract a pure prefix/text formatter only if two hosts remove duplicate logic, preserve links and locale behavior, and work with older or absent providers. Compare packaged size and host lines before and after. If only strings are shared, retain the guide and tests and skip the runtime release. |
+| **LTT 1.0.12 candidate** | The owner approved building the formatter first. Test real adoption in both pilots with the [minor 12 API](../docs/COMMUNICATIONS.md#local-chat-api). Keep all host policy local. |
 | **Later evidence-driven work** | Consider shared report layout after two real redacted reports need it. Revisit screen reservations only if default placement trials still fail. Evaluate separate audio, visual and recap preferences with migration tests. Keep the three-choice item popup native. |
 
 ### Four outputs with different rules
 
 1. **Player chat** answers a command or gives an actionable outcome. The host owns policy, localization, timing, cooldowns and gameplay.
 2. **Support copy** starts with version, client/build, scope category, test mode, recording and data freshness. Follow with disabled features, reasons, last failure, relevant state, active and embedded libraries, then explicitly selected sanitized history. Build from allowed fields. Exclude names, raw chat, unrelated settings and unreviewed history. Keep run evidence and trading exports separate. Use [LTT copy and version APIs](../docs/INTEGRATION.md) where embedded.
-3. **Maintainer history** stays local. Keep existing storage, enablement, literal markers, limits, ordering and clear semantics. Redact a copy at export time. A failed, cancelled or closed copy must never clear the local history.
+3. **Maintainer history** stays local. Use `HH:MM:SS [Addon] [LEVEL] [Area] message` on new writes. Keep existing storage, enablement, marker text, clocks, limits, ordering and clear semantics. Redact a copy at export time. A failed, cancelled or closed copy must never clear the local history.
 4. **CheckThat evidence** keeps existing match text, cases, facts, command registrations and return values. Use current-state observations for state and run-scoped facts for outcomes. Missing evidence stays unverified. Never derive a verdict from localized chat.
 
 | Owner | Local source to preserve | Clock and retention |
@@ -94,4 +94,4 @@ The following measurements describe the original comparison. The [repeatable sui
 - Keep both client tracks, independent install, older/equal/newer LibStub providers in both load orders, rollback and unchanged saved state in scope. Exercise log rollover, repeated lines, reload, clock reversal, interrupted runs and copy cancellation. Recheck current PR heads before implementation.
 - **Visual approval remains required.** Generate a working host-specific HTML mock with realistic synthetic data, open it in a browser and obtain explicit owner approval before changing visual presentation. Cover error, empty, cancel, narrow, long translation and keyboard paths. Reapprove material changes. No walkthroughs or routine per-row resets. Native wrapping, font, sound, protected actions, redirects and copy shortcuts need separate in-game verification.
 
-**Next review** · Compare the two pilot implementations against the baseline. Use the [implementation checklist](todo.md) to review the affected files, existing issues and test cases. Decide on an LTT runtime release after comparing the pilots.
+**Next review** · Compare the two pilot implementations against the baseline. Use the [implementation checklist](todo.md) to review the affected files, existing issues and test cases. Record the net production code change in each host after adoption.

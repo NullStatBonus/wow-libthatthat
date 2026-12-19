@@ -1,4 +1,4 @@
--- Disposable 1.0.11 review. All examples are isolated from the installed hosts.
+-- Disposable 1.0.12 review. All examples are isolated from the installed hosts.
 local _,ns=...
 local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
 local window,tabs,area,recovery
@@ -317,4 +317,37 @@ SlashCmdList.LTTRELEASECHECK=function()
     end
     if recovery and recovery.frame:IsShown() then recovery.Close();return end
     window.Open()
+end
+
+-- Pure formatting in the library, local dispatch in this disposable host.
+SLASH_LTTCHATCHECK1="/lttchat"
+SlashCmdList.LTTCHATCHECK=function(command)
+    local active=LibStub:GetLibrary("LibThatThat-1.0")
+    local function show(title,...)
+        local line=active.FormatChatLine(title,...)
+        if line then DEFAULT_CHAT_FRAME:AddMessage(line) end
+    end
+    if command=="empty" then
+        show("KeepThat","")
+    elseif command=="invalid" then
+        show("SellThat","Selected 20 × ",{link="|Hitem:12360"})
+    elseif command=="long" then
+        show({title="Closest Vendor",color="33ffcc"},"Unbekannter Befehl. Gib /cvn help ein, um die Liste der verfügbaren Befehle anzuzeigen.")
+    elseif command=="log" then
+        local log=assert(active.NewLogger({addon="LTTReleaseCheck",entries={},level="TRACE"}))
+        log.Trace("Sample","Simulated visit started")
+        log.Debug("Sample","Scan complete")
+        log.Info("Sample","Found %d stacks",2)
+        log.Warn("Sample","Example bag is full")
+        log.Error("Sample","Simulated item lookup failed")
+        log.Fatal("Sample","Simulation stopped")
+        log.HandleCommand(command,{show=function(history)
+            for _,line in ipairs(history.Lines()) do DEFAULT_CHAT_FRAME:AddMessage(line) end
+        end})
+    else
+        show({title="Closest Vendor",color="33ffcc"},"Unknown command. Type /cvn help.")
+        show({title="Don't Do That",color="ff6666"},"Debug recording on. Repeat the issue, then type /ddt log.")
+        show({title="SellThat",color="eebe6a"},"Selected 20 × ",{link="|cff1eff00|Hitem:12360|h[Arcanite Bar]|h|r"})
+        show("KeepThat","Profile |cffff0000Bank|r selected.")
+    end
 end

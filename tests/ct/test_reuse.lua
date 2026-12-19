@@ -99,7 +99,8 @@ ct.test("features and provenance follow active LibStub without trusting the embe
     LibStub.GetLibrary=get
     assert(ctx.ns.LTTProvider(9,"NewTracker"))
     ctx.eq(ctx.ns.LTTProvider(9,"NotProvided"),nil)
-    ctx.eq(ctx.ns.LTTProvider(12,"NewTracker"),nil)
+    local _, minor=LibStub:GetLibrary("LibThatThat-1.0")
+    ctx.eq(ctx.ns.LTTProvider(minor+1,"NewTracker"),nil)
 end)
 
 ct.test("currency steppers respect drafts, limits, scope and disabled state",function(ctx)
