@@ -46,17 +46,17 @@
 
 ## M2
 
-**Styles and action hierarchy** · B3 and M1b · UX-5, UX-9 · Audit 07, 12, 14, 17, 20, 22–23, 26, 35, 39 · [#74](https://github.com/NullStatBonus/wow-libthatthat/issues/74), [#86](https://github.com/NullStatBonus/wow-libthatthat/issues/86), [#88](https://github.com/NullStatBonus/wow-libthatthat/issues/88) · [Mock](mockups.md#m2).
+**Styles and action hierarchy** · B3 and M1b · UX-5, UX-9 · Audit 07, 12, 14, 17, 20, 22–23, 26, 35, 39 · [#74](https://github.com/NullStatBonus/wow-libthatthat/issues/74), [#86](https://github.com/NullStatBonus/wow-libthatthat/issues/86), [#88](https://github.com/NullStatBonus/wow-libthatthat/issues/88) · [Mock](mockups.md#m2) · [Evidence and live checks](m2.md).
 
-- [ ] **M2M · Review before implementation.** Complete the [working gallery](mockups.md#m2), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
-- [ ] **M2a · Medium.** Map standard surfaces, text, icon, active, selected, disabled, focus, warning and error states to existing [roles](../../docs/VISUAL-ROLES.md). Record all widget families, detached elements and remaining hard-coded values for #89. Compare unchanged defaults to 16.
-- [ ] **M2b · Medium.** Verify separate background, edge, text and icon behavior on a command, selected summary card and transparent panel. Never hide focus with background. Respect deliberately hidden content without creating invisible hit targets.
-- [ ] **M2c · Medium.** Cover progress text, read-only history, popups and reused children with the same channel tests. Keep `ApplySurface` compatibility, restore on release, and measure low-scale text and target size.
-- [ ] **Checkpoint.** Run [surface tests](../../tests/surface.lua), [real Ace state tests](../../tests/ace/test_states.lua) and the theme inventory. Two addons with different settings must not restyle each other.
-- [ ] **M2d · Medium.** Add or prove a low-emphasis button and dropdown treatment with alignment, optional indicator, accessible text, full hit rectangle and no custom click proxy. Check repeated click to close, disabled reason, focus, Enter and Escape. Keep Raised Steel default.
-- [ ] **M2e · Small.** Offer the standard Close action on owned headers. Invoke once, release only its tooltip, retain top-layer Escape and never end a run. Keep native secure buttons intact.
-- [ ] **Checkpoint.** Use the same controls in two different layouts. Verify visible hierarchy at black, bright and transparent settings. Confirm the host supplies label and action only.
-- [ ] **M2V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
+- [x] **M2M · Review before implementation.** Complete the [working gallery](mockups.md#m2), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
+- [x] **M2a · Medium.** Map standard surfaces, text, icon, active, selected, disabled, focus, warning and error states to existing [roles](../../docs/VISUAL-ROLES.md). Record all widget families, detached elements and remaining hard-coded values for #89. Compare unchanged defaults to 16.
+- [x] **M2b · Medium.** Verify separate background, edge, text and icon behavior on a command, selected summary card and transparent panel. Never hide focus with background. Respect deliberately hidden content without creating invisible hit targets.
+- [x] **M2c · Medium.** Cover progress text, read-only history, popups and reused children with the same channel tests. Keep `ApplySurface` compatibility, restore on release, and measure low-scale text and target size.
+- [x] **Checkpoint.** Run [surface tests](../../tests/surface.lua), [real Ace state tests](../../tests/ace/test_states.lua) and the theme inventory. Two addons with different settings must not restyle each other.
+- [x] **M2d · Medium.** Add or prove a low-emphasis button and dropdown treatment with alignment, optional indicator, accessible text, full hit rectangle and no custom click proxy. Check repeated click to close, disabled reason, focus, Enter and Escape. Keep Raised Steel default.
+- [x] **M2e · Small.** Offer the standard Close action on owned headers. Invoke once, release only its tooltip, retain top-layer Escape and never end a run. Keep native secure buttons intact.
+- [x] **Checkpoint.** Use the same controls in two different layouts. Verify visible hierarchy at black, bright and transparent settings. Confirm the host supplies label and action only.
+- [x] **M2V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
 
 ## M3
 

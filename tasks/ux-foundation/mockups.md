@@ -40,6 +40,10 @@ Lead with the inert #51/#52 merchant case. Show three bundles requested, one app
 
 ## M3
 
+[Compare A, B and C](../../docs/foundation/settings.html#kt/compare) · [Vendor price](../../docs/foundation/settings.html#st/vendors) · [Search](../../docs/foundation/settings.html#cvn/home) · [Class change](../../docs/foundation/settings.html#ddt/watch) · [Plans](../../docs/foundation/settings.html#ct/plans) · [Profiles](../../docs/foundation/settings.html#kt/profiles)
+
+Toggle Bank to update the Copper Bar preview. Turn off Icon tint and check the disabled reason, then restore it. Choose a destination under Game Settings and run the matching command. Track opens, writes and prompts on the right. Use Change selection during a confirmation and check that stale actions cannot write. The review uses fictional data and simulated routes.
+
 **One settings experience.** Use the five launch patterns. Open Home from a category and the same window from a slash command. Show KT bag locations, a nested integration with changing status, CT plans and destructive actions, CV search, DDT class refresh and ST provider links. Include all six shared Profiles rows, one named confirmation, a locked option, active draft, deep link, failure, Retry and return. Show a settings page with three currencies and a preview alongside live state.
 
 **Compare** a wrapping check group, an inline disclosure and a labelled summary with a detail drawer for the same many-choice example. Keep Home first, the Addon tail and standard Profiles identical. Test callback counts, width, translation and keyboard order after a dynamic refresh.

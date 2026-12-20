@@ -1,5 +1,7 @@
 # Inline history and editable paste
 
+On minor 17, [SetOpacity](BUTTONS.md#independent-opacity) independently controls the history panel, border, progress track and text. Editing and paste still follow their original contract.
+
 Use `lib.NewMultiline(parent, options)` on minor 15 or later. Feature-check the method when supporting older providers. Use `NewCopyWindow` for a separate, one-time export. The inline control never writes to chat or the clipboard.
 
 ## Live history

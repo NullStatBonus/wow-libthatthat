@@ -33,6 +33,46 @@ local copy = assert(lib.NewCopyWindow(gui, {buttonStyle = style}))
 - Check the actual method at use time. Keep safe fallbacks with older or missing libraries. An existing minor 12 chat or logging call can keep its lower capability requirement.
 - Commands have an idle boundary, hover, pressed and disabled feedback. Lists, informational cards and navigation keep their selection marks. Test a narrow log with two rows of actions. Changing width must leave the status and scrollable report reachable.
 
+## Secondary actions
+
+Use this on minor 17 for actions like Filter, Pin or Cancel when a more important action is nearby. The [comparison](foundation/style.html#check/compare) shows the approved Recessed treatment beside a raised command. Use [NewCloseButton](CLOSE.md) for Close in your own header. A standard LTT window already has one.
+
+```lua
+local filter = assert(lib.NewControl(parent, {
+    kind="dropdown", emphasis="secondary", align="right", indicator=true,
+    title=L.Categories, choices=categories, get=currentCategory, set=chooseCategory,
+    format=function(labels) return labels[1] or L.Categories end,
+}))
+filter.frame:SetPoint("TOPRIGHT")
+filter.Refresh(180)
+```
+
+- Apply `emphasis="secondary"` on a button, dropdown or multi-select trigger. Omit it to inherit the regular palette. A `NewWindow` footer action can use secondary emphasis or `primary=true`. Keep one primary action. A footer that explicitly sets `primary=true` still uses the existing gold treatment.
+- Set `align` to `"left"`, `"center"` or `"right"`. Omit it to keep existing alignment. Set `indicator=false` on a menu trigger to remove the arrow and reclaim label width. Give every command an identifying localized label. The whole rectangle stays clickable.
+- Request keyboard focus only after deliberate player input. A blocked secondary trigger returns `nil, reason`. Enter or Space opens its menu with focus on the selected choice. Up and Down wrap. Escape returns focus to the launcher if still available. A menu opened by pointer closes without taking keyboard focus. Repeating a click closes it.
+- Use `SetText` and `Resize` on a button, `format(labels)` on menu triggers and `Refresh(width)` after binding changes. Return a complete localized label. The host owns values, permissions and callbacks.
+
+## Independent opacity
+
+```lua
+-- Apply a transparent fill, 75% text, full icons and a 50% edge.
+if filter.SetOpacity then
+    assert(filter.SetOpacity(0, .75, 1, .5))
+end
+```
+
+Require the method on the **active controller**. Pass fill, text, icon and optional edge in the range 0–1. Omit the edge to follow the fill on an existing border. An explicit edge can also draw a rim on an otherwise flat row. Invalid input returns `nil, "opacity"` and preserves the previous values. `SetOpacity()` releases the override. Apply once to each owner. Never dim the parent or walk child regions.
+
+| Controller | What changes |
+| --- | --- |
+| `NewControl` for button, icon, row, dropdown, multi, segments, tabs, radio, disclosure and toggle | Face, edge, label and icon. Detached menus follow their trigger. The disclosure arrow follows the label. Focus, selection and transient press cues remain distinct. |
+| `NewActionMenu` | Panel, visible and reused rows and section text. Hidden text dismisses the menu. |
+| `NewSummaryCard` | Title, amount, detail, optional icon, fill and edge. Sparkline opacity stays with `Render`. A visible icon can identify a source when text is hidden. |
+| `NewProgress` | Fill and track follow background, label follows text. Reset resumes the latest opacity supplied to `Render`. Unknown totals stay hidden. |
+| `NewMultiline` in history mode | Panel, edge and editor text. When hidden, the editor releases focus and the scroll area yields the wheel. Reset resumes the existing `textAlpha` callback. |
+
+On a plain `NewPanel`, use the returned targets with `lib.ApplySurface(surface, fill, text, icon, edge)`. Supplying only the first three levels keeps the previous contract. Data text, controls and charts inside the panel still need their own individual assignment. A zero-text action without a visible identifying icon cannot take focus or dispatch. Keep opacity controls visible outside the affected area so players can recover.
+
 ## Action states
 
 The 1.0.14 review selected **A for interaction states**. The 1.0.13 palette remains **B, Raised Steel**. Use the API names in code. All five addons keep Steel. No global theme switch is needed.

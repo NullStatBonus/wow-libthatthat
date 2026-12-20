@@ -74,6 +74,8 @@ Minor 14 adds [visible keyboard focus, disabled feedback, status tones and an op
 
 ## Surface
 
+[Recessed actions](docs/BUTTONS.md#secondary-actions) · [Independent controller opacity](docs/BUTTONS.md#independent-opacity) · [Close in a custom header](docs/CLOSE.md). In the review addon, type `/lttstyle` and open the comparison. Change each channel in one window while the other stays visible.
+
 ```lua
 local ok, reason = lib.ApplySurface({
     fill = frame.fill, edge = frame.border,
@@ -82,7 +84,7 @@ local ok, reason = lib.ApplySurface({
 if not ok then report(reason) end
 ```
 
-All three levels must be finite numbers in [0,1]. Resolve defaults, legacy units and percentages locally. Every role is optional. Pass a plain table keyed by fill, edge, accent, text and icon. Only named roles run, in that order. Direct decoration requires SetAlpha, Hide and Show. Zero hides it, positive sets alpha then shows it. Ink only receives SetAlpha. Supply dedicated layers only. Never pass a parent, an optional indicator or both a group and its children for the same alpha.
+The three levels and optional final edge level must be finite numbers in [0,1]. An omitted edge follows the background. Resolve defaults, legacy units and percentages locally. Every role is optional. Pass a plain table keyed by fill, edge, accent, text and icon. Only named roles run, in that order. Direct decoration requires SetAlpha, Hide and Show. Zero hides it, positive sets alpha then shows it. Ink only receives SetAlpha. Supply dedicated layers only. Never pass a parent, an optional indicator or both a group and its children for the same alpha.
 
 A role may instead be a function of (alpha, visibleDecoration). The second argument is false for ink. Handle backdrop restoration, texture tint, static accent factors, lists and semantic visibility locally. Return false or throw to signal failure. All direct methods are checked before dispatch. Errors inside renderers can leave partial changes. Repaint from authoritative settings on recovery and on attachment of new rows, even at unchanged levels. No caching or implicit retry. Failures return nil plus `surface` for invalid arguments, the role for an invalid target or rejected callback, or the thrown error.
 

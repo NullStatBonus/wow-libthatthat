@@ -10,7 +10,7 @@
 | Warning | GameFontNormal with plain words | Protection before price. “Leveling” is a category, “Save your gold” is a verdict, “Low ammo” is a warning. |
 | Action | Native button with a visible focus indicator | Keep Cancel or Close reachable while the body scrolls. Focus the safe exit on a question. Separate a lasting exception from a one-time choice. |
 
-Start on a 4-unit grid with 8 units inside compact rows, 12 inside a panel and 16 between sections. Compare a 280 × 40 notice with a 320-wide decision. Expand for content and measured font height. Keep native controls, user colors, original links and counts. Pass distinct background, text and icon settings to `ApplySurface`. A zero background removes fill and edges. Check the player’s chosen colors over the actual scene. Browser fixtures use system fonts and synthetic scenes.
+Start on a 4-unit grid with 8 units inside compact rows, 12 inside a panel and 16 between sections. Compare a 280 × 40 notice with a 320-wide decision. Expand for content and measured font height. Keep native controls, user colors, original links and counts. Pass distinct background, text and icon settings to `ApplySurface`. A zero background removes fill and edges unless the owner explicitly supplies an independent edge level on minor 17. Check the player’s chosen colors over the actual scene. Browser fixtures use system fonts and synthetic scenes.
 
 ## LTT Classic
 
