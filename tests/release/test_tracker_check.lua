@@ -1,0 +1,27 @@
+local ct=...
+ct.test("split checklist compares all marks on the same practice run",function(ctx)
+    ctx.slash("/ltttracker")
+    local v=ctx.ns.trackerCheck
+    ctx.eq(v.style,"box")
+    ctx.eq(v.list.frame:GetWidth(),380)
+    ctx.click(assert(v.list.Anchor("1","expand")))
+    ctx.ok(v.open["1"])
+    for i,style in ipairs({"box","chevron","folder"}) do
+        ctx.click(v.choices.buttons[i])
+        ctx.eq(v.style,style)
+        ctx.eq(v.list.Anchor("1","expand").tip,"Collapse Login & setup")
+        ctx.click(assert(v.list.Anchor("2","secondary")))
+        ctx.ok(v.menu.frame:IsVisible())
+        ctx.click(v.menu.buttons[1])
+        ctx.eq(v.current,"3")
+        ctx.ok(not v.menu.frame:IsVisible())
+    end
+    ctx.click(assert(v.list.Anchor("4")))
+    ctx.eq(v.current,"4")
+    ctx.click(assert(v.list.Anchor("2","secondary")))
+    v.window.Close()
+    ctx.ok(not v.menu.frame:IsVisible())
+    ctx.slash("/ltttracker")
+    ctx.eq(v.current,"4")
+    v.window.Close()
+end)
