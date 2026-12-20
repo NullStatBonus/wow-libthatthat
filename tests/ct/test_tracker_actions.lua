@@ -104,6 +104,11 @@ ct.test("UX05 HUD fits at full width, caps overflow and invalidates anchors befo
     ctx.eq(v.frame:GetHeight(),40)
     ctx.eq(v.scroll:GetWidth(),200)
     ctx.eq(v.scroll:GetVerticalScrollRange(),0)
+    local bar=v.scroll.ScrollBar
+    bar:Hide()
+    bar:Show() -- delayed template range update
+    ctx.ok(not bar:IsShown())
+    ctx.ok(not v.scroll:IsMouseWheelEnabled())
     ctx.eq(v.frame:GetScript("OnKeyDown"),nil)
     v.rows[1].secondary:Click()
     ctx.ok(menu.frame:IsShown())
@@ -114,11 +119,27 @@ ct.test("UX05 HUD fits at full width, caps overflow and invalidates anchors befo
     ctx.eq(picked,0)
     ctx.eq(v.frame:GetHeight(),90)
     ctx.eq(v.scroll:GetWidth(),172)
+    ctx.ok(bar:IsShown() and v.scroll:IsMouseWheelEnabled())
     items=categories(1)
     items[1].title=string.rep("Other vendor ",3)
     ok,h=v.Refresh()
     ctx.ok(ok and h>20 and h<=90)
     ctx.eq(v.scroll:GetWidth(),200)
+    bar:Show()
+    ctx.ok(not bar:IsShown() and not v.scroll:IsMouseWheelEnabled())
+    v.frame:Hide()
+end)
+
+ct.test("UX05 a fitted pager keeps its explicit wheel action without a scrollbar",function(ctx)
+    local direction
+    local v=assert(tracker({fit=true,search=false,items=function()return categories(1) end,
+        page=function(d)direction=d;return true end}))
+    assert(v.Refresh(260,120))
+    ctx.ok(v.scroll:IsMouseWheelEnabled())
+    v.scroll:GetScript("OnMouseWheel")(v.scroll,-1)
+    ctx.eq(direction,1)
+    v.scroll.ScrollBar:Show()
+    ctx.ok(not v.scroll.ScrollBar:IsShown())
     v.frame:Hide()
 end)
 

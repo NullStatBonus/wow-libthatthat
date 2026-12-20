@@ -39,8 +39,22 @@ ct.test("cold start "..route,options,function(ctx)
     local p=ns.window.profiles
     ctx.click(p.reset.buttons[1])
     ctx.click(p.question.cancel)
+    ctx.ok(not GetCurrentKeyBoardFocus())
+    local function checkSubscription(live)
+        local refresh,calls=live.window.Refresh,0
+        live.window.Refresh=function()calls=calls+1;return refresh()end
+        live.db:SetProfile("Default")
+        ctx.eq(calls,1)
+        live.db:SetProfile("Camping")
+        ctx.eq(calls,2)
+        live.window.Refresh=refresh
+        verify(live.db)
+    end
+    checkSubscription(ns)
     ctx.reload()
     verify(ctx.ns.db)
+    ctx.slash("/trailkit")
+    checkSubscription(ctx.ns)
     local f=assert(io.open(path(route),"w"))
     assert(f:write(assert(codec.Json.Encode(ctx.ns.db.sv))))
     assert(f:close())
