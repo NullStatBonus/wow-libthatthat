@@ -8,4 +8,4 @@
 
 - [x] 2.1 Verify trainer, notice lifetime, bag marks and tooltip ownership.
 - [x] 2.2 Verify unavailable providers and recovery.
-- [ ] 2.3 Record adversarial findings, both client results, cost and policy review.
+- [x] 2.3 Record adversarial findings, both client results, cost and policy review.
