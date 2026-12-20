@@ -78,7 +78,11 @@ Local run at a179b51 with dependencies available. Each independent run passed fo
 
 The [task guide](../skills/ltt-addon-quickstart/references/player-tasks.md) is the source for both paths. Distribute the whole `skills/ltt-addon-quickstart/` directory. Only the generated addon folder belongs in a player ZIP.
 
-### Candidate run
+### 1.0.17 candidate
+
+The [two timed exercises](../tasks/ux-foundation/measurements.md#getting-started) cover a greeting and a linen tracker. An independent agent used the skill. Automation replayed the human instructions. Both produced working packages on Era and Forever simulations with cached dependencies and no generated source edits. Human setup time and [in-game checks](../tasks/ux-foundation/qualification.md) remain unverified.
+
+### Historical 1.0.15 run
 
 Tested at [9e3978dd](https://github.com/NullStatBonus/wow-libthatthat/commit/9e3978dd36114f9219e91eaf58131620127b7ffc) with the CI Ace3 and CheckThat 1.5.0 inputs already available. The first passing full run took 3.0 seconds through generation, ZIP verification and four starter checks. It finished in 7.1 seconds including all five examples, both simulated clients and repackaging. A repeat with a clean skill installation took 10.1 seconds for the starter and 24.6 seconds overall. Starter ZIP 187,830 bytes. Expanded test ZIP 188,486 bytes. Native rendering and human setup time are unmeasured.
 
