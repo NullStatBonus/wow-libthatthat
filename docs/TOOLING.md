@@ -4,6 +4,8 @@
 
 For a new addon, [audit the planned player tasks](ADOPTION.md#start-with-an-audit) before generating the starter. For an existing addon, begin with its actual source and package.
 
+## Remember a preference per profile
+
 Use a reviewed LTT checkout, Python 3.9+, Git and the [pinned CheckThat setup](../.github/workflows/verify.yml). Set `CT` to the toolkit executable. The generator downloads and checks the pinned dependencies on first use. Players install one addon folder.
 
 ```sh
@@ -14,6 +16,21 @@ python3 ../../tools/inventory.py FirstThat --verify FirstThat.zip
 ```
 
 Choose an unused output path. Open `/firstthat` and enable the greeting. Switch to a different profile with `/firstthat settings profiles`, switch back and reload. Confirm that the value follows the profile. Compare `/firstthat diagnostics` with About. The host owns FirstThatDB. Only ship the verified FirstThat folder from the ZIP.
+
+## Show a temporary supply tracker
+
+From the LTT checkout in a fresh shell, keep the same `CT` and UI source paths. No storage or framework selection is required.
+
+```sh
+python3 tools/starter.py ClothKit build/ClothKitProject --tracker
+cd build/ClothKitProject
+python3 ../../tools/inventory.py ClothKit --verify ClothKit.zip
+"$CT" test ClothKit --tests tests --client both --strict --ui-source
+```
+
+Linen cloth appears on login. Click it to print the name. Disable and re-enable the addon. The row should return and the keyboard should remain available to chat. For real data, change the list and selection callback in `ClothKit/Main.lua`. Keep localization in `Locales.lua`. [See how to add quantities and a detail action](../skills/ltt-addon-quickstart/references/player-tasks.md#supplies).
+
+## Startup and migration reference
 
 ### What gets installed
 
