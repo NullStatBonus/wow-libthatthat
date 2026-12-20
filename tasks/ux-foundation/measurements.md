@@ -274,3 +274,62 @@ The unpaged comparison uses identical text and padding, with every fifth descrip
 At private SellThat `68b862bf` the [07–08 audit](audit.md#07--st--main-report-and-navigation) covers `UI/Window.lua` 1–145 (131 active lines), `UI/Report.lua` 556–616 (60), 617–706 (86) and 730–862 (130), plus `UI/Widgets.lua` 271–555 (254). That totals 661 lines of window, navigation, filter and list code. The `ReportCheck.lua` fixture 1–461 has 451 active lines including 45 for sample data and filtering, 32 for scan controls, 26 for detail and 86 for movement and standalone launch. The merchant and finance fixtures are separate. This is a comparison of scope. Only a real migration preserving every filter, host callback and interaction can establish production savings.
 
 The host still supplies immutable IDs, category and strategy choices, sort order, eligibility, cost basis, stock and quote age, protection, current owner and selected destination. It must re-read authority at acceptance and own any buy, sell, post, cancellation or retry and the resulting ledger update. The examples never submit one of these operations.
+
+## M6 and qualification
+
+20 December 2026 · Runtime `fabdba4` · Combined test pin `94b5f07` · [Rehearsal and controls](qualification.md)
+
+### Consumer effort
+
+The [baseline](baseline.md) counts active production lines, excluding dependencies, scaffolding, tests and blank lines. The disposable adaptations kept the actual entry points and business logic. The script, copies, manifest and logs stay in `build/foundation/q2trials`. No production branch changed.
+
+| Connected path | Baseline | Trial | Reduction | 25% target |
+| --- | ---: | ---: | ---: | --- |
+| UX01 · CheckThat import | 114 | 84 | 26.3% | Met |
+| UX05 · Closest Vendor rows and picker | 185 | 152 | 17.8% | Missed |
+| UX17 · Closest Vendor shell | 151 | 120 | 20.5% | Missed |
+
+All 18 counted workarounds disappeared. Removed legacy routes measured separately add 94 CT and 71 CV lines, excluded from both denominators. CT still parses plans, keeps recent imports and enforces a 120,000-byte cap. It now checks raw bytes before trimming. CV keeps eligibility, move state, destinations and an unpainted named root for Escape. Dragging uses the title or Shift on the shell, replacing Shift on recycled rows. Revisit that change in the CV owner mock. CV retained 272 of 336 active lines. Do not hide host state in a shared widget just to meet the target. See [SellThat’s private scope comparison](#code-and-remaining-host-work). Actual production savings await each migration.
+
+The original six and adapted 22 checks passed with PARTIAL confidence from the same simulator globals. Four small-example checks passed HIGH. The one-page paste and tracker examples measured 24 and 32 active lines. Their practice hosts measured 54 and 70. These smaller demonstrations omit real host logic.
+
+### Getting started
+
+Prepared dependencies, shared machine. Timings include generation, packaging, inventory verification and both simulations. The human instructions were replayed by automation. Human reading, setup, download and review time remain unknown. A separate agent used the portable skill without coaching on the choice of feature. Both recipes required an addon name and a player task. No framework prompt, manual dependency copies, feature edits or handwritten setup code.
+
+| Task | Human guide replay, build and verify | Through tests | Independent agent, build and verify | Through tests |
+| --- | ---: | ---: | ---: | ---: |
+| Managed greeting | 0.655 s | 9.40 s | 1.57 s | 86.78 s |
+| Temporary linen tracker | 0.494 s | 4.41 s | 1.45 s | 13.24 s |
+
+The agent independently exercised chat output on opt-in reload and row selection, adding 7.93 s and 6.26 s. The pinned toolkit exposes its version via `VERSION`. Its CLI rejected `--version`. The skill validator needed PyYAML in the installed CheckThat virtual environment. No generated code needed repair. An early timing attempt compared different Python processes’ monotonic clocks and was discarded. The rerun used one parent clock. The [minor 16 baseline](#author-workload) used different machine load and no equivalent tracker. These observations do not establish a 50% human time reduction.
+
+### Package and runtime budget
+
+The runtime is 373,810 bytes and 90,392 raw DEFLATE bytes, up 8,892 and 2,172 respectively since M5. The final increment covers shared decisions, measured confirmation terms, stale input protection, presentation-only marks and fitted scrolling. Its practice fixtures stay outside production ZIPs. Runtime growth against 16 is 26.2%. The unchanged-dependency ZIP increase is 16.9–23.9%. Both exceed review thresholds. The largest earlier increase came from the registered field and form work. The default install still shrank from 184,819 to 108,874 ZIP bytes (41.1%) by omitting the unused UI modules. Keep the size exception visible at sign-off. Do not equate a smaller default bundle with a smaller library.
+
+| Startup | Dependency scripts including LTT | Installed bytes | ZIP bytes | Fixed-dependency comparison with 16 |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 5 | 424,362 | 108,874 | 90,614 |
+| AceAddon | 6 | 449,731 | 115,821 | 97,561 |
+| Foundry | 8 | 490,907 | 126,391 | 108,131 |
+| Tracker | 3 | 379,510 | 94,669 | 76,409 |
+
+[Cost workload](../../tests/foundation/cost/run.py) · Five warmed batches of 100 refreshes and 100 close/reopen cycles. Client process start and whole simulator heap include the harness. Idle is CPU for ten seconds of simulated time.
+
+| Client and setup | Harness start ms | First open ms | Idle CPU ms | Refresh p95 µs | Reopen p95 µs | Lua heap KiB before → after GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| era · N | 1,419 | 5.012 | 81.8 | 443 | 1,030 | 100,266 → 99,237 |
+| forever · N | 2,191 | 6.063 | 217.4 | 366 | 1,302 | 144,078 → 142,030 |
+| era · A | 1,171 | 4.493 | 45.9 | 325 | 592 | 100,266 → 99,242 |
+| forever · A | 1,949 | 3.999 | 91.1 | 346 | 412 | 144,100 → 142,053 |
+| era · F | 1,265 | 4.554 | 43.6 | 295 | 624 | 100,316 → 99,291 |
+| forever · F | 1,886 | 5.936 | 95.6 | 343 | 1,142 | 144,142 → 142,095 |
+| era · tracker | 1,204 | 0.128 | 62.5 | 50 | 52 | 100,048 → 99,085 |
+| forever · tracker | 1,839 | 0.067 | 123.3 | 53 | 46 | 143,855 → 141,886 |
+
+**Investigation.** Several timings crossed the 10% review trigger. In the paired M5 and final controls, whole-heap retained differences were at most 39 KiB after collection. The first AceAddon Era reopen p95 rose from 612 to 1,995 µs. With GC paused during each batch, that pair measured 1,649 to 637 µs. Forever Foundry still varied from 576 to 1,521 µs in the controlled pair. Its refresh median moved from 111 to 119 µs and p95 from 287 to 345 µs. Allocation per refresh stayed within 1% across the three managed setups. The tails remain a live measurement item. No native performance pass is claimed.
+
+The [#85 refresh probe](../../tests/foundation/settings-cost/run.py) measured current Home at 0.116–0.125 ms and Profiles at 0.304–0.333 ms across the six managed setup/client pairs. Registered Home measured 0.367 ms on both. Frozen 14 Profiles measured 14.510 and 25.342 ms. CheckThat recorded zero new frames and no idle refresh in the repeated workloads. Use the existing setup-specific confidence caveats above. These measurements do not isolate the simulator’s own cost.
+
+The [1,000-row probe](../../tests/foundation/report-cost/run.py) kept five buttons for paged reports and 13 for the 760 px variable-height list. Report refresh p95 measured 641 µs on Era and 661 µs on Forever. Full list render measured 9.457 and 10.410 ms. Reveal measured 208 and 227 µs against M5’s 201 and 197 µs. Forever crossed the 10% review threshold. An immediate paired run from isolated M5 and final sources measured reveal at 198 → 216 µs on Era and 198 → 217 µs on Forever. Report refresh was 654 → 662 and 639 → 633 µs. Retain the guard against a held press landing on a rebound row. The pool stayed bounded. Check scrolling under real frame load before making a performance claim.

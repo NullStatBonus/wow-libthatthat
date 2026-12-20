@@ -40,6 +40,8 @@ For directions, Neon preferred **C · Explicit choices** for distance labels and
 
 Neon reviewed supplied sources. The Chromium reviewer exercised narrow and wide variants, translated labels, repeated keys, double clicks and competing owners. Corrections keep the consequence by the amount, give long text room to scroll, correct the action labels, isolate preview tint and reject stale item data. An old answer cannot accept the next request. A third request cannot silently displace a queued one. [Offline tests](../../tests/foundation/decision.cjs) cover all eight scenes. [Runtime verification](m6.md) covers the same races, provider order, input focus and exceptions. Both clients passed the independent decision and release probes. Live checks remain with the owner.
 
+**Combined review pending · 20 December 2026.** The [candidate](qualification.md) passed all 40 mapped flows on both simulated clients. The manual package rehearsal included all five pinned hosts and cold rollback. The [measurements](measurements.md#m6-and-qualification) identify the size increase at equal dependencies, latency variation and the shortfall against the Closest Vendor code reduction goal. Live input, protected actions, layering and scale remain with the owner.
+
 ## Current delivery decision
 
 See the [M1 review](baseline.md) for findings and the two independent mockup selections. The owner approved simulation-based merges on 20 December 2026. This supersedes the earlier recommendation to require a live smoke test before M2. Every milestone still needs owner approval. Do not tag the merge or include PR #91.

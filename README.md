@@ -1,6 +1,6 @@
 # LibThatThat-1.0
 
-**1.0.17 candidate** · [Generate an addon](docs/TOOLING.md) · [Review the working examples](docs/foundation/index.html) · [Milestone evidence](tasks/ux-foundation/m1.md)
+**1.0.17 candidate** · [Generate an addon](docs/TOOLING.md) · [Review the working examples](docs/foundation/index.html) · [Qualification and live checks](tasks/ux-foundation/qualification.md)
 
 Embed **minor 17** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Use [native copy windows](docs/BUTTONS.md#native-snapshots) and [rendered settings pages](docs/SETTINGS.md#rendered-pages) without a GUI framework. Existing Ace integrations retain their original entry points. See the [five adoption plans](docs/ADOPTION.md).
 
@@ -42,6 +42,8 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttchat` to review bracketed titles or `/lttchat log` for six synthetic timestamped log lines. Type `/lttcheck` and switch between KeepThat (appearance), SellThat (price and buttons), Closest Vendor and CheckThat (trackers), About (diagnostics), Sales (nested scrolling and drawer) and Prompts (confirmations). The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
 
 Type `/lttcheck17` in the disposable review addon to import a practice plan. Choose a recent plan or paste `TRAIL-17`. Open the practice report mid-edit and press Escape. The draft should still have focus.
+
+Try `/ltttracker` for [row actions](tasks/ux-foundation/m4.md), `/lttreport finance` for [report details](tasks/ux-foundation/m5.md) and `/lttdecision item` for [one-time actions and lasting exceptions](tasks/ux-foundation/m6.md). All three use practice data.
 
 Type `/lttcheck15` to try the [eleven new interactions](docs/GALLERY.md#review-both-clients). Settings links require Ace3. The CI review ZIP includes the required modules. The minimal local build expects them to be loaded already.
 

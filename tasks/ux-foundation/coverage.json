@@ -28,8 +28,8 @@
     }
   },
   "simulated": {
-    "era": "unverified",
-    "forever": "unverified"
+    "era": "pass",
+    "forever": "pass"
   },
   "native": {
     "era": "unverified",
@@ -921,5 +921,90 @@
       "remove": "Duplicated adjacent explanatory presentation",
       "risk": "Leave trainer interception and purchases untouched"
     }
-  ]
+  ],
+  "run": {
+    "candidate": "94b5f0700a1de9cbb853b4e28a427aa5b18fc2e7",
+    "runtime": "13f4f196b31dfd5687f0ed2f5fa2d698f5fbd35e9c7c705cae1b481430321239",
+    "operator": "Codex",
+    "reports": {
+      "Vendor": {
+        "date": "2026-12-20",
+        "sha256": "716263aaf3d438be7c709a8f51013535d27d162032f134438463f246e3456f07",
+        "mapped": "2b433ac1bd3d86429e1eee9fa0107cea1a091c579d2e8a954ee5f54c73b2280e",
+        "era": {
+          "passed": 157,
+          "confidence": "HIGH"
+        },
+        "forever": {
+          "passed": 157,
+          "confidence": "HIGH"
+        }
+      },
+      "Warning": {
+        "date": "2026-12-20",
+        "sha256": "716263aaf3d438be7c709a8f51013535d27d162032f134438463f246e3456f07",
+        "mapped": "2b433ac1bd3d86429e1eee9fa0107cea1a091c579d2e8a954ee5f54c73b2280e",
+        "era": {
+          "passed": 157,
+          "confidence": "HIGH"
+        },
+        "forever": {
+          "passed": 157,
+          "confidence": "HIGH"
+        }
+      },
+      "SettingsFixture": {
+        "date": "2026-12-20",
+        "sha256": "0f149007f92bf7806af0cfa0334ade65d4281f6992e02b9c4735e2beced95d5b",
+        "mapped": "983e90801c8b18d7cff3b4f3173c82d7f8cbb58dbe2e99253d5e9bd89e61b736",
+        "era": {
+          "passed": 54,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "7ad9be457306c17e91c6a4dac64a4c118342c41d"
+        },
+        "forever": {
+          "passed": 54,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "28a0b3411eda620d36866662e04400b8d27cdd2f"
+        }
+      },
+      "LTTReleaseCheck": {
+        "date": "2026-12-20",
+        "sha256": "26eae882cc5124f9884b027f6b026a4766dd81dbaaf218e041d4e6a41e56e5e5",
+        "mapped": "fce79c429a78001b0e7a8abcd8706e2a721c54fec08f6a575b9a0ff67b1785b7",
+        "era": {
+          "passed": 91,
+          "confidence": "PARTIAL"
+        },
+        "forever": {
+          "passed": 91,
+          "confidence": "PARTIAL"
+        }
+      },
+      "LTTReleaseCheck-Ace": {
+        "date": "2026-12-20",
+        "sha256": "4276ec1fd6f6f9150a9a092e4c75ef79d50621e9cedbfce425e9bd81e67ab97f",
+        "mapped": "fce79c429a78001b0e7a8abcd8706e2a721c54fec08f6a575b9a0ff67b1785b7",
+        "era": {
+          "passed": 91,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "7ad9be457306c17e91c6a4dac64a4c118342c41d"
+        },
+        "forever": {
+          "passed": 91,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "28a0b3411eda620d36866662e04400b8d27cdd2f"
+        }
+      }
+    },
+    "builds": {
+      "era": "1.15.9.71313",
+      "forever": "1.60.1.71427"
+    },
+    "locale": {
+      "era": "enUS",
+      "forever": "enUS"
+    },
+    "harness": "CheckThat 1.5.0"
+  }
 }
