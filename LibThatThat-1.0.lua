@@ -2228,6 +2228,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         links[id] = b
     end
     local pane,picker,current,watching,pending
+    function view.HasPage(id) return pages[id]~=nil and not pages[id].legacy end
     local back
     local function unmark()
         if view.highlight then
@@ -2414,13 +2415,13 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if gui and host.fallback then host.fallback(id,reason) end
         return nil,reason
     end
-    local function showFailure(page)
+    local function showFailure(page,reason)
         local w=layout(page)
         recovery=recovery or assert(lib.NewStatus(area))
         recovery.frame:Hide()
         recovery.frame:SetPoint("TOPLEFT")
         local opts=recover
-        local text=opts.message and opts.message(page.id,page.title) or
+        local text=opts.message and opts.message(page.id,page.title,reason) or
             "Could not load "..page.title..". Try again or select another page."
         assert(recovery.Render(w,"error",host.title,text,opts.retry or "Retry",view.Retry))
         recovery.frame:Show()
@@ -2445,7 +2446,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         failedPage=page
         diagnose(page,phase,reason)
         if not recovering then
-            ok,reason=pcall(showFailure,page)
+            ok,reason=pcall(showFailure,page,reason)
             if ok then return true end
             diagnose(page,"recovery",reason)
         end
@@ -2715,6 +2716,403 @@ function lib.NewSettingsWindow(host)
         return nil,reason
     end
     return view
+end
+
+do
+    -- Blizzard keeps published categories for the session. Keep one native
+    -- canvas per key, dropping the window and router when the host releases.
+    local launchers={}
+    local function publish(s,api)
+        local root
+        for _,item in ipairs(s.rows) do
+            local frame=CreateFrame("Frame")
+            frame:Hide()
+            local function run()
+                if s.view then s.view.Activate(item.key) end
+            end
+            local button=assert(lib.NewControl(frame,{kind="button",title=item.action,width=240,run=run}))
+            item.button=button
+            button.frame:Hide()
+            button.frame:SetPoint("TOPLEFT",16,-16)
+            if root then
+                assert(api.RegisterCanvasLayoutSubcategory(root,frame,item.title))
+            else
+                root=assert(api.RegisterCanvasLayoutCategory(frame,item.title))
+            end
+        end
+        -- Publishing can throw after the category is visible. Never retry
+        -- that final step and accidentally leave two roots in Game Settings.
+        s.publishing=true
+        return api.RegisterAddOnCategory(root)
+    end
+
+    function lib.NewSettingsLauncher(window,o)
+        if type(window)~="table" or type(window.Open)~="function" or type(window.HasPage)~="function"
+            or type(o)~="table" or not validText(o.app) or not validText(o.title) or not validText(o.action)
+            or (o.open~=nil and type(o.open)~="function") then return nil,"launcher" end
+        local categories=o.categories
+        if categories==nil then categories={{id="home",title=o.title}} end
+        if not entriesValid(categories) then return nil,"categories" end
+        local ordered=orderedPages(categories)
+        for i in pairs(categories) do if not ordered[i] then return nil,"categories" end end
+        if not ordered[1] or ordered[1].id~="home" then return nil,"home" end
+        local s=launchers[o.app]
+        if s then
+            if s.busy then return nil,"busy" end
+            if s.publishing then return nil,"publish" end
+            if (s.window and s.window~=window) or #ordered~=#s.rows then return nil,"conflict" end
+        end
+        local rows,keys={},{}
+        for i,page in ipairs(ordered) do
+            local key=page.key or page.id
+            if (page.key~=nil and not validText(page.key)) or keys[key] or not window.HasPage(page.id)
+                or (page.action~=nil and not validText(page.action)) then return nil,"category",page.id end
+            local title=i==1 and o.title or page.title
+            local caption=page.action or o.action
+            if s then
+                local prior=s.rows[i]
+                if prior.key~=key or prior.id~=page.id or prior.title~=title or prior.action~=caption then
+                    return nil,"conflict"
+                end
+            end
+            rows[i]={key=key,id=page.id,title=title,action=caption}
+            keys[key]=rows[i]
+        end
+        if not s then
+            local api=_G.Settings
+            if type(api)~="table" or type(api.RegisterCanvasLayoutCategory)~="function"
+                or (#rows>1 and type(api.RegisterCanvasLayoutSubcategory)~="function")
+                or type(api.RegisterAddOnCategory)~="function" then return nil,"unavailable" end
+            if InCombatLockdown() then return nil,"combat" end
+            s={rows=rows,keys=keys,busy=true}
+            launchers[o.app]=s
+            local ok,result=pcall(publish,s,api)
+            s.busy=nil
+            if not ok or result==false then
+                if not s.publishing then launchers[o.app]=nil end
+                return nil,"publish"
+            end
+            s.publishing=nil
+        end
+        s.window,s.open=window,o.open or window.Open
+        if s.view then return s.view end
+        local view={}
+        s.view=view
+        local function activate(item)
+            local game=_G.SettingsPanel
+            if game and game:IsShown() then
+                game:Close(true)
+                if game:IsShown() then return nil,"pending" end
+            end
+            if s.view~=view or InCombatLockdown() then return nil,"unavailable" end
+            local ok,reason=s.open(item.id)
+            if ok==nil and not reason then return true end
+            return ok,reason
+        end
+        function view.Activate(key)
+            if s.busy then return nil,"busy" end
+            if InCombatLockdown() then return nil,"combat" end
+            local item=s.keys[key]
+            if s.view~=view or not item or not item.button.frame:IsVisible() then return nil,"unavailable" end
+            s.busy=true
+            local ok,opened,reason=pcall(activate,item)
+            s.busy=nil
+            if not ok then return nil,opened end
+            return opened,reason
+        end
+        function view.Focus(key)
+            local item=s.keys[key]
+            if s.view~=view or not item or s.busy then return nil,"unavailable" end
+            return item.button.Focus()
+        end
+        function view.Release()
+            if s.view~=view then return end
+            s.view,s.open,s.window=nil,nil,nil
+            for _,item in ipairs(s.rows) do item.button.frame:Hide() end
+        end
+        for _,item in ipairs(s.rows) do item.button.frame:Show() end
+        return view
+    end
+
+end
+
+do
+    -- Ace has no public unregister. Reattach only to the exact getter and source
+    -- we previously registered. Never replace another addon's registration.
+    local claims=setmetatable({},{__mode="k"})
+    local event="ConfigTableChange"
+    local ui="LibThatThat-1.0"
+    local inherited={"get","set","func","confirm","hidden","disabled","validate"}
+    local named={"get","set","func","confirm","hidden","disabled","validate","values","sorting","hasAlpha"}
+    local readable={get=true,name=true,desc=true,disabled=true,hidden=true,values=true,sorting=true,
+        confirm=true,confirmText=true,validate=true,hasAlpha=true}
+    local fields={toggle=true,multiselect=true,select=true,input=true,range=true,color=true}
+
+    -- Follow only an explicitly requested path. Matching plugin keys across
+    -- multiple plugins are ambiguous, so never choose one by iteration order.
+    local function describe(tree,path)
+        local option=tree
+        local d={}
+        for index=0,#path do
+            if index>0 then
+                if option.type~="group" then return nil,"path" end
+                local key=path[index]
+                local child
+                if option.plugins then
+                    for _,plugin in pairs(option.plugins) do
+                        if plugin[key] then
+                            if child then return nil,"ambiguous" end
+                            child=plugin[key]
+                        end
+                    end
+                end
+                option=child or option.args[key]
+            end
+            if type(option)~="table" then return nil,"missing" end
+            if option.type=="group" and type(option.name)=="string" and option.name:lower()=="profiles" then
+                return nil,"profiles"
+            end
+            d.handler=option.handler or d.handler
+            for _,key in ipairs(inherited) do if option[key]~=nil then d[key]=option[key] end end
+        end
+        local kind=option.type
+        if fields[kind] then
+            if option.tristate then return nil,"unsupported" end
+            if d.confirm then return nil,"confirm" end
+            d.func=nil
+        else
+            d.get,d.set=nil,nil
+            if kind=="execute" then
+                d.validate=option.validate
+            elseif kind=="description" or kind=="header" or kind=="group" then
+                d.func,d.validate,d.confirm=nil,nil,nil
+            else return nil,"unsupported" end
+        end
+        d.option,d.arg,d.type=option,option.arg,kind
+        d.name,d.desc,d.confirmText=option.name,option.desc,option.confirmText
+        d.values,d.sorting,d.hasAlpha=option.values,option.sorting,option.hasAlpha
+        d.pattern,d.min,d.max=option.pattern,option.min,option.max
+        if option.dialogHidden~=nil then d.hidden=option.dialogHidden
+        elseif option.guiHidden~=nil then d.hidden=option.guiHidden end
+        for _,key in ipairs(named) do
+            if type(d[key])=="string" then
+                local method=d.handler and d.handler[d[key]]
+                if type(method)~="function" then return nil,"handler" end
+                d[key.."Method"],d[key]=d[key],method
+            end
+        end
+        if fields[kind] then
+            if type(d.get)~="function" then return nil,"get" end
+            if type(d.set)~="function" then return nil,"set" end
+        elseif kind=="execute" and type(d.func)~="function" then return nil,"func" end
+        return d
+    end
+
+    function lib.NewSettingsRegistry()
+        local ace=stub:GetLibrary("AceConfigRegistry-3.0",true)
+        for _,method in ipairs({"GetOptionsTable","RegisterOptionsTable","NotifyChange","RegisterCallback","UnregisterCallback"}) do
+            if not ace or type(ace[method])~="function" then return nil,"AceConfigRegistry-3.0" end
+        end
+        local view,apps={},{}
+        local function current(app)
+            if not apps then return nil,"released" end
+            if not validText(app) then return nil,"app" end
+            local state=apps[app]
+            if not state then return nil,"unregistered" end
+            if ace:GetOptionsTable(app)~=state.getter then return nil,"conflict" end
+            return state
+        end
+        local function changed(_,app)
+            local state=current(app)
+            if not state or state.delivering then return end
+            state.delivering=true
+            state.revision=state.revision+1
+            state.tree=nil
+            local pending={}
+            for callback,stop in pairs(state.listeners) do pending[callback]=stop end
+            for callback,stop in pairs(pending) do
+                if current(app)==state and state.listeners[callback]==stop then
+                    local ok,err=pcall(callback,app)
+                    if not ok then geterrorhandler()(err) end
+                end
+            end
+            state.delivering=nil
+        end
+        function view.Register(app,source)
+            if not apps then return nil,"released" end
+            if not validText(app) then return nil,"app" end
+            if type(source)~="function" and (type(source)~="table" or source.type~="group"
+                or type(source.args)~="table") then return nil,"options" end
+            local getter=ace:GetOptionsTable(app)
+            local claim=claims[getter]
+            if getter then
+                if not claim or not rawequal(claim.source,source) then return nil,"conflict" end
+                if claim.active then
+                    if apps[app] and apps[app].getter==getter then return true end
+                    return nil,"conflict"
+                end
+            else
+                local ok,err=pcall(ace.RegisterOptionsTable,ace,app,source)
+                if not ok then return nil,err end
+                getter=ace:GetOptionsTable(app)
+                if not getter then return nil,"unregistered" end
+                claim={source=source}
+                claims[getter]=claim
+            end
+            if not next(apps) then ace.RegisterCallback(view,event,changed) end
+            claim.active=true
+            apps[app]={getter=getter,revision=0,listeners={}}
+            return true
+        end
+        function view.Subscribe(app,callback)
+            local state,why=current(app)
+            if not state then return nil,why end
+            if type(callback)~="function" then return nil,"callback" end
+            local listeners=state.listeners
+            if listeners[callback] then return listeners[callback] end
+            local function stop()
+                if listeners[callback]==stop then listeners[callback]=nil end
+            end
+            listeners[callback]=stop
+            return stop
+        end
+        function view.Notify(app)
+            local state,why=current(app)
+            if not state then return nil,why end
+            if state.sending or state.delivering then return true end
+            state.sending=true
+            local ok,err=pcall(ace.NotifyChange,ace,app)
+            state.sending=nil
+            if not ok then return nil,err end
+            return true
+        end
+        function view.Resolve(app,path)
+            local state,why=current(app)
+            if not state then return nil,why end
+            if type(path)~="table" or #path==0 then return nil,"path" end
+            local keys={}
+            for i,key in pairs(path) do
+                if type(i)~="number" or i<1 or i>#path or i%1~=0
+                    or not validText(key) or key:find("%c") then return nil,"path" end
+                if key:lower()=="profiles" then return nil,"profiles" end
+                keys[i]=key
+            end
+            for i=1,#path do if not keys[i] then return nil,"path" end end
+            local revision=state.revision
+            local function active()
+                return current(app)==state and state.revision==revision
+            end
+            if not state.tree then
+                if state.loading then return nil,"busy" end
+                state.loading=true
+                local ok,tree=pcall(state.getter,"dialog",ui)
+                state.loading=nil
+                if not ok or type(tree)~="table" or tree.type~="group" then return nil,"options" end
+                if not active() then return nil,"stale" end
+                state.tree=tree
+            end
+            local tree=state.tree
+            local ok,d,reason=pcall(describe,tree,keys)
+            if not ok then return nil,"options" end
+            if not d then return nil,reason end
+            local function info()
+                local t={[0]=app,appName=app,options=tree,option=d.option,handler=d.handler,
+                    arg=d.arg,type=d.type,uiType="dialog",uiName=ui}
+                for i,key in ipairs(keys) do t[i]=key end
+                return t
+            end
+            local binding={info=info(),option=d.option}
+            local parent
+            if #keys>1 then
+                local path={unpack(keys,1,#keys-1)}
+                parent,reason=view.Resolve(app,path)
+                if not parent then return nil,reason end
+            end
+            local function call(key,...)
+                if parent and key=="hidden" then
+                    local ok,hidden=parent.Read(key)
+                    if not ok or hidden then return true end
+                end
+                local value=d[key]
+                if type(value)~="function" then return value end
+                if d[key.."Method"] then return value(d.handler,info(),...) end
+                return value(info(),...)
+            end
+            local function validate(...)
+                if d.pattern and not string.match(...,d.pattern) then return false end
+                if not d.validate then return true end
+                return call("validate",...)
+            end
+            function binding.Read(key,...)
+                if not readable[key] then return nil,"member" end
+                if not active() then return nil,"stale" end
+                local ok,a,b,c,e
+                if key=="validate" then ok,a=pcall(validate,...)
+                else ok,a,b,c,e=pcall(call,key,...) end
+                if not ok then return nil,key end
+                if not active() then return nil,"stale" end
+                return true,a,b,c,e
+            end
+            local function unchanged()
+                if not active() or parent and not parent.Current() then return false end
+                local latest=describe(tree,keys)
+                if not latest then return false end
+                for k,v in pairs(d) do if not rawequal(latest[k],v) then return false end end
+                for k,v in pairs(latest) do if not rawequal(d[k],v) then return false end end
+                return true
+            end
+            binding.Current=unchanged
+            local function commit(guard,key,...)
+                if not active() then return nil,"stale" end
+                if (key~="set" and key~="func") or not d[key] then return nil,"member" end
+                if not unchanged() then return nil,"stale" end
+                if call("hidden") then return nil,"hidden" end
+                if call("disabled") then return nil,"disabled" end
+                local value,on,b,a=...
+                if d.type=="select" or d.type=="multiselect" then
+                    local values=call("values")
+                    if type(values)~="table" or values[value]==nil then return nil,"choice" end
+                end
+                if d.type=="toggle" and type(value)~="boolean"
+                    or d.type=="multiselect" and type(on)~="boolean"
+                    or d.type=="input" and type(value)~="string"
+                    or d.type=="range" and (not finite(value) or d.min and value<d.min or d.max and value>d.max)
+                    or d.type=="color" and (not level(value) or not level(on) or not level(b)
+                        or a~=nil and not level(a))
+                    then return nil,"value" end
+                local valid=validate(...)
+                if type(valid)=="string" then return nil,valid end
+                if not valid then return nil,"validate" end
+                if d.validate and (call("hidden") or call("disabled")) then return nil,"disabled" end
+                if guard and not guard() then return nil,"stale" end
+                if not unchanged() then return nil,"stale" end
+                if call(key,...)==false then return nil,"rejected" end
+                if active() then return view.Notify(app) end
+                return true
+            end
+            function binding.CommitIf(guard,key,...)
+                if state.committing or state.delivering then return nil,"busy" end
+                state.committing=true
+                local ok,result,why=pcall(commit,guard,key,...)
+                state.committing=nil
+                if not ok then return nil,"callback" end
+                return result,why
+            end
+            function binding.Commit(key,...) return binding.CommitIf(nil,key,...) end
+            return binding
+        end
+        function view.Release()
+            if not apps then return end
+            if next(apps) then ace.UnregisterCallback(view,event) end
+            for _,state in pairs(apps) do
+                claims[state.getter].active=nil
+                wipe(state.listeners)
+                state.tree=nil
+            end
+            apps=nil
+        end
+        return view
+    end
 end
 
 -- Collection state belongs to one host. Providers own the data and localization.
@@ -3861,7 +4259,7 @@ local function field(parent,o,inline)
         return nil,why
     end
     local function stale()
-        return o.scope and scope~=o.scope()
+        return o.scope and not rawequal(scope,o.scope())
     end
     local function write(value,reset)
         if busy or rendering or (o.visible and not o.visible()) then return false end
@@ -4123,6 +4521,7 @@ local function field(parent,o,inline)
     end
     function view.Refresh(discard)
         local reason,changed=disabled(o),stale()
+        if not inline then title:SetText(o.title) end
         if changed or reason or (discard and o.pick==true) then stopPicker() end
         if discard or changed or reason then
             dirty=nil
@@ -4132,7 +4531,7 @@ local function field(parent,o,inline)
         local value=o.get()
         rendering=true
         help:SetText(type(reason)=="string" and reason or o.help or "")
-        if not dirty and (not view.slider or discard or changed or reason) then err:SetText("") end
+        if not dirty and (not (view.slider or o.bind) or discard or changed or reason) then err:SetText("") end
         if view.reset then view.reset:Update(false,reason) end
         if editable then
             local parts=money and {lib.MoneyParts(value)} or {value}
@@ -4156,6 +4555,10 @@ local function field(parent,o,inline)
             view.labelButton:SetEnabled(not reason)
             title:SetAlpha(reason and .5 or 1)
         elseif view.slider then
+            if o.bind then
+                view.slider:SetMinMaxValues(o.min,o.max)
+                view.slider:SetValueStep(o.step or 1)
+            end
             view.slider:SetEnabled(not reason)
             if o.exact then
                 view.inputs.value:EnableMouse(not reason)
@@ -5465,6 +5868,11 @@ local function selectionControl(parent,o)
     f:SetScript("OnKeyDown",function(_,key)
         if not focused or InCombatLockdown() then return end
         if not canFocus(v.buttons[focused]) then v.Blur(); return end
+        if key=="TAB" and v.nextField then
+            f:SetPropagateKeyboardInput(false)
+            v.Blur()
+            return v.nextField(IsShiftKeyDown() and -1 or 1)
+        end
         local count=grouped and #o.choices or 1
         local delta=({LEFT=-1,RIGHT=1,UP=-1,DOWN=1})[key]
         if delta then v.Focus((focused-1+delta)%count+1) end
@@ -6345,11 +6753,11 @@ function lib.NewForm(parent,items,changed)
     end
     for i,item in ipairs(items) do
         local row
-        if item.heading then
-            local title=label(f,"GameFontNormalLarge","",0,0,100)
+        if item.heading or item.description then
+            local title=label(f,item.heading and "GameFontNormalLarge" or "GameFontHighlightSmall","",0,0,100)
             row={frame=title,Refresh=function(w)
                 title:SetWidth(w)
-                title:SetText(item.heading)
+                title:SetText(item.heading or item.description)
                 return title:GetStringHeight()+4
             end}
         elseif item.actions then
@@ -6381,7 +6789,7 @@ function lib.NewForm(parent,items,changed)
                 return cell==w and count*(h+6)-6 or h
             end
         elseif item.create then
-            row=item.create(f,reflow)
+            row=item.create(f,reflow,function(step) advance(i,step) end)
         else
             local opts={}
             for k,v in pairs(item) do opts[k]=v end
@@ -6389,6 +6797,11 @@ function lib.NewForm(parent,items,changed)
             opts.reflow=function() if item.reflow then item.reflow() end; reflow() end
             row=assert(lib.NewFieldRow(f,opts))
             row.measure=function(w)
+                if item.bind then
+                    if row.menu and item.choices~=opts.choices then row.menu.Close() end
+                    opts.title,opts.help,opts.choices=item.title,item.help,item.choices
+                    opts.min,opts.max,opts.step=item.min,item.max,item.step
+                end
                 local height=row.Refresh()
                 if row.frame:GetWidth()==w and height then return height end
                 return row.Layout(w)
@@ -7434,5 +7847,393 @@ do
         end
         profiles.renderers[render]=true
         return profiles.mount({id="profiles",render=render})
+    end
+end
+
+do
+    -- Use the same button and keyboard owner for the disclosure and each choice.
+    local function checks(parent,item,reflow,advance)
+        local frame=lib.NewPanel(parent,{.14,.18,.21})
+        local row={frame=frame,buttons={}}
+        local heading=label(frame,"GameFontHighlight",item.title,10,10,100)
+        local count=label(frame,"GameFontHighlight","",0,0,60)
+        count:ClearAllPoints()
+        count:SetPoint("TOPRIGHT",-10,-10)
+        count:SetJustifyH("RIGHT")
+        count:SetTextColor(unpack(mint))
+        local help=label(frame,"GameFontHighlightSmall","",10,0,100)
+        local summary=label(frame,"GameFontHighlight","",10,0,100)
+        row.summary=summary
+        local expanded=item.layout~="expand"
+        local controls,scope,reason={},nil,nil
+        local function move(index,step)
+            while index>=0 and index<=#item.choices do
+                if controls[index] and controls[index].Focus() then return true end
+                index=index+step
+            end
+        end
+        function row.Focus() return move(0,1) end
+        local function create(index)
+            local options={kind="button",emphasis="secondary",align="left",title=item.title}
+            local controller
+            function options.run()
+                if disabled(item) or (item.scope and not rawequal(scope,item.scope())) then return end
+                if index==0 then
+                    expanded=not expanded
+                else
+                    local choice=item.choices[index]
+                    if not choice or gallery.value(choice.disabledReason,choice.id) then return end
+                    local ok,why=item.set(choice.id,not item.get(choice.id))
+                    reason=ok==false and (why or item.invalid or "Invalid value") or nil
+                end
+                reflow()
+            end
+            controller=assert(lib.NewControl(frame,options))
+            controls[index]=controller
+            controller.nextField=function(step)
+                if not move(index+step,step) then advance(step) end
+            end
+            local b=controller.buttons[1]
+            if index==0 then row.toggle=b
+            else
+                row.buttons[index]=b
+                b.check=CreateFrame("CheckButton",nil,b,"UICheckButtonTemplate")
+                b.check:SetSize(24,24)
+                b.check:SetPoint("LEFT",3,0)
+                b.check:EnableMouse(false)
+            end
+            controller.options=options
+            return controller
+        end
+        local function button(i,title,on,blocked,width)
+            local c=controls[i] or create(i)
+            local b=c.buttons[1]
+            local key=i>0 and item.choices[i].id
+            if key~=c.key or not rawequal(c.owner,scope) then c.Blur() end
+            c.key,c.owner=key,scope
+            c.options.title=title
+            c.options.disabled=function()return blocked end
+            c.frame:Show()
+            c.Refresh(width)
+            if b.check then
+                b.check:SetChecked(on)
+                b.check:SetEnabled(not blocked)
+                b.title:SetPoint("LEFT",29,0)
+                b.title:SetWidth(width-35)
+            end
+            b.title:SetMaxLines(0)
+            local h=math.max(34,b.title:GetStringHeight()+12)
+            b:SetHeight(h)
+            c.frame:SetHeight(h)
+            return h
+        end
+        function row.Refresh(w,blocked)
+            local owner=item.scope and item.scope()
+            if scope~=owner or blocked then reason=nil end
+            scope=owner
+            local selected,marks={},{}
+            for i,c in ipairs(item.choices) do
+                marks[i]=not not item.get(c.id)
+                if marks[i] then selected[#selected+1]=c.title end
+            end
+            local n=#item.choices
+            count:SetText(#selected.." / "..n)
+            heading:SetWidth(w-82)
+            heading:SetText(item.title)
+            local y=math.max(heading:GetStringHeight(),count:GetStringHeight())+16
+            local function line(font,text)
+                font:SetShown(validText(text) and true or false)
+                if not validText(text) then return end
+                font:SetPoint("TOPLEFT",10,-y)
+                font:SetWidth(w-20)
+                font:SetText(text)
+                y=y+font:GetStringHeight()+8
+            end
+            line(help,reason or type(blocked)=="string" and blocked or item.help)
+            line(summary,not expanded and table.concat(selected," · "))
+            if item.layout=="expand" then
+                local h=button(0,(item.choose or "Choose")..(expanded and " -" or " +"),nil,blocked,w-20)
+                place(controls[0].frame,frame,10,y,w-20,h)
+                y=y+h+6
+            end
+            local cols=math.max(1,math.min(n,math.floor((w-14)/128)))
+            local cell=(w-14)/cols-6
+            local h=0
+            for i,c in ipairs(item.choices) do
+                h=math.max(h,button(i,c.title,marks[i],blocked or gallery.value(c.disabledReason,c.id),cell))
+            end
+            for i=1,#row.buttons do
+                local c=controls[i]
+                c.frame:SetShown(expanded and i<=n)
+                if i<=n and expanded then
+                    row.buttons[i]:SetHeight(h)
+                    place(c.frame,frame,10+(i-1)%cols*(cell+6),y+math.floor((i-1)/cols)*(h+6),cell,h)
+                end
+            end
+            return y+(expanded and math.ceil(n/cols)*(h+6) or 0)+4
+        end
+        return row
+    end
+
+    local function multiselect(item)
+        item.create=function(parent,reflow,advance) return checks(parent,item,reflow,advance) end
+    end
+
+    local fieldKinds={toggle="check",multiselect="multi",input="text",select="choice",range="range",color="color"}
+    local function choices(item,values,sorting,none)
+        local list,used,ids={},{},{}
+        local function add(key)
+            if values[key]==nil or used[key] then return end
+            local id=tostring(key)
+            if ids[id]~=nil or not validText(values[key]) then error("values") end
+            list[#list+1]={id=id,title=values[key]}
+            ids[id],used[key]=key,true
+        end
+        for _,key in ipairs(item.order or sorting or {}) do add(key) end
+        local keys={}
+        for key in pairs(values) do if not used[key] then keys[#keys+1]=key end end
+        table.sort(keys,function(a,b)return tostring(a)<tostring(b) end)
+        for _,key in ipairs(keys) do add(key) end
+        if #list==0 then
+            item.blocked=none
+            list[1]={id="empty",title=none,disabledReason=none}
+        end
+        item.choices,item.ids=list,ids
+    end
+
+    local function deciding(state)
+        return state.busy or state.form.prompt and state.form.prompt.frame:IsShown()
+    end
+    local function dispatch(state,item)
+        local entry=item.binding
+        local scope=item.scope and item.scope()
+        local target=item.target and item.target()
+        local strings=state.strings
+        local active=state.active
+        local function current()
+            return active and state.active==active and rawequal(state.owner,scope)
+                and (not item.scope or rawequal(item.scope(),scope))
+                and (not item.target or target~=nil and rawequal(item.target(),target))
+        end
+        local function ready()
+            if not current() then return false end
+            local ok,value=entry.Read("hidden")
+            if not ok or value then return false end
+            ok,value=entry.Read("disabled")
+            return ok and not value and current()
+        end
+        local function run()
+            if ready() then
+                local busy=state.busy
+                state.busy=true
+                local ok,why=entry.CommitIf(current,"func")
+                state.busy=busy
+                if not ok then state.fail(why) end
+            end
+        end
+        if not ready() then return state.fail("stale") end
+        local ok,question=entry.Read("confirm")
+        if not ok then return state.fail(question) end
+        if not question then return run() end
+        if not item.target or scope==nil then return state.fail("target") end
+        if question==true then
+            ok,question=entry.Read("confirmText")
+            if not ok then return state.fail(question) end
+        end
+        if not validText(question) then return state.fail("confirmText") end
+        if not ready() then return state.fail("stale") end
+        local form=state.form
+        form.prompt=form.prompt or assert(lib.NewConfirmation(form.frame))
+        return form.prompt.Open({title=item.title,summary=question,confirmTitle=item.confirmTitle or item.title,
+            label=strings.unavailable or "Unavailable",reason=strings.stale or "Selection changed. Try again.",
+            canConfirm=ready,confirm=run})
+    end
+
+    local function bind(state,item)
+        local binding,why=state.registry.Resolve(state.app,item.bind)
+        if not binding then error(why,0) end
+        local function read(key,...)
+            local ok,value,b,c=binding.Read(key,...)
+            if not ok then error(value,0) end
+            return value,b,c
+        end
+        local kind=binding.option.type
+        if item.type and item.type~=kind then error("type",0) end
+        item.type,item.binding=kind,binding
+        item.hidden=read("hidden")
+        item.title=item.hidden and item.bind[#item.bind] or read("name")
+        if not validText(item.title) then error("name",0) end
+        item.blocked=not item.hidden and read("disabled") and (item.reason or state.strings.disabled or "Unavailable") or nil
+        if kind=="group" or kind=="header" then item.heading=item.title
+        elseif kind=="description" then item.description=item.title
+        elseif kind=="execute" then
+            if not item.actions then
+                item.actions={{run=function()
+                    if not state.active or item.hidden or deciding(state) then return end
+                    if state.feedback then state.feedback:Hide() end
+                    state.busy=true
+                    local ok,why=pcall(dispatch,state,item)
+                    state.busy=nil
+                    if not ok then state.fail(why) end
+                end}}
+            end
+            item.actions[1].title=item.title
+        else
+            item.kind=fieldKinds[kind]
+            item.help=not item.hidden and read("desc") or nil
+            if kind=="multiselect" or kind=="select" then
+                local values=item.hidden and {} or read("values")
+                if type(values)~="table" then error("values",0) end
+                choices(item,values,not item.hidden and read("sorting"),state.strings.empty or "No choices")
+            end
+            if kind=="multiselect" then
+                local selected={}
+                if not item.hidden then
+                    for _,choice in ipairs(item.choices) do
+                        local key=item.ids[choice.id]
+                        if key~=nil then selected[choice.id]=read("get",key) end
+                    end
+                end
+                item.value=selected
+                multiselect(item)
+            elseif kind=="color" then
+                if not item.hidden and read("hasAlpha") then error("alpha",0) end
+                item.pick=true
+                item.value=item.hidden and {0,0,0} or {read("get")}
+                for i=1,3 do if not level(item.value[i]) then error("color",0) end end
+            else
+                if kind=="range" then
+                    local o=binding.option
+                    if not finite(o.min) or not finite(o.max) or o.max<=o.min
+                        or not atLeast(o.step or 1,.000001) then error("range",0) end
+                    item.min,item.max,item.step=o.min,o.max,o.step
+                end
+                if not item.hidden then
+                    item.value=read("get")
+                    if kind=="range" and not finite(item.value) then error("value",0) end
+                    if kind=="select" and item.value~=nil then item.value=tostring(item.value) end
+                elseif kind=="range" then item.value=item.min end
+            end
+        end
+    end
+
+    local function prepare(state,item)
+        function item.visible()return not item.hidden end
+        function item.disabled()return item.blocked end
+        function item.get(key)
+            if key then return item.value[key] end
+            return item.value
+        end
+        function item.set(value,on)
+            local owner,active=state.owner,state.active
+            local function current()
+                return active and state.active==active and not deciding(state) and rawequal(state.owner,owner)
+                    and (not item.scope or rawequal(item.scope(),owner))
+            end
+            if not current() then return false,state.strings.stale end
+            local ok,why
+            local commit=item.binding.CommitIf
+            if item.type=="multiselect" then ok,why=commit(current,"set",item.ids[value],on)
+            elseif item.type=="select" then ok,why=commit(current,"set",item.ids[value])
+            elseif item.type=="color" then ok,why=commit(current,"set",unpack(value))
+            else ok,why=commit(current,"set",value) end
+            if not ok then return false,why end
+            if item.type=="multiselect" then item.value[value]=on else item.value=value end
+            return true
+        end
+    end
+
+    function lib.NewFormPage(host)
+        if type(host)~="table" or not validText(host.id) or profileRoute(host.id) or not validText(host.title)
+            or type(host.items)~="table" or #host.items==0 or host.scope and type(host.scope)~="function" then
+            return nil,"page"
+        end
+        for i,item in ipairs(host.items) do
+            if type(item)~="table" then return nil,"item",i end
+            if item.layout and item.layout~="wrap" and item.layout~="expand" then return nil,"layout",i end
+            if item.bind then
+                if not validText(host.app) or type(host.registry)~="table" or type(host.registry.Resolve)~="function"
+                    or type(host.registry.Subscribe)~="function" then return nil,"registry",i end
+                if type(item.bind)~="table" or #item.bind==0 then return nil,"path",i end
+                for _,key in ipairs(item.bind) do if not validText(key) then return nil,"path",i end end
+                if profileRoute(nil,item.bind) or item.target and type(item.target)~="function"
+                    or item.create or item.actions or item.get or item.set or item.heading or item.description
+                    or item.scope then return nil,"binding",i end
+            elseif item.kind=="multi" and (not entriesValid(item.choices) or not validText(item.title)
+                or not widgetHost(true,item)) then return nil,"multi",i end
+        end
+        local pages={}
+        local function render(body,width,window)
+            local state=pages[body]
+            if not state then
+                state={items={},app=host.app,registry=host.registry,strings=host.strings or {}}
+                for i,source in ipairs(host.items) do
+                    local item={}
+                    for k,v in pairs(source) do item[k]=v end
+                    item.scope=item.scope or host.scope
+                    if item.bind then prepare(state,item)
+                    elseif item.kind=="multi" then multiselect(item) end
+                    state.items[i]=item
+                end
+                function state.leave()
+                    state.active,state.pending,window.form=nil,nil,nil
+                    if state.feedback then state.feedback:Hide() end
+                    if state.stop then state.stop();state.stop=nil end
+                    if state.form and state.form.prompt then state.form.prompt.Close() end
+                end
+                function state.fail(why)
+                    if host.onError then host.onError(why) end
+                    if not state.active then return end
+                    local feedback=state.feedback or label(body,"GameFontHighlight","",0,0,width)
+                    state.feedback=feedback
+                    feedback:SetTextColor(1,.58,.48)
+                    feedback:SetText(state.strings.failed or "Action unavailable. Review your selection.")
+                    feedback:Show()
+                    window.Refresh()
+                end
+                pages[body]=state
+            end
+            window.OnLeave(state.leave)
+            local owner=host.scope and host.scope()
+            for _,item in ipairs(state.items) do
+                if item.bind then
+                    local ok,reason=pcall(bind,state,item)
+                    if not ok then error(table.concat(item.bind,".").." · "..tostring(reason),0) end
+                end
+            end
+            if not state.form then
+                state.form=assert(lib.NewForm(body,state.items,function(h)
+                    body:SetHeight(math.max(1,h+(state.offset or 0)))
+                end))
+                state.form.frame:SetPoint("TOPLEFT")
+            end
+            if state.registry and not state.stop then
+                state.stop=assert(state.registry.Subscribe(state.app,function()
+                    if state.pending then return end
+                    local token={}
+                    state.pending=token
+                    C_Timer.After(0,window.Guard(function()
+                        if state.pending==token then window.Refresh() end
+                    end))
+                end))
+            end
+            if not state.active or not rawequal(state.owner,owner) then
+                state.active={}
+                if state.form.prompt then state.form.prompt.Close() end
+                if state.feedback then state.feedback:Hide() end
+            end
+            state.pending,state.owner=nil,owner
+            window.form=state.form
+            if state.form.prompt then state.form.prompt.Refresh() end
+            local y=0
+            if state.feedback and state.feedback:IsShown() then
+                state.feedback:SetWidth(width)
+                y=state.feedback:GetStringHeight()+8
+            end
+            state.form.frame:SetPoint("TOPLEFT",0,-y)
+            state.offset=y
+            return y+state.form.Refresh(width)
+        end
+        return {id=host.id,title=host.title,group=host.group,targets=host.targets,render=render}
     end
 end

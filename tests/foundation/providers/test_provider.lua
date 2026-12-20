@@ -59,19 +59,33 @@ local function transfer(ctx)
     v.window.Close()
 end
 
-local function registered(ctx,lib)
-    -- M3 replaces this negative case with the explicit registered-field binding.
-    local writes=0
+local function form(ctx,lib,registered)
+    local writes,enabled=0,true
+    local function get()return enabled end
+    local function set(value)enabled=value;writes=writes+1 end
     local options={type="group",name="Probe",args={home={type="group",name="Home",args={
-        greet={type="toggle",name="Greeting",get=function()return true end,
-            set=function()writes=writes+1 end}}}}}
-    LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable("Probe",options)
-    local view,why,page=lib.NewSettingsWindow({app="Probe",title="Probe",native=true,
-        pages={{id="home",title="Home",path={"home"}}}})
-    ctx.eq(view,nil)
-    ctx.eq(why,"renderer")
-    ctx.eq(page,"home")
+        greet={type="toggle",name="Greeting",get=get,set=function(_,v)set(v) end}}}}}
+    local bridge
+    local field={kind="check",title="Greeting",get=get,set=set}
+    if registered then
+        bridge=assert(lib.NewSettingsRegistry())
+        assert(bridge.Register("Probe",options))
+        field={bind={"home","greet"}}
+        ctx.eq(LibStub("AceConfigDialog-3.0",true),nil)
+        ctx.eq(LibStub("AceGUI-3.0",true),nil)
+    end
+    local home=assert(lib.NewFormPage({app="Probe",id="home",title="Home",registry=bridge,items={field}}))
+    local view=assert(lib.NewSettingsWindow({app="Probe",title="Probe",native=true,pages={home}}))
+    assert(view.Open())
     ctx.eq(writes,0)
+    ctx.click(view.form.rows[1].control)
+    ctx.advance(.1)
+    view.Close()
+    assert(view.Open("home"))
+    ctx.ok(not view.form.rows[1].control:GetChecked())
+    ctx.eq(writes,1)
+    view.Close()
+    if bridge then bridge.Release() end
 end
 
 local function legacy(ctx,ns)
@@ -178,9 +192,12 @@ ct.test("provider identity, one writer and safe missing support",{checkThat="mis
     elseif kind=="C" or kind=="H" then
         local active,why=ns.LTTProvider(17,"NewSettingsWindow","NewProfilesPage")
         if old then ctx.eq(active,nil);ctx.eq(why,"older")
-        elseif kind=="C" then registered(ctx,assert(active))
+        elseif kind=="C" then ctx.ok(active)
         else hostStore(ctx,assert(active)) end
     else managed(ctx,ns,kind,old) end
-    if not old and kind~="C" then transfer(ctx) end
+    if not old then
+        form(ctx,lib,kind=="C")
+        transfer(ctx)
+    end
     ctx.same(ctx.sent(),{})
 end)
