@@ -12,6 +12,10 @@ Default to **read-only recommendations**. A request for advice does not authoriz
 3. Choose the smallest supported composition. Distinguish public components, composition, addon logic, Blizzard behavior and reusable gaps. Preserve host decisions, profiles, saved data, transactions and protected actions. Require NewProfilesPage for profile management. Never render Profiles with Ace, a custom page or a legacy fallback. Never patch pooled widgets or add a dependency to imitate an available control.
 4. For a gap, inspect the requested source and [existing issues](https://github.com/NullStatBonus/wow-libthatthat/issues?q=is%3Aissue) including closed reports. If inaccessible, say what remains unverified. Give a safe fallback plus the smallest reproduction and pass condition. Draft an issue only if requested. Obtain separate authorization to publish it.
 
+## Pick the first working example
+
+For “remember a preference per profile”, use the [managed starter](references/first-addon.md#generate-an-approved-starter). For “show a temporary supply list”, use [the tracker](references/first-addon.md#temporary-tracker). Both include a working feature, both manifests and tests. Ask about player behavior when needed. Leave framework selection out of the default path. Existing hosts use the [migration notes](references/player-tasks.md#existing-addons-on-17).
+
 ## Answer compactly
 
 Lead with one choice per task. Link the corresponding **pinned example** in the guide. Use only relevant lines.
