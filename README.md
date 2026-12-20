@@ -1,6 +1,6 @@
 # LibThatThat-1.0
 
-**1.0.17 candidate** · [Generate an addon](docs/TOOLING.md) · [Review the working examples](docs/foundation/index.html) · [Qualification and live checks](tasks/ux-foundation/qualification.md)
+**1.0.17** · [Generate an addon](docs/TOOLING.md) · [Review the working examples](docs/foundation/index.html) · [Qualification and live checks](tasks/ux-foundation/qualification.md)
 
 Embed **minor 17** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Use [native copy windows](docs/BUTTONS.md#native-snapshots) and [rendered settings pages](docs/SETTINGS.md#rendered-pages) without a GUI framework. Existing Ace integrations retain their original entry points. See the [five adoption plans](docs/ADOPTION.md).
 

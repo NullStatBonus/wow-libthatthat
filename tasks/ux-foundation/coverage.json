@@ -35,7 +35,7 @@
     "era": "unverified",
     "forever": "unverified"
   },
-  "combinedApproval": "pending",
+  "combinedApproval": "approved",
   "flows": [
     {
       "id": "UX01",
