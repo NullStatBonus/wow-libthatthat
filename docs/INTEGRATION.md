@@ -1,6 +1,8 @@
-# Integrate LibThatThat-1.0 minor 16
+# Integrate LibThatThat-1.0 minor 17
 
 First, [audit the addon and record the findings](ADOPTION.md#start-with-an-audit). Use the audit to choose the APIs and identify which player tasks need a browser review.
+
+Start a new addon with [the generator](TOOLING.md). Minor 17 adds [rendered settings](SETTINGS.md#rendered-pages) and [native copy](BUTTONS.md#native-snapshots). Both run without a GUI framework. An existing host keeps its startup, events and store.
 
 Use [NewProfilesPage](PROFILES.md) for one consistent settings page and confirmation flow across addons. Require minor 16 for this descriptor.
 

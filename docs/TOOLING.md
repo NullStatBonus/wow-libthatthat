@@ -4,18 +4,35 @@
 
 For a new addon, [audit the planned player tasks](ADOPTION.md#start-with-an-audit) before generating the starter. For an existing addon, begin with its actual source and package.
 
-Run from a clean LTT checkout with Python 3, Git, CheckThat and an audited Ace3 Libs folder. The examples use sibling clones. Pin the Ace3 source as in [CI](../.github/workflows/verify.yml). The starter copies the required modules and license locally. Players need only the generated addon.
+Use a reviewed LTT checkout, Python 3.9+, Git and the [pinned CheckThat setup](../.github/workflows/verify.yml). Set `CT` to the toolkit executable. The generator downloads and checks the pinned dependencies on first use. Players install one addon folder.
 
 ```sh
-pin=$(git rev-parse HEAD)
-ace=../wow-keepthat/KeepThat/Libs
-python3 tools/starter.py FirstThat build/FirstThatProject --ace "$ace" --revision "$pin"
+python3 tools/starter.py FirstThat build/FirstThatProject
 cd build/FirstThatProject
-../../../wow-checkthat/tools/ct test FirstThat --tests tests --client both
 python3 ../../tools/inventory.py FirstThat --verify FirstThat.zip
+"$CT" test FirstThat --tests tests --client both --strict --ui-source
 ```
 
-Choose a fresh project path. Extract FirstThat.zip to Interface/AddOns. Open /firstthat, change the greeting, switch profiles and reload. Check /firstthat diagnostics against About. Customize Main.lua and the locale table and retain the generated tests outside the shipping folder. The host owns FirstThatDB and all actions.
+Choose an unused output path. Open `/firstthat` and enable the greeting. Switch to a different profile with `/firstthat settings profiles`, switch back and reload. Confirm that the value follows the profile. Compare `/firstthat diagnostics` with About. The host owns FirstThatDB. Only ship the verified FirstThat folder from the ZIP.
+
+### What gets installed
+
+| Author option | Startup | Additional modules | Storage |
+| --- | --- | --- | --- |
+| None | Native addon load and login | None | AceDB |
+| `--preset ace3` | AceAddon | AceEvent with `--events` | AceDB |
+| `--preset foundry` | Foundry 1.0.118 | Events and Lifecycle | AceDB |
+| `--tracker` | Temporary native tracker | None | None |
+
+All builds embed LibStub and LTT. Managed builds add CallbackHandler and AceDB and share the same Home, Profiles and About code. No AceGUI, AceConfig, AceDBOptions or Foundry.DB is needed. `--events` adds a practice merchant-close cancellation. It cannot buy anything. Choose startup at build time. Keep an existing addon's startup and database owner when integrating.
+
+Edit `Main.lua` and `Locales.lua` to change the feature. Add tests outside the addon. Keep the generated loader and dependency scripts intact. `starter.json` records the setup, reason, writer and module pins. Replay the original setup in a fresh directory with `--project path/to/starter.json`. Use `--cache path` or `LTT_CACHE` to choose the package cache and `--offline` to prohibit downloads. `--ace path` accepts a local source at the exact pinned commit. `--foundry path` accepts the packaged release ZIP.
+
+### Verify an author build
+
+`tools/inventory.py FirstThat --startup` reports expanded scripts for Vanilla and Camelot, including nested XML. Check packaging from the reviewed LTT checkout with the embedded commit available locally. Verification refuses changed dependencies, a mismatched loader or a missing source revision. To replace a loader with your own startup, follow the existing-host workflow. Never apply the starter generator over a working addon.
+
+From the LTT root with the [CI dependencies](../.github/workflows/verify.yml) and cached archives, run `make check-startup test-starter test-foundation`. The policy tests the actual starter manifests. The client simulations exercise independent installs, mixed versions and swaps on disposable data. Real consumer checkouts stay manual.
 
 ## Existing hosts
 

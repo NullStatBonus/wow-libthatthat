@@ -4,7 +4,7 @@ const {pathToFileURL} = require("node:url")
 const {resolve} = require("node:path")
 const assert = require("node:assert/strict")
 ;(async()=>{
- const browser=await chromium.launch()
+ const browser=await chromium.launch(process.env.CI?{channel:"chrome"}:{})
  try {
   const p=await browser.newPage({offline:true,viewport:{width:1440,height:945}})
   p.setDefaultTimeout(1800)
