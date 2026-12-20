@@ -67,11 +67,18 @@ ct.test("command edges and styles remain local to the author",function(ctx)
     ctx.eq(b.buttons[1].buttonStyle,"steel","idle command has no steel edge")
     ctx.eq(c.buttons[1].buttonStyle,"gold")
     ctx.eq(a.buttons[1].buttonStyle,"outline")
-    for _,v in ipairs({a,b,c}) do
+    a.buttons[1]:Click()
+    ctx.eq(hits,0,"covered action dispatched")
+    for i,v in ipairs({a,b,c}) do
         local button=v.buttons[1]
+        v.frame:ClearAllPoints()
+        v.frame:SetPoint("LEFT",UIParent,"LEFT",10,0)
+        ctx.moveCursor(button)
+        ctx.fire("GLOBAL_MOUSE_DOWN","LeftButton")
         ctx.eq(#button.edges,4)
         for _,edge in ipairs(button.edges) do ctx.ok(edge:IsShown()) end
-        button:Click()
+        ctx.click(button)
+        ctx.eq(hits,i,"exposed action did not dispatch once")
         local control=assert(lib.NewControl(v.body,{kind="button",width=100,title="Preview",run=function() end}))
         ctx.eq(control.buttons[1].buttonStyle,button.buttonStyle)
         control.SetDisabled("No report")
