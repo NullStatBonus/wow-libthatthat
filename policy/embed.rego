@@ -13,6 +13,7 @@ expected := {
     "versions": "2,17,newer,missing,5,older",
     "duplicate": "true",
     "layers": "F-,B-,A-,T75,F-,B-,A-,T75,I25,F12.5,F+,B12.5,B+,A12.5,A+,T75,I25",
+    "edge": "F-,B50,B+,A-,T75,I25,F100,F+,B-,A100,A+,T75,I25",
     "invalid": "nil,nil,0",
     "transactions": "begin,stop,restore,cancel,begin,stop,restore,cancel,nil,begin,stop,restore,cancel,nil,begin,stop,write17,restore,cancel,nil",
     "selection": "true,A2,A2,B1",

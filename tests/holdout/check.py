@@ -35,6 +35,7 @@ mutations = {
     "optional": ('return nil,"Ace3"', 'return true,"Ace3"'),
     "independent": ('if not host.native then', 'if true then'),
     "versions": ("embedded=pin.minor", "embedded=active or 0"),
+    "edge": ("i == 2 and edge or i <= 3", "i <= 3"),
     "layers": ("i == 4 and text or icon", "text"),
     "transactions": ("if not eligible(owner)", "if false"),
     "selection": ("if box:GetText() == text", "if true"),

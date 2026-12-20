@@ -60,6 +60,10 @@ lib.ApplySurface(layers,0,.75,.25)
 lib.ApplySurface(layers,.125,.75,.25)
 observe("layers",joined(paint))
 paint={}
+lib.ApplySurface(layers,0,.75,.25,.5)
+lib.ApplySurface(layers,1,.75,.25,0)
+observe("edge",joined(paint))
+paint={}
 layers.icon={}
 local bad=lib.ApplySurface(layers,1,.75,.25)
 layers.icon=region("I")
