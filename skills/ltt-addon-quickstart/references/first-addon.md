@@ -23,37 +23,31 @@ Expect one choice per player task, the supporting evidence, callback and ownersh
 
 ## Review before coding
 
-1. Complete the [audit](player-tasks.md#audit-first). Check the [UX contract](https://github.com/NullStatBonus/wow-libthatthat/blob/b7abb337911a134b3ad2f40e975d8e5a0c75534b/docs/UX-CONTRACT.md) and [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50). Record findings and any unknowns.
+1. Complete the [audit](player-tasks.md#audit-first). Check the [UX contract](https://github.com/NullStatBonus/wow-libthatthat/blob/972d5f5b8cbcd14b28f58864358220dab970cb64/docs/UX-CONTRACT.md) and [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50). Record findings and any unknowns.
 2. After authorization to prototype, copy [review.html](../assets/review.html) outside the addon. From the installed skill use `cp .agents/skills/ltt-addon-quickstart/assets/review.html ./trail-review.html`. Keep the affected task, edit its sample data and handlers, and make every visible control work with fictional data. Simulate any write, transaction or protected action locally.
 3. Open `trail-review.html` in a browser by double-clicking it or running `open ./trail-review.html` on macOS. Try a click, Tab, Enter, Escape and typing in another field. Exercise success, empty, invalid, unavailable and cancelled states at widths 340, 580 and 940 and a short height. For example, choose Scan, advance from unknown to known counts and cancel. Check that the meter disappears.
 4. Ask the owner to approve the exact file revision, states and changes. Record explicit approval in the authorized issue or PR. **Wait before implementing visual changes.** Reopen material changes for review. This example and offline tests alone grant no approval.
 
 ## Generate an approved starter
 
-Use Git, Python 3.9+, LuaJIT, a fresh working folder, a verified Ace3 Libs directory and [CheckThat 1.5.0](https://github.com/NullStatBonus/wow-checkthat/tree/806f51ec482719320e281de100aca0445d0fbcfd) with its Python environment and both UI sources prepared. See [the pinned CI setup](https://github.com/NullStatBonus/wow-libthatthat/blob/b7abb337911a134b3ad2f40e975d8e5a0c75534b/.github/workflows/verify.yml) for exact sources, Ace modules, licenses and `CT_UI_SOURCE_ERA` / `CT_UI_SOURCE_FOREVER`. The commands use a POSIX shell. Set absolute paths, including the executable in `CT`. Access to the private LTT source is required. No development tools ship to players.
+Use Git, Python 3.9+, LuaJIT, a fresh working folder and [CheckThat 1.5.0](https://github.com/NullStatBonus/wow-checkthat/tree/806f51ec482719320e281de100aca0445d0fbcfd) with its Python environment and both UI sources prepared. See [the pinned CI setup](https://github.com/NullStatBonus/wow-libthatthat/blob/972d5f5b8cbcd14b28f58864358220dab970cb64/.github/workflows/verify.yml) for exact sources, Ace modules, licenses and `CT_UI_SOURCE_ERA` / `CT_UI_SOURCE_FOREVER`. The commands use a POSIX shell. Set absolute paths, including the executable in `CT`. Access to the private LTT source is required. No development tools ship to players.
 
-From a blank directory, use the precise 1.0.16 source in a separate checkout. If you already have this exact clean revision set `LTT` to that path and skip cloning. Do not switch a working consumer checkout or assume a release tag exists.
-
-```sh
-PIN=b7abb337911a134b3ad2f40e975d8e5a0c75534b
-LTT="$PWD/ltt-source"
-git clone --no-checkout https://github.com/NullStatBonus/wow-libthatthat.git "$LTT"
-git -C "$LTT" fetch origin "$PIN"
-git -C "$LTT" checkout --detach "$PIN"
-```
-
-After approval, set the two local paths below and run from the blank workspace. `TrailKitProject` must not exist. Stop if any command fails.
+Use an isolated checkout of the approved 1.0.17 candidate or its verified successor. Pin the full reviewed commit. The starter defaults to native startup and fetches only checksum-pinned archives. Set `LTT` and `CT` to absolute paths. Start in a blank workspace. Stop if a command fails.
 
 ```sh
-ACE_LIBS=/absolute/path/to/KeepThat/Libs
-CT=/absolute/path/to/wow-checkthat/tools/ct
+LTT=/absolute/path/to/reviewed/wow-libthatthat
+CT=/absolute/path/to/ct
+PIN=972d5f5b8cbcd14b28f58864358220dab970cb64
+test "$(git -C "$LTT" rev-parse HEAD)" = "$PIN" || exit 1
 OUT="$PWD/TrailKitProject"
-python3 "$LTT/tools/starter.py" TrailKit "$OUT" --revision "$PIN" --ace "$ACE_LIBS"
+python3 "$LTT/tools/starter.py" TrailKit "$OUT" --revision "$PIN"
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/TrailKit.zip"
 "$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source
 ```
 
-Expect a single installable `TrailKit/` folder, `TrailKit_Vanilla.toc` and `TrailKit_Camelot.toc`, a ZIP and separate tests. CheckThat should pass two starter tests **per client** using simulated frames. The starter has a visible settings window already. To add another approved task, copy its [recipe](player-tasks.md) into `TrailKit/Main.lua`. Bind it to the approved host action. Add strings to `Locales.lua` and checks under `tests/`. Re-run CheckThat, package into a **new** ZIP and verify the final bytes.
+Build a temporary tracker with `--tracker`. Existing AceAddon or Foundry projects can try `--preset ace3` or `--preset foundry` in a new workspace. The optional `--events` example invalidates a practice quote on merchant close. Settings and Profiles are identical across the three managed setups. Keep external data stores on their existing writer. Never install a second lifecycle in an existing project.
+
+Expect a single installable `TrailKit/` folder, `TrailKit_Vanilla.toc` and `TrailKit_Camelot.toc`, a ZIP and separate tests. CheckThat should pass the generated tests **on both clients** using simulated frames. The starter has a visible settings window already. To add another approved task, copy its [recipe](player-tasks.md) into `TrailKit/Main.lua`. Bind it to the approved host action. Add strings to `Locales.lua` and checks under `tests/`. Re-run CheckThat, package into a **new** ZIP and verify the final bytes.
 
 ```sh
 "$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source
@@ -61,7 +55,7 @@ python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --package "$OUT/review.zip"
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/review.zip"
 ```
 
-**Existing addon?** Skip generation. Follow [embedding and inventory](https://github.com/NullStatBonus/wow-libthatthat/blob/b7abb337911a134b3ad2f40e975d8e5a0c75534b/docs/TOOLING.md) and the [load order](https://github.com/NullStatBonus/wow-libthatthat/blob/b7abb337911a134b3ad2f40e975d8e5a0c75534b/docs/INTEGRATION.md). Stage `python3 "$LTT/tools/embed.py" new-stage --revision "$PIN" --ace "$ACE_LIBS"`. Preserve the host's single LibStub, Ace3 modules, licenses, localized strings, both manifests, version pins, diagnostics, profile handlers and data. Verify the actual packaged addon. Try it alone and with older and newer providers in both load orders.
+**Existing addon?** Skip generation. Follow [embedding and inventory](https://github.com/NullStatBonus/wow-libthatthat/blob/972d5f5b8cbcd14b28f58864358220dab970cb64/docs/TOOLING.md) and the [load order](https://github.com/NullStatBonus/wow-libthatthat/blob/972d5f5b8cbcd14b28f58864358220dab970cb64/docs/INTEGRATION.md). Stage `python3 "$LTT/tools/embed.py" new-stage --revision "$PIN"`. For an existing Ace host add `--ace` with the path to its audited libraries. Preserve the host's single LibStub, Ace3 modules, licenses, localized strings, both manifests, version pins, diagnostics, profile handlers and data. Verify the actual packaged addon. Try it alone and with older and newer providers in both load orders.
 
 ## Native checks
 
@@ -71,7 +65,7 @@ Only after deployment authorization, extract the verified ZIP into a test client
 
 - **No command** — check the ZIP root, client manifest, load order, errors, case and duplicate LibStub embeds.
 - **Missing, older or method name** — compare diagnostics to the shipped hash. Test alone, then reverse load order. An active minor alone cannot identify a build.
-- **Blank settings or double writes** — check Ace modules, tree registration, option paths and callbacks. Keep one writer. Avoid setters during layout.
+- **Blank settings or double writes** — check page renderers and callback ownership. For legacy Ace pages also check registration and paths. Keep one writer. Avoid setters during layout.
 - **Nothing visible** — anchor to a shown parent, check dimensions and handle returned reasons. Render again after clearing a progress view.
 - **Checkout or package mismatch** — use a clean source at the full commit, a new output path and both license files. Rebuild and verify the final ZIP.
 - **Tooltip setup fails in simulation** — prepare both matching UI sources, export absolute paths and use the pinned CheckThat runner. Report incomplete tests honestly.

@@ -4,6 +4,14 @@
 
 **20 December 2026.** Claude Opus 5.5 and agy Gemini Neon High independently reviewed the same five inputs. Each received the [current #50 contract](https://github.com/NullStatBonus/wow-libthatthat/issues/50), plan, checklist, mockup briefs and 40-row audit. Neither was given the other review. Their scope was the plan. They did not inspect the game, run the code or independently reproduce the original source findings.
 
+## Milestone reviews
+
+**M1 · 20 December 2026.** The owner selected Combined after the independent design reviews. The [implementation record](m1.md) covers corrective work from both adversarial passes, simulated evidence, cost and remaining live checks.
+
+**M2 · Pending owner approval.** [Compare the alternatives](../../docs/foundation/style.html#check/compare). Neon reviewed the prototype source. The independent reviewer exercised Chromium. Both chose **B · Recessed** for secondary actions. Its inset face exposes the whole clickable area while the raised command stays prominent. A looks like a link. C adds a second outline beside the primary action. Raised Steel remains the standard for normal commands.
+
+Review caught an inherited gold edge at zero opacity, opacity multiplying across coin and number layers, missing units with hidden icons, a detached menu after row reuse and lost focus after About recovery. [Browser regressions](../../tests/foundation/style.cjs) cover those failures, independent edge choices, longer menus, blocked actions and localized currency. Disclosures open in flow in this browser example. The comparison shares one data model and cannot prove independent owners, real popup layers, font metrics, tooltip ownership or protected input. M2 must check independent windows and reused controls on both simulated clients. Retain native checks in qualification.
+
 ## Current delivery decision
 
 See the [M1 review](baseline.md) for findings and the two independent mockup selections. The owner approved simulation-based merges on 20 December 2026. This supersedes the earlier recommendation to require a live smoke test before M2. Every milestone still needs owner approval. Do not tag the merge or include PR #91.

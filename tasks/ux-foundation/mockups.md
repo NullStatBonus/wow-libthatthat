@@ -32,6 +32,8 @@ Lead with the inert #51/#52 merchant case. Show three bundles requested, one app
 
 ## M2
 
+[Compare A, B and C](../../docs/foundation/style.html#check/compare) · [Vendor](../../docs/foundation/style.html#vendor/compare) · [Settings](../../docs/foundation/style.html#settings/compare)
+
 **A control library authors can trust.** Show real compositions for the compact checklist, a dark vendor panel and a full settings page. Include each visual family in its normal, hovered, focused, selected, pressed, disabled and error states as applicable. Change background, edge, text and icon visibility independently at 0, 50 and 100%. Include open menus, header actions, inline currency, progress and history. Recycle the same row with a new ID and style.
 
 **Compare** quiet text with an indicator, a recessed low-emphasis face, and an outlined compact trigger for secondary actions. Preserve Raised Steel primary actions and existing opt-in styles across all three. Compare Close at both scale limits and check the full hit area, label and safe Escape path.
