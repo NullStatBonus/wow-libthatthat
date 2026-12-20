@@ -4919,6 +4919,19 @@ function lib.NewStatus(parent)
     return view
 end
 
+-- Keep a release tied to the action it pressed, including pooled controls.
+function gallery.bindClick(b,run)
+    local id={}
+    b.binding=id
+    b:SetScript("OnMouseDown",function() b.pressed=id end)
+    b:SetScript("OnClick",function(...)
+        if b.binding~=id then return end
+        local down=b.pressed
+        b.pressed=nil
+        if not down or down==id then return run(...) end
+    end)
+end
+
 function lib.NewWindow(host)
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.title) or type(host.render)~="function" then return nil,"window" end
@@ -4935,8 +4948,11 @@ function lib.NewWindow(host)
             primary=item
         end
     end
+    local decision=host.decision
+    if decision~=nil and type(decision)~="boolean" then return nil,"decision" end
     local view={buttons={}}
     local f,surface=windowFrame(host,view)
+    if decision then f:SetFrameStrata("FULLSCREEN_DIALOG") end
     local focus
     local title=windowHeading(f,surface,host.title)
     local scroll,body=viewport(f)
@@ -4980,10 +4996,7 @@ function lib.NewWindow(host)
         return true
     end
     for i,item in ipairs(host.actions or {}) do
-        local b=action(f,item.title,function()
-            view.BlurAction()
-            if not disabled(item) then item.run(view) end
-        end)
+        local b=action(f,item.title)
         view.buttons[i]=b
         if item.emphasis then
             b.emphasis=item.emphasis
@@ -5058,9 +5071,21 @@ function lib.NewWindow(host)
         body:SetHeight(extent)
         setOffset(scroll,scroll:GetVerticalScroll(),extent)
     end
+    if decision then
+        local render=view.Refresh
+        function view.Refresh()
+            if pcall(render) then return true end
+            view.Close()
+            return nil,"failed"
+        end
+    end
     f:SetScript("OnSizeChanged",function() if f:IsShown() then view.Refresh() end end)
     f:SetScript("OnHide",function()
         if f:IsShown() then f:Hide() end -- do not resurrect a cleared window after Alt-Z
+        if decision then
+            popLayer(f)
+            if gallery.question==f then gallery.question=nil end
+        end
         view.BlurAction()
         local foreground=windows[#windows]==f
         forgetWindow(f)
@@ -5075,11 +5100,35 @@ function lib.NewWindow(host)
         end
     end)
     escapeFrame(f,view.Close,actionKey,view.BlurAction)
+    local opening=0
     function view.Open(restoreFocus)
+        if decision then
+            if gallery.question then return nil,"busy" end
+            if not f:GetParent():IsVisible() then return nil,"hidden" end
+            gallery.question=f
+        end
         if not f:IsShown() then focus=restoreFocus end
-        view.Refresh()
+        opening=opening+1
+        local generation=opening
+        for index,b in ipairs(view.buttons) do
+            local item=host.actions[index]
+            local function run()
+                if generation~=opening or not b:IsVisible() or not activeLayer(b) then return end
+                view.BlurAction()
+                if not disabled(item) and generation==opening and b:IsVisible() and activeLayer(b) then
+                    item.run(view)
+                end
+            end
+            gallery.bindClick(b,run)
+        end
+        if decision then
+            if not view.Refresh() then gallery.question=nil; return nil,"failed" end
+            if not f:GetParent():IsVisible() then gallery.question=nil; return nil,"hidden" end
+            pushLayer(f)
+        else view.Refresh() end
         f:Show()
         raiseWindow(f)
+        if decision then return true end
     end
     return view
 end
@@ -5184,8 +5233,12 @@ function lib.NewConfirmation(parent)
     local title=label(body,"GameFontNormalLarge","",0,0,100)
     local detail=label(body,"GameFontHighlight","",0,0,100)
     local status=lib.NewStatus(body)
-    local view={frame=f,status=status,scroll=scroll}
-    local pending
+    local total=label(f,"GameFontHighlight","",16,0,100)
+    total:SetTextColor(unpack(cream))
+    local view={frame=f,status=status,scroll=scroll,total=total,
+        cancel=action(f,""),confirm=action(f,"")}
+    local pending,pressed
+    view.confirm:SetScript("OnMouseDown",function()pressed=pending and pending.id end)
     function view.Close() f:Hide() end
     parent:HookScript("OnHide",view.Close)
     f:RegisterEvent("DISPLAY_SIZE_CHANGED")
@@ -5196,22 +5249,48 @@ function lib.NewConfirmation(parent)
     f:SetScript("OnHide",function()
         popLayer(f)
         ring(view.cancel,false)
-        local request=pending
+        view.cancel:SetScript("OnClick",nil)
+        view.confirm:SetScript("OnClick",nil)
+        local ticket=pending
         pending=nil
         f:Hide()
-        if request and request.cancel then request.cancel() end
+        if ticket then
+            gallery.question=nil
+            if ticket.opened and ticket.cancel then ticket.cancel() end
+        end
     end)
     escapeFrame(f,view.Close)
-    view.cancel=action(f,"",view.Close)
-    function view.Refresh()
-        local r=pending
-        if not r then return end
+    local function validate(r,ticket)
+        for _,field in ipairs({"title","summary","label","reason","confirmTitle","total","cancelTitle"}) do
+            local value=r[field]
+            if not ((field=="total" or field=="cancelTitle") and value==nil)
+                and not validText(value) then return field end
+            if ticket and ticket[field]~=value then ticket.id={};ticket[field]=value end
+        end
+    end
+    local function layout(ticket)
+        local r=ticket.request
         local ready,why=true
-        if r.canConfirm then ready,why=r.canConfirm() end
-        if pending~=r then return end
-        if ready then why=nil end
+        if ticket.check then ready,why=ticket.check() end
+        if pending~=ticket then return end
+        if ready==true then why=nil end
+        -- A change during validation or between press and release needs a fresh review.
+        local invalid=validate(r,ticket)
+        if invalid then return nil,invalid end
         local w=math.max(1,math.min(420,UIParent:GetWidth()-56))
-        local available=math.max(1,UIParent:GetHeight()-102)
+        local bw=w/2-4
+        local function caption(b,text)
+            b.title:SetText(text)
+            b:SetWidth(bw)
+            return b.title:GetStringHeight()+10
+        end
+        local buttons=math.max(32,caption(view.cancel,r.cancelTitle or CANCEL),caption(view.confirm,r.confirmTitle))
+        total:SetText(r.total or "")
+        total:SetWidth(w)
+        total:SetShown(r.total~=nil)
+        local fixed=r.total and total:GetStringHeight()+10 or 0
+        local available=UIParent:GetHeight()-70-buttons-fixed
+        if available<24 or bw<48 then return nil,"size" end
         local function measure(width)
             body:SetWidth(width)
             title:SetWidth(width)
@@ -5224,43 +5303,72 @@ function lib.NewConfirmation(parent)
             y=y+detail:GetStringHeight()+12
             status.frame:ClearAllPoints()
             status.frame:SetPoint("TOPLEFT",0,-y)
-            return y+status.Render(width,ready and "warning" or "error",r.label,why or r.reason)
+            return y+status.Render(width,ready==true and "warning" or "error",r.label,why or r.reason)
         end
         local extent=measure(w)
-        if extent>available then extent=measure(math.max(1,w-28)) end
+        if extent>available then extent=measure(w-28) end
         body:SetHeight(extent)
         local h=math.min(available,extent)
         place(scroll,f,16,16,body:GetWidth(),h)
         setOffset(scroll,scroll:GetVerticalScroll(),extent)
         local y=h+30
-        view.cancel.title:SetText(r.cancelTitle or CANCEL)
-        view.confirm.title:SetText(r.confirmTitle)
-        view.confirm:Update(false,not ready)
-        place(view.cancel,f,16,y,w/2-4,32)
-        place(view.confirm,f,20+w/2,y,w/2-4,32)
-        f:SetSize(w+32,y+48)
+        total:ClearAllPoints()
+        total:SetPoint("TOPLEFT",16,-y)
+        y=y+fixed
+        view.confirm:Update(false,ready~=true)
+        place(view.cancel,f,16,y,bw,buttons)
+        place(view.confirm,f,20+w/2,y,bw,buttons)
+        f:SetSize(w+32,y+buttons+16)
+        return ready==true
+    end
+    function view.Refresh()
+        local ticket=pending
+        if not ticket or ticket.checking then return end
+        ticket.checking=true
+        local ok,ready,why=pcall(layout,ticket)
+        ticket.checking=nil
+        if pending~=ticket then return nil,"cancelled" end
+        if not ok or why then
+            view.Close()
+            return nil,ok and why or "failed"
+        end
         return ready
     end
-    view.confirm=action(f,"",function()
-        local r=pending
-        if not r or not view.Refresh() then return end
-        pending=nil
-        f:Hide()
-        r.confirm()
-    end)
     function view.Open(r)
-        if pending then return nil,"busy" end
+        if gallery.question then return nil,"busy" end
         if not parent:IsVisible() then return nil,"hidden" end
-        if type(r)~="table" or type(r.confirm)~="function" then return nil,"request" end
-        for _,k in ipairs({"title","summary","label","reason","confirmTitle"}) do
-            if not validText(r[k]) then return nil,k end
-        end
+        if type(r)~="table" or type(r.confirm)~="function"
+            or (r.cancel~=nil and type(r.cancel)~="function")
+            or (r.canConfirm~=nil and type(r.canConfirm)~="function") then return nil,"request" end
+        local invalid=validate(r)
+        if invalid then return nil,invalid end
+        -- A new opening always has a new identity, even when the host reuses r.
+        local ticket={id={},request=r,check=r.canConfirm,confirm=r.confirm,cancel=r.cancel}
+        gallery.question,pending=f,ticket
         pushLayer(f)
         ring(view.cancel,true)
-        pending=r
+        gallery.bindClick(view.cancel,function()
+            if pending==ticket then view.Close() end
+        end)
+        view.confirm:SetScript("OnClick",function()
+            if pending~=ticket or not f:IsVisible() or not activeLayer(f) then return end
+            local down=pressed
+            pressed=nil
+            if down and down~=ticket.id then return end
+            local reviewed=ticket.id
+            if not view.Refresh() or pending~=ticket or ticket.id~=reviewed or not activeLayer(f) then return end
+            pending=nil
+            f:Hide()
+            -- Do not promote a second approval underneath the same click.
+            local ok,err=pcall(ticket.confirm)
+            gallery.question=nil
+            if not ok then error(err,0) end
+        end)
         scroll:SetVerticalScroll(0)
         f:Show()
-        view.Refresh()
+        local _,why=view.Refresh()
+        if why then return nil,why end
+        ticket.opened=true
         f:Raise()
         return true
     end
@@ -5685,6 +5793,12 @@ function gallery.drop(view,frame,o,target)
     return clear
 end
 
+function gallery.validDecoration(o)
+    return type(o)=="table" and rgb(o.color) and level(o.opacity)
+        and (not o.blend or o.blend=="ADD" or o.blend=="BLEND" or o.blend=="MOD")
+        and (not o.badge or validText(o.badge))
+end
+
 function lib.NewItemCue(parent,o)
     if not parent or type(o)~="table" then return nil,"cue" end
     if o.itemDrop~=nil and not gallery.validDrop(o.itemDrop) then return nil,"itemDrop" end
@@ -5693,7 +5807,11 @@ function lib.NewItemCue(parent,o)
     place(icon,f,6,5,34,34)
     local badge=label(f,"GameFontNormalSmall","",48,24,100)
     local view={frame=f,badge=badge,menu=lib.NewActionMenu(f)}
-    local item,shift
+    local item,shift,mark
+    local function decorate()
+        if item and item.overlay then mark.Update(item.overlay)
+        elseif mark then mark.Clear() end
+    end
     local function tooltip()
         shift=IsShiftKeyDown()
         GameTooltip:SetOwner(f,"ANCHOR_RIGHT")
@@ -5728,7 +5846,7 @@ function lib.NewItemCue(parent,o)
     end
     f:RegisterForClicks("LeftButtonUp","RightButtonUp")
     f:SetScript("OnClick",function(_,button)
-        if not item then return end
+        if not item or item.disabledReason or not f:IsVisible() then return end
         if button=="LeftButton" and view.AcceptDrop then
             local _,cursor=view.AcceptDrop()
             if cursor then return end
@@ -5743,11 +5861,23 @@ function lib.NewItemCue(parent,o)
         if not entriesValid({data},"badge") or (data.actions and not entriesValid(data.actions)) then
             return nil,"item"
         end
+        if data.overlay~=nil then
+            if not (validText(data.icon) or atLeast(data.icon,1)) or not gallery.validDecoration(data.overlay) then
+                return nil,"decoration"
+            end
+            if not mark then
+                local overlay,why=lib.NewIconOverlay(icon,{parent=f,tintLayer="ARTWORK"})
+                if not overlay then return nil,why end
+                mark=overlay
+                f:HookScript("OnShow",decorate)
+            end
+        end
         leave()
         if clearDrop then clearDrop() end
         view.menu.Close()
         item=data
         icon:SetTexture(item.icon)
+        decorate()
         badge:SetText(item.badge)
         badge:SetTextColor(unpack(item.accent or gold))
         badge:SetWidth(w-54)
@@ -6104,7 +6234,8 @@ local function selectionControl(parent,o)
         end
     end)
     local function activate(id,keyboard)
-        if blocked or disabled(o) or (o.scope and o.scope()~=scope) then return end
+        local expected=scope
+        if blocked or disabled(o) or (o.scope and (o.scope()~=expected or scope~=expected)) then return end
         if command then return o.run(o.id) end
         if id then
             local found
@@ -6179,7 +6310,7 @@ local function selectionControl(parent,o)
         scope=o.scope and o.scope()
         if menu and (kind~="multi" or not o.keepOpen or previous~=scope or disabled(o)) then v.menu.Close() end
         local count=grouped and #o.choices or 1
-        if focused and focused>count then v.Blur() end
+        if focused and (focused>count or previous~=scope) then v.Blur() end
         local cols=math.max(1,math.min(count,math.floor((width+4)/(o.minWidth or 94))))
         local bw=(width+4)/cols-4
         local h=28
@@ -6234,6 +6365,9 @@ local function selectionControl(parent,o)
             end
             local key=grouped and item.id or nil
             b:Bind(text,function(keyboard) if b:IsVisible() then activate(key,keyboard) end end,on,reason)
+            if command and o.scope and (not b.binding or previous~=scope) then
+                gallery.bindClick(b,function()if not b.reason then b.run() end end)
+            end
             b.tip=item.tip or text
             local x=8
             if item.icon then
@@ -7505,9 +7639,7 @@ function lib.NewIconOverlay(target,options)
         if slot.owner~=v then return nil,"released" end
         v.Clear()
         if protected() then return nil,"combat" end
-        if type(o)~="table" or not rgb(o.color) or not level(o.opacity)
-            or (o.blend and o.blend~="ADD" and o.blend~="BLEND" and o.blend~="MOD")
-            or (o.badge and not validText(o.badge)) then return nil,"decoration" end
+        if not gallery.validDecoration(o) then return nil,"decoration" end
         if o.opacity==0 or not target:IsShown() or (target.GetTexture and not target:GetTexture()) then return true end
         local function draw(i,point,other,w,h)
             local t=slot[i]
