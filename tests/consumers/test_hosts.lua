@@ -179,8 +179,9 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
             ctx.eq(progress.fill:GetWidth(),60)
             progress.Clear()
         end
-        if pin==15 and name~="ClosestVendor" then
-            assert(host.ns.LTTProvider(15,"NewProgress","NewList","NewMultiline","SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
+        ctx.eq(type(lib.NewProfilesPage)=="function",minor>=16)
+        if pin==16 and name~="ClosestVendor" then
+            assert(host.ns.LTTProvider(16,"NewProfilesPage","NewProgress","NewList","NewMultiline","SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
             for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do

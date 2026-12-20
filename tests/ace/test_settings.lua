@@ -95,7 +95,7 @@ ct.test("real AceConfig callbacks, focus, independent hosts, release and fallbac
     ctx.eq(values.extra.future,"saved")
 end)
 
-ct.test("AceDBOptions profile round trip and rollback",function(ctx)
+ct.test("LTT profile round trip and rollback with AceDB storage",function(ctx)
     local lib = LibStub("LibThatThat-1.0")
     local db = LibStub("AceDB-3.0"):New("FixtureDB",nil,true)
     local initial = db:GetCurrentProfile()
@@ -108,22 +108,25 @@ ct.test("AceDBOptions profile round trip and rollback",function(ctx)
         ctx.eq(db.profile.limit,0)
         ctx.eq(db.profile.future.key,"untouched")
     end
-    local profiles = assert(lib.ProfileOptions(db))
-    LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable("ProfilesFixture",
-        {type="group",name="Fixture",args={profiles=profiles}})
+    local profiles=assert(lib.NewProfilesPage({
+        read=function()return {owner=db,active=db:GetCurrentProfile(),names=db:GetProfiles(),
+            character="Custom",default=initial} end,
+        apply=function(_,key) db:SetProfile(key);return true end,
+    }))
     local view = assert(lib.NewSettingsWindow({app="ProfilesFixture",title="Fixture",
         scope=function() return db:GetCurrentProfile() end,pages={
             {id="home",title="Home",render=function() return 50 end},
-            {id="profiles",title="Profiles"}}}))
+            profiles}}))
     assert(view.Open("profiles"))
     assert(view.Refresh())
     verify()
-    local new = control(view,"new")
-    new:SetText("Custom")
-    new:Fire("OnEnterPressed","Custom")
+    local p=view.profiles
+    p.switch.buttons[1]:Click()
+    p.question.confirm:Click()
     ctx.eq(db:GetCurrentProfile(),"Custom")
     db.profile.enabled=true
-    control(view,"choose"):Fire("OnValueChanged",initial)
+    p.switch.buttons[1]:Click()
+    p.question.confirm:Click()
     verify()
     view.Close()
     ctx.reload()

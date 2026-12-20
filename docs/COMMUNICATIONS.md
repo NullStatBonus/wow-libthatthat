@@ -53,7 +53,7 @@ python3 -B tests/consumers.py --public
 make test-consumers
 ```
 
-Run the first command after `export` on a public checkout. The Make target includes private SellThat. To run just these checks, use `python3 -B tests/consumers.py --communications-only` with optional `--public`. Add `--require-parity` to exit unsuccessfully while any transaction defect reproduces. The normal build requires the exact pinned outcomes. Advance the host SHA, checkout in CI, expectation and counts together. When a host fixes a defect, replace its `REPRO` case with the intended assertion and remove that expected count. Revert those edits together on rollback.
+Run the first command after `export` on a public checkout. The Make target includes private SellThat. To run just these checks, use `python3 -B tests/consumers.py --communications-only` with optional `--public`. Add `--require-parity` to exit unsuccessfully while any transaction defect reproduces. The [manual consumer workflow](../.github/workflows/consumers.yml) requires the exact pinned outcomes. Advance the host SHA, manual checkout, expectation and counts together. When a host fixes a defect, replace its `REPRO` case with the intended assertion and remove that expected count. Revert those edits together on rollback.
 
 ## Frozen CheckThat replay
 
