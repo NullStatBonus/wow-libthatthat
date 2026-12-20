@@ -59,6 +59,7 @@ const assert=require("node:assert/strict")
    }
   }
   await design("a")
+  assert.equal(await q(".entry .expand-icon rect").count(),14)
   assert.equal(await q(".substeps").count(),1)
   await design("icons")
   assert.equal(await q(".substeps").count(),3)

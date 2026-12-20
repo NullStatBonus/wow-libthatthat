@@ -28,7 +28,7 @@ const topics={
 }
 const designs={prior:"16 · Jump inside More",a:"A · Split",b:"B · Labels",c:"C · Reveal"}
 const labels={prior:"Title opens menu",a:"Expand on the left",b:"Two named buttons",c:"Expand actions on focus"}
-const marks={chevron:"1 · Chevron",box:"2 · Boxed plus / minus",folder:"3 · Gold folder"}
+const marks={chevron:"1 · Chevron",box:"2 · Boxed + / − (default)",folder:"3 · Gold folder"}
 function mark(type,open){
  const path=type==="chevron"?
   `<path d="${open?"M3 6l5 5 5-5":"M6 3l5 5-5 5"}" stroke-width="2.4"/>`:
@@ -91,7 +91,7 @@ function checklist(v){
  s.page=Math.min(s.page,Math.max(0,Math.ceil(ids.length/14)-1))
  function row(id){
   const label=esc(name(id)),active=id===s.selected,expanded=s.expanded.has(id),locked=id===10
-  const expand=btn("expand",icon?mark(v,expanded):v==="b"?(expanded?"− ":"+ ")+t("steps"):expanded?"▾":"▸",id,"side",named((expanded?t("fold"):t("expand"))+" · "+name(id))+' aria-expanded="'+expanded+'"')
+  const expand=btn("expand",split?mark(icon?v:"box",expanded):v==="b"?(expanded?"− ":"+ ")+t("steps"):expanded?"▾":"▸",id,"side",named((expanded?t("fold"):t("expand"))+" · "+name(id))+' aria-expanded="'+expanded+'"')
   const more=btn("more",v==="b"?t("more"):"•••",id,"side",named(t("more")+" · "+name(id)))
   const reveal=btn("reveal",t("actions")+" ›",id,"side",named(t("actions")+" · "+name(id))+' aria-expanded="false"')
   const main=btn(v==="prior"?"more":"jump",`<span class="pos ${id<3?"complete":""}">${active?"▶":id<3?"✓":id}</span><span class="caption">${label}</span><span class="step-count">${locked?"Locked":id<3?"4 / 4":active?s.step+" / 4":"0 / 4"}</span>`,id,"jump",named((v==="prior"?t("more"):t("jump"))+" · "+name(id)+(locked?" · Auction House closed":""))+(active?' aria-current="step"':"")+(locked&&v!=="prior"?' aria-disabled="true"':""))
