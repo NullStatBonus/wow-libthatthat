@@ -1,0 +1,69 @@
+# Roadmap review decisions
+
+[Revised roadmap](plan.md) · [Findings](audit.md) · [Checklist](todo.md) · [Release mockups](mockups.md)
+
+**20 December 2026.** Claude Opus 5.5 and agy Gemini Neon High independently reviewed the same five inputs. Each received the [current #50 contract](https://github.com/NullStatBonus/wow-libthatthat/issues/50), plan, checklist, mockup briefs and 40-row audit. Neither was given the other review. Their scope was the plan. They did not inspect the game, run the code or independently reproduce the original source findings.
+
+## Current delivery decision
+
+See the [M1 review](baseline.md) for findings and the two independent mockup selections. The owner approved simulation-based merges on 20 December 2026. This supersedes the earlier recommendation to require a live smoke test before M2. Every milestone still needs owner approval. Do not tag the merge or include PR #91.
+
+## Scope change after the first two reviews
+
+The owner clarified that application services should be swappable, that LTT should retain its own visual implementation and that a small AceDB dependency is acceptable. The [revised plan](plan.md#three-backends-one-experience) replaces the extra renderers with real native WoW, Ace3 and Foundry startup tests. The default managed starter embeds AceDB and CallbackHandler. Existing host stores remain supported. Prior reviewer comments on M1r, M1t and QR below describe earlier tasks and do not constitute approval of this scope.
+
+## Service boundary review
+
+**Claude Opus 5.5 and agy Gemini Neon High both supported baseline work only.** Each reviewed the revised plan, checklist, mockup brief, audit and #50 text independently. Both asked to keep M1 on hold for B6. This review covers the application services proposal. Earlier feedback about swapping renderers is preserved below for context.
+
+| Feedback | Revision for owner review at B6 |
+| --- | --- |
+| Both · a second prompt could silently drop a request | UX18, M1s and M6a separate settlement from authorization. Explicitly defer the second request or cancel the first with a result before replacement. A stale click dispatches nothing. Keep UX37 native and inert. |
+| Opus · a startup change alone proves too little | M1u uses one merchant-close declaration to test actual native, AceEvent and Foundry registrations, teardown and re-enable. No global event service or new renderer. |
+| Both · protect an existing Foundry.DB user | M1v adds a populated H fixture. Its existing writer survives reload and rollback. The shared unavailable page handles missing profile operations. AceDB never opens that root. |
+| Neon · simulations cannot qualify the minimal bundle | M1 requires real Era and Forever load, profile callbacks and persistence before M2. Compare a clean native package with the two framework packages. |
+| Neon · reduce repeated testing | Use one native round trip per client at M1. Keep all six directed package changes once in automated qualification. Run the full matrix at M1, M3 and qualification, plus changes affecting shared services. |
+
+These changes reflect the reviews. The reviewers did not run the tests or approve the resulting edits. The new baseline and milestone approvals are still open.
+
+## First pass
+
+**Both advised holding implementation.** They supported LTT-first delivery, the single Profiles experience and host ownership. They found that switching storage alone did not prove rendering independence, and that decisions, gameplay safety and real-host evidence came too late.
+
+| Concern | Reviewer | Resolution |
+| --- | --- | --- |
+| Safety before irreversible actions | Both | B5 and M1s test #51 and #52 with an inert merchant. Validate before M3e uses destructive commands. Replay in M6. |
+| Equivalent storage paths leave renderer coupling untested | Both | B4 names the interface constraints. M1r uses a recording renderer. QR requires an independent working control implementation with unchanged feature code. Keep the portability claim narrow. |
+| Six intermediate contracts are premature | Both | Use six internal milestones and a single proposed version. Candidate APIs remain changeable. Only distributed runtimes need a fresh minor. No independent addon loses its old call path. |
+| Building a second AceConfig interpreter | Neon | Give LTT the form definitions. M3c–e accepts explicit field bindings for #77 and #78. Avoid general option-tree translation and any automatic mixed rendering. |
+| Settings and visual work too broad | Opus | Use approved default roles for M1. M2 establishes variations. M3 separates registration and launchers from fields and confirmations, with a checkpoint between them. |
+| Review steps absent from the task sequence | Opus | Add opening approval and closing comparison tasks at every milestone. Show complete galleries every time. Use alternatives for disputed decisions. Keep fixed visuals in pure backend comparisons. |
+| No native entry criteria or combat-specific fixture | Both | B0 names a tester and builds. B2 and M1a need native evidence before input sign-off. M4e isolates protected controls and tests deferred layout. |
+| Real-world coexistence | Neon | M5p and M6c test two companions, three notices, a decision and a sample. Use existing defaults first. Share only placement if two owners demonstrate a remaining collision. |
+| Regressions in old addons and test integrations | Neon | M1x explicitly replays UX-10. The provider matrix includes old-only providers, partial capabilities, both orders and independent fallback behavior. |
+| Coverage gaps, especially audit 31–40 | Both | Each UX ID names implementation tasks, a closing milestone, evidence requirements and a pass condition. M5f covers tab and minimap lifecycle. M6n covers trainer filtering and reset warnings. Q0 verifies the map. |
+| Unproven usability and cost | Both | Test native contrast, minimum scale, targets, keyboard and localization. Compare pinned examples and selected disposable host trials. Separate synthetic costs from native p95 and time manual work. Re-estimate after proof. |
+
+## Where the recommendations differed
+
+- **Alternatives.** Opus requested explicit alternatives for import. Neon cautioned against inventing three variants for an invisible backend change. Show three working import layouts, then vary the backend under the same approved screen and compare behavior. Keep a complete gallery even for a backend-only release.
+- **Compatibility.** Keep the shipped Ace route where required. Avoid a generic interpreter and avoid removing the ability to migrate a registered field without duplicating its writes. Reuse approved LTT components for every new visible control.
+- **Placement and budget.** Neon proposed shared slots and a hard byte cap. Verify collision behavior before adding a new shared service. Keep measured size growth as a qualification decision with an explicit exception process. Never trade away accessibility, input safety or data integrity to meet it.
+- **Host trials.** Use local disposable trials for line counts. No changes to working addon branches. Private SellThat trials remain opt-in. No production changes or requests to integrate during this roadmap.
+
+## Second independent pass
+
+**Both supported starting baseline B0–B5 only.** They found no remaining planning blocker to measuring the current state and preparing the baseline gallery. This is advisory feedback. Owner authorization, implementation, release and adoption are separate.
+
+Both reviewers received the revised four planning files and the same contract again, separately. Their additional recommendations are reflected below. The decision below records the second pass at that time.
+
+| Requested correction | Recorded decision |
+| --- | --- |
+| Both · prove a functioning renderer early | M1r keeps the recorder. M1t swaps real construction and teardown on one representative flow before M2. QR repeats the experiment during qualification. |
+| Both · baseline ownership and alignment | B3 fixes the line-count denominator. B5 assigns the baseline gallery. B6 records owner acceptance of scale, hit areas, comparison, revised estimates and M1 scope. Each milestone approval covers backend work as well as visual work. |
+| Opus · stale review builds | Record every eligible file hash and identify the actual winner where possible. Reject a stale equal-minor test even when the version string appears correct. |
+| Opus · compatibility with existing installations | QP requires manual testing of unchanged pinned packages with the candidate harness, both load orders and both clients. Keep private checkout selection explicit and separate from CI. |
+| Neon · protection before price | UX25 and M6d verify KT and ST section ordering, Shift-only details, no hover scans and stale replies. M6g separately records bag-provider evidence. |
+| Neon · live evidence versus simulation | Record pending native states explicitly. Allow offline preparation while blocking native claims, #87 closure, M4 sign-off and qualification without the required native results. |
+
+**Limits.** These are independent design reviews of supplied documents. No reviewer certified runtime behavior, production compatibility, timelines, visuals or the availability of the game installation. All proposed releases and design changes remain subject to owner review.

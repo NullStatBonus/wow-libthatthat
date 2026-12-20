@@ -4,6 +4,10 @@
 
 Each addon ships independently. The acceptance test starts with what a player sees after opening Settings. Embedding a new file or decorating a few existing widgets leaves the adoption incomplete.
 
+**Next integration round follows the LTT merge.** Use the [readiness plan](../tasks/ux-foundation/plan.md). After the library ships, audit and update or create one integration issue per project, then migrate KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat. All addon-owned presentation uses LTT. Include startup, errors, missing-dependency states, attached windows, alternate entry points and secondary actions. Prove those paths without Ace-rendered controls, host-built replacements or child-frame patches. Record native or protected boundaries and the exact reason with a test. The host retains eligibility, storage, commands and transactions. Each addon remains independently releasable.
+
+**Proposed destination.** [Three supported backends](../tasks/ux-foundation/plan.md#three-backends-one-experience) share one LTT presentation. Preserve each existing addon's working storage, data ownership and lifecycle by default. Adoption never requires a database migration or backend selection in each screen. The instructions below describe the shipped version. Foundry and the new starter behavior are pending qualification.
+
 ## Start with an audit
 
 Every new LTT integration starts with an audit. Record the findings in the addon's integration issue **before planning the migration, building mockups, changing the embedded pin or writing integration code**. For an upgrade or an extension, link the previous audit and check what changed. For a new addon, map the intended player tasks and flag anything that has no implementation yet.

@@ -1,0 +1,83 @@
+# Before the migration · 1.0.16
+
+20 December 2026 · [Audit snapshots](audit.md) · [Comparison criteria](plan.md#one-readiness-decision) · [Checklist](todo.md)
+
+**The first opportunity is setup cost.** A generated TrailKit ships 301,811 bytes of AceGUI and AceConfig for a window that shows one preference, Profiles and About. All three managed starters must work without these packages. LibStub, CallbackHandler and AceDB together occupy 37,985 bytes before common license files. Removing unused UI modules is worth measuring separately from changes in LTT.
+
+## Package evidence
+
+All five local runtime trees matched the [pinned sources](audit.md) byte for byte. CheckThat advanced from `1089772d` to `d91cd26e` outside its addon directory. The other local heads stayed at the audit revisions. Both manifests passed inventory with equivalent library order for Era 11509 and Forever 16001. Every embedded LTT was 296,261 bytes with SHA-256 `d2a926ea3f70381be3ff81cdb26c7b1aa0cf041cf6837fa1ac4f80b3d162dd43`.
+
+| Local addon | Source head | Files under Libs in load order¹ | Installed bytes | Repacked ZIP bytes |
+| --- | --- | ---: | ---: | ---: |
+| KeepThat | ff82f02e | 36 | 2,053,636 | 492,687 |
+| SellThat | 68b862bf | 31 | 2,142,781 | 616,662 |
+| Don't Do That | 6a7bbba4 | 37 | 1,654,849 | 453,049 |
+| CheckThat | d91cd26e | 37 | 1,435,360 | 421,435 |
+| Closest Vendor | cedde56f | 29 | 1,085,513 | 312,169 |
+| Generated TrailKit | 617f688f | 34 | 679,310 | 184,819 |
+| Temporary tracker fixture | 617f688f | 3 | 300,194 | 75,352 |
+
+¹ Count Lua scripts reached via the TOC and nested XML, including LibStub and Versions.lua. Installed size sums file lengths. ZIPs are locally reconstructed using [inventory.py](../../tools/inventory.py) and Python 3.9.6 DEFLATE. Verify each entry against the source directory. No downloaded release, player install, human session or live compatibility is implied. The v16 inventory ignores non-Libs script ordering. A successful inventory alone cannot certify host startup order.
+
+| TrailKit dependency directory | Installed bytes | Lua bytes on load path |
+| --- | ---: | ---: |
+| LibStub | 1,366 | 1,366 |
+| LTT, license and generated versions | 299,856 | 298,786 |
+| CallbackHandler | 7,977 | 7,759 |
+| AceDB | 28,642 | 28,434 |
+| AceAddon | 25,245 | 25,034 |
+| AceConsole | 8,258 | 8,045 |
+| AceConfig including Registry, Cmd and Dialog | 99,820 | 98,694 |
+| AceGUI including widgets | 201,991 | 200,540 |
+
+Another 1,751 bytes cover the Ace license and revision. Host files account for 4,404 bytes. Load-path bytes measure source size. KeepThat, Don't Do That and CheckThat embed AceDB. SellThat and Closest Vendor do not. Preserve their existing stores.
+
+## Code to compare
+
+Count physical production Lua lines in the inclusive spans below at the pinned revisions. Drop blank and comment-only lines. Count a line with executable code and a trailing comment once. Retain local glue, entry points, host decisions inside callbacks and calls to shared helpers. Never count a shared line twice. Exclude tests, generated files, embedded libraries, unrelated helper bodies and the separately reported legacy branches. Track moved helper code at its new location. Preserve the task when comparing compacted or generated code.
+
+| Scope | Active lines | Separate legacy lines | Active target for at least 25% reduction |
+| --- | ---: | ---: | ---: |
+| UX01 · CheckThat plan import | 114 | 94 | ≤85 |
+| UX05 · Closest Vendor rows and picker | 185 | 71 | ≤138 |
+| UX17 · Closest Vendor shell, drag and gear | 151 | 0 | ≤113 |
+
+**UX01** · [Debug/Export.lua](https://github.com/NullStatBonus/wow-checkthat/blob/1089772d87e040afb8fecfa8404d275c802a2189/CheckThat/Debug/Export.lua#L146) 80, 82–93, 115–117, 128, 139, 146–210, 243 (79). Core/Slash 115 and 259 (2), UI/Card 462, 570, 587–615 (31), Options/Options 95 (1), UI/Review 11 (1). The direct Ace editor at 146–200 accounts for 54 lines. Separate plain editor and reuse path at 8–76 and 211–242 (94), also used for UX30 copy recovery. Exclude read-only copy proxy and plan parser.
+
+**UX05** · [Tracker.lua](https://github.com/NullStatBonus/wow-closestvendor/blob/cedde56fae6f4825c63caf68993bf44ff9ac5179/ClosestVendor/Tracker.lua#L98) 36, 39, 98–124, 194, 212–233, 258–272, 279–284 (65). Shared 244–246, 248, 250–252, 259, 261–314 (61). Core 570–571, 609, 641, 689–706, 708, 717–745, 1001, 1031, 1034, 1054, 1195, 1201, 1210, 1221 (59). The legacy rows at Tracker 35, 126–172, 195, 234–257 and Core 707 add 71. Exclude the non-vendor menu and test accessor at Tracker 275.
+
+**UX17** · Tracker 1–34, 37–38, 41–96, 175–193, 196–211, 286–318 (127). Core 636, 678, 710–716, 746–751, 995, 1002–1003, 1005, 1008–1010, 1051, 1237 (24). Shared HUD construction and movement count here only. Together UX05 and UX17 have 336 active lines.
+
+**Workarounds** · In UX05, 18 lines reach into controls, alter selection, query or scrolling, or defend against keyboard capture. Check Tracker 106, 114, 117–121, 222, 227, 229–230 and Shared 272–275, 297, 299–300. Goal zero. Across the [40 flows](audit.md) the primary classifications are one direct Ace editor, three Ace-rendered groups, seven widget-internals cases, four launchers, one registration, twelve custom surfaces, two native dialogs, five fallbacks and five native boundaries. A registered data source alone is not a presentation defect. Recovery checks cover KT debug copy, DDT copy/toast, ST old settings/log, CT old settings/lists and CV reports/HUD.
+
+## Author workload
+
+Use the pinned [CI dependencies](../../.github/workflows/verify.yml) and revision `617f688f80f56a14695883863dc699a361852948`. With prerequisites cached, run these commands with a fresh output directory for each trial.
+
+```sh
+python3 -B tools/starter.py TrailKit "$out" --revision "$pin" --ace "$ACE_LIBS"
+python3 -B tools/inventory.py "$out/TrailKit" --verify "$out/TrailKit.zip"
+"$CT" test "$out/TrailKit" --tests "$out/tests" --client both --strict --ui-source
+```
+
+Five runs produced six passing tests each. Median generation took 0.136 s, verification 0.040 s and tests 3.385 s. Median whole trial took 3.560 s (0.059 min). Four required arguments, one pre-staged Ace checkout, zero per-module manual copies, no backend choice and no source edits for the existing greeting. The script always includes the six Ace package directories.
+
+**One additional preference** · Add a Show tips boolean with default true to [Main.lua](../../samples/starter/Main.lua) and translate the label in Locales.lua. Three production edits in two files cover default, toggle with getter/setter and translation. One test file checks false, a second profile with default true, return to Default and reload. Use a fresh ZIP path. A single scripted trial took 0.068 s to package and 3.835 s to run eight passing checks across both clients (0.065 min combined). Human authoring, dependency acquisition and review time remain unmeasured. For the tracker comparison, stage LTT, write two manifests and one 11-line host defining two static rows. No generated managed settings, saved variable or Ace directory.
+
+**Database isolation** · LuaJIT with simulated WoW globals loaded only LibStub and AceDB 40. Create, switch, copy, reset, return and delete preserved a false value. Without CallbackHandler there was no callback registration. Loading CallbackHandler 8 before AceDB delivered two changes and one each for copy, reset and delete. Require real callbacks for managed startup.
+
+## Simulated cost
+
+CheckThat toolkit 1.5.0, LuaJIT 2.1.1794386141, macOS arm64. UI source commits `7ad9be45` and `28a0b341`. Time with Lua `os.clock()`. Each row uses one fresh process and one first open, then 12 warm-ups, a simulated ten-second idle advance, two garbage collections and five sets of 100 refreshes plus 100 close/open cycles. Each timing column for the cycles shows the median of the five 95th observations after sorting each 100. Compare independently per client and task.
+
+| Simulated setup | Harness start¹ ms | First open ms | Idle advance CPU ms | Refresh p95 µs | Reopen p95 µs | Whole Lua heap KiB before → after GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Era · TrailKit | 1,311 | 4.093 | 44.9 | 647 | 961 | 100,927 → 99,910 |
+| Forever · TrailKit | 1,908 | 4.601 | 105.0 | 568 | 1,018 | 144,729 → 142,683 |
+| Era · tracker | 1,284 | 1.598 | 56.9 | 80 | 62 | 99,974 → 98,998 |
+| Forever · tracker | 2,018 | 1.381 | 130.2 | 62 | 67 | 143,795 → 141,791 |
+
+¹ Harness start runs from test registration through fake-client initialization and addon loading to test entry. TrailKit opens Home with `ctx.slash("/trailkit")`, uses `window.Refresh()` and closes with `window.Close()`. The tracker uses a no-search `NewTracker`, `Refresh(260,120)` and hide/show. Settings defaults are 940 × 620 with a 340 × 270 minimum, the CV picker 620 × 460, CV compact rows 18 high and the CV gear 16 × 16. These are reference dimensions. Compare long text, empty and error states in the [review gallery](mockups.md).
+
+Heap figures include the entire simulator, measured after two collections at both endpoints. Idle cost includes simulator work. These samples support regression triage only. Native startup, idle cost, retained addon memory, visual fidelity and performance remain for owner validation on both live clients.

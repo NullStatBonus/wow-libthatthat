@@ -4,6 +4,30 @@
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
+## In progress · LTT first · 1.0.17
+
+**Build the library before migrating the five addons.** One candidate, six design and validation checkpoints. Internal APIs may evolve throughout the work. Keep shipped addons compatible as they load different library copies. [Review the proposed UX foundation](tasks/ux-foundation/plan.md) against [all 40 findings](tasks/ux-foundation/audit.md).
+
+**Describe the feature once.** [Native WoW, Ace3 and Foundry](tasks/ux-foundation/plan.md#three-backends-one-experience) are the three target setups. Keep existing projects on their own services and data. For new addons, generate native WoW startup by default. Managed settings include LibStub, CallbackHandler and AceDB. No other Ace module is required. A standalone widget needs no database. An optional project choice changes startup and event wiring without changing screens. Players never choose a backend.
+
+- **Profiles** · LTT renders and confirms. AceDB manages profiles in all three generated setups. Existing capable stores stay in place.
+- **Settings** · LTT renders. The host's configured backend supplies values and handles changes.
+- **Events, timers, serialization and lifecycle** · Stay with the addon and its chosen services.
+- **Themes and skins** · Belong to LTT and work independently of those services.
+
+| Internal milestone | What the author gets |
+| --- | --- |
+| [M1](tasks/ux-foundation/todo.md#m1) | Safe input and decisions, import, copy and one starter proven against three real backends |
+| [M2](tasks/ux-foundation/todo.md#m2) | Expressive style choices and consistent action, focus and opacity states |
+| [M3](tasks/ux-foundation/todo.md#m3) | One settings window and launch path with shared fields and confirmations |
+| [M4](tasks/ux-foundation/todo.md#m4) | Shared tracker, focus, field and return operations |
+| [M5](tasks/ux-foundation/todo.md#m5) | Responsive reports, windows and dense data views |
+| [M6](tasks/ux-foundation/todo.md#m6) | Safe decisions, explanations, notices and recovery |
+
+Start with the [baseline and decisions](tasks/ux-foundation/baseline.md), [measurements](tasks/ux-foundation/measurements.md) and [working gallery](docs/foundation/index.html). Owner direction on 20 December 2026 keeps PR #91 separate. Merge reviewed roadmap work only after green CI and both client simulations. Pin by commit and runtime hash without creating a tag. The owner performs live checks on the combined build.
+
+Each milestone and release needs a [comprehensive interactive mockup and approval](tasks/ux-foundation/mockups.md). Compare working alternatives for unresolved designs. See the [independent reviews and decisions](tasks/ux-foundation/reviews.md). [Qualification](tasks/ux-foundation/todo.md#qualification) ends with one combined owner review and a single candidate pin. Complete themes and optional external skins follow separately under [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+
 ## Delivery record
 
 | Release | Merge and offline CI | Runtime bytes | CheckThat consumer results across Era and Forever |
@@ -87,7 +111,7 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 **Future enhancement** · [Themes and optional skins #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89) preserves the current look as the default and explores alternative palettes, scales and styles across all widgets.
 
 1. **LTT reference work complete** · [#50–59](docs/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The reference work used minor 12. Shared command palettes require minor 13. The focus and status refinements require 14. Reproduced host failures remain open.
-2. **Independent addon reviews** · Apply the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) before migrating each host. Track [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [two communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) separately. Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
+2. **Independent addon reviews** · Resume new integration requests only after the [LTT readiness decision](tasks/ux-foundation/plan.md#one-readiness-decision). Recheck the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) against each current host. Keep [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) distinct.
 
 ## 1.0.8 consolidation
 
@@ -120,12 +144,12 @@ Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] check
 - **Collection inspector stacking.** Verify the [overlap and Escape sequence](docs/COLLECTIONS.md#inspector-stacking-check) in both live clients. CheckThat reproduced the report with synthetic materials. [CheckThat #1033](https://github.com/NullStatBonus/wow-checkthat/issues/1033) limits conclusions about native stacking. Retain the visual review gate for any change.
 
 - **Notice placement.** Test improved host defaults first. If supported combinations still overlap, pilot optional space reservations across KeepThat, Don’t Do That and Closest Vendor. Require cleanup on hide, resize and failure. Preserve manually positioned windows and each host’s notification policy.
-- **Flexible confirmations.** Keep Don’t Do That’s three-choice popup until a second host demonstrates the same need. Then evaluate an optional named action on the bounded confirmation body. Require exactly one eligible callback per completed decision.
+- **Flexible confirmations.** [Compare DDT and CV](tasks/ux-foundation/todo.md#m6) before any shared third action. A permanent exception and an alternate destination need different authorization. Keep protected transactions and native decisions in the host.
 
 ## Rules for every release
 
 - Start every addon integration with the [addon audit](docs/ADOPTION.md#start-with-an-audit). Put it first in each new adoption issue. For a new pin or expanded scope, update the affected findings before planning changes.
-- Preserve public APIs and the LibStub major. Publish each changed runtime with a new minor. Verify independent install, upgrade and rollback on both clients.
+- Preserve compatibility for already-shipped callers and the LibStub major. Internal APIs can evolve during development. Assign each distributed runtime revision a new minor. Verify independent install, upgrade and rollback on both clients.
 - For #50–59 the owner delegated LTT visual selection to [agy and independent adversarial review](docs/ROADMAP-UX-V1.md#review-and-merge-rules). Production addon UI still requires a functional addon-specific HTML mock with realistic synthetic data in a browser and explicit owner approval. Repeat for material changes. Track native verification separately from simulations.
 - Keep gameplay, transactions, protected actions, profiles and saved data in the addon. Prefer configurable components that preserve each addon’s workflow.
 - Record results against the [success measures](docs/ROADMAP-1.0.8.md#success-measures). Proposed targets include 25% less migrated adapter code, a tested starter in 30 minutes or less, and no more than 10% growth in p95 refresh time.
