@@ -68,6 +68,12 @@ Increase integer minor for every compatible change. Preserve signatures, return 
 
 Check capabilities before binding, as in [Vendor](samples/Vendor.lua#L1) and [Warning](samples/Warning.lua#L1). Missing or insufficient copies leave sample hooks unset. A real host should retain its existing local path or disable the affected feature and report through its own UI. Never depend on another addon loading first. Verify the package independently even when runtime lookup succeeds.
 
+## Settings in minor 17
+
+Use [one LTT window](docs/SETTINGS.md#form-pages) for commands and [Game Settings](docs/LAUNCHERS.md). Start with direct fields. If the addon already has a registered tree, [bind selected fields](docs/REGISTRY.md) to the original callbacks. Profiles always uses [the shared page](docs/PROFILES.md).
+
+[Compare the layouts](docs/foundation/settings.html#kt/compare) or run `/lttforms` in the review addon. Check Bank under Wrap, then open Expand to see the same selection.
+
 ## Copy windows
 
 Minor 14 adds [visible keyboard focus, disabled feedback, status tones and an optional primary footer action](docs/BUTTONS.md#action-states). Minor 13 gives `NewCopyWindow` the [shared window and action appearance](docs/BUTTONS.md). The original minor 2 calls still work. See the [retrofit guide](RETROFIT.md) for the host adapter, version checks, fallback, single-release handoff and in-game tests. Surface and movement APIs are unchanged.

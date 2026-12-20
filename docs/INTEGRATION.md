@@ -20,6 +20,19 @@ See [starter and packaging](TOOLING.md) for a complete project. Generated Versio
 
 Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
 
+## Choose the settings entry point
+
+| Existing host | Integration |
+| --- | --- |
+| Session-only tool or existing store | Use [direct fields](SETTINGS.md#direct-callbacks-without-ace) with the host's scope and write callbacks. No Ace modules required. |
+| New managed settings | Load LibStub, CallbackHandler and AceDB. Add [shared Profiles](PROFILES.md) next to the native pages. |
+| Registered options | Add AceConfigRegistry and the [named bindings](REGISTRY.md). Reuse the original handler and paths. Render the declared pages through `native=true`. |
+| Legacy AceConfigDialog | [Existing callers](SETTINGS.md#installation-and-lifetime) retain their previous dependencies during migration. Replace an entire ordinary page at a time. Keep Profiles exclusively in LTT. |
+
+For an AceDB host the minimum database setup after loading its saved variable is `local db=LibStub("AceDB-3.0"):New("TrailKitDB", {profile={greet=true}}, true)`. Supply the variable in each manifest. The [starter adapter](../samples/starter/ProfileActions.lua) shows profile ownership and [Main.lua](../samples/starter/Main.lua) shows window construction. Keep the same database name, defaults and keys during migration.
+
+Create one window per addon. Route [Game Settings and commands](LAUNCHERS.md) to that instance. Check for `NewFormPage`, `NewSettingsRegistry` and `NewSettingsLauncher` only where each is needed. A missing category API must leave the slash command available. Verify both clients, changed profiles, stale decisions, drafts and Retry before replacing a route.
+
 ## Package a copy
 
 Use Git and Python 3.9+ at build time. A player needs only the resulting addon. Choose a reviewed 40-character SHA from the private repository and save it in the consumer build configuration. Do not resolve a moving branch during packaging.

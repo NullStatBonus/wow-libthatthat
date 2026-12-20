@@ -12,9 +12,15 @@
 
 Review caught an inherited gold edge at zero opacity, opacity multiplying across coin and number layers, missing units with hidden icons, a detached menu after row reuse and lost focus after About recovery. [Browser regressions](../../tests/foundation/style.cjs) cover those failures, independent edge choices, longer menus, blocked actions and localized currency. Disclosures open in flow in this browser example. The comparison shares one data model and cannot prove independent owners, real popup layers, font metrics, tooltip ownership or protected input. Both simulated clients passed independent window and reuse checks. Native checks remain in qualification.
 
-**M3 · Pending owner approval.** [Compare the alternatives](../../docs/foundation/settings.html#kt/compare). The independent Chromium reviewer chose A · Wrap for the three locations. It saved one click and used 17 more vertical pixels in the 940 px comparison. Neon reviewed the source and preferred B · Expand for longer lists. C · Drawer adds another focus transition and a second place to synchronize edits.
+**M3 · 20 December 2026.** The owner approved A · Wrap by default with B · Expand as an author option. [Compare the alternatives](../../docs/foundation/settings.html#kt/compare). The independent Chromium reviewer chose A · Wrap for the three locations. It saved one click and used 17 more vertical pixels in the 940 px comparison. Neon reviewed the source and preferred B · Expand for longer lists. C · Drawer adds another focus transition and a second place to synchronize edits.
 
 Review found incorrect switch targets, inconsistent duplicate names, a misplaced return after a provider link, invalid price drafts after refresh, coupled provider status and a lost draft after deleting an inactive profile. Drawer changes also left other panels stale and leaked a rejection after closing. [Offline regressions](../../tests/foundation/settings.cjs) exercise these cases, both entry routes, missing bindings and Retry, disabled options, independent data and keyboard navigation. The five examples share simulated controls and fictional data. Verify actual registry callbacks, Blizzard categories, focus and persistence separately.
+
+[M3 verification](m3.md) includes stale-target and scope tests, provider coverage and remaining game checks.
+
+**M4 · Pending owner approval.** [Compare the alternatives](../../docs/foundation/tracker.html#ct/compare). Both reviewers prefer **A · Split**. At 380 px the independent Chromium review measured 248 px for the title in A and 202 px in B (188 px in German). In 48 layout combinations, 21 of 672 visible titles clipped in A, 100 in B and 34 in C. B spells out the actions. C needs an extra step to reveal them. Keep full titles accessible in every layout.
+
+Neon reviewed the prototype source. Its findings covered Back from the shopping drawer, deferred changes belonging to the wrong run, stale links and color cues on transparent backgrounds. The independent browser pass also found notes surviving a run change and the wrong item after successive removals. The [browser suite](../../tests/foundation/tracker.cjs) covers the revised flows. Native chat input, secure frames and strata remain unverified.
 
 ## Current delivery decision
 
