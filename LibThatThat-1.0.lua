@@ -300,7 +300,7 @@ local function level(n)
     return type(n) == "number" and n >= 0 and n <= 1
 end
 
-local function paint(targets, background, text, icon)
+local function paint(targets, background, text, icon, edge)
     for i, role in ipairs(roles) do
         local target = targets[role]
         if target ~= nil and type(target) ~= "function" then
@@ -313,7 +313,7 @@ local function paint(targets, background, text, icon)
     for i, role in ipairs(roles) do
         local target = targets[role]
         if target then
-            local alpha = i <= 3 and background or i == 4 and text or icon
+            local alpha = i == 2 and edge or i <= 3 and background or i == 4 and text or icon
             if type(target) == "function" then
                 if target(alpha, i <= 3 and alpha > 0) == false then return nil, role end
             elseif i > 3 then
@@ -329,13 +329,38 @@ local function paint(targets, background, text, icon)
     return true
 end
 
-function lib.ApplySurface(targets, background, text, icon)
-    if type(targets) ~= "table" or not (level(background) and level(text) and level(icon)) then
+local function channels(background,text,icon,edge)
+    return level(background) and level(text) and level(icon) and (edge==nil or level(edge))
+end
+
+function lib.ApplySurface(targets, background, text, icon, edge)
+    if type(targets) ~= "table" or not channels(background,text,icon,edge) then
         return nil, "surface"
     end
-    local ok, result, reason = pcall(paint, targets, background, text, icon)
+    local ok, result, reason = pcall(paint, targets, background, text, icon, edge)
     if not ok then return nil, result end
     return result, reason
+end
+
+-- Keep overrides on the owning controller, independent of its parent and palette.
+local function bindOpacity(view,apply)
+    local bg,ink,glyph,rim
+    local function refresh()
+        if bg then apply(bg,ink,glyph,rim) end
+    end
+    function view.SetOpacity(...)
+        if select("#",...)==0 then
+            bg,ink,glyph,rim=nil,nil,nil,nil
+            apply(1,1,1,1,true)
+        else
+            local background,text,icon,edge=...
+            if not channels(background,text,icon,edge) then return nil,"opacity" end
+            bg,ink,glyph,rim=background,text,icon,edge or background
+            refresh()
+        end
+        return true
+    end
+    return refresh
 end
 
 -- Saved offsets use parent units. SetPoint expects units of the moving frame.
@@ -672,8 +697,9 @@ local function dropFocus(b,release)
 end
 
 local blockedFace={edge={.322,.357,.4},top={.141,.157,.18},ink={.702,.733,.78}}
+local recessedFace={edge={.345,.435,.486},top={.035,.063,.08},bottom={.062,.1,.12},ink={.792,.914,.937}}
 local function paintCommand(b,style,blocked)
-    local p=blocked and blockedFace or palettes[style]
+    local p=blocked and blockedFace or b.emphasis=="secondary" and recessedFace or palettes[style]
     b.buttonStyle=style
     b.blocked=not not blocked
     if b.primary then b.primary:SetShown(not blocked) end
@@ -687,6 +713,7 @@ local function paintCommand(b,style,blocked)
     else fill:SetColorTexture(unpack(p.top)) end
     for i,edge in ipairs(b.edges) do
         local boost=i==1 and not blocked and style~="outline" and .18 or 0
+        if p==recessedFace then boost=i==1 and -.31 or 0 end
         local rgb=p.edge
         edge:SetColorTexture(math.min(1,rgb[1]+boost),math.min(1,rgb[2]+boost),math.min(1,rgb[3]+boost),1)
     end
@@ -1332,7 +1359,7 @@ local function companionButton(frame, title, width, x, y, run)
     return b
 end
 
-local function closeButton(frame, view, inset)
+local function closeButton(frame, view, inset, watchParent)
     local button = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset, -inset)
     button:SetScript("OnClick", function() view.Close() end)
@@ -1341,12 +1368,21 @@ local function closeButton(frame, view, inset)
         GameTooltip:SetText(CLOSE)
         GameTooltip:Show()
     end)
-    local function dismiss(self)
-        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    local function dismiss()
+        if GameTooltip:IsOwned(button) then GameTooltip:Hide() end
     end
     button:HookScript("OnLeave", dismiss)
     button:HookScript("OnHide", dismiss)
+    if watchParent then frame:HookScript("OnHide", dismiss) end
     return button
+end
+
+function lib.NewCloseButton(parent, options)
+    if type(parent) ~= "table" or parent == UIParent or type(parent.GetFrameLevel) ~= "function"
+        or type(parent.HookScript) ~= "function"
+        or type(options) ~= "table" or type(options.onClose) ~= "function"
+        or (options.inset ~= nil and not finite(options.inset)) then return nil, "close" end
+    return closeButton(parent, {Close=options.onClose}, options.inset or 4, true)
 end
 
 function lib.NewCompanionWindow(host, options)
@@ -2691,6 +2727,15 @@ local function showRowTip(self)
     end
 end
 
+local function rowOpacity(b,background,text,icon,edge)
+    local fill=b.edges and 1 or b.mark:IsShown() and 1 or .32
+    b.fill:SetAlpha(background*fill)
+    if b.edges then for _,line in ipairs(b.edges) do line:SetAlpha(edge) end end
+    b.title:SetAlpha(text)
+    b.info:SetAlpha(text)
+    b.icon:SetAlpha(icon)
+end
+
 local function collectionRow(parent,command)
     local b=action(parent,"",function(self)
         if self.run and not self.reason then self.run() end
@@ -3531,7 +3576,7 @@ end
 function lib.NewActionMenu(parent)
     if not parent then return nil,"parent" end
     -- Keep popups outside nested scroll clips. Dismiss with the owning control.
-    local f=lib.NewPanel(UIParent)
+    local f,surface=lib.NewPanel(UIParent)
     if parent~=UIParent then parent:HookScript("OnHide",function() f:Hide() end) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:Hide()
@@ -3540,6 +3585,16 @@ function lib.NewActionMenu(parent)
     local view={frame=f,buttons={},scroll=scroll}
     local current,items,choose,keep,width
     function view.Close() f:Hide() end
+    local hidden
+    local repaint=bindOpacity(view,function(background,text,icon,edge)
+        hidden=text==0
+        if hidden then view.Close() end
+        lib.ApplySurface(surface,background,text,icon,edge)
+        for _,b in ipairs(view.buttons) do
+            rowOpacity(b,background,text,icon,edge)
+            if b.heading then b.heading:SetAlpha(text) end
+        end
+    end)
     f:SetScript("OnHide",function()
         popLayer(f)
         if current then ring(view.buttons[current],false) end
@@ -3620,8 +3675,10 @@ function lib.NewActionMenu(parent)
         place(scroll,f,5,5,width-36,height)
         f:SetSize(width,height+10)
         setOffset(scroll,offset,y)
+        repaint()
     end
     function view.Open(anchor,entries,callback,w,keepOpen)
+        if hidden then return nil,"hidden" end
         if not anchor or not anchor:IsVisible() or not entriesValid(entries) or type(callback)~="function"
             or (w and not atLeast(w,1)) or (keepOpen~=nil and type(keepOpen)~="boolean") then return nil,"menu" end
         for _,item in ipairs(entries) do
@@ -4220,15 +4277,22 @@ function lib.NewProgress(parent)
     track:SetColorTexture(.19,.24,.29,1)
     fill:SetColorTexture(.51,.9,.68,1)
     local view={frame=f,label=title,track=track,fill=fill}
-    local width,alpha,height
+    local width,alpha,height,fraction,background
+    local function paintBars()
+        local a=background or alpha or 1
+        local known=a>0 and fraction~=nil
+        track:SetAlpha(a)
+        fill:SetAlpha(a)
+        track:SetShown(known)
+        fill:SetShown(known and fraction>0)
+        if known and fraction>0 then fill:SetWidth(width*fraction) end
+    end
     function view.Update(text,current,total)
         if not width or not validText(text) or not finite(current)
             or (total~=nil and not finite(total)) then return nil,"progress" end
         title:SetText(text)
-        local known=alpha>0 and total~=nil and total>0
-        track:SetShown(known)
-        fill:SetShown(known and current>0)
-        if known and current>0 then fill:SetWidth(width*math.min(1,current/total)) end
+        fraction=total and total>0 and math.min(1,current/total) or nil
+        paintBars()
         return true
     end
     function view.Render(w,text,current,total,opacity)
@@ -4244,16 +4308,19 @@ function lib.NewProgress(parent)
         fill:ClearAllPoints()
         fill:SetPoint("TOPLEFT",track,"TOPLEFT")
         fill:SetHeight(6)
-        track:SetAlpha(alpha)
-        fill:SetAlpha(alpha)
         f:Show()
         return height
     end
     function view.Clear()
         f:Hide()
-        width=nil
+        width,fraction=nil,nil
     end
     view.Clear()
+    bindOpacity(view,function(bg,text,_,_,reset)
+        background=not reset and bg or nil
+        title:SetAlpha(text)
+        paintBars()
+    end)
     return view
 end
 
@@ -4297,6 +4364,7 @@ function lib.NewWindow(host)
             return nil,"action"
         end
         if item.primary~=nil and type(item.primary)~="boolean" then return nil,"primary" end
+        if item.emphasis~=nil and (item.primary or item.emphasis~="secondary") then return nil,"emphasis" end
         if item.primary then
             if primary then return nil,"primary" end
             primary=item
@@ -4352,7 +4420,10 @@ function lib.NewWindow(host)
             if not disabled(item) then item.run(view) end
         end)
         view.buttons[i]=b
-        if item.primary then
+        if item.emphasis then
+            b.emphasis=item.emphasis
+            paintCommand(b,b.buttonStyle)
+        elseif item.primary then
             local mark=b:CreateTexture(nil,"ARTWORK")
             mark:SetPoint("TOPLEFT",5,-6)
             mark:SetPoint("BOTTOMLEFT",5,6)
@@ -5258,6 +5329,12 @@ local function selectionControl(parent,o)
     local menu=kind=="dropdown" or kind=="multi"
     local command=kind=="button" or kind=="icon" or kind=="row"
     if not (grouped or menu or command or kind=="toggle" or kind=="disclosure") then return nil,"kind" end
+    local trigger=kind=="button" or menu
+    if o.emphasis~=nil and (not trigger or o.emphasis~="secondary") then return nil,"emphasis" end
+    if o.align~=nil and (not trigger or (o.align~="left" and o.align~="right" and o.align~="center")) then
+        return nil,"align"
+    end
+    if o.indicator~=nil and (not menu or type(o.indicator)~="boolean") then return nil,"indicator" end
     if (grouped or menu) and not entriesValid(o.choices) then return nil,"choices" end
     if o.minWidth and not atLeast(o.minWidth,24) then return nil,"minWidth" end
     if command and type(o.run)~="function" then return nil,"run" end
@@ -5285,6 +5362,20 @@ local function selectionControl(parent,o)
         end
     end
     if menu then v.menu=lib.NewActionMenu(f) end
+    local repaint=bindOpacity(v,function(background,text,icon,edge,reset)
+        if menu then
+            if reset then v.menu.SetOpacity() else v.menu.SetOpacity(background,text,icon,edge) end
+            if v.arrow then v.arrow:SetAlpha(text) end
+        end
+        for _,b in ipairs(v.buttons) do
+            if b.run then
+                rowOpacity(b,background,text,icon,edge)
+                local hasIcon=b.icon:IsShown() and icon>0
+                local visible=(kind~="icon" and text>0) or (command and hasIcon)
+                b:SetShown(visible)
+            end
+        end
+    end)
     local function activate(id)
         if blocked or disabled(o) or (o.scope and o.scope()~=scope) then return end
         if command then return o.run(o.id) end
@@ -5365,6 +5456,10 @@ local function selectionControl(parent,o)
                 if not b.buttonStyle then b:SetPushedTexture("Interface\\Buttons\\UI-Listbox-Highlight2") end
                 v.buttons[i]=b
             end
+            if trigger and b.emphasis~=o.emphasis then
+                b.emphasis=o.emphasis
+                paintCommand(b,b.buttonStyle,b.blocked)
+            end
             local item=grouped and o.choices[i] or o
             local reason=blocked or disabled(o) or item.disabledReason or nil
             if reason and focused==i then v.Blur() end
@@ -5392,10 +5487,10 @@ local function selectionControl(parent,o)
                     end
                     b.indicator=arrow
                     -- A legacy host may supply its own indicator after construction.
-                    b:HookScript("OnShow",function() arrow:SetShown(b.indicator==arrow) end)
+                    b:HookScript("OnShow",function() arrow:SetShown(o.indicator~=false and b.indicator==arrow) end)
                     v.arrow=arrow
                 end
-                v.arrow:SetShown(b.indicator==v.arrow)
+                v.arrow:SetShown(o.indicator~=false and b.indicator==v.arrow)
                 b.title:SetMaxLines(1)
                 b.title:SetWordWrap(false)
             elseif command then on=o.selected and o.selected() or false
@@ -5404,7 +5499,7 @@ local function selectionControl(parent,o)
                 text=(kind=="toggle" and (on and "[x] " or "[ ] ") or (on and "− " or "+ "))..text
             end
             local key=grouped and item.id or nil
-            b:Bind(text,function() activate(key) end,on,reason)
+            b:Bind(text,function() if b:IsVisible() then activate(key) end end,on,reason)
             b.tip=item.tip or text
             local x=8
             if item.icon then
@@ -5415,13 +5510,14 @@ local function selectionControl(parent,o)
             end
             b.title:SetShown(kind~="icon")
             b.title:SetPoint("LEFT",x,0)
-            b.title:SetWidth(math.max(1,bw-x-(menu and 26 or 6)))
+            b.title:SetWidth(math.max(1,bw-x-(menu and o.indicator~=false and 26 or 6)))
             if kind=="button" and not item.icon then b.title:SetJustifyH("CENTER") end
             if buttonHeight then
                 b.title:SetJustifyH("CENTER")
                 b.title:SetMaxLines(1)
                 h=buttonHeight
             elseif kind~="icon" then h=math.max(h,b.title:GetStringHeight()+10) end
+            if trigger and o.align then b.title:SetJustifyH(o.align:upper()) end
         end
         for i,b in ipairs(v.buttons) do
             if i>count then b.run=nil; b:Hide()
@@ -5429,6 +5525,7 @@ local function selectionControl(parent,o)
         end
         local height=math.ceil(count/cols)*(h+4)-4
         f:SetSize(width,height)
+        repaint()
         return height
     end
     return v
@@ -5777,13 +5874,23 @@ function lib.NewSummaryCard(parent,o)
     local v={frame=b}
     v.spark=lib.NewChart(b,{kind="spark",series={{id=o.id,title=o.title,color=o.color}}})
     if not v.spark then b:Hide(); return nil,"series" end
+    local hidden
+    local repaint=bindOpacity(v,function(background,text,icon,edge)
+        rowOpacity(b,background,text,icon,edge)
+        amount:SetAlpha(text)
+        hidden=text==0
+        b:EnableMouse(not hidden)
+        b:SetEnabled(not hidden and not b.reason)
+        if hidden and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+    end)
     function v.Render(w,text,detail,rows,opacity)
         if not atLeast(w,120) or not validText(text) then return nil,"summary" end
         local selected=o.selected and o.selected()==o.id
         b:Bind((selected and "[x] " or "")..o.title,function()
-            if disabled(o) then return end
+            if hidden or disabled(o) then return end
             if o.selected and o.selected()==o.id then o.select(nil) else o.select(o.id) end
         end,selected,disabled(o))
+        repaint()
         b.tip=o.tip or (o.title.." · "..text)
         if o.icon then
             b.icon:SetTexture(o.icon)
@@ -6775,7 +6882,7 @@ do
         local height=o.height or (paste and 112)
         if height and not atLeast(height,48) then return nil,"height" end
         local f=CreateFrame("Frame",nil,parent)
-        local panel=lib.NewPanel(f)
+        local panel,surface=lib.NewPanel(f)
         panel:SetPoint("TOPLEFT")
         local scroll,body
         if height then scroll,body=viewport(panel) end
@@ -6854,9 +6961,17 @@ do
             v.submit:Update(false,not ready)
             return ready
         end
+        local override
+        local function appearance(alpha)
+            edit:SetAlpha(alpha)
+            local hidden=not paste and alpha==0
+            if hidden then edit:ClearFocus() end
+            if not paste then edit:EnableMouse(not hidden) end
+            edit:SetEnabled(not (hidden or blocked or disabled(o)))
+        end
         function v.Refresh(w,reason)
             if not atLeast(w,120) then return nil,"width" end
-            local alpha=o.textAlpha and o.textAlpha() or 1
+            local alpha=override or (o.textAlpha and o.textAlpha() or 1)
             if not level(alpha) then return nil,"alpha" end
             width,blocked=w,reason
             if paste then validate()
@@ -6865,12 +6980,12 @@ do
                 if type(value)~="string" or value:find("%z") then return nil,"text" end
                 if not write(value) then return nil,"text" end
             end
-            edit:SetAlpha(alpha)
-            edit:SetEnabled(not (blocked or disabled(o)))
+            appearance(alpha)
             return layout()
         end
         function v.Focus()
-            if blocked or disabled(o) or not edit:IsVisible() then return nil,"focus" end
+            if blocked or disabled(o) or not edit:IsVisible()
+                    or (not paste and edit:GetAlpha()==0) then return nil,"focus" end
             edit:SetFocus()
             return true
         end
@@ -6947,6 +7062,14 @@ do
             edit:ClearFocus()
             if paste and text~="" then v.SetDraft("") end
         end)
+        if not paste then
+            bindOpacity(v,function(background,ink,icon,edge,reset)
+                override=not reset and ink or nil
+                local alpha=override or (o.textAlpha and o.textAlpha() or 1)
+                appearance(level(alpha) and alpha or 1)
+                lib.ApplySurface(surface,background,ink,icon,edge)
+            end)
+        end
         return v
     end
 end
