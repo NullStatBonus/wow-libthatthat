@@ -20,9 +20,17 @@ Review found incorrect switch targets, inconsistent duplicate names, a misplaced
 
 **M4 · 20 December 2026.** The owner approved A · Split with [three disclosure icons](../../docs/foundation/tracker.html#ct/icons). Boxed plus/minus is the default. The independent visual review found it easy to distinguish from the current-step triangle. Neon preferred the chevron for small targets and flagged a risk of confusing a square with a checkbox. Keep a visible plus or minus, an independent focus rim and an explicit action name in either state. The chevron and gold folder are author choices.
 
- [Compare the alternatives](../../docs/foundation/tracker.html#ct/compare). Both reviewers prefer **A · Split**. At 380 px the independent Chromium review measured 248 px for the title in A and 202 px in B (188 px in German). In 48 layout combinations, 21 of 672 visible titles clipped in A, 100 in B and 34 in C. B spells out the actions. C needs an extra step to reveal them. Keep full titles accessible in every layout.
+[Compare the alternatives](../../docs/foundation/tracker.html#ct/compare). Both reviewers prefer **A · Split**. At 380 px the independent Chromium review measured 248 px for the title in A and 202 px in B (188 px in German). In 48 layout combinations, 21 of 672 visible titles clipped in A, 100 in B and 34 in C. B spells out the actions. C needs an extra step to reveal them. Keep full titles accessible in every layout.
 
 Neon reviewed the prototype source. Its findings covered Back from the shopping drawer, deferred changes belonging to the wrong run, stale links and color cues on transparent backgrounds. The independent browser pass also found notes surviving a run change and the wrong item after successive removals. The [browser suite](../../tests/foundation/tracker.cjs) covers the revised flows. Native chat input, secure frames and strata remain unverified.
+
+[M4 verification](m4.md) covers the three marks, independent regression checks and native handoff. The generated tracker now tests that its first item is present when opened and reopened.
+
+**M5 · Pending owner approval.** [Try the recommended layout](../../docs/foundation/report.html#report/auto) or [compare all three](../../docs/foundation/report.html#report/compare). Neon’s source review selected **A · Fixed detail** with **B · Drawer** where the list would become cramped. The independent Chromium review reached the same conclusion. A keeps the selected row visible beside the detail at 940 px. B avoids scrolling two regions at compact widths. C keeps detail inline but pushes other rows away and takes more scrolling.
+
+The reviewer exercised 144 individual layout cases and 96 more with automatic switching. All 240 returned to the selected row with Escape. Protection stayed visible in all 96 automatic runs. At normal height, cost and profit were visible in 48 of 48. The Refresh button needed scrolling in one Russian 125% case. Short reports can scroll to reveal more. The mock switches at 53 em or on short reports. Lua should use available space and measured content.
+
+Review corrections move protection before prices, distinguish missing dates from zero, retain matching selections across pages, preserve compact navigation focus, and separate closing the report from closing its native host. The merchant example defers switching during a decision. The [browser tests](../../tests/foundation/report.cjs) use fictional data, with up to 1,000 stacks paged 20 at a time. They cannot prove frame recycling, actual host collisions, secure input or runtime cost.
 
 ## Current delivery decision
 

@@ -77,17 +77,19 @@
 
 ## M4
 
+[Implementation, verification and live handoff](m4.md) · 20 December 2026
+
 **Trackers, focus and return paths** · M1a, M2d–e and M3c · UX-5–9 · Audit 05–06, 08, 12, 17, 21–22, 24, 27, 34–35, 39 · [#83](https://github.com/NullStatBonus/wow-libthatthat/issues/83), [#87](https://github.com/NullStatBonus/wow-libthatthat/issues/87) · [Mock](mockups.md#m4).
 
 - [x] **M4M · Review before implementation.** Complete the [working gallery](mockups.md#m4), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
-- [ ] **M4a · Medium.** Test independent jump, expand and menu actions in NewTracker. Preserve the previous one- and two-action modes. At width 380 with 14 compact rows, verify keyboard names, disabled reasons, clipped titles, row recycling and no selection change from side actions.
-- [ ] **M4b · Medium.** Prove supported measurement, a bounded no-scroll layout, secondary anchoring, query reset, selection and paging. Expose only missing behavior. Keep a wheel over a row working without trapping parent scrolling at bounds. Do not override user focus on refresh.
-- [ ] **Checkpoint.** Run tracker tests on an idle vendor HUD, a searchable picker and the checklist. No scrollbar or pooled-row hooks. Repeat M1a after shrinking, rapid filtering and reusing menus.
-- [ ] **M4c · Medium.** Provide documented field commit, focus release and link insertion using stable keys or documented callbacks. Test Enter, shift-click, stale owner, draft errors and one commit per action. The host owns item parsing and the native insertion hook.
-- [ ] **M4d · Medium.** Prove the list → inspector → drawer → Back transition with [collection checks](../../docs/COLLECTIONS.md#inspector-stacking-check). Check paint and input across search and layout changes, Escape and same-item return. No internal search field access or revived withdrawn menu request.
-- [ ] **M4e · Medium.** Isolate the host secure button from LTT layout in the CT card fixture (39). During combat request refresh, expansion, resize and dismissal. Leave restricted controls untouched. Apply only the latest eligible deferred state once after combat, or discard it if the owner changed. Test for blocked actions, unintended clicks and stale anchors on both clients.
-- [ ] **Checkpoint.** Verify supported controls alone cover 05, 06, 21, 24 and 27. Include both simulated client checks and queue native layering for owner validation. A headless image cannot settle native input ordering.
-- [ ] **M4V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
+- [x] **M4a · Medium.** Test independent jump, expand and menu actions in NewTracker. Preserve the previous one- and two-action modes. At width 380 with 14 compact rows, verify keyboard names, disabled reasons, clipped titles, row recycling and no selection change from side actions.
+- [x] **M4b · Medium.** Prove supported measurement, a bounded no-scroll layout, secondary anchoring, query reset, selection and paging. Expose only missing behavior. Keep a wheel over a row working without trapping parent scrolling at bounds. Do not override user focus on refresh.
+- [x] **Checkpoint.** Run tracker tests on an idle vendor HUD, a searchable picker and the checklist. No scrollbar or pooled-row hooks. Repeat M1a after shrinking, rapid filtering and reusing menus.
+- [x] **M4c · Medium.** Provide documented field commit, focus release and link insertion using stable keys or documented callbacks. Test Enter, shift-click, stale owner, draft errors and one commit per action. The host owns item parsing and the native insertion hook.
+- [x] **M4d · Medium.** Prove the list → inspector → drawer → Back transition with [collection checks](../../docs/COLLECTIONS.md#inspector-stacking-check). Check paint and input across search and layout changes, Escape and same-item return. No internal search field access or revived withdrawn menu request.
+- [x] **M4e · Medium.** Isolate the host secure button from LTT layout in the CT card fixture (39). During combat request refresh, expansion, resize and dismissal. Leave restricted controls untouched. Apply only the latest eligible deferred state once after combat, or discard it if the owner changed. Test for blocked actions, unintended clicks and stale anchors on both clients.
+- [x] **Checkpoint.** Verify supported controls alone cover 05, 06, 21, 24 and 27. Include both simulated client checks and queue native layering for owner validation. A headless image cannot settle native input ordering.
+- [x] **M4V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
 
 ## M5
 

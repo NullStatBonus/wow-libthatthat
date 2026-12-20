@@ -60,6 +60,10 @@ Expand a category, open More on another, then jump to a third. Only jumping shou
 
 ## M5
 
+[Recommended layout](../../docs/foundation/report.html#report/auto) · [Compare A, B and C](../../docs/foundation/report.html#report/compare) · [Merchant](../../docs/foundation/report.html#merchant/auto) · [Finance](../../docs/foundation/report.html#finance/a) · [Checklist](../../docs/foundation/report.html#checklist/a) · [Auction House](../../docs/foundation/report.html#auction/auto) · [Recovery](../../docs/foundation/report.html#recovery/a)
+
+Select a protected stack. Change Width from 940 to 340, or turn on Short. The recommended layout keeps detail beside the report when it fits and opens a drawer in tight spaces. Press Escape to return to the item. Try 1,000 rows, sort, rescan and remove the selection. Compare the three alternatives independently at full width or together at equal smaller widths. Client labels use the same fictional data.
+
 **A complete screen from data and actions.** Use a standalone and docked version of the same inventory report. Switch Today → Sell → Finance. Search, filter, change sort, inspect and return. Resize against the merchant window and switch docking sides. Compare a compact strip, progress, a selected row, linked signed bars, empty dates, exact daily values and a protected item. Show the same shell hosting a checklist with multiple outcome segments.
 
 **Compare** fixed side detail, a drawer and an inline expansion at identical widths. Preserve the same selected ID, visible cost, caveats and next safe action. Check 0, 1 and 1,000 rows, no misleading interpolation, no clipped Close and no loss of position.
