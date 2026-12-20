@@ -14,6 +14,12 @@ aside input{width:100%;margin:4px 0 12px}
 #screen .sample{gap:7px}
 .sample>strong{text-align:center;font-size:13px}
 .sample>strong span{color:var(--mint);margin-right:6px}
+.mark-pair{display:flex;align-items:center;justify-content:center;gap:9px;padding:4px 0 7px;color:#b9e5ed}
+.mark-pair small{font-size:16px;color:#acbbc4}
+.mark-pair svg{width:23px;height:23px;filter:drop-shadow(0 1px 1px #000)}
+.mark-pair svg:last-child{color:var(--mint)}
+.demo .entry .side:has(.expand-icon){display:grid;place-items:center;width:26px;padding:0}
+.entry .expand-icon{width:clamp(14px,1.18em,17px);height:auto;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
 .demo .head{padding:.58em .8em}
 .demo .head button{flex:none}
 .demo .head .badge{flex:none;display:grid;place-items:center;width:2.35em;height:2.35em;color:var(--mint);background:var(--deep);border:1px solid var(--rim);border-radius:4px}

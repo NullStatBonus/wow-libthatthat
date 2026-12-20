@@ -28,6 +28,15 @@ const topics={
 }
 const designs={prior:"16 · Jump inside More",a:"A · Split",b:"B · Labels",c:"C · Reveal"}
 const labels={prior:"Title opens menu",a:"Expand on the left",b:"Two named buttons",c:"Expand actions on focus"}
+const marks={chevron:"1 · Chevron",box:"2 · Boxed plus / minus",folder:"3 · Gold folder"}
+function mark(type,open){
+ const path=type==="chevron"?
+  `<path d="${open?"M3 6l5 5 5-5":"M6 3l5 5-5 5"}" stroke-width="2.4"/>`:
+  type==="box"?
+  `<rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M5 8h6${open?"":"M8 5v6"}" stroke-width="1.9"/>`:
+  `<path d="M1 13V3h5l2 2h6v8Z" fill="#996334" stroke="#ffcd78"/><path d="${open?"M1 13l3-6h11l-3 6Z":"M1 13V6h13v7Z"}" fill="${open?"#ffdf99":"#d59943"}" stroke="#ffe3ad"/>`
+ return `<svg class="expand-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${type==="folder"?1:1.5}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`
+}
 const categories=["Login & setup","Chat commands","Bag search","Item tooltips","Vendor prices","Equipment comparison and bag location checks","Repairs","Mail attachments","Trade window","Auction results","Merchant filters","Restock reminders","Route preview","Profile switch","Class training","Recipe tracking","Inventory sorting","Vendor history","Travel expenses","Bank search","Crafting orders","Quest log","Combat reminders","Action bars","Import plan","Role selection","Daily rewards","Map pins","Tracker position","Saved reports"]
 function name(i){
  if(i===6)return localized("Equipment comparison and bag location checks|Ausrüstungsvergleich und Prüfung der Gegenstandsposition im Inventar|Сравнение снаряжения и проверка расположения предметов|装备比较及物品背包位置检查")
@@ -52,6 +61,7 @@ function init(){
  store={}
  for(const host in topics)store[host]={log:[],calls:0,writes:0,closed:false,condition:"ready",q:"",page:0,selected:3,step:2,expanded:new Set(),visible:new Set(categories.map((_,i)=>i+1)),pick:"",index:0,
  route:0,x:0,y:0,locked:true,preview:false,find:"",result:"",layout:"ledger",item:0,gone:new Set(),draft:"",owner:1,saved:"",live:true,order:"profit",quality:"all",detail:0,rescans:0,note:"",large:false,wide:false,deferred:null,applied:0}
+ if(location.hash==="#ct/icons")store.ct.expanded.add(4)
  all(".tools select,#client").forEach(e=>e.selectedIndex=0)
  all(".tools input").forEach(e=>e.checked=false)
  $("chat").value=""
@@ -76,15 +86,16 @@ function pager(page,total,size,action){
 const matches=(text,q)=>text.toLowerCase().includes(q.trim().toLowerCase())
 function filtered(){return categories.map((_,i)=>i+1).filter(i=>s.visible.has(i)&&matches(name(i),s.q))}
 function checklist(v){
+ const icon=Object.hasOwn(marks,v),split=v==="a"||icon
  const ids=filtered()
  s.page=Math.min(s.page,Math.max(0,Math.ceil(ids.length/14)-1))
  function row(id){
   const label=esc(name(id)),active=id===s.selected,expanded=s.expanded.has(id),locked=id===10
-  const expand=btn("expand",v==="b"?(expanded?"− ":"+ ")+t("steps"):expanded?"▾":"▸",id,"side",named((expanded?t("fold"):t("expand"))+" · "+name(id))+' aria-expanded="'+expanded+'"')
+  const expand=btn("expand",icon?mark(v,expanded):v==="b"?(expanded?"− ":"+ ")+t("steps"):expanded?"▾":"▸",id,"side",named((expanded?t("fold"):t("expand"))+" · "+name(id))+' aria-expanded="'+expanded+'"')
   const more=btn("more",v==="b"?t("more"):"•••",id,"side",named(t("more")+" · "+name(id)))
   const reveal=btn("reveal",t("actions")+" ›",id,"side",named(t("actions")+" · "+name(id))+' aria-expanded="false"')
   const main=btn(v==="prior"?"more":"jump",`<span class="pos ${id<3?"complete":""}">${active?"▶":id<3?"✓":id}</span><span class="caption">${label}</span><span class="step-count">${locked?"Locked":id<3?"4 / 4":active?s.step+" / 4":"0 / 4"}</span>`,id,"jump",named((v==="prior"?t("more"):t("jump"))+" · "+name(id)+(locked?" · Auction House closed":""))+(active?' aria-current="step"':"")+(locked&&v!=="prior"?' aria-disabled="true"':""))
-  return `<div class="cat${active?" active":""}"><div class="entry${id===6?" long":""}" data-row="${id}">${v==="a"?expand:""}${main}${v==="prior"?expand:v==="b"?expand+more:v==="a"?more:reveal+'<span class="revealed" hidden>'+expand+more+'</span>'}</div>
+  return `<div class="cat${active?" active":""}"><div class="entry${id===6?" long":""}" data-row="${id}">${split?expand:""}${main}${v==="prior"?expand:v==="b"?expand+more:split?more:reveal+'<span class="revealed" hidden>'+expand+more+'</span>'}</div>
    ${expanded?`<div class="substeps"><strong>${label}</strong>${locked?"Auction House closed. Jump unavailable.":[1,2,3,4].map(n=>btn("step",n+" · "+["Start fresh","Check the result","Try again","Restore settings"][n-1],id+"-"+n,"secondary")).join("")}</div>`:""}</div>`
  }
  return head("CheckThat","Field kit · 30 categories",btn("choose",t("plans"),"","secondary"))+
@@ -168,7 +179,12 @@ function draw(k,v,reset=false){
  const prev=document.activeElement,active=variant(prev),saved={}
  const start=prev.selectionStart,end=prev.selectionEnd
  for(const area of all("[data-scroll]"))saved[variant(area)]=area.scrollTop
- const multi=topic==="ct"&&design==="compare"
+ const compareMarks=topic==="ct"&&design==="icons"
+ const multi=compareMarks||topic==="ct"&&design==="compare"
+ if(topic==="ct"){
+  set("title",compareMarks?"Split layout · Choose an expand icon":topics.ct[2])
+  set("brief",compareMarks?"Try the left button on any row. All three lists open together. The gold marker stays on your current step.":topics.ct[3])
+ }
  $("variants").hidden=topic!=="ct";$("room").hidden=topic!=="ct"
  for(const b of all("[data-design]"))b.setAttribute("aria-pressed",b.dataset.design===design)
  $("stage").className=$("scene").value+($("short").checked?" short":"")+($("clear").checked?" glass":"")
@@ -178,7 +194,12 @@ function draw(k,v,reset=false){
  const fault={none:"The host returned no records.",pending:"Waiting for the host to respond.",error:"Couldn’t read this view. Your previous state is safe.",partial:"Required component unavailable. The host can still provide diagnostics."}[s.condition]
  const content=v=>s.closed?btn("reopen","Reopen "+topics[topic][1]):fault?head(topics[topic][1],"Practice data")+`<div class="body"><p>${fault}</p>${s.condition==="partial"?btn("diagnostic","Diagnostic summary"):""}${btn("retry","Retry")}</div>`:
   ({ct:checklist,cv:hud,kt:materials,ddt:itemForm,st:sales,card})[topic](v)
- $("screen").innerHTML=(multi?["a","b","c"]:[topic==="ct"?design:"a"]).map(id=>`<section class="sample" data-v="${id}">${topic==="ct"?`<strong><span>${designs[id]}</span> ${labels[id]}</strong>`:""}<div class="demo" data-skin="b">${content(id)}</div></section>`).join("")
+ const views=compareMarks?Object.keys(marks):multi?["a","b","c"]:[topic==="ct"?design:"a"]
+ $("screen").innerHTML=views.map(id=>{
+  const heading=compareMarks?`<strong class="mark-pair"><span>${marks[id]}</span>${mark(id,false)}<small>→</small>${mark(id,true)}</strong>`:
+   topic==="ct"?`<strong><span>${designs[id]}</span> ${labels[id]}</strong>`:""
+  return `<section class="sample" data-v="${id}">${heading}<div class="demo" data-skin="b">${content(id)}</div></section>`
+ }).join("")
  for(const area of all("[data-scroll]"))area.scrollTop=reset?0:saved[variant(area)]??Object.values(saved)[0]??0
  if(topic==="cv")positionHUD()
  if(topic==="card"&&s.wide)$("screen").querySelector(".demo").style.maxWidth="580px"
@@ -204,7 +225,7 @@ function load(hash){
  if(s?.moving)cancelMove()
  const [target,opt]=hash.split("/")
  topic=Object.hasOwn(topics,target)?target:"ct"
- design=Object.hasOwn(designs,opt)?opt:"compare"
+ design=Object.hasOwn(designs,opt)||opt==="icons"?opt:"compare"
  s=store[topic]
  const [,owner,title,brief,check]=topics[topic]
  set("title",title);set("brief",brief);set("check",check);set("eyebrow",owner+" · Fictional practice data")

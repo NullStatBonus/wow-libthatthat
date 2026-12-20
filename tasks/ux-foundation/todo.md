@@ -79,7 +79,7 @@
 
 **Trackers, focus and return paths** · M1a, M2d–e and M3c · UX-5–9 · Audit 05–06, 08, 12, 17, 21–22, 24, 27, 34–35, 39 · [#83](https://github.com/NullStatBonus/wow-libthatthat/issues/83), [#87](https://github.com/NullStatBonus/wow-libthatthat/issues/87) · [Mock](mockups.md#m4).
 
-- [ ] **M4M · Review before implementation.** Complete the [working gallery](mockups.md#m4), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
+- [x] **M4M · Review before implementation.** Complete the [working gallery](mockups.md#m4), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
 - [ ] **M4a · Medium.** Test independent jump, expand and menu actions in NewTracker. Preserve the previous one- and two-action modes. At width 380 with 14 compact rows, verify keyboard names, disabled reasons, clipped titles, row recycling and no selection change from side actions.
 - [ ] **M4b · Medium.** Prove supported measurement, a bounded no-scroll layout, secondary anchoring, query reset, selection and paging. Expose only missing behavior. Keep a wheel over a row working without trapping parent scrolling at bounds. Do not override user focus on refresh.
 - [ ] **Checkpoint.** Run tracker tests on an idle vendor HUD, a searchable picker and the checklist. No scrollbar or pooled-row hooks. Repeat M1a after shrinking, rapid filtering and reusing menus.
