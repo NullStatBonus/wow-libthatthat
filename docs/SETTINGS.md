@@ -10,7 +10,26 @@ Pass `addonTitle` for the localized Addon heading. Otherwise the library uses th
 
 Settings and companion windows expose `view.close`, a native UIPanelCloseButton. Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
 
+## Rendered pages
+
+On minor 17, pass `native=true` for pages that use LTT controls directly. This path never requests AceGUI, AceConfig or AceDBOptions. The [starter](../samples/starter/Main.lua) shows a working toggle, localized Home, standard Profiles and About.
+
+```lua
+local shell, why, pageID = lib.NewSettingsWindow({
+    native=true, app=name, title=L.Title, addonTitle=L.Addon,
+    pages={{id="home", title=L.Home, render=renderHome}},
+})
+if not shell then return nil, why, pageID end
+shell.Open("home")
+```
+
+`renderHome(body, width, window, height)` creates controls once per body, refreshes them and returns the measured content height. An unbound or legacy page returns `nil, "renderer", pageID` at construction. A failed render offers Retry. Localize failures through `recovery`. Register cleanup with `window.OnLeave(fn, key)`. During cleanup, reopening or navigating returns `nil, "busy"`. Use `window.Guard(fn)` for callbacks that could outlive the current page.
+
+Obtain the active provider and build [Profiles](PROFILES.md) and its window together. A descriptor created before a LibStub upgrade belongs to its earlier renderer. The new shell deliberately treats an unrecognized Profiles renderer as unavailable. Rebuild the descriptor from the active provider. Keep the current window if already mounted. AceDB manages the generated profiles. An addon with another existing store keeps its own writer.
+
 ## Installation and lifetime
+
+The following instructions apply to registered Ace options and existing callers that omit `native=true`.
 
 Follow [packaging](INTEGRATION.md#package-a-copy). Load LibStub 2 once, LibThatThat and generated Versions.lua. Before constructing settings, load CallbackHandler-1.0, AceGUI-3.0 including widgets and AceConfig-3.0 including Registry and Dialog. Include AceConsole for AceConfigCmd when using the full bundle. For named Ace profiles load AceDB-3.0. The shared Profiles page does not require AceDBOptions. Keep Ace3 licenses with the addon. The tested Ace3 commit is `ac3d1225037e0dc74e025a72342c0f7824aae147` with GUI 41, Registry 22, Dialog 93 and DBOptions 17. Test any other embedded combination in both load orders. The panel, feature list and card helpers use native frames independently.
 

@@ -1,4 +1,4 @@
-# Button styles and copy windows · 1.0.14
+# Button styles and copy windows
 
 [Issue #69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [Player contract](UX-CONTRACT.md) · [Integration checklist](ADOPTION.md#contract-v1-in-each-integration) · [Copy lifecycle](../RETROFIT.md)
 
@@ -66,11 +66,25 @@ The owner, agy and the independent reviewer selected A using [UX-9](UX-CONTRACT.
 
 On Era and Forever, test both backgrounds, all author palettes, grayscale, narrow and wide layouts, and UI scales of 75% and 100%. Verify the ring survives clipping, hover and pressed states differ, and the localized reason remains readable. Type into a search box with a report open. Cover it with a confirmation or another addon. Escape should dismiss only the intended layer. Reopen and repeat in the opposite load order. Check the host’s own actions and tab order with native input. Record client builds, language and results separately.
 
+## Native snapshots
+
+Minor 17 can open a read-only report directly. Keep one controller per purpose. Choose the size with the first kind, compact for `quick` and larger for `diagnostics` or `export`. Localize the title, optional action and hint. Allowlist fields in the host before handing LTT the report.
+
+```lua
+local report, why = lib.NewCopyWindow(nil, {
+    native=true, selectTitle=L["Select all"], closed=onReportClosed,
+})
+if not report then return nil, why end
+return report.Show("diagnostics", L.Diagnostics, safeText, L["Select and copy"])
+```
+
+`Show` selects the snapshot. `quick` accepts one line and closes on Enter. Escape or `Close()` clears the editor, notifies the optional `closed` callback once and restores the previous visible editor unless another editor took focus. `Close()` is idempotent. Failed notification returns `nil, "closed"` after cleanup. Use `IsOpen()` and `SelectAll()` without inspecting private frames. `NewMultiline` supports live history and editable paste. See the [combined import example](../samples/ImportCheck.lua).
+
 ## Ace boundaries
 
 The stock outer Ace frame caused the jump from SellThat Log to Visible events and Support summary. The private copy container uses the shared panel, heading, close control and action styles. AceGUI still owns the pooled editor and its native scrolling. An adapter exposing only Create and Release retains its own frame path.
 
-The compact Settings picker uses LTT. Embedded Ace execute buttons borrow the host presentation while the pane owns them. Ace still owns option values, validation, confirmations, profile management and ordinary input controls. Release restores the original button labels and hides the temporary decoration. A direct AceGUI frame, standalone AceConfigDialog, Blizzard category, secure button or unrelated third-party widget keeps its own presentation.
+The compact Settings picker uses LTT. Embedded Ace execute buttons borrow the host presentation while the pane owns them. Legacy Ace fields retain their original bindings. Only the shared LTT Profiles page presents profile decisions. Release restores the original button labels and hides the temporary decoration. A direct AceGUI frame, standalone AceConfigDialog, Blizzard category, secure button or unrelated third-party widget keeps its own presentation.
 
 | Host | Check after embedding | Work that remains in the host |
 | --- | --- | --- |
