@@ -1404,7 +1404,7 @@ function lib.NewCompanionWindow(host, options)
     if options.buttonStyle~=nil and not palettes[options.buttonStyle] then return nil,"buttonStyle" end
     local width, height = options.width, options.height
     local inner, y, bottom = width-24, 44, height-12
-    local tabs, settings = options.tabs, options.settings
+    local tabs, settings, onClose = options.tabs, options.settings, options.onClose
     if (options.scroll ~= nil and type(options.scroll) ~= "boolean")
         or (options.status ~= nil and type(options.status) ~= "boolean") then return nil, "window" end
     if options.scrollStep ~= nil and (not options.scroll or not atLeast(options.scrollStep, 1)) then
@@ -1413,6 +1413,7 @@ function lib.NewCompanionWindow(host, options)
     if options.background ~= nil and not level(options.background) then return nil, "background" end
     if settings ~= nil and (type(settings) ~= "table" or not validText(settings.title)
         or type(settings.run) ~= "function") then return nil, "settings" end
+    if onClose ~= nil and type(onClose) ~= "function" then return nil, "onClose" end
     if tabs ~= nil then
         if not entriesValid(tabs) or inner < 96*#tabs-8
             or type(options.onTab) ~= "function" then return nil, "tabs" end
@@ -1421,6 +1422,10 @@ function lib.NewCompanionWindow(host, options)
     if options.actions ~= nil then
         if not checkActions(inner, options.actions) then return nil, "actions" end
         bottom = bottom-36
+    end
+    if options.headerHeight ~= nil then
+        if not atLeast(options.headerHeight, 1) then return nil, "header" end
+        y = y+options.headerHeight
     end
     if options.detailHeight ~= nil then
         if not atLeast(options.detailHeight, 1) then return nil, "detail" end
@@ -1447,7 +1452,11 @@ function lib.NewCompanionWindow(host, options)
     function view.Refresh() dock(group) end
     function view.Close() view.closed=true; dock(group) end
     function view.Open() view.closed=false; group.selected=view; dock(group) end
-    view.close = closeButton(f, view, 4)
+    view.close = closeButton(f, onClose and {Close=function()
+        if not f:IsVisible() then return end
+        view.Close()
+        onClose()
+    end} or view, 4)
     if settings then
         view.settings = companionButton(f, settings.title, 88, -38, 8, settings.run)
     end
@@ -1493,6 +1502,7 @@ function lib.NewCompanionWindow(host, options)
             return true
         end
     end
+    if options.headerHeight then view.header = region(y-options.headerHeight, options.headerHeight) end
     if options.scroll then
         local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -y)
@@ -2295,7 +2305,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         local inspector=view.collection and view.collection.inspector
         local child=picker and picker.menu.frame:IsShown() and picker.menu
             or inspector and inspector.frame:IsShown() and inspector
-        if not activeLayer(f) and not (key=="ESCAPE" and child and activeLayer(child.frame)) then
+        if not activeLayer(f,key=="ESCAPE") and not (key=="ESCAPE" and child and activeLayer(child.frame)) then
             f:SetPropagateKeyboardInput(true)
             return
         end
@@ -4019,25 +4029,36 @@ local function popLayer(f)
     end
 end
 local function pushLayer(f)
-    clearFocus()
+    if f:GetFrameStrata()=="FULLSCREEN_DIALOG"
+        or (not f.split and windowOwner(f)==windows[#windows] and activeLayer(f)) then clearFocus() end
     popLayer(f)
     popups[#popups+1]=f
 end
-activeLayer=function(f)
+activeLayer=function(f,escape)
+    local layer
     local front=windows[#windows]
     local owner=windowOwner(f)
     for i=#popups,1,-1 do
         local popup=popups[i]
         local root=windowOwner(popup)
-        if popup:IsVisible() and (not root or root==front or popup:GetFrameStrata()=="FULLSCREEN_DIALOG") then
-            while f and f~=UIParent do
-                if f==popup then return true end
-                f=f:GetParent()
+        if popup:IsVisible() then
+            -- Fullscreen questions and menus outrank ordinary drawers even
+            -- when a background refresh opens a drawer more recently.
+            if popup:GetFrameStrata()=="FULLSCREEN_DIALOG" then
+                layer=popup
+                break
             end
-            return false
+            if escape and f==popup and root~=front then return false end
+            if not layer and (escape or not popup.split) and
+                (root==front or not root and not owner and not escape) then layer=popup end
         end
     end
-    return not owner or owner==front
+    if not layer then return not owner or owner==front end
+    while f and f~=UIParent do
+        if f==layer then return true end
+        f=f:GetParent()
+    end
+    return false
 end
 canFocus=function(f)
     return not InCombatLockdown() and f:IsVisible() and activeLayer(f)
@@ -4716,7 +4737,7 @@ end
 
 escapeFrame=function(f,close,handle,release)
     keyboardFrame(f,function(_,key)
-        if not activeLayer(f) then f:SetPropagateKeyboardInput(true); return end
+        if not activeLayer(f,key=="ESCAPE") then f:SetPropagateKeyboardInput(true); return end
         if handle and handle(key) then return end
         f:SetPropagateKeyboardInput(key~="ESCAPE")
         if key=="ESCAPE" then close() end
@@ -5033,7 +5054,7 @@ function lib.NewWindow(host)
         end
         place(scroll,f,14,50,w-50,math.max(1,bottom-54))
         body:SetWidth(w-50)
-        local extent=math.max(1,host.render(body,w-50,view))
+        local extent=math.max(1,host.render(body,w-50,view,scroll:GetHeight()))
         body:SetHeight(extent)
         setOffset(scroll,scroll:GetVerticalScroll(),extent)
     end
@@ -5246,6 +5267,44 @@ function lib.NewConfirmation(parent)
     return view
 end
 
+-- Attach a keyboard receiver only for a deliberate, visible row focus.
+function gallery.rowFocus(f)
+    local focus
+    local function blur()
+        if not focus then return end
+        if GameTooltip:IsOwned(focus) then GameTooltip:Hide() end
+        dropFocus(focus,blur)
+        focus=nil
+        f:SetScript("OnKeyDown",nil)
+        f:EnableKeyboard(false)
+    end
+    -- Registering OnKeyDown can itself enable keyboard capture on a visible frame.
+    local function keyDown(_,key)
+        if not focus or InCombatLockdown() then return end
+        if not canFocus(focus) then blur(); return end
+        local enter=key=="ENTER" or key=="SPACE"
+        f:SetPropagateKeyboardInput(not enter and key~="ESCAPE")
+        if enter then
+            local b=focus
+            blur()
+            if b.run and not b.reason then b.run() end
+        elseif key=="ESCAPE" then blur() end
+    end
+    f:EnableKeyboard(false)
+    local function acquire(b)
+        if not b or not canFocus(b) then return nil,"focus" end
+        if b.reason then return nil,b.reason,b.tip end
+        takeFocus(b,blur)
+        focus=b
+        f:SetScript("OnKeyDown",keyDown)
+        f:EnableKeyboard(true)
+        f:SetPropagateKeyboardInput(true)
+        showRowTip(b)
+        return true,b.tip
+    end
+    return acquire,blur
+end
+
 -- Native textures keep these marks independent of the locale's font coverage.
 function gallery.disclosure(b,style,open)
     local ink=b.reason and blockedFace.ink or open and {.56,.90,.78} or recessedFace.ink
@@ -5309,28 +5368,8 @@ function lib.NewTracker(parent,o)
     local view={frame=f,scroll=scroll,rows={},query="",filtered={}}
     local measure=label(body,"GameFontHighlightSmall","",0,0,100)
     measure:Hide()
-    local tops,focus,releaseAnchor,cap={}
-    local function blur()
-        if not focus then return end
-        if GameTooltip:IsOwned(focus) then GameTooltip:Hide() end
-        dropFocus(focus,blur)
-        focus=nil
-        f:SetScript("OnKeyDown",nil)
-        f:EnableKeyboard(false)
-    end
-    -- Registering OnKeyDown can itself enable keyboard capture on a visible frame.
-    local function keyDown(_,key)
-        if not focus or InCombatLockdown() then return end
-        if not canFocus(focus) then blur(); return end
-        local enter=key=="ENTER" or key=="SPACE"
-        f:SetPropagateKeyboardInput(not enter and key~="ESCAPE")
-        if enter then
-            local b=focus
-            blur()
-            if b.run and not b.reason then b.run() end
-        elseif key=="ESCAPE" then blur() end
-    end
-    f:EnableKeyboard(false)
+    local tops,releaseAnchor,cap={}
+    local acquire,blur=gallery.rowFocus(f)
     local function release()
         blur()
         local close=releaseAnchor
@@ -5364,16 +5403,7 @@ function lib.NewTracker(parent,o)
         end
     end
     function view.Focus(index,part)
-        local b=target(index,part)
-        if not b or not canFocus(b) then return nil,"focus" end
-        if b.reason then return nil,b.reason,b.tip end
-        takeFocus(b,blur)
-        focus=b
-        f:SetScript("OnKeyDown",keyDown)
-        f:EnableKeyboard(true)
-        f:SetPropagateKeyboardInput(true)
-        showRowTip(b)
-        return true,b.tip
+        return acquire(target(index,part))
     end
     local function gutters(item)
         return o.expand and item.expand and 27 or 0,
@@ -6408,6 +6438,8 @@ end
 local mint,violet={.42,.86,.75},{.74,.67,1}
 function lib.NewChart(parent,o)
     if not parent or type(o)~="table" or not entriesValid(o.series) then return nil,"chart" end
+    if o.selected~=nil and type(o.selected)~="function" then return nil,"selected" end
+    if o.inspectGap~=nil and type(o.inspectGap)~="function" then return nil,"inspectGap" end
     local bars,spark=o.kind=="bars",o.kind=="spark"
     if not bars and not spark and o.kind~="line" then return nil,"kind" end
     local colors={}
@@ -6466,11 +6498,16 @@ function lib.NewChart(parent,o)
             b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
             hint(b,function()
                 if not b.row then return end
-                local tip=b.gap and o.gapTip or o.tip
+                local tip=o.tip
+                if b.gap then tip=o.gapTip end
                 if tip then return tip(b.row.id,b.row) end
             end)
             b:SetScript("OnClick",function()
-                if b.row and not b.gap and o.select and not disabled(o) then o.select(b.row.id,b.row) end
+                local row=b.row
+                if not row or disabled(o) or row~=b.row or not b:IsVisible() then return end
+                if b.gap then
+                    if o.inspectGap then o.inspectGap(row.id,row) end
+                elseif o.select then o.select(row.id,row) end
             end)
         end
         b.row,b.gap=row,gap
@@ -6525,12 +6562,14 @@ function lib.NewChart(parent,o)
         if layout.zero and not spark then mark(inset,bottom+layout.zero,w-inset,1,cream,.5*a) end
         local lastTick=-math.huge
         local canHit=not spark and not o.passive and not disabled(o)
+        local selected=not spark and o.selected and o.selected()
         for i,row in ipairs(rows) do
             local x=inset+layout[i]
             local left=i==1 and inset or (inset+layout[i-1]+x)/2
             local right=i==#rows and w or (inset+layout[i+1]+x)/2
             local gap=not next(layout.points[i])
             if gap and not spark then mark(left,bottom,right-left,ph,cream,.08*a) end
+            if selected==row.id then mark(left,h-top,right-left,2,gold,a) end
             if bottom>2 then
                 local tw=math.min(w,62)
                 local tx=math.max(0,math.min(w-tw,x-tw/2))
@@ -6562,7 +6601,7 @@ function lib.NewChart(parent,o)
                     end
                 end
             end
-            if canHit and ((gap and o.gapTip) or (not gap and (o.select or o.tip))) then
+            if canHit and ((gap and (o.gapTip or o.inspectGap)) or (not gap and (o.select or o.tip))) then
                 hit(row,left,right-left,h,gap)
             end
         end
@@ -6639,12 +6678,20 @@ end
 -- for visible keys. A queued callback must never touch a recycled button.
 local function rowPool(v,body,o,draw)
     local visible,pending,generation={},nil,0
+    local acquire,blur=gallery.rowFocus(v.frame)
+    function v.Focus(id)
+        local b=visible[id]
+        if not o.select or not b or not b.boundRow or b.boundRow.id~=id or b.unreadable then return nil,"focus" end
+        return acquire(b)
+    end
+    v.Blur=blur
     local function bind(b,row,width,height)
         local hovered=GameTooltip:IsOwned(b)
         if hovered then GameTooltip:Hide() end
         local reason=row.disabledReason or disabled(o) or nil
         b:Bind("",function()
-            if o.select and not disabled(o) and not row.disabledReason then o.select(row.id,row) end
+            if o.select and b.boundRow==row and not disabled(o) and not row.disabledReason
+                and b.boundRow==row and not b.unreadable and b:IsVisible() then o.select(row.id,row) end
         end,o.selected and o.selected()==row.id or false,reason)
         b.tip=row.tip
         draw(b,row,width,height)
@@ -6670,6 +6717,7 @@ local function rowPool(v,body,o,draw)
         end
     end
     local function cancel()
+        blur()
         pending=nil
         generation=generation+1
     end
@@ -6826,18 +6874,90 @@ end
 
 -- Measure on render only. Binary search the first intersecting row on scroll.
 function lib.NewList(parent,o)
-    if not parent or type(o)~="table" or type(o.measure)~="function"
-        or (o.bind~=nil and type(o.bind)~="function") then return nil,"list" end
+    if not parent or type(o)~="table" or (o.measure~=nil and type(o.measure)~="function")
+        or (o.bind~=nil and (not o.measure or type(o.bind)~="function")) then return nil,"list" end
     local f=CreateFrame("Frame",nil,parent)
     local scroll,body=viewport(f)
     local empty=label(f,"GameFontHighlight",o.empty or "",8,8,100)
     local v={frame=f,scroll=scroll,buttons={}}
     local rows,tops,keys,width={},{0},{},0
+    local bg,ink,glyph,rim
+    local function tint(b)
+        if not bg then return end
+        rowOpacity(b,bg,ink,glyph,rim)
+        if b.extra then b.extra:SetAlpha(ink) end
+        b.unreadable=ink==0
+        b:EnableMouse(not b.unreadable)
+        if b.unreadable then
+            if focusTarget==b then clearFocus() end
+            if GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+        end
+    end
+    bindOpacity(v,function(background,text,icon,edge)
+        bg,ink,glyph,rim=background,text,icon,edge
+        empty:SetAlpha(ink)
+        for _,b in ipairs(v.buttons) do if b.boundRow then tint(b) end end
+    end)
+    local probe
+    if not o.measure then
+        probe=label(f,"GameFontHighlight","",0,0,100)
+        probe:Hide()
+    end
+    -- The same layout measures offscreen text and paints the visible slice.
+    local function layout(row,w,b,h)
+        local x,right=8,w-8
+        if row.icon and w>=156 then
+            if b then
+                b.icon:SetTexture(row.icon)
+                place(b.icon,b,x,(h-30)/2,30,30)
+                b.icon:Show()
+            end
+            x=x+36
+        end
+        local tallest=0
+        local function column(value,t)
+            local cell=math.min(132,math.floor(w*.4))
+            right=right-cell
+            if b then
+                t:SetJustifyH("RIGHT")
+                t:SetText(value)
+                place(t,b,right,0,cell,h-1)
+                t:Show()
+            else
+                probe:SetWidth(cell)
+                probe:SetText(value)
+                tallest=math.max(tallest,probe:GetStringHeight())
+            end
+            right=right-8
+        end
+        if row.trailing and w>=200 then column(row.trailing,b and b.info) end
+        if b and b.extra then b.extra:Hide() end
+        if row.extra and w>=460 then
+            if b and not b.extra then b.extra=label(b,"GameFontHighlightSmall","",0,0,100) end
+            column(row.extra,b and b.extra)
+        end
+        local text=row.title
+        if row.detail then text=text.."\n"..row.detail end
+        if row.trailing and w<200 then text=text.."\n"..row.trailing end
+        if b then
+            b.title:SetText(text)
+            place(b.title,b,x,0,right-x,h-1)
+            b.tip=row.tip or text
+        else
+            probe:SetWidth(right-x)
+            probe:SetText(text)
+            return math.max(row.icon and 42 or 30,math.max(tallest,probe:GetStringHeight())+12)
+        end
+    end
     local reset,show,trim=rowPool(v,body,o,function(b,row,w,h)
-        b.title:SetText(row.title or "")
         b.title:SetMaxLines(0)
         b.title:Show()
-        place(b.title,b,8,0,w-16,h-1)
+        if probe then layout(row,w,b,h)
+        else
+            b.title:SetText(row.title or "")
+            place(b.title,b,8,0,w-16,h-1)
+        end
+        tint(b)
     end)
     local function firstAt(offset)
         local lo,hi=1,#rows
@@ -6890,7 +7010,13 @@ function lib.NewList(parent,o)
         for i,row in ipairs(data) do
             if type(row)~="table" or not validRowID(row.id) or map[row.id] then return nil,"id" end
             if row.title~=nil and type(row.title)~="string" then return nil,"title" end
-            local ok,height=pcall(o.measure,row,w-28)
+            if probe then
+                if not validText(row.title) or (row.detail~=nil and not validText(row.detail))
+                    or (row.extra~=nil and not validText(row.extra))
+                    or (row.trailing~=nil and not validText(row.trailing))
+                    or (row.icon~=nil and not validText(row.icon) and not atLeast(row.icon,1)) then return nil,"row" end
+            end
+            local ok,height=pcall(o.measure or layout,row,w-28)
             if not ok or not atLeast(height,16) or not finite(heights[i]+height) then return nil,"height" end
             map[row.id],heights[i+1],items[i]=i,heights[i]+height,row
         end
@@ -6918,9 +7044,12 @@ function lib.NewDrawer(parent,o)
     if not parent or type(o)~="table" or not validText(o.back) or type(o.render)~="function" then
         return nil,"drawer"
     end
+    if (o.sideWidth~=nil and not atLeast(o.sideWidth,200))
+        or (o.minListWidth~=nil and not atLeast(o.minListWidth,100))
+        or (o.minHeight~=nil and not atLeast(o.minHeight,100)) then return nil,"size" end
     local f=lib.NewPanel(parent)
     f:Hide()
-    f:SetAllPoints(parent)
+    if o.sideWidth then f:SetPoint("TOPRIGHT") else f:SetAllPoints(parent) end
     f:SetFrameLevel(parent:GetFrameLevel()+20)
     f:EnableMouse(true)
     f:EnableMouseWheel(true)
@@ -6930,10 +7059,30 @@ function lib.NewDrawer(parent,o)
     local v={frame=f,scroll=scroll,body=body}
     local key,restore
     function v.Close() f:Hide() end
+    function v.AvailableWidth()
+        local w=parent:GetWidth()
+        if key~=nil and o.sideWidth and w>=o.sideWidth+8+(o.minListWidth or 360)
+            and parent:GetHeight()>=(o.minHeight or 300) then return w-o.sideWidth-8,true end
+        return w,false
+    end
     v.back=action(f,o.back,v.Close)
     function v.Refresh()
         if key==nil then return end
         local w,h=parent:GetWidth(),parent:GetHeight()
+        if o.sideWidth then
+            local _,beside=v.AvailableWidth()
+            if beside then w=o.sideWidth
+            elseif f.split then
+                -- A resize behind another addon must never clear its focus.
+                local target=focusTarget
+                while target and target~=f do
+                    if target==parent then clearFocus(); break end
+                    target=target:GetParent()
+                end
+            end
+            f.split=beside
+            f:SetSize(w,h)
+        end
         local bw=math.min(w*.4,math.max(72,v.back.title:GetStringWidth()+26))
         place(v.back,f,8,6,bw,28)
         title:ClearAllPoints()
@@ -6966,7 +7115,9 @@ function lib.NewDrawer(parent,o)
         f:Show()
         return true
     end
-    f:SetScript("OnSizeChanged",function() if f:IsVisible() then v.Refresh() end end)
+    if not o.sideWidth then
+        f:SetScript("OnSizeChanged",function() if f:IsVisible() then v.Refresh() end end)
+    end
     f:SetScript("OnHide",function()
         popLayer(f)
         local focus,old=restore,key
