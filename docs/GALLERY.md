@@ -1,4 +1,4 @@
-# Eleven reusable interactions · minor 15 candidate
+# Eleven reusable interactions · minor 15
 
 Use the smallest component that fits the player's task. The [review addon](../samples/Gallery.lua) uses synthetic data. Your addon decides which actions are allowed, which values to save and how to translate labels. Existing consumers can leave every new option unset. Resolve the active provider at the point of use and require minor 15 before using these features, including options on existing methods.
 

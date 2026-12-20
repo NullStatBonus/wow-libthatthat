@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.14](#1014-action-states) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
+**Current release** [v1.0.15](#1015-reusable-interactions) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -14,7 +14,8 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.11](#1011-item-presentation--released) | [#41](https://github.com/NullStatBonus/wow-libthatthat/pull/41) · [9d7fd38](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50395772829) | 211,886 | 120 standalone and mixed plus 6 notice and normal dependency cases per pair. Native host checks remain open |
 | [1.0.12](#1012-local-chat--candidate) | [#47](https://github.com/NullStatBonus/wow-libthatthat/pull/47) · [c29cbf8](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50420081625) | 223,645 | 168 standalone and mixed, 4 notice and 2 normal dependency cases per pair. [UX v1 checks](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50431912615) use the same runtime. |
 | [1.0.13](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [#71](https://github.com/NullStatBonus/wow-libthatthat/issues/71) | 235,293 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
-| [1.0.14](#1014-action-states) | [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) · [Hashes](SHA256SUMS) | 243,332 | 288 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.14](#1014-action-states) | [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) · [Hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.14/SHA256SUMS) | 243,332 | 288 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.15](#1015-reusable-interactions) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 277,836 | 360 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -24,7 +25,9 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with each minor from 8 through 14, loads minor 15 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
 
-## 1.0.15 reusable interactions · candidate
+## 1.0.15 reusable interactions
+
+[Tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Runtime checksums](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.15/SHA256SUMS) · SHA-256 `dfe94acc8832a33fd904e6bd2dfbc1072362fbe327825dd7f4fd21a8648a627d`
 
 The [eleven approved examples](docs/GALLERY.md) cover targeted row refresh, persistent filters, measured lists, window recovery, item drops, sortable headers, settings links, deferred search, [selectable history](https://github.com/NullStatBonus/wow-libthatthat/issues/79), [compact progress](https://github.com/NullStatBonus/wow-libthatthat/issues/80) and paste preview. Host addons own data, actions and validation. No new required dependency.
 
@@ -32,7 +35,7 @@ The runtime is 277,836 bytes, up 34,504 from 1.0.14. Local offline checks passed
 
 KeepThat paired with SellThat and with a test-only Closest Vendor embed passed 360 standalone and mixed cases, four notice cases and two normal dependency cases per pair. Both clients rejected the wrong active provider. The [known host defects](docs/COMMUNICATIONS.md) still reproduce in their pinned baselines.
 
-Review native input, scrolling, text, focus and scale with `/lttcheck15` before rollout. Keep adoption pinned to the current release until a new pin is published.
+Review native input, scrolling, text, focus and scale with `/lttcheck15` before rollout. Track each host’s reviewed pin and native results in its adoption issue.
 
 ## 1.0.14 action states
 
