@@ -25,6 +25,7 @@ local function home(body,width)
         local db=ns.db
         local function available() return db==ns.db and db.sv==_G[name.."DB"] end
         ns.form=assert(lib.NewForm(body,{{kind="check",title=L["Show greeting"],
+            scope=function()return db:GetCurrentProfile() end,
             disabled=function()if not available() then return L.Unavailable end end,
             get=function()return available() and db.profile.greet end,
             set=function(value)if available() then db.profile.greet=value end end}}))

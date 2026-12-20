@@ -29,6 +29,11 @@ A registered destructive action SHALL check the original scope, availability and
 - **WHEN** a target changes or the player cancels
 - **THEN** no operation occurs
 
+#### Scenario: Owner, handler or target changes during a press
+- **WHEN** an option, location key, profile, action target or registered handler changes before release
+- **THEN** the held action cannot edit the new subject and a fresh eligible press works
+- **AND** a question from another addon releases LTT text focus without committing the draft or disturbing chat
+
 #### Scenario: Acceptance
 - **WHEN** the player explicitly approves an eligible action
 - **THEN** the original callback runs once without an Ace prompt

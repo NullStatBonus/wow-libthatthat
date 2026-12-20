@@ -142,3 +142,15 @@ ct.test("home refuses edits when the storage owner changes",function(ctx)
     ctx.eq(ns.db.profile.greet,before)
     _G["__ADDON__DB"]=saved
 end)
+
+ct.test("a held greeting edit stays with its original profile",function(ctx)
+    ctx.slash(command)
+    local ns=ctx.ns
+    local b=ns.form.rows[1].labelButton
+    b:GetScript("OnMouseDown")(b,"LeftButton")
+    ns.db:SetProfile("New")
+    b:Click()
+    ctx.eq(ns.db.profile.greet,false)
+    ctx.click(b)
+    ctx.eq(ns.db.profile.greet,true)
+end)

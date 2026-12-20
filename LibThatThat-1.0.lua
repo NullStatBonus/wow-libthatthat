@@ -3330,6 +3330,16 @@ local function validMode(mode)
 end
 
 local gallery={}
+function gallery.covered(f)
+    return gallery.question and gallery.question:IsVisible() and not activeLayer(f)
+end
+function gallery.edit(box)
+    box.lttEditor=true
+    box:SetAutoFocus(false)
+    box:HookScript("OnEditFocusGained",function()
+        if gallery.covered(box) then box:ClearFocus() end
+    end)
+end
 
 -- Only delayed fields allocate timers. A retired timer cannot write to a reused view.
 function gallery.delay(view,box,options,commit,revert)
@@ -3395,7 +3405,7 @@ function lib.NewCollectionBrowser(parent,source)
     v.detail=pane
     local searchPanel=collectionPanel(f,source)
     local search=CreateFrame("EditBox",nil,searchPanel)
-    search:SetAutoFocus(false)
+    gallery.edit(search)
     search:SetFontObject("GameFontHighlight")
     search:SetMaxLetters(120)
     v.search=search
@@ -3475,6 +3485,7 @@ function lib.NewCollectionBrowser(parent,source)
     local function bind(b,r)
         local w,h=r.w,r.h-2
         place(b,body,r.x,r.y,w,h)
+        gallery.scopeClick(b,r)
         b:Bind(r.text,r.run,r.selected or focusIndex==r.index,r.reason)
         b.tip=r.text
         local x=10
@@ -3671,6 +3682,7 @@ function lib.NewCollectionBrowser(parent,source)
             if not group then break end
             local b=tabs[i] or collectionRow(f)
             tabs[i]=b
+            gallery.scopeClick(b,group.id)
             b:Bind(group.title,function() v.SetGroup(group.id) end,group.id==v.group)
             b.tip=group.title
             b.title:SetPoint("LEFT",8,0)
@@ -4007,7 +4019,7 @@ local function inputBox(parent,framed)
         box:SetScript("OnEditFocusGained",function() edge:SetColorTexture(1,.81,.42,1) end)
         box:SetScript("OnEditFocusLost",function() edge:SetColorTexture(.34,.44,.52,1) end)
     end
-    box:SetAutoFocus(false)
+    gallery.edit(box)
     box:SetFontObject("GameFontHighlight")
     return box
 end
@@ -4033,6 +4045,10 @@ local function pushLayer(f)
         or (not f.split and windowOwner(f)==windows[#windows] and activeLayer(f)) then clearFocus() end
     popLayer(f)
     popups[#popups+1]=f
+    if f==gallery.question then
+        local edit=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+        if edit and not edit:IsForbidden() and (edit.lttEditor or windowOwner(edit)) then edit:ClearFocus() end
+    end
 end
 activeLayer=function(f,escape)
     local layer
@@ -4081,7 +4097,7 @@ function lib.NewActionMenu(parent)
     f:EnableMouse(true)
     local scroll,body=viewport(f)
     local view={frame=f,buttons={},scroll=scroll}
-    local current,items,choose,keep,width,resume
+    local current,items,choose,keep,width,resume,opening
     function view.Close() f:Hide() end
     local hidden
     local repaint=bindOpacity(view,function(background,text,icon,edge)
@@ -4163,6 +4179,7 @@ function lib.NewActionMenu(parent)
             local prefix=item.mark=="radio" and (on and "(•) " or "( ) ")
                 or item.mark=="check" and (on and "[x] " or "[ ] ") or ""
             local reason=gallery.value(item.disabledReason,item.id) or nil
+            gallery.scopeClick(b,opening,item.id)
             b:Bind(prefix..item.title,function() selectItem(i) end,on,reason)
             b.title:SetPoint("LEFT",10,0)
             b.title:SetWidth(width-56)
@@ -4194,6 +4211,7 @@ function lib.NewActionMenu(parent)
             if item.section~=nil and not validText(item.section) then return nil,"section" end
         end
         width=math.min(UIParent:GetWidth()-12,math.max(160,w or 220))
+        opening={}
         items,choose,keep,resume=entries,callback,keepOpen,restore
         f:ClearAllPoints()
         f:SetPoint("TOPRIGHT",anchor,"BOTTOMRIGHT",0,-2)
@@ -4342,7 +4360,7 @@ local function field(parent,o,inline)
     end
     local function apply(value,reset)
         local owner,editing=scope,dirty
-        if o.visible and not o.visible() then return false end
+        if gallery.covered(f) or o.visible and not o.visible() then return false end
         if disabled(o) or stale() or not rawequal(owner,scope) or (editing and not dirty) then
             view.Refresh(true)
             return false
@@ -4510,6 +4528,7 @@ local function field(parent,o,inline)
         end
         view.control=CreateFrame("CheckButton",nil,controls,"UICheckButtonTemplate")
         view.labelButton=CreateFrame("Button",nil,f)
+        view.control.restoreCheck=function()view.control:SetChecked(not not o.get())end
         view.control:SetScript("OnClick",toggle)
         view.labelButton:SetScript("OnClick",toggle)
     elseif kind=="range" then
@@ -4651,6 +4670,11 @@ local function field(parent,o,inline)
             if view.menu then view.menu.Close() end
         end
         scope=o.scope and o.scope()
+        if o.scope or o.bind then
+            if view.control then gallery.scopeClick(view.control,scope,nil,o) end
+            if view.labelButton then gallery.scopeClick(view.labelButton,scope,nil,o) end
+            if view.reset then gallery.scopeClick(view.reset,scope) end
+        end
         local value=o.get()
         rendering=true
         help:SetText(type(reason)=="string" and reason or o.help or "")
@@ -4663,6 +4687,10 @@ local function field(parent,o,inline)
                 local box=view.inputs[key]
                 if view.arrows then
                     local pair=view.arrows[key]
+                    if o.scope then
+                        gallery.scopeClick(pair.up,scope)
+                        gallery.scopeClick(pair.down,scope)
+                    end
                     pair.up:SetEnabled(not reason)
                     pair.down:SetEnabled(not reason)
                 end
@@ -4921,15 +4949,31 @@ end
 
 -- Keep a release tied to the action it pressed, including pooled controls.
 function gallery.bindClick(b,run)
-    local id={}
+    local id={run=run}
     b.binding=id
-    b:SetScript("OnMouseDown",function() b.pressed=id end)
+    b:SetScript("OnMouseDown",function()
+        local field=id.field
+        b.pressed=id
+        id.source=field and field.binding
+        id.target=field and field.target and field.target()
+    end)
     b:SetScript("OnClick",function(...)
         if b.binding~=id then return end
-        local down=b.pressed
+        local down,field=b.pressed,id.field
         b.pressed=nil
-        if not down or down==id then return run(...) end
+        if (not down or down==id and (not id.source or id.source.Current())
+                and (not field or not field.target or rawequal(id.target,field.target())))
+            and (not field or not field.scope or rawequal(id.owner,field.scope()))
+            and b.binding==id and b:IsVisible() then return run(...) end
+        if b.restoreCheck then b.restoreCheck() end
     end)
+end
+
+function gallery.scopeClick(b,owner,key,field)
+    local old=b.binding
+    if old and rawequal(old.owner,owner) and rawequal(old.key,key) then return end
+    gallery.bindClick(b,old and old.run or b:GetScript("OnClick"))
+    b.binding.owner,b.binding.key,b.binding.field=owner,key,field
 end
 
 function lib.NewWindow(host)
@@ -5200,7 +5244,7 @@ nativeCopy=function(style,closed,selectTitle)
         assert(field.SelectAll())
     end
     function controller.Show(k,title,text,help)
-        if busy then return nil,"busy" end
+        if busy or gallery.question then return nil,"busy" end
         local ok,why=copyContent(k,title,text,help)
         if not ok then return nil,why end
         ok,why=controller.Close()
@@ -5472,6 +5516,11 @@ function lib.NewTracker(parent,o)
     local f=CreateFrame("Frame",nil,parent)
     local scroll,body=viewport(f)
     scroll.page=o.page
+    local overflow
+    if o.fit and scroll.ScrollBar then
+        -- A delayed template range update can show the bar after layout.
+        scroll.ScrollBar:HookScript("OnShow",function(bar)if not overflow then bar:Hide() end end)
+    end
     local empty=label(body,"GameFontHighlight","",8,10,100)
     local view={frame=f,scroll=scroll,rows={},query="",filtered={}}
     local measure=label(body,"GameFontHighlightSmall","",0,0,100)
@@ -5533,6 +5582,7 @@ function lib.NewTracker(parent,o)
             end
         end
         if GameTooltip:IsOwned(side) then GameTooltip:Hide() end
+        gallery.scopeClick(side,item.id,extra.expanded)
         side:Bind(part=="expand" and "" or extra.title,function()
             if side:IsVisible() then o[part](item.id) end
         end,false,extra.disabledReason)
@@ -5561,6 +5611,7 @@ function lib.NewTracker(parent,o)
             local b=view.rows[i] or collectionRow(body)
             view.rows[i]=b
             b.key=item.id
+            gallery.scopeClick(b,item.id)
             if GameTooltip:IsOwned(b) then GameTooltip:Hide() end
             b:Bind(item.title,function()
                 if not b:IsVisible() then return end
@@ -5653,6 +5704,8 @@ function lib.NewTracker(parent,o)
                 width=w-28
                 extent=measureRows(matches,width)
             else h=extent+top+bottom end
+            overflow=extent>h-top-bottom
+            scroll:EnableMouseWheel(overflow or scroll.page~=nil)
         end
         f:SetHeight(h)
         if view.action then place(view.action,f,0,h-30,w,30) end
@@ -6365,9 +6418,7 @@ local function selectionControl(parent,o)
             end
             local key=grouped and item.id or nil
             b:Bind(text,function(keyboard) if b:IsVisible() then activate(key,keyboard) end end,on,reason)
-            if command and o.scope and (not b.binding or previous~=scope) then
-                gallery.bindClick(b,function()if not b.reason then b.run() end end)
-            end
+            if o.scope or grouped then gallery.scopeClick(b,scope,key) end
             b.tip=item.tip or text
             local x=8
             if item.icon then
@@ -6644,6 +6695,7 @@ function lib.NewChart(parent,o)
                 elseif o.select then o.select(row.id,row) end
             end)
         end
+        gallery.scopeClick(b,row.id,gap)
         b.row,b.gap=row,gap
         place(b,f,x,0,w,h)
         b:Show()
@@ -6823,6 +6875,7 @@ local function rowPool(v,body,o,draw)
         local hovered=GameTooltip:IsOwned(b)
         if hovered then GameTooltip:Hide() end
         local reason=row.disabledReason or disabled(o) or nil
+        gallery.scopeClick(b,row.id)
         b:Bind("",function()
             if o.select and b.boundRow==row and not disabled(o) and not row.disabledReason
                 and b.boundRow==row and not b.unreadable and b:IsVisible() then o.select(row.id,row) end
@@ -7329,7 +7382,7 @@ function lib.NewForm(parent,items,changed)
             row={frame=group,buttons={}}
             for j,a in ipairs(item.actions) do
                 row.buttons[j]=action(group,a.title,function()
-                    if not disabled(item) and not disabled(a) then a.run() end
+                    if not gallery.covered(group) and not disabled(item) and not disabled(a) then a.run() end
                 end)
                 hint(row.buttons[j],function() return disabled(item) or disabled(a) end)
             end
@@ -7338,6 +7391,7 @@ function lib.NewForm(parent,items,changed)
                 if count==0 then return 0 end
                 local cell=(w+6)/count-6
                 for j,b in ipairs(row.buttons) do
+                    if item.scope or item.bind then gallery.scopeClick(b,item.scope and item.scope(),nil,item) end
                     b.title:SetText(item.actions[j].title)
                     b:Update(false,disabled(item) or disabled(item.actions[j]))
                     if b.title:GetStringWidth()+28>cell or cell<90 then cell=w end
@@ -7363,6 +7417,7 @@ function lib.NewForm(parent,items,changed)
             row.measure=function(w)
                 if item.bind then
                     if row.menu and item.choices~=opts.choices then row.menu.Close() end
+                    opts.binding=item.binding
                     opts.title,opts.help,opts.choices=item.title,item.help,item.choices
                     opts.min,opts.max,opts.step=item.min,item.max,item.step
                 end
@@ -7905,7 +7960,7 @@ do
         local scroll,body
         if height then scroll,body=viewport(panel) end
         local edit=CreateFrame("EditBox",nil,body or panel)
-        edit:SetAutoFocus(false)
+        gallery.edit(edit)
         edit:SetMultiLine(true)
         edit:SetFontObject("ChatFontNormal")
         edit:SetJustifyV("TOP")
@@ -8008,7 +8063,7 @@ do
             return layout()
         end
         function v.Focus()
-            if blocked or disabled(o) or not edit:IsVisible()
+            if blocked or disabled(o) or not edit:IsVisible() or gallery.covered(edit)
                     or (not paste and edit:GetAlpha()==0) then return nil,"focus" end
             edit:SetFocus()
             return true
@@ -8042,7 +8097,7 @@ do
                 return true
             end
             function v.Submit()
-                if busy or validating or not f:IsVisible() then return nil,"invalid" end
+                if busy or validating or not f:IsVisible() or gallery.covered(f) then return nil,"invalid" end
                 busy=true
                 local draft=text
                 if not validate() or not f:IsVisible() or draft~=text or edit:GetText()~=draft then
@@ -8212,7 +8267,7 @@ do
             return true
         end
         local function request(op,key)
-            if busy or not state or prompt.frame:IsShown() then return end
+            if busy or not state or prompt.frame:IsShown() or gallery.covered(body) then return end
             local origin=state
             local function check()return allowed(op,key,origin)end
             local function perform()
@@ -8439,7 +8494,7 @@ do
             local options={kind="button",emphasis="secondary",align="left",title=item.title}
             local controller
             function options.run()
-                if disabled(item) or (item.scope and not rawequal(scope,item.scope())) then return end
+                if gallery.covered(frame) or disabled(item) or (item.scope and not rawequal(scope,item.scope())) then return end
                 if index==0 then
                     expanded=not expanded
                 else
@@ -8473,6 +8528,7 @@ do
             local key=i>0 and item.choices[i].id
             if key~=c.key or not rawequal(c.owner,scope) then c.Blur() end
             c.key,c.owner=key,scope
+            gallery.scopeClick(b,scope,key,item)
             c.options.title=title
             c.options.disabled=function()return blocked end
             c.frame:Show()

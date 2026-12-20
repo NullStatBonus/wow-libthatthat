@@ -245,3 +245,91 @@ ct.test("recycled locations and changed profile keys release keyboard ownership"
     w.Close()
     b.Release()
 end)
+
+local function press(b)
+    local down=b:GetScript("OnMouseDown")
+    if down then down(b,"LeftButton") end
+end
+
+ct.test("releasing a registered action cannot write a replacement key or owner",function(ctx)
+    local writes,owner=0,"One"
+    local values={bags="A",bank="B"}
+    local function write()writes=writes+1 end
+    local w,b=setup("HeldActions",{type="group",name="Bags",args={
+        places={type="multiselect",name="Places",values=function()return values end,
+            get=function()return true end,set=write},
+        mark={type="toggle",name="Mark",get=function()return true end,set=write},
+        act={type="execute",name="Apply",func=write}}},
+        {{bind={"places"}},{bind={"mark"}},{bind={"act"}}},{scope=function()return owner end})
+    local rows=w.form.rows
+    local recycled=rows[1].buttons[1]
+    ctx.eq(recycled.title:GetText(),"A")
+    press(recycled)
+    values.bags=nil
+    assert(b.Notify("HeldActions"))
+    ctx.advance(.1)
+    ctx.eq(recycled.title:GetText(),"B")
+    recycled:Click()
+    ctx.eq(writes,0)
+    for _,button in ipairs({recycled,rows[2].control,rows[2].labelButton,rows[3].buttons[1]}) do
+        press(button)
+        owner=owner.."!"
+        assert(w.Refresh())
+        button:Click()
+        ctx.eq(writes,0)
+        ctx.ok(rows[2].control:GetChecked())
+    end
+    local question=assert(LibStub("LibThatThat-1.0").NewConfirmation(UIParent))
+    assert(question.Open({title="Clear",summary="Clear log?",confirmTitle="Clear",
+        label="Warning",reason="Cannot undo",confirm=function()error("not accepted")end}))
+    rows[3].buttons[1]:Click()
+    ctx.eq(writes,0)
+    question.Close()
+    press(recycled)
+    assert(w.Refresh())
+    recycled:Click()
+    ctx.eq(writes,1)
+    w.Close()
+    b.Release()
+end)
+ct.test("held registered execute cannot change record within a profile",function(ctx)
+    local writes,owner,target=0,"One","RecordA"
+    local w,b=setup("ActionPressTarget",{type="group",name="Bags",args={act={
+        type="execute",name=function()return "Apply "..target end,func=function()writes=writes+1 end}}},
+        {{bind={"act"},target=function()return target end}},{scope=function()return owner end})
+    local button=w.form.rows[1].buttons[1]
+    ctx.eq(button.title:GetText(),"Apply RecordA")
+    press(button)
+    target="RecordB"
+    assert(w.Refresh())
+    ctx.eq(button.title:GetText(),"Apply RecordB")
+    button:Click()
+    ctx.eq(writes,0)
+end)
+ct.test("held registered toggle cannot run a replacement handler",function(ctx)
+    local writes,owner=0,"One"
+    local opt={type="toggle",name="Mark",get=function()return true end,set=function()writes=writes+1 end}
+    local w,b=setup("TogglePressHandler",{type="group",name="Bags",args={mark=opt}},
+        {{bind={"mark"}}},{scope=function()return owner end})
+    local button=w.form.rows[1].control
+    press(button)
+    opt.name="Other"
+    opt.set=function()writes=writes+99 end
+    assert(b.Notify("TogglePressHandler"))
+    ctx.advance(.1)
+    button:Click()
+    ctx.eq(writes,0)
+end)
+ct.test("direct settings actions reject owner changes before a delayed refresh",function(ctx)
+    local writes,owner=0,"One"
+    local lib=LibStub("LibThatThat-1.0")
+    local page=assert(lib.NewFormPage({id="home",title="Home",scope=function()return owner end,
+        items={{actions={{title="Apply",run=function()writes=writes+1 end}}}}}))
+    local w=assert(lib.NewSettingsWindow({native=true,app="Direct",title="Direct",pages={page}}))
+    assert(w.Open())
+    local button=w.form.rows[1].buttons[1]
+    press(button)
+    owner="Two"
+    button:Click()
+    ctx.eq(writes,0)
+end)
