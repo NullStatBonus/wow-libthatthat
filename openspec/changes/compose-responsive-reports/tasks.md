@@ -8,4 +8,4 @@
 
 - [x] 2.1 Verify finance, outcomes, progress and native boundaries.
 - [x] 2.2 Verify coexistence and active ownership.
-- [ ] 2.3 Compare report cost, runtime behavior and gallery, run adversarial checks and record policy decision.
+- [x] 2.3 Compare report cost, runtime behavior and gallery, run adversarial checks and record policy decision.

@@ -217,3 +217,60 @@ The tracker and mark drawing account for 5,482 extra source bytes, the field imp
 The first native open on Era rose to 14.691 ms and reopen p95 exceeded M3 by more than 10%. In a separate paired pass we collected before the first open and suspended GC for that one call. M3 and M4 native Era first opens measured 4.621 and 5.294 ms. Reopen p95 was 854 and 658 µs. Native refresh p95 went from 376 to 356 µs on Era and from 345 to 326 µs on Forever. All paired managed refresh deltas stayed below +10%. The spread warrants remeasurement at qualification. Simulator timings cannot certify native responsiveness.
 
 The tracker starter previously ignored a rejected 240 × 100 layout. The [corrected test](../../samples/starter/test_tracker.lua) failed on both clients before the fix. With identical 240 × 120 example code and a visible row required on both versions, M3 → M4 refresh p95 was 40 → 46 µs on Era and 41 → 41 µs on Forever. Reopen rose from 46 to 50 µs and 25 to 38 µs respectively. Reversing the run order gave 54 → 47 and 41 → 39 µs for refresh, 37 → 53 and 57 → 41 µs for reopen. The direction varied across runs. Verify repeated openings in game before claiming player-facing speed gains.
+
+## M5 candidate
+
+20 December 2026 · [Verification](m5.md) · [Starter](../../tests/foundation/cost/run.py) · [Report benchmark](../../tests/foundation/report-cost/run.py) · [Probe](../../tests/foundation/report-cost/probe.lua)
+
+The runtime at `660e06c` is **364,918 bytes**, up 6,365 (+1.8%) since M4. Raw DEFLATE grew 1,473 bytes to 88,220. The four generated packages gained about 1.5 KB compressed apiece. No new dependency ships. The separate practice reports, browser pages and benchmark code stay out of generated addons. The new runtime cost comes from the managed list, responsive drawer, chart and companion changes. The list and tracker now share one keyboard implementation.
+
+**The cumulative review thresholds are still exceeded.** Runtime grew 23.2% against 16. At fixed dependencies ZIP growth ranges from 14.9% to 21.1%. A default starter ZIP is 78,119 bytes smaller than the original 184,819-byte TrailKit because it drops the unused UI stack. An existing compact host retaining the same dependencies still pays the cumulative growth. Reassess the shared cost at qualification before freezing a pin.
+
+| Setup | Library scripts | Installed bytes | ZIP bytes | ZIP with 16 at fixed dependencies | Generate and verify, cached |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native | 5 | 415,407 | 106,700 | 90,612 | 0.282 s |
+| AceAddon | 6 | 440,776 | 113,648 | 97,560 | 0.287 s |
+| Foundry | 8 | 481,952 | 124,217 | 108,129 | 0.290 s |
+| Temporary tracker | 3 | 370,618 | 92,495 | 76,407 | 0.221 s |
+
+| Client and setup | Harness start ms | First open ms | Idle advance CPU ms | Refresh p95 µs | Reopen p95 µs | Whole Lua heap KiB before → after GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| era · N | 1,145 | 12.933 | 45.1 | 354 | 623 | 100,249 → 99,224 |
+| forever · N | 1,890 | 6.106 | 140.5 | 291 | 1,029 | 144,063 → 142,017 |
+| era · A | 1,276 | 5.415 | 56.6 | 353 | 1,268 | 100,274 → 99,247 |
+| forever · A | 1,756 | 5.898 | 96.9 | 331 | 1,436 | 144,086 → 142,039 |
+| era · F | 1,282 | 4.139 | 44.1 | 336 | 495 | 100,304 → 99,279 |
+| forever · F | 1,732 | 6.114 | 102.5 | 347 | 1,500 | 144,129 → 142,082 |
+| era · tracker | 1,209 | 0.067 | 43.2 | 49 | 33 | 100,036 → 99,053 |
+| forever · tracker | 1,886 | 0.091 | 102.5 | 41 | 49 | 143,842 → 141,842 |
+
+**Timing review.** The first pass crossed the 10% investigation threshold on several simulated tails. We repeated the M4 and M5 packages with one collection before first open and GC paused during that call. Native refresh p95 moved from 339 to 348 µs on Era and 320 to 310 µs on Forever. Era’s native first open measured 4.271 and 4.503 ms. Reversing package order still showed higher refresh p95 for AceAddon on Era (322 to 424 µs) and Foundry on Forever (298 to 342 µs). Tracker reopen on Forever varied from 35 to 44 µs in the first pair and 49 to 45 µs in reverse.
+
+A separate control paused GC for the 100-refresh batches. The two flagged paths measured 335 to 290 µs and 291 to 308 µs respectively. AceAddon on Forever measured 295 to 327 µs, whereas its normal paired result was 312 to 320 µs. Across all four AceAddon and Foundry cases the median moved by at most 9 µs. Gross allocation stayed between 23.37 and 23.50 KiB per refresh. We found no new retained growth or dependency on these paths. The sensitivity of the tail to collection and run order merits another pass at qualification. Live latency remains unknown.
+
+### Inventory and history
+
+The [report fixture](../../samples/ReportCheck.lua) and [finance example](../../samples/FinanceCheck.lua) at `90c0f60` use the public controls. Each side of the table gives the median p95 of five runs of 100 after four warm-ups. Units are simulated Lua CPU microseconds. The warm list keeps at most 13 buttons for 1,000 entries. No action ran during scrolling. The no-Ace harness reports PARTIAL for the initial LibStub read. The real client’s font metrics, cost and garbage collection remain unmeasured.
+
+| Operation | Era | Forever |
+| --- | ---: | ---: |
+| Empty refresh | 115 | 110 |
+| One item | 247 | 243 |
+| 1,000 items with 20 per page | 659 | 612 |
+| Same page at width 264 | 456 | 416 |
+| Rebuild all 1,000 fictional records and refresh | 7,047 | 8,325 |
+| Standalone window with split detail | 814 | 782 |
+| Close and reopen with the selection | 1,575 | 1,522 |
+| Seven-day finance refresh | 493 | 509 |
+| All 1,000 variable rows, managed at widths 760 / 264 | 9,643 / 9,783 | 10,083 / 10,016 |
+| Same data, host measure and bind | 10,776 / 10,664 | 11,213 / 10,948 |
+| Reveal on managed list at 760 / 264 | 201 / 196 | 197 / 201 |
+| Reveal with host measure and bind | 202 / 201 | 198 / 202 |
+
+The unpaged comparison uses identical text and padding, with every fifth description wrapping at compact widths. It measures shared layout against equivalent custom callbacks. The paged report adds amounts, icons, search and controls. Keep sorting, rescans and row projection out of the wheel handler. Reuse the prepared list while scrolling. The initial reopen benchmark dispatched a simulated slash interaction on every cycle. Running the same registered handler directly lowered Era p95 from 15,971 to 1,575 µs, isolating the UI from harness event bookkeeping.
+
+### Code and remaining host work
+
+At private SellThat `68b862bf` the [07–08 audit](audit.md#07--st--main-report-and-navigation) covers `UI/Window.lua` 1–145 (131 active lines), `UI/Report.lua` 556–616 (60), 617–706 (86) and 730–862 (130), plus `UI/Widgets.lua` 271–555 (254). That totals 661 lines of window, navigation, filter and list code. The `ReportCheck.lua` fixture 1–461 has 451 active lines including 45 for sample data and filtering, 32 for scan controls, 26 for detail and 86 for movement and standalone launch. The merchant and finance fixtures are separate. This is a comparison of scope. Only a real migration preserving every filter, host callback and interaction can establish production savings.
+
+The host still supplies immutable IDs, category and strategy choices, sort order, eligibility, cost basis, stock and quote age, protection, current owner and selected destination. It must re-read authority at acceptance and own any buy, sell, post, cancellation or retry and the resulting ledger update. The examples never submit one of these operations.
