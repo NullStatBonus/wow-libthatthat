@@ -271,3 +271,27 @@ ct.test("UX18 another decision releases LTT input and blocks edits without takin
     chat:ClearFocus()
     w.Close()
 end)
+
+ct.test("UX18 blur closing the parent cannot reserve an invisible decision",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local other,r=question("Next")
+    for _,custom in ipairs({false,true}) do
+        local host=assert(lib.NewWindow({title="Context",render=function()return 10 end}))
+        host.Open()
+        local input=CreateFrame("EditBox",nil,host.frame)
+        input:SetAutoFocus(false)
+        input:SetFontObject("ChatFontNormal")
+        input:SetScript("OnEditFocusLost",host.Close)
+        input:SetFocus()
+        local d=custom and assert(lib.NewWindow({title="Incoming",decision=true,parent=host.frame,
+            render=function()return 10 end})) or assert(lib.NewConfirmation(host.frame))
+        local arg
+        if not custom then arg=r end
+        local ok,why=d.Open(arg)
+        ctx.eq(ok,nil);ctx.eq(why,"hidden")
+        ctx.ok(not host.frame:IsVisible() and not d.frame:IsVisible())
+        assert(other.Open(r))
+        other.Close()
+    end
+    ctx.eq(r.no,2)
+end)
