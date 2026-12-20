@@ -7918,6 +7918,14 @@ do
             if b.check then
                 b.check:SetChecked(on)
                 b.check:SetEnabled(not blocked)
+                if not blocked then
+                    if on then b.title:SetTextColor(.702,.957,.875)
+                    else b.title:SetTextColor(unpack(recessedFace.ink)) end
+                    for i,edge in ipairs(b.edges) do
+                        if on then edge:SetColorTexture(.486,.816,.718,1)
+                        else edge:SetColorTexture(unpack(i==1 and recessedFace.rim or recessedFace.edge)) end
+                    end
+                end
                 b.title:SetPoint("LEFT",29,0)
                 b.title:SetWidth(width-35)
             end

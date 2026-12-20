@@ -21,6 +21,11 @@ ct.test("Home wraps independent marks, explains disabled choices and preserves s
     local a,b=unpack(w.form.rows)
     ctx.eq(reads.bags,2)
     ctx.ok(a.buttons[2]:IsVisible())
+    local function accented(button)
+        local _,g,blue=button.title:GetTextColor()
+        return g>blue
+    end
+    ctx.ok(accented(a.buttons[1]) and not accented(a.buttons[2]))
     ctx.ok(not b.buttons[2]:IsVisible())
     ctx.eq(b.summary:GetText(),"Bags · Merchant")
     ctx.click(b.toggle)
@@ -28,6 +33,7 @@ ct.test("Home wraps independent marks, explains disabled choices and preserves s
     ctx.click(a.buttons[2])
     ctx.eq(writes,1)
     ctx.ok(values.bank)
+    ctx.ok(accented(a.buttons[2]))
     a.buttons[3]:Click()
     ctx.eq(writes,1)
     ctx.eq(a.buttons[3].reason,"Away from merchant")
