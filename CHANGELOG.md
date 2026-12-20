@@ -2,6 +2,7 @@
 
 ## LibThatThat-1.0 minor 15 (1.0.15)
 
+- Keep idle trackers from capturing keyboard input. Only an explicit row focus installs a key handler. Leaving focus removes it.
 - Update individual visible rows, sort table columns and preserve the reading position in a list with variable row heights.
 - Keep grouped filter menus open, accept eligible item drops and defer expensive searches until typing pauses.
 - Fit windows to a changed display and link to settings with search, highlight and a return path.

@@ -79,6 +79,8 @@ progress.Clear()
 
 ## Review both clients
 
+With a compact `NewTracker` visible, type in chat and another editor before and after refreshing and reopening the tracker. An idle tracker has no key handler. Only deliberate `Focus(index[, secondary])` enables keyboard actions. Verify Enter activates once and Escape, refresh, hide and combat release focus.
+
 Run `make test-ct` for the minimal build. To include Ace3 for the settings example, set the [Ace test environment](../CONTRIBUTING.md) and run `python3 -B tests/release_check.py --ace ../wow-keepthat/KeepThat/Libs`. This replaces `build/LTTReleaseCheck.zip` after both offline clients pass. The optional modules live only in that test package.
 
 Extract the single folder into a test client's Interface/AddOns directory, reload and enter `/lttcheck15`. Use the selector to try all eleven examples on Classic Era and WoW Forever. Check native keyboard focus and tooltips, row recycling while scrolling, drag and drop with eligible and ineligible items, changed display scale, small windows, real clipboard input, multibyte selection and Escape. Remove the test addon and reload afterward. Its copy can become the active LibStub provider.
