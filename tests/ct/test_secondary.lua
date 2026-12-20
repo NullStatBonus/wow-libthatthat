@@ -106,7 +106,15 @@ ct.test("recessed actions preserve labels, disabled feedback and press counts",f
     c.SetDisabled("No selection")
     ctx.eq(b.reason,"No selection")
     ctx.ok(not c.Focus())
+    local face,paint=nil,b.fill.SetColorTexture
+    b.fill.SetColorTexture=function(self,r,g,blue,...)
+        face={r,g,blue}
+        return paint(self,r,g,blue,...)
+    end
     c.SetDisabled(nil)
+    same(ctx,face[1],13/255)
+    same(ctx,face[2],19/255)
+    same(ctx,face[3],24/255)
     assert(c.Resize(130,26))
     ctx.eq(b.title:GetJustifyH(),"LEFT")
     ctx.eq(b:GetHeight(),26)
