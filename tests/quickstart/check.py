@@ -6,6 +6,7 @@ from shutil import copyfile, copytree
 from subprocess import check_output, run
 import sys
 from tempfile import TemporaryDirectory
+from textwrap import indent
 from time import monotonic
 from zipfile import ZipFile
 
@@ -40,9 +41,7 @@ with TemporaryDirectory() as temp:
     supplies, days, report, profiles, scan = re.findall(r"```lua\n(.*?)\n```", guide, re.S)
     main = addon / "Main.lua"
     source = main.read_text()
-    old = 'profiles=LibStub("AceDBOptions-3.0"):GetOptionsTable(db),'
-    assert source.count(old) == source.count("local options=") == 1
-    source = source.replace("local options=", profiles + "\nlocal options=").replace(old, "profiles=profiles,")
+    assert indent(profiles, " " * 12) in source
     main.write_text("\n".join((source, supplies, days, report, scan, "")))
     copyfile(HERE / "test_tasks.lua", tests / "test_tasks.lua")
     check(*command)

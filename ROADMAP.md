@@ -82,6 +82,8 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 ## Current work
 
+**Future enhancement** · [Themes and optional skins #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89) preserves the current look as the default and explores alternative palettes, scales and styles across all widgets.
+
 1. **LTT reference work complete** · [#50–59](docs/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The reference work used minor 12. Shared command palettes require minor 13. The focus and status refinements require 14. Reproduced host failures remain open.
 2. **Independent addon reviews** · Apply the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) before migrating each host. Track [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [two communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) separately. Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.
 
