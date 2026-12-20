@@ -50,7 +50,7 @@ Toggle Bank to update the Copper Bar preview. Turn off Icon tint and check the d
 
 ## M4
 
-[Compare A, B and C](../../docs/foundation/tracker.html#ct/compare) · [Vendor HUD](../../docs/foundation/tracker.html#cv/a) · [Materials](../../docs/foundation/tracker.html#kt/a) · [Item links](../../docs/foundation/tracker.html#ddt/a) · [Sale records](../../docs/foundation/tracker.html#st/a) · [Run card](../../docs/foundation/tracker.html#card/a)
+[Compare A, B and C](../../docs/foundation/tracker.html#ct/compare) · [Compare expand icons in A](../../docs/foundation/tracker.html#ct/icons) · [Vendor HUD](../../docs/foundation/tracker.html#cv/a) · [Materials](../../docs/foundation/tracker.html#kt/a) · [Item links](../../docs/foundation/tracker.html#ddt/a) · [Sale records](../../docs/foundation/tracker.html#st/a) · [Run card](../../docs/foundation/tracker.html#card/a)
 
 Expand a category, open More on another, then jump to a third. Only jumping should move the gold marker. Try 24 px rows, longer labels and 125% scale. The alternatives share the same fictional run. The browser simulates links, combat and protected boundaries. Native input and frame ordering remain game checks.
 

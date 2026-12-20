@@ -28,7 +28,42 @@ const assert=require("node:assert/strict")
   }
   const modal=()=>q("#sheet").isVisible()
   const reset=()=>q("#reset").click()
+  await p.goto(url+"#ct/icons")
+  const mark=(v,n)=>q('[data-v="'+v+'"] '+act("expand",n))
+  for(const v of ["chevron","box","folder"]){
+   const toggle=mark(v,4)
+   assert.equal(await toggle.getAttribute("aria-expanded"),"true")
+   assert.equal((await toggle.boundingBox()).width,26)
+   assert.equal((await toggle.boundingBox()).height,20)
+   await toggle.click()
+   assert.equal(await q(".substeps").count(),0)
+   assert.equal(await q('[aria-current="step"][data-id="3"]').count(),3)
+   assert.match(await toggle.getAttribute("aria-label"),/Expand.*Item tooltips/)
+   await toggle.focus()
+   await press("Enter")
+   await focused(toggle)
+   assert.equal(await q(".substeps").count(),3)
+   await press("ArrowRight")
+   await focused(q('[data-v="'+v+'"] '+act("jump",4)))
+  }
+  await counts(6,0)
+  for(const width of ["340","380"]){
+   await pick("width",width)
+   for(const scale of ["75%","100%","125%"]){
+    await pick("scale",scale)
+    await metrics("icons "+width+" "+scale)
+    assert.ok(await q(".entry .expand-icon").evaluateAll(icons=>icons.length===42&&icons.every(icon=>{
+     const a=icon.getBoundingClientRect(),b=icon.parentElement.getBoundingClientRect()
+     return a.width>=14&&a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom
+    })))
+   }
+  }
+  await design("a")
+  assert.equal(await q(".substeps").count(),1)
+  await design("icons")
+  assert.equal(await q(".substeps").count(),3)
   await p.goto(url+"#ct/compare")
+  await reset()
   assert.equal(await q(".demo").count(),3)
   assert.equal(await q(".entry").count(),42)
   for(const l of await q(".sample").all()){
