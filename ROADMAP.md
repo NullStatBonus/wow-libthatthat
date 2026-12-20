@@ -98,6 +98,8 @@ Native review led to seven focused test tabs and wheel handoff at nested list bo
 
 ## Developer tooling
 
+[#81](https://github.com/NullStatBonus/wow-libthatthat/issues/81) adds a [shared author and agent quickstart](skills/ltt-addon-quickstart/references/player-tasks.md) for the 1.0.15 candidate. [Verification](docs/TOOLING.md#quickstart-verification) separates automated checks from the outstanding human walkthrough. No change to the embedded library.
+
 Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] checked real registrations and packages across ten client manifests. [#26] generated two independent Ace3 projects with localized settings, diagnostics, profiles and offline tests. Each took under four seconds with dependencies installed. Runtime grew 6.2% from 1.0.8. No hosted addon must ship the build or test tools.
 
 ## Player messages and diagnostics
