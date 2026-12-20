@@ -80,6 +80,12 @@ Use dot calls. Layout(width,height) needs at least 200 pixels wide and reserves 
 
 SetQuery(text) resets list offsets. Filter(0) shows all, Filter(1..N) uses a category index and Filter(N+1) selects unmarked items. Select(groupID,itemID) expands the path and returns false if missing. A deep link can clear a conflicting filter first. SetGroup(id) selects a Ledger tab. Sort() toggles highest shortage first with unknown values last. SetMode(mode) changes the view. Inspect() opens the selected item. Back() restores the compact list. Click a row or use arrows and Enter from search. Closing the inspector leaves the owner open.
 
+## Inspector stacking check
+
+At 940 × 690, open Materials, search for Arcanite Bar, switch to Gallery and select Blacksmithing's item 12360. The inspector should cover the underlying controls. Check that Tree, Ledger, Gallery and search neither draw through it nor receive a click inside it. Check an inspector action and drag the inspector across the toolbar. Press Escape once. The settings window should keep the original query, selected profession and item.
+
+In a synthetic CheckThat 1.6.0 probe on Era 71313 and Forever 71542, the inspector stayed at DIALOG level 1 after `Raise()`. The browser painted Tree and the search box over it and routed pointer hits to those controls at levels 6 and 7. Escape closed only the inspector and preserved the query and selection. Verify this on both live clients before changing stacking policy.
+
 ## Adoption and rollback
 
 Pin a reviewed commit with both helpers using the [packaging guide](INTEGRATION.md). Retain the matching generated Versions.lua, license and checksum. Keep the existing Ace tree when either helper is absent. For rollback restore the previous renderer and dependency together. No profile conversion is necessary. Test mixed load orders, both clients and one consumer alone.

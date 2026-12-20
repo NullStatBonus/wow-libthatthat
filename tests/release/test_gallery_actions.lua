@@ -1,0 +1,38 @@
+local ct=...
+ct.test("reagent pouch keeps its filters open and redraws ordered stacks",{checkThat="missing"},function(ctx)
+    ctx.slash("/lttcheck15")
+    local g=ctx.ns.gallery
+    g.select(2)
+    local v=g.pouch
+    ctx.click(v.filters.buttons[1])
+    ctx.click(v.filters.menu.buttons[1])
+    ctx.click(v.filters.menu.buttons[2])
+    ctx.click(v.filters.menu.buttons[6])
+    ctx.eq(v.filters.menu.frame:IsVisible(),true)
+    ctx.eq(v.status:GetText(),"2 of 6 stacks")
+    ctx.eq(v.rows[1].frame.title:GetText(),"Astral shard")
+    ctx.click(v.filters.buttons[1])
+    ctx.eq(v.filters.menu.frame:IsShown(),false)
+    g.window.Close()
+end)
+
+ct.test("sample cursor accepts a reagent and rejects locked and bound drops",{checkThat="missing"},function(ctx)
+    ctx.slash("/lttcheck15")
+    local g=ctx.ns.gallery
+    g.select(5)
+    local v=g.pack
+    ctx.click(v.goods[1].buttons[1])
+    ctx.hover(v.target.frame)
+    ctx.click(v.target.frame)
+    ctx.eq(v.search.inputs.value:GetText(),"Duskiron")
+    ctx.click(v.goods[4].buttons[1])
+    ctx.click(v.target.frame)
+    ctx.eq(v.search.inputs.value:GetText(),"Duskiron")
+    ctx.click(v.lock.buttons[1])
+    ctx.click(v.goods[2].buttons[1])
+    ctx.eq(v.search.AcceptDrop(),false)
+    ctx.click(v.lock.buttons[1])
+    ctx.eq(v.search.AcceptDrop(),true)
+    ctx.eq(v.search.inputs.value:GetText(),"Mistleaf")
+    g.window.Close()
+end)

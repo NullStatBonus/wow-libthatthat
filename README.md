@@ -1,18 +1,21 @@
 # LibThatThat-1.0
 
-Embed **minor 14** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
+Embed **minor 15** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
 
 [Command styles and copy windows](docs/BUTTONS.md) · [Standard logging](docs/LOGGING.md) · [Local chat](docs/COMMUNICATIONS.md#local-chat-api) · [Bag tint and live Shift](docs/ITEM-PARITY.md) · [Shared presentation and migration](docs/SHARED.md) · [Standalone controls and charts](docs/STANDALONE.md) · [Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 
 The library renders into your frames. Your addon owns localized text, profiles, navigation policy, expiration, animation, triggers, game actions and confirmation. A complete adoption includes the settings and domain views in the [consumer issues](openspec/changes/plan-addon-adoption/tasks.md). No consumer is migrated by installing these files.
 
-See the [release roadmap](ROADMAP.md) for planned releases, compatibility gates and developer tooling.
+See the [eleven interactive examples](docs/GALLERY.md) for new list, menu, placement, input, settings and progress APIs. See the [release roadmap](ROADMAP.md) for planned releases, compatibility gates and developer tooling.
 
 ## Start here
 
-1. Pin a reviewed commit of this private repository. Run `python3 tools/embed.py build/embed --revision "$PIN"` from that checkout, adding `--ace /path/to/loaded/Libs` for Ace3 hosts. Use a **new** staging directory.
-2. Merge the generated files into the addon package using the [load order](#embed-contract). Keep the license. Ship one copy of LibStub.
-3. Use the [settings and About example](samples/Integration.lua) and the [API guide](docs/INTEGRATION.md). Test a clean install before testing mixed versions.
+[What do you want the player to do?](skills/ltt-addon-quickstart/references/player-tasks.md) matches five player tasks to runnable Lua. [Try the offline examples](skills/ltt-addon-quickstart/assets/review.html) or [install the optional agent skill](skills/ltt-addon-quickstart/references/first-addon.md#optional-agent-setup).
+
+1. [Audit the addon](docs/ADOPTION.md#start-with-an-audit) and record the findings in its integration issue. For visual changes, complete the [browser approval](docs/ADOPTION.md#browser-approval-before-addon-implementation) before implementation.
+2. Pin a reviewed commit of this private repository. Run `python3 tools/embed.py build/embed --revision "$PIN"` from that checkout, adding `--ace /path/to/loaded/Libs` for Ace3 hosts. Use a **new** staging directory.
+3. Merge the generated files into the addon package using the [load order](#embed-contract). Keep the license. Ship one copy of LibStub.
+4. Use the [settings and About example](samples/Integration.lua) and the [API guide](docs/INTEGRATION.md). Test a clean install before testing mixed versions.
 
 Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `make test` to include the offline CheckThat tool. [Contributor setup](CONTRIBUTING.md) lists dependencies. `make samples` writes inspectable fixtures under a new `build/samples/`. These exercises use simulated frames. Native rendering, client input and protected actions require in-game verification on both clients.
 
@@ -22,8 +25,8 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 | Target | Evidence |
 |---|---|
-| `make test-standard` | LuaJIT contracts, frozen minors 1–12, compatible synthetic revisions and pinned sample installs |
-| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8 through 13 → 14 → original rollback across both clients |
+| `make test-standard` | LuaJIT contracts, frozen minors 1–14, compatible synthetic revisions and pinned sample installs |
+| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8 through 14 → 15 → original rollback across both clients |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
@@ -36,7 +39,9 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttchat` to review bracketed titles or `/lttchat log` for six synthetic timestamped log lines. Type `/lttcheck` and switch between KeepThat (appearance), SellThat (price and buttons), Closest Vendor and CheckThat (trackers), About (diagnostics), Sales (nested scrolling and drawer) and Prompts (confirmations). The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
 
-Run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor, wow-dontdothat and wow-checkthat containing the [pinned commits](docs/COMMUNICATIONS.md#run-locally). It runs the [chat, merchant and auction checks](docs/COMMUNICATIONS.md) on both clients, observes the actual dependency order, then runs 288 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
+Type `/lttcheck15` to try the [eleven new interactions](docs/GALLERY.md#review-both-clients). Settings links require Ace3. The CI review ZIP includes the required modules. The minimal local build expects them to be loaded already.
+
+Run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor, wow-dontdothat and wow-checkthat containing the [pinned commits](docs/COMMUNICATIONS.md#run-locally). It runs the [chat, merchant and auction checks](docs/COMMUNICATIONS.md) on both clients, observes the actual dependency order, then runs 360 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
 
 CI runs the strict CheckThat suite, the release fixture and pilots for KeepThat, CheckThat and two [generated addons](docs/TOOLING.md). Owner pushes run the full KeepThat and SellThat matrix plus all ten manifest inventories. The SellThat checkout uses the read-only deploy key in the Actions secret `SELLTHAT_READ_ONLY_KEY`. A failed checkout fails that run. PRs and other pushes use `python3 tests/consumers.py --public` with a test-only Closest Vendor embed in place of SellThat. Both paths reject a deliberately incorrect LibStub winner on each client. [Roadmap and evidence](ROADMAP.md).
 

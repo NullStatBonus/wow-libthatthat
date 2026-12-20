@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.14](#1014-action-states) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
+**Current release** [v1.0.15](#1015-reusable-interactions) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -14,7 +14,8 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.11](#1011-item-presentation--released) | [#41](https://github.com/NullStatBonus/wow-libthatthat/pull/41) · [9d7fd38](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50395772829) | 211,886 | 120 standalone and mixed plus 6 notice and normal dependency cases per pair. Native host checks remain open |
 | [1.0.12](#1012-local-chat--candidate) | [#47](https://github.com/NullStatBonus/wow-libthatthat/pull/47) · [c29cbf8](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50420081625) | 223,645 | 168 standalone and mixed, 4 notice and 2 normal dependency cases per pair. [UX v1 checks](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50431912615) use the same runtime. |
 | [1.0.13](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [#71](https://github.com/NullStatBonus/wow-libthatthat/issues/71) | 235,293 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
-| [1.0.14](#1014-action-states) | [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) · [Hashes](SHA256SUMS) | 243,332 | 288 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.14](#1014-action-states) | [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) · [Hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.14/SHA256SUMS) | 243,332 | 288 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.15](#1015-reusable-interactions) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 278,050 | 360 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -22,7 +23,19 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 [PR #29](https://github.com/NullStatBonus/wow-libthatthat/pull/29) automated the mixed-version matrix without changing the shipped Lua. The [merged owner push](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50330741532) passed 54 KeepThat and SellThat cases, including both load orders, and verified all ten client manifests. The [public fixture run](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50326298016) passed 54 cases with KeepThat and a test-only Closest Vendor embed. Both clients rejected the deliberately wrong winner in each run.
 
-The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with minor 8 through 11, loads minor 12 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with each minor from 8 through 14, loads minor 15 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+
+## 1.0.15 reusable interactions
+
+[Tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Runtime checksums](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.15/SHA256SUMS) · SHA-256 `822f363a827bfadc4c77bd6a4c52923537e980a40fbecab1ea79f55bebccc2ce`
+
+The [eleven approved examples](docs/GALLERY.md) cover targeted row refresh, persistent filters, measured lists, window recovery, item drops, sortable headers, settings links, deferred search, [selectable history](https://github.com/NullStatBonus/wow-libthatthat/issues/79), [compact progress](https://github.com/NullStatBonus/wow-libthatthat/issues/80) and paste preview. Host addons own data, actions and validation. No new required dependency.
+
+The runtime is 278,050 bytes, up 34,718 from 1.0.14. Local offline checks passed on Era and Forever. Direct and XML installs each passed 71 checks per client at HIGH confidence. Real Ace3 settings and rollback passed 96 checks. The review addon passed 82 checks with and without Ace3. Ace3 and review runs include PARTIAL confidence results.
+
+KeepThat paired with SellThat and with a test-only Closest Vendor embed passed 360 standalone and mixed cases, four notice cases and two normal dependency cases per pair. Both clients rejected the wrong active provider. The [known host defects](docs/COMMUNICATIONS.md) still reproduce in their pinned baselines.
+
+Review native input, scrolling, text, focus and scale with `/lttcheck15` before rollout. Track each host’s reviewed pin and native results in its adoption issue.
 
 ## 1.0.14 action states
 
@@ -85,6 +98,8 @@ Native review led to seven focused test tabs and wheel handoff at nested list bo
 
 ## Developer tooling
 
+[#81](https://github.com/NullStatBonus/wow-libthatthat/issues/81) adds a [shared author and agent quickstart](skills/ltt-addon-quickstart/references/player-tasks.md) for the 1.0.15 candidate. [Verification](docs/TOOLING.md#quickstart-verification) separates automated checks from the outstanding human walkthrough. No change to the embedded library.
+
 Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] checked real registrations and packages across ten client manifests. [#26] generated two independent Ace3 projects with localized settings, diagnostics, profiles and offline tests. Each took under four seconds with dependencies installed. Runtime grew 6.2% from 1.0.8. No hosted addon must ship the build or test tools.
 
 ## Player messages and diagnostics
@@ -93,11 +108,14 @@ Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] check
 
 ## Later decisions
 
+- **Collection inspector stacking.** Verify the [overlap and Escape sequence](docs/COLLECTIONS.md#inspector-stacking-check) in both live clients. CheckThat reproduced the report with synthetic materials. [CheckThat #1033](https://github.com/NullStatBonus/wow-checkthat/issues/1033) limits conclusions about native stacking. Retain the visual review gate for any change.
+
 - **Notice placement.** Test improved host defaults first. If supported combinations still overlap, pilot optional space reservations across KeepThat, Don’t Do That and Closest Vendor. Require cleanup on hide, resize and failure. Preserve manually positioned windows and each host’s notification policy.
 - **Flexible confirmations.** Keep Don’t Do That’s three-choice popup until a second host demonstrates the same need. Then evaluate an optional named action on the bounded confirmation body. Require exactly one eligible callback per completed decision.
 
 ## Rules for every release
 
+- Start every addon integration with the [addon audit](docs/ADOPTION.md#start-with-an-audit). Put it first in each new adoption issue. For a new pin or expanded scope, update the affected findings before planning changes.
 - Preserve public APIs and the LibStub major. Publish each changed runtime with a new minor. Verify independent install, upgrade and rollback on both clients.
 - For #50–59 the owner delegated LTT visual selection to [agy and independent adversarial review](docs/ROADMAP-UX-V1.md#review-and-merge-rules). Production addon UI still requires a functional addon-specific HTML mock with realistic synthetic data in a browser and explicit owner approval. Repeat for material changes. Track native verification separately from simulations.
 - Keep gameplay, transactions, protected actions, profiles and saved data in the addon. Prefer configurable components that preserve each addon’s workflow.

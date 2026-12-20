@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrailKit · LibThatThat field guide</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cream:#ffefcb;--gold:#f4c475;--mint:#85e3b1;--muted:#adbab9;--edge:#405053}
+body{margin:0;color:#e6ece8;background:#0f171b;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1110px;margin:auto;padding:38px 32px}
+header,.line,nav,.tools,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{border-bottom:1px solid #374747;padding-bottom:18px;color:var(--muted);font-size:14px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:650;color:var(--cream)}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(32px,4.4vw,52px)/1.12 Georgia,serif;margin:36px 0 22px;color:var(--cream)}
+h2{font:normal 27px/1.2 Georgia,serif;color:var(--cream)}
+h3,small{font-size:12px;font-weight:650;letter-spacing:.11em;text-transform:uppercase;color:var(--gold)}
+nav{gap:4px 22px;margin-bottom:18px}
+a{color:var(--mint);text-underline-offset:4px}
+nav a{padding:9px 1px;color:#c3cfce;text-decoration:none;border-bottom:2px solid transparent}
+nav a[aria-current]{border-color:var(--gold);color:var(--cream)}
+nav a:hover{color:white}
+section{display:grid;grid-template-columns:1fr 314px;border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+[hidden]{display:none!important}
+.stage{isolation:isolate;position:relative;background:#17323b;display:grid;place-items:center;padding:38px 20px;min-height:462px}
+.land{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+aside{padding:30px 26px;background:#172225;display:grid;gap:20px;align-content:center}
+aside p{color:#c6d1d0;margin-top:6px;font-size:15px}
+aside h3{color:var(--mint)}
+.window{width:min(100%,394px);min-width:0;border-radius:6px;background:#101519fa;
+ border:1px solid #798381;box-shadow:0 15px 38px #04100f99,inset 0 0 0 3px #1d282d;padding:18px}
+.window>.line:first-child{padding-bottom:12px;border-bottom:1px solid #39454b;margin-bottom:14px}
+.window strong{color:var(--cream);font-size:18px}
+.window p,.detail,footer{font-size:14px;color:var(--muted)}
+button,select,textarea{font:inherit;color:var(--cream)}
+button,select{cursor:pointer;background:linear-gradient(#41505f,#222e3a);border:1px solid #8090a0;
+ border-top-color:#a4b1c0;box-shadow:0 2px 2px #030608;border-radius:4px;padding:7px 13px;font-weight:600;font-size:14px}
+button:hover:enabled,select:hover{border-color:var(--gold);filter:brightness(1.16)}
+button:active:enabled{transform:translateY(1px)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #f6d08a;outline-offset:3px}
+option{background:#27333b}
+.row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:9px 11px;border-color:#384750;
+ background:#1b252c;margin:5px 0;font-weight:500;font-size:15px;box-shadow:none}
+.row span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
+button[aria-pressed=true]{border-color:var(--gold);background:#332d23;color:var(--cream)}
+button[aria-pressed=true]::before{content:"◆";font-size:10px;color:var(--gold)}
+.item{display:grid;place-items:center;border:1px solid #9bab9b;border-radius:4px;width:33px;height:33px;
+ background:radial-gradient(at 30% 20%,#626b62,#18222a);flex:none}
+.item svg{width:27px;height:27px}
+.detail{color:var(--mint);padding:11px 0;min-height:44px}
+.tools{gap:9px;margin-top:8px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:108px;padding:0 6px;margin:10px 0 16px;
+ background:repeating-linear-gradient(0deg,#374649 0 1px,transparent 1px 33.333%)}
+.bars button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+ height:100%;background:none;box-shadow:none;border:0;padding:0 0 3px;font-size:12px}
+.bars button::before{content:none}
+.bars button::after{content:"";display:block;width:60%;height:var(--height);background:#6ed4a4;border-radius:3px 3px 0 0}
+.bars button[aria-pressed=true]::after{background:var(--gold);border:2px solid var(--cream)}
+.bars+.row,.compact .row{padding:5px 10px;font-size:14px}
+label{display:flex;gap:10px;align-items:center;font-size:15px}
+input{accent-color:var(--mint);width:19px;height:19px}
+.links{margin:15px 0;gap:7px}.links button{padding:7px 10px}.links button::before{margin-right:4px}
+dialog{color:inherit;background:#101519;border:1px solid #697b84;max-width:min(380px,95%);width:100%;border-radius:5px}
+dialog::backdrop{background:#04080bd1}
+textarea{border:1px solid #64737a;background:#0c1214;display:block;padding:10px;margin:14px 0;width:100%;font:14px/1.6 monospace}
+progress{display:block;accent-color:var(--mint);width:100%;height:12px;margin-bottom:16px}
+footer{margin-top:16px}
+@media(max-width:850px){section{grid-template-columns:minmax(0,1fr)}aside{gap:15px}.stage{min-height:380px}main{padding:24px}}
+@media(max-width:500px){main{padding:16px 12px}h1{margin:22px 0 12px}.stage{padding:22px 9px}aside{padding:22px 18px}
+ nav{gap:3px 14px;font-size:14px}.window{padding:13px}.row{font-size:14px;gap:6px;padding:8px}.line{gap:6px}}
+@media(max-height:540px){.stage{min-height:0;padding-block:16px}h1{font-size:30px;margin:16px 0}}
+</style>
+<main>
+<header>
+ <span class="brand"><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><path fill="none" stroke="#85e3b1" stroke-width="1.6" d="M14 1 27 14 14 27 1 14Z M7 16l5-7 3 5 2-3 4 5z"/></svg> LibThatThat &nbsp; / &nbsp; Field guide</span>
+ <span>1.0.15 candidate · Offline example</span>
+</header>
+<h1>What should the player be able to do?</h1>
+<nav aria-label="Player tasks">
+ <a href="#supplies">Inspect supplies</a><a href="#days">Compare days</a><a href="#snapshot">Copy diagnostics</a>
+ <a href="#settings">Switch profiles</a><a href="#scan">Follow a scan</a>
+</nav>
+<section aria-label="Interactive example">
+ <div class="stage">
+ <svg class="land" viewBox="0 0 760 490" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+   <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#203d56"/><stop offset=".55" stop-color="#d2ac7b"/><stop offset="1" stop-color="#2b5b62"/></linearGradient>
+   <radialGradient id="glow"><stop stop-color="#ffda8f" stop-opacity=".52"/><stop offset="1" stop-color="#ffe592" stop-opacity="0"/></radialGradient>
+   <path id="pine" d="M0 0l-9 26 5-2-11 22 7-2-14 29 19-5v13h6V68l18 5L8 44l8 2L4 24l5 2Z"/>
+   <g id="grove"><use href="#pine" transform="translate(0 20)"/><use href="#pine" transform="translate(21 -11) scale(1.4)"/><use href="#pine" transform="translate(44 13)"/><use href="#pine" transform="translate(64 32) scale(.75)"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H760V490H0Z"/>
+  <circle cx="614" cy="112" r="143" fill="url(#glow)"/><circle cx="614" cy="112" r="30" fill="#ffdfa5"/>
+  <path d="M0 177 118 65l77 88 58-35 90 68 112-53 54 30 52-27 48 38 83-70 68 56v207H0" fill="#556675"/>
+  <path d="M36 144 118 65l77 88-62-43 9 26-31-25-44 28 20-30ZM630 156l62-52 62 51-59-29-13 13-4-9Z" fill="#c2c1b3"/>
+  <path d="M0 162 73 197l38-10 130 92 198-12 136-40 127-55 58 20v238H0" fill="#38535e"/>
+  <path d="M0 241 187 317l88-17 180 55 192-75 113-54v264H0" fill="#214247"/>
+  <g fill="#214247"><use href="#grove" transform="translate(13 155) scale(1.5)"/><use href="#grove" transform="translate(644 203)"/><use href="#grove" transform="translate(722 143) scale(1.6)"/></g>
+  <g fill="#112f33"><path d="M0 299 81 347l162 33 155 82 177-21 185-134v183H0Z"/>
+   <use href="#grove" transform="translate(104 277) scale(1.5)"/><use href="#grove" transform="translate(585 267) scale(1.6)"/><use href="#grove" transform="translate(682 234) scale(1.9)"/></g>
+  <g fill="#0c2228"><use href="#grove" transform="translate(25 245) scale(2.35)"/><use href="#grove" transform="translate(613 383) scale(1.6)"/><use href="#grove" transform="translate(693 294) scale(2.1)"/><path d="M0 370 315 489 760 394v96H0Z"/></g>
+ </svg>
+ <div class="window">
+  <div id="supplies" hidden>
+   <div class="line"><strong>Low supplies</strong><small>TrailKit</small></div>
+   <div id="stock"></div>
+   <div class="detail" id="itemDetail" role="status"></div>
+   <button id="restock">Simulate restock</button>
+  </div>
+  <div id="days" hidden>
+   <div class="line"><strong>Items gathered</strong><small>5 days</small></div>
+   <div class="bars" id="bars"></div><div class="compact" id="totals"></div>
+   <div class="detail" id="dayDetail" role="status"></div>
+  </div>
+  <div id="snapshot" hidden>
+   <div class="line"><strong>Diagnostics</strong><small>TrailKit</small></div>
+   <p>Live activity · newest last</p>
+   <textarea aria-label="Live activity" rows="4" readonly id="history"></textarea>
+   <div class="tools"><button id="report">Open snapshot</button><button id="append">Check another bag</button></div>
+   <div class="detail" role="status" id="events"></div>
+  </div>
+  <div id="settings" hidden>
+   <div class="line"><strong>TrailKit settings</strong><small id="scope">Default</small></div>
+   <div class="links" id="pages"><button aria-pressed="true">Home</button><button aria-pressed="false">Profiles</button><button aria-pressed="false">About</button></div>
+   <label id="home"><input type="checkbox" id="greeting" checked> Show greeting</label>
+   <label id="profiles" hidden>Active profile <select id="profile"><option>Default</option><option>Raid</option></select></label>
+   <p id="about" hidden>TrailKit 0.1.0 · LibThatThat 1.0.15 candidate</p>
+   <div class="detail" id="profileDetail" role="status">Greeting enabled for Default.</div>
+  </div>
+  <div id="scan" hidden>
+   <div class="line"><strong>Bag scan</strong><small>TrailKit</small></div>
+   <div class="detail" role="status" id="scanDetail">Ready to check your bags.</div>
+   <progress hidden aria-label="Items checked" id="meter" max="50" value="0"></progress>
+   <div class="tools"><button id="next">Start scan</button><button id="cancel" disabled>Cancel</button></div>
+  </div>
+ </div>
+ </div>
+ <aside aria-live="polite">
+  <div><small id="number"></small><h2 id="action"></h2></div>
+  <div><h3>Try it</h3><p id="tip"></p></div>
+  <div><h3>What LTT draws</h3><p id="view"></p></div>
+  <div><h3>What you supply</h3><p id="host"></p></div>
+ </aside>
+</section>
+<footer>Fictional data · Changes last until you reload. This browser simulation shows behavior. Verify native input in Classic Era and WoW Forever.</footer>
+</main>
+<dialog aria-labelledby="reportTitle" id="copy"><h2 id="reportTitle">Diagnostic snapshot</h2>
+ <textarea id="payload" aria-label="Redacted snapshot" rows="5" readonly></textarea>
+ <p>Use Ctrl+C or ⌘C to copy the selected text.</p>
+ <form method="dialog" class="tools"><button type="button" id="selectAll">Select all</button><button>Close</button></form>
+</dialog>
+<script>
+const el = id => document.getElementById(id)
+const examples = {
+ supplies: ["Inspect a shortage", "Pick an item, then simulate a restock to see the empty list.", "NewTracker shows counts and sends the selected row ID.", "Choose a minimum for each item. Use its ID to open the right detail."],
+ days: ["Follow one result", "Select a bar or a row. Both reveal the same day’s breakdown.", "NewChart shows the pattern. NewDataTable gives exact counts.", "Group by day, format the totals and handle both selections with one ID."],
+ snapshot: ["Share a safe report", "Add an entry, open a snapshot and select the text. Escape returns to the history.", "NewMultiline shows live history. NewCopyWindow holds a separate snapshot.", "Remove personal data before display. Decide which fields to include and how long to keep events."],
+ settings: ["Change one profile", "Toggle the greeting on Home. Switch profiles, then switch back. Check Home again.", "NewSettingsWindow shows registered options. ProfileOptions supplies the AceDB profile group.", "Register one tree, keep your AceDB and decide which settings follow a profile. This demo uses memory only."],
+ scan: ["Follow a scan", "Start without a total, advance the count and cancel or finish.", "NewProgress shows a label until the total is known. Then a track shows the fraction.", "Publish counts, handle cancellation and clear the display. No scan runs in the background."]
+}
+const links = [...document.querySelectorAll("nav a")]
+function choose(){
+ const index = Math.max(0, links.findIndex(link => link.hash === location.hash))
+ const active = links[index].hash.slice(1)
+ for (const link of links) {
+   el(link.hash.slice(1)).hidden = link !== links[index]
+   if (link === links[index]) link.setAttribute("aria-current","page")
+   else link.removeAttribute("aria-current")
+ }
+ el("number").textContent = "Example 0" + (index+1) + " / 05"
+ ;["action","tip","view","host"].forEach((id,i) => el(id).textContent = examples[active][i])
+}
+links.forEach(link => link.onclick = event => {
+ event.preventDefault()
+ history.pushState(null,"",link.hash)
+ choose()
+})
+window.addEventListener("hashchange",choose)
+choose()
+
+function pressed(container, index){
+ Array.from(container.children).forEach((button, i) => button.setAttribute("aria-pressed", i === index))
+}
+const items = [
+ ["Linen cloth",2,8,'<path fill="#ebd5ae" d="M3 11 17 3l12 12-15 12L3 18Z"/><path fill="#ab8055" d="M3 11 14 19l15-4-15 12L3 18Z"/><path fill="#947048" d="m8 8 11 10 4-1L12 6Z"/>'],
+ ["Healing potion",1,5,'<path fill="#f2cca4" d="M12 3h8v9a10 10 0 1 1-8 0Z"/><circle fill="#bb384c" cx="16" cy="20" r="8"/><path stroke="#88502d" stroke-width="4" d="M11 4h10"/><circle fill="#ffc9cd" cx="13" cy="17" r="2"/>'],
+ ["Swiftthistle",3,6,'<path fill="#a1ce78" d="M14 24Q1 19 3 9q12 3 11 15m2-3Q11 6 23 2q3 13-7 19m1 3q3-11 13-11-2 14-13 11"/><path stroke="#d7d374" stroke-width="2" d="m11 30 9-19"/>']
+]
+function inspect(i){
+ pressed(el("stock"), i)
+ const [name, count, goal] = items[i]
+ el("itemDetail").textContent = name + " · Need " + (goal-count) + " more to reach " + goal + "."
+}
+items.forEach(([name,count,goal,icon],i) => {
+ const button = document.createElement("button")
+ button.className = "row"
+ button.innerHTML = '<span class="item"><svg aria-hidden="true" viewBox="0 0 32 32">' + icon + '</svg></span><span></span><span></span>'
+ button.children[1].textContent = name
+ button.lastChild.textContent = count + " / " + goal
+ button.onclick = () => inspect(i)
+ el("stock").append(button)
+})
+inspect(0)
+el("restock").onclick = () => {
+ const empty = el("stock").hidden = !el("stock").hidden
+ el("restock").textContent = empty ? "Restore sample" : "Simulate restock"
+ if (empty) el("itemDetail").textContent = "Stocked up. No low supplies."
+ else inspect(0)
+}
+
+const days = [["Mon",4,8],["Tue",10,8],["Wed",2,5],["Thu",13,11],["Fri",9,6]]
+function pick(i){
+ pressed(el("bars"),i)
+ pressed(el("totals"),i)
+ const [day,herbs,ore] = days[i]
+ el("dayDetail").textContent = day + " · " + herbs + " herbs + " + ore + " ore = " + (herbs+ore) + " items."
+}
+days.forEach(([day,herbs,ore],i) => {
+ const bar = document.createElement("button")
+ const row = document.createElement("button")
+ const total = herbs+ore
+ bar.style.setProperty("--height", (total/24*75)+"%")
+ bar.textContent = day
+ bar.setAttribute("aria-label",day + ", " + total + " items")
+ row.className = "row"
+ row.textContent = day
+ row.append(document.createElement("span"))
+ row.lastChild.textContent = total
+ bar.onclick = row.onclick = () => pick(i)
+ el("bars").append(bar)
+ el("totals").append(row)
+})
+pick(1)
+
+let bags = 0
+function append(){
+ const historyBox = el("history")
+ const lines = historyBox.value ? historyBox.value.split("\n").slice(-9) : []
+ lines.push("Bag " + (++bags) + " · 8 items checked")
+ historyBox.value = lines.join("\n")
+ historyBox.scrollTop = historyBox.scrollHeight
+ el("events").textContent = (bags*8) + " items checked · Last " + lines.length + " entries"
+}
+append(); append(); append()
+el("append").onclick = append
+el("selectAll").onclick = () => { el("payload").focus(); el("payload").select() }
+el("report").onclick = () => {
+ el("payload").value = "TrailKit\nItems checked " + (bags*8)
+ el("copy").showModal()
+ el("selectAll").click()
+}
+el("copy").onclose = () => { el("payload").value = "" }
+
+const greetings = {Default:true, Raid:true}
+function update(){
+ const profile = el("profile").value
+ el("scope").textContent = profile
+ el("greeting").checked = greetings[profile]
+ el("profileDetail").textContent = "Greeting " + (greetings[profile] ? "enabled" : "disabled") + " for " + profile + "."
+}
+el("greeting").onchange = () => { greetings[el("profile").value] = el("greeting").checked; update() }
+el("profile").onchange = update
+Array.from(el("pages").children).forEach((button,i) => button.onclick = () => {
+ pressed(el("pages"), i)
+ ;["home","profiles","about"].forEach((id,j) => el(id).hidden = i !== j)
+})
+
+let count = null
+function scan(value){
+ count = value
+ el("meter").hidden = !count
+ el("meter").value = count || 0
+ el("cancel").disabled = count === null || count === 50
+ el("next").textContent = count === null || count === 50 ? "Restart scan" : count === 34 ? "Finish" : "Advance"
+ el("scanDetail").textContent = count === null ? "Scan cancelled." : !count ? "Finding items…" :
+   count === 50 ? "Complete · 50 of 50 checked." : "Checked " + count + " of 50."
+}
+el("next").onclick = () => scan(count === null || count === 50 ? 0 : Math.min(50,count+17))
+el("cancel").onclick = () => scan(null)
+</script>
+</html>
