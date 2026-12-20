@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.15](#1015-reusable-interactions) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
+**Current release** [v1.0.16](#1016-shared-profiles) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -16,14 +16,21 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.13](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [#71](https://github.com/NullStatBonus/wow-libthatthat/issues/71) | 235,293 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 | [1.0.14](#1014-action-states) | [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) · [Hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.14/SHA256SUMS) | 243,332 | 288 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 | [1.0.15](#1015-reusable-interactions) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 278,050 | 360 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.16](#1016-shared-profiles) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.16) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 296,261 | Manual matrix of 440 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
 ## Compatibility checks [#19]
 
+**From 1.0.16** · [Release CI](.github/workflows/verify.yml) checks out LTT alone. Pinned test dependencies provide the CheckThat CLI and Ace3. Standalone library, generated addon, browser, rollback and packaging tests remain automatic. Consumer repositories, both historical load orders, host inventory and saved-run replay move to [manual verification](.github/workflows/consumers.yml). Private SellThat requires explicit owner selection.
+
 [PR #29](https://github.com/NullStatBonus/wow-libthatthat/pull/29) automated the mixed-version matrix without changing the shipped Lua. The [merged owner push](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50330741532) passed 54 KeepThat and SellThat cases, including both load orders, and verified all ten client manifests. The [public fixture run](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50326298016) passed 54 cases with KeepThat and a test-only Closest Vendor embed. Both clients rejected the deliberately wrong winner in each run.
 
-The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with each minor from 8 through 14, loads minor 15 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with each minor from 8 through 15, loads minor 16 while the window is open and reloads with only the original embed. It checks the active profile, false and zero values, an unknown nested setting and changes made under the newer provider. This is offline evidence using synthetic saved data.
+
+## 1.0.16 shared profiles
+
+[NewProfilesPage](docs/PROFILES.md) standardizes six rows and four named confirmations for AceDB and native stores. Keep the [five host audits](docs/ADOPTION.md), interactive review, persistence and in-game checks in each adoption ticket. Profiles routes without the shared renderer stay unavailable and cannot open Ace. General registered Ace prompts remain tracked separately by [#78](https://github.com/NullStatBonus/wow-libthatthat/issues/78).
 
 ## 1.0.15 reusable interactions
 
@@ -76,6 +83,8 @@ The owner approved the interactive seven-tab HTML review before implementation. 
 The expanded offline matrix covers 80 standalone and mixed cases, four notification cases and two normal-load cases per host pair across both clients. [PR #38](https://github.com/NullStatBonus/wow-libthatthat/pull/38) merged at [7e74775](https://github.com/NullStatBonus/wow-libthatthat/commit/7e74775e60e308f32b32b8264b70d53dc4098844) with [green main CI](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50383095971). The untagged runtime is 207,848 bytes, SHA-256 `35630a80cb3c684b1ed0b38fd95e2febbc7d692684ab4969b2cb4b16709a13ba`. Keep real bag providers, native tooltip integration and host migrations in the consumer issues.
 
 ## Current work
+
+**Future enhancement** · [Themes and optional skins #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89) preserves the current look as the default and explores alternative palettes, scales and styles across all widgets.
 
 1. **LTT reference work complete** · [#50–59](docs/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The reference work used minor 12. Shared command palettes require minor 13. The focus and status refinements require 14. Reproduced host failures remain open.
 2. **Independent addon reviews** · Apply the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) before migrating each host. Track [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [two communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) separately. Measure removed code and remaining workarounds on merged host changes. Native timing, memory, visual parity and human setup time remain separate measurements.

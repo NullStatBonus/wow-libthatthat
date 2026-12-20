@@ -3,6 +3,29 @@ local L=ns.L
 local addon=LibStub("AceAddon-3.0"):NewAddon(name)
 ns.addon=addon
 
+-- Use AceDB's operations directly. Only LTT presents a confirmation.
+function ns.ProfileActions(db)
+    return {
+        read=function()
+            local names,unused=db:GetProfiles(),{}
+            for _,key in ipairs(names) do unused[key]=true end
+            for character,active in pairs(db.sv.profileKeys) do
+                unused[character],unused[active]=nil,nil
+            end
+            return {owner=db,active=db:GetCurrentProfile(),character=db.keys.char,
+                names=names,deletable=unused}
+        end,
+        apply=function(op,key)
+            if op=="switch" or op=="create" then db:SetProfile(key)
+            elseif op=="copy" then db:CopyProfile(key)
+            elseif op=="reset" then db:ResetProfile()
+            elseif op=="delete" then db:DeleteProfile(key)
+            else return false end
+            return true
+        end,
+    }
+end
+
 function addon:OnInitialize()
     local db=LibStub("AceDB-3.0"):New(name.."DB",{profile={greet=true}},true)
     self.db=db
@@ -12,11 +35,10 @@ function addon:OnInitialize()
             greet={type="toggle",name=L["Show greeting"],
                 get=function()return db.profile.greet end,
                 set=function(_,v)db.profile.greet=v end}}},
-        profiles=LibStub("AceDBOptions-3.0"):GetOptionsTable(db),
     }}
     registry:RegisterOptionsTable(name,options)
     local function refresh() registry:NotifyChange(name) end
-    for _,event in ipairs({"OnProfileChanged","OnProfileCopied","OnProfileReset"}) do
+    for _,event in ipairs({"OnProfileChanged","OnProfileCopied","OnProfileReset","OnProfileDeleted"}) do
         db.RegisterCallback(self,event,refresh)
     end
     ns.settings=options
@@ -28,18 +50,24 @@ function addon:OnInitialize()
         if msg=="diagnostics" then print(lib.VersionReport(ns.LibThatThatPins));return end
         if not ns.window then
             local about
+            local pages={{id="home",title=L.Home}}
+            local provider,reason=ns.LTTProvider(16,"NewProfilesPage")
+            if provider then
+                pages[#pages+1]=assert(provider.NewProfilesPage(ns.ProfileActions(db)))
+            else
+                print(name,L.Profiles,reason)
+            end
+            pages[#pages+1]={id="about",title=L.About,render=function(body,w)
+                if not about then
+                    about=assert(lib.NewAbout(body,w,ns.LibThatThatPins,{libraries=L.Libraries,
+                        active=L.Active,embedded=L.Embedded,missing=L.Missing,matching=L.Matching,
+                        newer=L.Newer,older=L.Older}))
+                end
+                about.Refresh()
+                return about.height
+            end}
             ns.window=assert(lib.NewSettingsWindow({app=name,title=name,addonTitle=L.Addon,
-                scope=function()return db:GetCurrentProfile() end,
-                pages={{id="home",title=L.Home},{id="profiles",title=L.Profiles},
-                    {id="about",title=L.About,render=function(body,w)
-                        if not about then
-                            about=assert(lib.NewAbout(body,w,ns.LibThatThatPins,{libraries=L.Libraries,
-                                active=L.Active,embedded=L.Embedded,missing=L.Missing,matching=L.Matching,
-                                newer=L.Newer,older=L.Older}))
-                        end
-                        about.Refresh()
-                        return about.height
-                    end}}}))
+                scope=function()return db:GetCurrentProfile() end,pages=pages}))
         end
         ns.window.Open("home")
     end

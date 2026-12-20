@@ -75,7 +75,7 @@ footer{margin-top:16px}
 <main>
 <header>
  <span class="brand"><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><path fill="none" stroke="#85e3b1" stroke-width="1.6" d="M14 1 27 14 14 27 1 14Z M7 16l5-7 3 5 2-3 4 5z"/></svg> LibThatThat &nbsp; / &nbsp; Field guide</span>
- <span>1.0.15 candidate · Offline example</span>
+ <span>1.0.16 · Offline example</span>
 </header>
 <h1>What should the player be able to do?</h1>
 <nav aria-label="Player tasks">
@@ -126,7 +126,7 @@ footer{margin-top:16px}
    <div class="links" id="pages"><button aria-pressed="true">Home</button><button aria-pressed="false">Profiles</button><button aria-pressed="false">About</button></div>
    <label id="home"><input type="checkbox" id="greeting" checked> Show greeting</label>
    <label id="profiles" hidden>Active profile <select id="profile"><option>Default</option><option>Raid</option></select></label>
-   <p id="about" hidden>TrailKit 0.1.0 · LibThatThat 1.0.15 candidate</p>
+   <p id="about" hidden>TrailKit 0.1.0 · LibThatThat 1.0.16</p>
    <div class="detail" id="profileDetail" role="status">Greeting enabled for Default.</div>
   </div>
   <div id="scan" hidden>
@@ -157,7 +157,7 @@ const examples = {
  supplies: ["Inspect a shortage", "Pick an item, then simulate a restock to see the empty list.", "NewTracker shows counts and sends the selected row ID.", "Choose a minimum for each item. Use its ID to open the right detail."],
  days: ["Follow one result", "Select a bar or a row. Both reveal the same day’s breakdown.", "NewChart shows the pattern. NewDataTable gives exact counts.", "Group by day, format the totals and handle both selections with one ID."],
  snapshot: ["Share a safe report", "Add an entry, open a snapshot and select the text. Escape returns to the history.", "NewMultiline shows live history. NewCopyWindow holds a separate snapshot.", "Remove personal data before display. Decide which fields to include and how long to keep events."],
- settings: ["Change one profile", "Toggle the greeting on Home. Switch profiles, then switch back. Check Home again.", "NewSettingsWindow shows registered options. ProfileOptions supplies the AceDB profile group.", "Register one tree, keep your AceDB and decide which settings follow a profile. This demo uses memory only."],
+ settings: ["Change one profile", "Toggle the greeting on Home. Switch profiles, then switch back. Check Home again.", "This example illustrates persistence. Use NewProfilesPage for the full six-row layout and all confirmations.", "Register one tree, keep your AceDB and decide which settings follow a profile. This demo uses memory only."],
  scan: ["Follow a scan", "Start without a total, advance the count and cancel or finish.", "NewProgress shows a label until the total is known. Then a track shows the fraction.", "Publish counts, handle cancellation and clear the display. No scan runs in the background."]
 }
 const links = [...document.querySelectorAll("nav a")]

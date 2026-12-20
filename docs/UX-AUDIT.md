@@ -1,5 +1,7 @@
 # Shared UI readiness across the five addons
 
+**Current requirement** · [Shared Profiles](PROFILES.md) replaces the historical AceDBOptions presentation and character-only recommendation below for all five integrations.
+
 The eight groups identified in this audit are implemented in the [1.0.6 widget library](WIDGETS.md). The findings below describe the pre-implementation baseline. Addon-specific HTML approval and native testing remain open.
 
 ## Scope and evidence

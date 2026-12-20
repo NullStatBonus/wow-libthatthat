@@ -1,4 +1,19 @@
 local ct=...
+ct.test("missing shared page leaves Home and About usable without an Ace profile group",function(ctx)
+    local ns=ctx.ns
+    local original=ns.LTTProvider
+    ns.LTTProvider=function(minimum,...)
+        if minimum==16 then return nil,"older" end
+        return original(minimum,...)
+    end
+    ctx.slash("/"..ns.addon:GetName():lower())
+    ctx.eq(ns.settings.args.profiles,nil)
+    ctx.eq(ns.window.id,"home")
+    ctx.eq(ns.window.Select("profiles"),nil)
+    assert(ns.window.Select("about"))
+    ns.window.Close()
+end)
+
 ct.test("settings, profile persistence and diagnostics without a runtime test dependency",
     {checkThat="missing"},function(ctx)
     local ns=ctx.ns
@@ -13,6 +28,15 @@ ct.test("settings, profile persistence and diagnostics without a runtime test de
     ns.addon.db:SetProfile("Default")
     ctx.eq(toggle.get(),false)
     assert(ns.window.Select("profiles"))
+    ctx.ok(ns.window.profiles and not ns.window.pane)
+    local p=ns.window.profiles
+    p.input:SetText("Gathering")
+    p.create.buttons[1]:Click()
+    ctx.eq(ns.addon.db:GetCurrentProfile(),"Gathering")
+    p.reset.buttons[1]:Click()
+    ctx.ok(p.question.frame:IsShown())
+    p.question.cancel:Click()
+    ns.addon.db:SetProfile("Default")
     assert(ns.window.Select("about"))
     ctx.slash(command.." diagnostics")
     assert(table.concat(ctx.said(),"\n"):find("LibThatThat-1.0 embedded=",1,true))

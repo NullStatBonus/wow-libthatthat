@@ -1,4 +1,4 @@
-# Standalone settings in minor 6
+# Standalone settings
 
 Players see the addon emblem, title, active scope, optional Undo and Guide actions, and close button above a gold rule. The left rail groups pages. A stripe and arrow mark the current page. At less than 580 wide or 410 high, a dropdown replaces the rail. The page heading and help stay fixed above a scrolling body. Drag empty chrome to move, use the lower corner to resize, Alt+Up/Down to change pages and Escape outside combat to close. Keep native Blizzard surfaces intact.
 
@@ -12,28 +12,27 @@ Settings and companion windows expose `view.close`, a native UIPanelCloseButton.
 
 ## Installation and lifetime
 
-Follow [packaging](INTEGRATION.md#package-a-copy). Load LibStub 2 once, LibThatThat and generated Versions.lua. Before constructing settings, load CallbackHandler-1.0, AceGUI-3.0 including widgets and AceConfig-3.0 including Registry and Dialog. Include AceConsole for AceConfigCmd when using the full bundle. For named Ace profiles load AceDB-3.0 and AceDBOptions-3.0. Keep Ace3 licenses with the addon. The tested Ace3 commit is `ac3d1225037e0dc74e025a72342c0f7824aae147` with GUI 41, Registry 22, Dialog 93 and DBOptions 17. Test any other embedded combination in both load orders. The panel, feature list and card helpers use native frames independently.
+Follow [packaging](INTEGRATION.md#package-a-copy). Load LibStub 2 once, LibThatThat and generated Versions.lua. Before constructing settings, load CallbackHandler-1.0, AceGUI-3.0 including widgets and AceConfig-3.0 including Registry and Dialog. Include AceConsole for AceConfigCmd when using the full bundle. For named Ace profiles load AceDB-3.0. The shared Profiles page does not require AceDBOptions. Keep Ace3 licenses with the addon. The tested Ace3 commit is `ac3d1225037e0dc74e025a72342c0f7824aae147` with GUI 41, Registry 22, Dialog 93 and DBOptions 17. Test any other embedded combination in both load orders. The panel, feature list and card helpers use native frames independently.
 
-Register the existing tree once. Keep the original open function before routing slash commands or Blizzard launcher buttons. Build once per addon after registration and database initialization. Reuse the controller across opens. The constructor returns a controller or nil and a reason. On construction failure the caller opens the original page. A failed render, unknown ID or legacy page closes the window and calls the supplied fallback once. Avoid a second fallback at the call site.
+Register the existing tree once. Keep the original open function before routing slash commands or Blizzard launcher buttons. Build once per addon after registration and database initialization. Reuse the controller across opens. The constructor returns a controller or nil and a reason. For ordinary pages the caller can open the original page on construction failure. Profiles is always excluded from fallback. A failed render, unknown ID or legacy page closes the window and calls the supplied fallback once. Avoid a second fallback at the call site.
 
 ```lua
 -- Existing app, localized L, db, originalOpen and tree are host-owned.
 local lib = LibStub("LibThatThat-1.0", true)
 local registry = LibStub("AceConfigRegistry-3.0", true)
--- Only for a new registration, before RegisterOptionsTable(app, tree).
--- tree.args.profiles = assert(lib.ProfileOptions(db))
+-- readProfiles and applyProfile implement the host contract in PROFILES.md.
 local window
-if lib and lib.NewSettingsWindow and registry and registry:GetOptionsTable(app) then
+if lib and lib.NewSettingsWindow and lib.NewProfilesPage and registry and registry:GetOptionsTable(app) then
     window = lib.NewSettingsWindow({
         app=app, title=addonTitle, icon=addonIcon, addonTitle=L["Addon"],
         scope=function() return db:GetCurrentProfile() end,
         guide={title=L["Guide"], run=function() guide.Open() end},
         undo={title=L["Undo"], enabled=canUndo, run=undo},
-        fallback=function(id, reason) originalOpen(id) end,
+        fallback=function(id, reason) if id~="profiles" then originalOpen(id) end end,
         pages={
             {id="home", title=L["Home"], group=L["Setup"], help=L["Choose features"]},
             {id="sound", title=L["Sound"], sub=true, path={"appearance","sound"}},
-            {id="profiles", title=L["Profiles"], group=L["Addon"]},
+            assert(lib.NewProfilesPage({read=readProfiles, apply=applyProfile})),
             {id="report", title=L["Report"], render=function(body,width,view)
                 -- Reuse host controls, return measured content height in pixels.
                 return report.Draw(body,width,view.Refresh)
@@ -44,6 +43,7 @@ if lib and lib.NewSettingsWindow and registry and registry:GetOptionsTable(app) 
     })
 end
 local function open(id)
+    if not window and id=="profiles" then return nil,"NewProfilesPage required" end
     if not window then return originalOpen(id) end
     return window.Open(id)
 end
@@ -69,7 +69,7 @@ Keep storage in the host. A getter must tolerate absent keys without creating de
 
 ## Profiles and shared components
 
-For an existing Profiles page pass its path unchanged. For a new one call `lib.ProfileOptions(db, noDefaultProfiles)` once when composing the tree. This returns AceDBOptions:GetOptionsTable or nil and a reason if unavailable. Do not rebuild a wrapped handler, mutate shared args, rename profile keys or add a second profile database. Preserve character-only scope where applicable.
+On minor 16 use [NewProfilesPage](PROFILES.md) for all five integrations. It supplies the entire Profiles descriptor and all prompts. Preserve host checks and approved operations. Do not render profiles through Ace or a custom body. A registered `profiles` path without the descriptor shows an unavailable notice. Protect all host fallback routes. Keep one database.
 
 ```lua
 local features = assert(lib.NewFeaturePage({
