@@ -10,6 +10,8 @@ See the [eleven interactive examples](docs/GALLERY.md) for new list, menu, place
 
 ## Start here
 
+[What do you want the player to do?](skills/ltt-addon-quickstart/references/player-tasks.md) matches five player tasks to runnable Lua. [Try the offline examples](skills/ltt-addon-quickstart/assets/review.html) or [install the optional agent skill](skills/ltt-addon-quickstart/references/first-addon.md#optional-agent-setup).
+
 1. [Audit the addon](docs/ADOPTION.md#start-with-an-audit) and record the findings in its integration issue. For visual changes, complete the [browser approval](docs/ADOPTION.md#browser-approval-before-addon-implementation) before implementation.
 2. Pin a reviewed commit of this private repository. Run `python3 tools/embed.py build/embed --revision "$PIN"` from that checkout, adding `--ace /path/to/loaded/Libs` for Ace3 hosts. Use a **new** staging directory.
 3. Merge the generated files into the addon package using the [load order](#embed-contract). Keep the license. Ship one copy of LibStub.
