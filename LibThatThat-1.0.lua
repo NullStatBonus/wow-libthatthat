@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 16)
+local lib = stub:NewLibrary("LibThatThat-1.0", 17)
 if not lib then return end
 
 local function invoke(fn, ...)
@@ -446,7 +446,18 @@ function lib.NewMove(host)
     return move
 end
 
-local acquireCopyFrame, palettes
+local function validText(s)
+    return type(s) == "string" and s:find("%S") and not s:find("%z")
+end
+
+local acquireCopyFrame, palettes, nativeCopy
+local function copyContent(kind,title,text,hint)
+    if kind ~= "diagnostics" and kind ~= "export" and kind ~= "quick" then return nil,"kind" end
+    if not validText(title) or not validText(hint)
+        or type(text) ~= "string" or text:find("%z")
+        or (kind == "quick" and text:find("[\r\n]")) then return nil,"content" end
+    return true
+end
 -- The host supplies its existing AceGUI and retains one controller per copy slot.
 -- No GUI lookup, report generation or fallback output at library load time.
 function lib.NewCopyWindow(gui,options)
@@ -454,6 +465,11 @@ function lib.NewCopyWindow(gui,options)
     local style=options and options.buttonStyle
     if style==nil then style="steel" end
     if not palettes[style] then return nil,"buttonStyle" end
+    if options and options.native==true then
+        if gui~=nil or (options.closed~=nil and type(options.closed)~="function") then return nil,"options" end
+        if options.selectTitle~=nil and not validText(options.selectTitle) then return nil,"selectTitle" end
+        return nativeCopy(style,options.closed,options.selectTitle)
+    end
     if type(gui) ~= "table" or type(gui.Create) ~= "function" or type(gui.Release) ~= "function" then
         return nil, "AceGUI"
     end
@@ -546,11 +562,8 @@ function lib.NewCopyWindow(gui,options)
 
     function copy.Show(kind, title, text, hint)
         if busy then return nil, "busy" end
-        if kind ~= "diagnostics" and kind ~= "export" and kind ~= "quick" then return nil, "kind" end
-        if type(title) ~= "string" or not title:find("%S") or title:find("%z")
-            or type(hint) ~= "string" or not hint:find("%S") or hint:find("%z")
-            or type(text) ~= "string" or text:find("%z")
-            or (kind == "quick" and text:find("[\r\n]")) then return nil, "content" end
+        local valid,why=copyContent(kind,title,text,hint)
+        if not valid then return nil,why end
         local closed, reason = copy.Close()
         if not closed then return nil, reason end
         busy = true
@@ -734,10 +747,6 @@ local function stripe(frame)
     region:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 4)
     region:SetWidth(3)
     return region
-end
-
-local function validText(s)
-    return type(s) == "string" and s:find("%S") and not s:find("%z")
 end
 
 local function atLeast(w, minimum)
@@ -993,7 +1002,17 @@ function lib.LibraryVersions(pins)
             or (pin.sha256 ~= nil and (type(pin.sha256) ~= "string" or #pin.sha256 ~= 64
                 or not pin.sha256:match("^%x+$"))) then return nil, "pin" end
         seen[pin.major] = true
-        local ok, provider, active = pcall(stub.GetLibrary, stub, pin.major, true)
+        local ok, provider, active
+        if pin.major=="Foundry-1.0" or pin.major=="Foundry-1.0.Events" or pin.major=="Foundry-1.0.Lifecycle" then
+            -- Embedded Foundry.VERSION can describe the host. Each serving module
+            -- advertises its own API level independently of LibStub.
+            provider=rawget(_G,"Foundry_1_0")
+            local module=pin.major:match("%.(%a+)$")
+            if module and type(provider)=="table" then provider=rawget(provider,module) end
+            if type(provider)=="table" then ok,active=true,rawget(provider,"API_VERSION") end
+        else
+            ok, provider, active = pcall(stub.GetLibrary, stub, pin.major, true)
+        end
         if not ok or type(provider)~="table" or not atLeast(active,0) then provider,active=nil,nil end
         local status = "missing"
         if type(active) == "number" then
@@ -2086,8 +2105,41 @@ local function profileRoute(id,path)
     end
 end
 
+-- A hidden receiver can retain the Escape it consumed. Keep it mouse-only
+-- through lockdown, when changing keyboard propagation is restricted.
+local function keyboardFrame(f,keyDown,release)
+    local function arm()
+        if InCombatLockdown() then return end
+        f:SetPropagateKeyboardInput(true)
+        f:EnableKeyboard(true)
+    end
+    f:SetScript("OnKeyDown",function(self,key)
+        if not InCombatLockdown() and self:IsKeyboardEnabled() then keyDown(self,key) end
+    end)
+    f:EnableKeyboard(false)
+    f:HookScript("OnShow",function()
+        f:RegisterEvent("PLAYER_REGEN_DISABLED")
+        f:RegisterEvent("PLAYER_REGEN_ENABLED")
+        arm()
+    end)
+    f:HookScript("OnHide",function()
+        if f:IsVisible() then return end -- a cancellation callback reopened the frame
+        f:EnableKeyboard(false)
+        f:UnregisterEvent("PLAYER_REGEN_DISABLED")
+        f:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    end)
+    f:HookScript("OnEvent",function(_,event)
+        if event=="PLAYER_REGEN_DISABLED" then
+            if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
+            f:EnableKeyboard(false)
+            if release then release() end
+        elseif event=="PLAYER_REGEN_ENABLED" and f:IsVisible() then arm() end
+    end)
+end
+
 local function buildWindow(host, gui, registry, dialog, view, navigation, firstAddon, addonTitle)
-    registerPane(gui)
+    if gui then registerPane(gui) end
+    local recover=host.recovery or (not gui and {})
     local f,surface=windowFrame(host,view)
     local icon = f:CreateTexture(nil,"ARTWORK")
     icon:SetTexture(host.icon or "Interface\\Buttons\\UI-GroupLoot-Coin-Up")
@@ -2178,10 +2230,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         f:Hide()
         cleanup()
     end
-    f:EnableKeyboard(true)
-    f:SetPropagateKeyboardInput(true)
-    f:SetScript("OnKeyDown",function(_,key)
-        if InCombatLockdown() then return end
+    keyboardFrame(f,function(_,key)
         local move = IsAltKeyDown() and (key=="UP" or key=="DOWN")
         f:SetPropagateKeyboardInput(key~="ESCAPE" and not move)
         if key=="ESCAPE" and picker and picker.menu.frame:IsShown() then picker.menu.Close()
@@ -2305,7 +2354,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
     local function failed(id,reason)
         if profileRoute(id,pages[id] and pages[id].path) then return nil,"NewProfilesPage required" end
         view.Close()
-        if host.fallback then host.fallback(id,reason) end
+        if gui and host.fallback then host.fallback(id,reason) end
         return nil,reason
     end
     local function showFailure(page)
@@ -2313,7 +2362,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         recovery=recovery or assert(lib.NewStatus(area))
         recovery.frame:Hide()
         recovery.frame:SetPoint("TOPLEFT")
-        local opts=host.recovery
+        local opts=recover
         local text=opts.message and opts.message(page.id,page.title) or
             "Could not load "..page.title..". Try again or select another page."
         assert(recovery.Render(w,"error",host.title,text,opts.retry or "Retry",view.Retry))
@@ -2321,7 +2370,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         view.status=recovery
     end
     local function diagnose(page,phase,reason)
-        if host.recovery.report then pcall(host.recovery.report,page.id,phase,reason) end
+        if recover.report then pcall(recover.report,page.id,phase,reason) end
     end
     local function present(page,phase)
         if failedPage then
@@ -2332,7 +2381,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if failedPage then ok,reason=pcall(showFailure,page)
         else ok,reason=pcall(render,page,phase=="resize") end
         if ok then return true end
-        if not host.recovery then error(reason,0) end
+        if not recover then error(reason,0) end
         pending=nil
         local recovering=failedPage
         pcall(release)
@@ -2355,7 +2404,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
         view.id = id
         f:Show()
-        if not watching then
+        if registry and not watching then
             registry.RegisterCallback(view,"ConfigTableChange",function(_,app)
                 if app~=host.app or pending or failedPage then return end
                 local token = {}
@@ -2371,7 +2420,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if not page or page.legacy then return failed(id,"legacy page") end
         local ok,result,reason = pcall(selectPage,id,page,phase or (f:IsShown() and "select" or "open"))
         if not ok then
-            if host.recovery then diagnose(page,"shell",result); return nil,result end
+            if recover then diagnose(page,"shell",result); return nil,result end
             return failed(id,result)
         end
         return result,reason
@@ -2537,7 +2586,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if f:IsShown() and view.id then
             local ok,reason=pcall(present,pages[view.id],"resize")
             if not ok then
-                if host.recovery then diagnose(pages[view.id],"resize",reason)
+                if recover then diagnose(pages[view.id],"resize",reason)
                 else failed(view.id,reason) end
             end
         end
@@ -2565,11 +2614,15 @@ function lib.NewSettingsWindow(host)
         return nil,"recovery"
     end
     if host.fallback and type(host.fallback)~="function" then return nil,"fallback" end
-    local gui = stub:GetLibrary("AceGUI-3.0",true)
-    local registry = stub:GetLibrary("AceConfigRegistry-3.0",true)
-    local dialog = stub:GetLibrary("AceConfigDialog-3.0",true)
-    if not gui or not gui.RegisterAsContainer or not registry or not registry.GetOptionsTable or not registry.RegisterCallback
-        or not registry.UnregisterCallback or not dialog or not dialog.Open then return nil,"Ace3" end
+    if host.native~=nil and type(host.native)~="boolean" then return nil,"native" end
+    local gui,registry,dialog
+    if not host.native then
+        gui = stub:GetLibrary("AceGUI-3.0",true)
+        registry = stub:GetLibrary("AceConfigRegistry-3.0",true)
+        dialog = stub:GetLibrary("AceConfigDialog-3.0",true)
+        if not gui or not gui.RegisterAsContainer or not registry or not registry.GetOptionsTable or not registry.RegisterCallback
+            or not registry.UnregisterCallback or not dialog or not dialog.Open then return nil,"Ace3" end
+    end
     for i,page in ipairs(navigation) do
         if page.path and type(page.path)~="table" then return nil,"path" end
         for _,key in ipairs(page.path or {}) do if not validText(key) then return nil,"path" end end
@@ -2590,6 +2643,7 @@ function lib.NewSettingsWindow(host)
             end
         end
         if page.render and type(page.render)~="function" then return nil,"render" end
+        if host.native and (not page.render or page.legacy) then return nil,"renderer",page.id end
         if page.cards and not entriesValid(page.cards,"description") then return nil,"cards" end
         if not page.render and not page.legacy and not registry:GetOptionsTable(host.app) then
             return nil,"unregistered app"
@@ -2764,10 +2818,7 @@ local function collectionInspector(owner,source)
         view.refocus=nil
     end
     view.close=closeButton(f,view,4)
-    f:EnableKeyboard(true)
-    f:SetPropagateKeyboardInput(true)
-    f:SetScript("OnKeyDown",function(_,key)
-        if InCombatLockdown() then return end
+    keyboardFrame(f,function(_,key)
         f:SetPropagateKeyboardInput(key~="ESCAPE")
         if key=="ESCAPE" then view.Close() end
     end)
@@ -2775,7 +2826,6 @@ local function collectionInspector(owner,source)
         if not f:IsShown() then
             view.refocus=owner.search:HasFocus()
             owner.search:ClearFocus()
-            if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
         end
         f:Show()
         f:Raise()
@@ -3459,19 +3509,6 @@ local function canFocus(f)
         and not (_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus())
 end
 
--- Release the last consumed key before lockdown prevents propagation changes.
-local function combatRelease(f,release)
-    f:SetScript("OnEvent",function()
-        if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
-        release()
-    end)
-    f:HookScript("OnShow",function()
-        if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
-        f:RegisterEvent("PLAYER_REGEN_DISABLED")
-    end)
-    f:HookScript("OnHide",function() f:UnregisterEvent("PLAYER_REGEN_DISABLED") end)
-end
-
 -- Menus use host IDs, never display text, for dispatch.
 function gallery.value(value,id)
     if type(value)=="function" then return value(id) end
@@ -3522,11 +3559,8 @@ function lib.NewActionMenu(parent)
             scroll:SetVerticalScroll(b.bottom-scroll:GetHeight())
         end
     end
-    f:EnableKeyboard(true)
-    f:SetPropagateKeyboardInput(true)
-    combatRelease(f,view.Close)
-    f:SetScript("OnKeyDown",function(_,key)
-        if InCombatLockdown() or not items then return end
+    keyboardFrame(f,function(_,key)
+        if not items then return end
         if not activeLayer(f) then f:SetPropagateKeyboardInput(true); return end
         local activate=key=="ENTER" or (keep and key=="SPACE")
         f:SetPropagateKeyboardInput(key~="ESCAPE" and key~="UP" and key~="DOWN" and not activate)
@@ -3534,7 +3568,7 @@ function lib.NewActionMenu(parent)
         elseif activate then selectItem(current)
         elseif key=="UP" then focus(current-1)
         elseif key=="DOWN" then focus(current+1) end
-    end)
+    end,view.Close)
     render=function(offset)
         local y=0
         for i,item in ipairs(items) do
@@ -4066,16 +4100,13 @@ function lib.IntegrationPages(title,providers)
     return pages
 end
 
-local function escapeFrame(f,close,handle)
-    f:EnableKeyboard(true)
-    f:SetPropagateKeyboardInput(true)
-    f:SetScript("OnKeyDown",function(_,key)
-        if InCombatLockdown() then return end
+local function escapeFrame(f,close,handle,release)
+    keyboardFrame(f,function(_,key)
         if not activeLayer(f) then f:SetPropagateKeyboardInput(true); return end
         if handle and handle(key) then return end
         f:SetPropagateKeyboardInput(key~="ESCAPE")
         if key=="ESCAPE" then close() end
-    end)
+    end,release)
 end
 
 local function windowHeading(f,surface,text)
@@ -4127,7 +4158,6 @@ local function copyContainer(gui)
     function widget:OnAcquire()
         f:ClearAllPoints()
         f:SetPoint("CENTER")
-        f:SetPropagateKeyboardInput(true)
     end
     function widget:SetTitle(value) heading:SetText(value) end
     function widget:SetStatusText(value) hint:SetText(value) end
@@ -4157,8 +4187,9 @@ end
 acquireCopyFrame=function(gui)
     -- Retain the original Create/Release contract for non-registering adapters.
     if not gui.RegisterWidgetType then return gui:Create("Frame") end
-    if not gui:GetWidgetVersion(copyType) then
-        gui:RegisterWidgetType(copyType,function() return copyContainer(gui) end,1)
+    -- Version 1 pooled the older keyboard receiver across LibStub upgrades.
+    if (gui:GetWidgetVersion(copyType) or 0)<2 then
+        gui:RegisterWidgetType(copyType,function() return copyContainer(gui) end,2)
     end
     return gui:Create(copyType)
 end
@@ -4280,7 +4311,7 @@ function lib.NewWindow(host)
         focused=index
         return true
     end
-    escapeFrame(f,view.Close,function(key)
+    local function actionKey(key)
         if not canFocus(f) then
             view.BlurAction()
             f:SetPropagateKeyboardInput(true)
@@ -4301,7 +4332,7 @@ function lib.NewWindow(host)
         view.BlurAction()
         if submit and b:IsVisible() and b:IsEnabled() then b:Click() end
         return true
-    end)
+    end
     for i,item in ipairs(host.actions or {}) do
         local b=action(f,item.title,function()
             view.BlurAction()
@@ -4329,6 +4360,7 @@ function lib.NewWindow(host)
     end
     function view.Refresh()
         local w,h=f:GetWidth(),f:GetHeight()
+        title:SetText(host.title)
         title:SetWidth(w-62)
         surface.accent:SetWidth(w-2)
         local bottom=h-12
@@ -4387,7 +4419,7 @@ function lib.NewWindow(host)
         if foreground and focus and focus:IsVisible() then focus:SetFocus() end
         focus=nil
     end)
-    combatRelease(f,view.BlurAction)
+    escapeFrame(f,view.Close,actionKey,view.BlurAction)
     function view.Open(restoreFocus)
         if not f:IsShown() then focus=restoreFocus end
         view.Refresh()
@@ -4395,6 +4427,89 @@ function lib.NewWindow(host)
         raiseWindow(f)
     end
     return view
+end
+
+-- A snapshot leases one reusable LTT window per host. Closing removes the
+-- text from both the editor and its measurement region before notifying.
+nativeCopy=function(style,closed,selectTitle)
+    local controller,host={}, {buttonStyle=style}
+    local window,field,content,hint,width,busy,active
+    local function read() return content or "" end
+    function controller.IsOpen() return active~=nil end
+    function controller.SelectAll()
+        if not active then return nil,"closed" end
+        return field.SelectAll()
+    end
+    if selectTitle then host.actions={{title=selectTitle,run=controller.SelectAll}} end
+    function controller.Close()
+        if busy then return nil,"busy" end
+        if active then window.Close() end
+        return true
+    end
+    function host.status() return hint or "" end
+    function host.render(body,w)
+        if not field then
+            field=assert(lib.NewMultiline(body,{mode="history",get=read}))
+            field.frame:SetPoint("TOPLEFT")
+        end
+        width=w
+        return assert(field.Refresh(w))
+    end
+    local function clear()
+        content,hint,active,host.title=nil,nil,nil,""
+        if field then
+            field.edit:SetScript("OnEscapePressed",nil)
+            field.edit:SetScript("OnEnterPressed",nil)
+            field.edit:ClearFocus()
+            field.Refresh(width)
+        end
+        if window then
+            window.surface.text:SetText("")
+            window.status:SetText("")
+            window.scroll:SetVerticalScroll(0)
+        end
+    end
+    function host.closed()
+        local notify=active and not busy
+        clear()
+        if notify and closed then
+            busy=true
+            local ok,reason=pcall(closed)
+            busy=nil
+            if not ok then error(reason,0) end
+        end
+    end
+    local function show(k,title,text,help)
+        host.title,content,hint=title,text,help
+        if not window then
+            host.width,host.height=k=="quick" and 440 or 640,k=="quick" and 270 or 460
+            window=assert(lib.NewWindow(host))
+        end
+        window.Open(_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus())
+        local function dismiss()
+            if active==dismiss then controller.Close() end
+        end
+        active=dismiss
+        field.edit:SetScript("OnEscapePressed",dismiss)
+        if k=="quick" then field.edit:SetScript("OnEnterPressed",dismiss) end
+        assert(field.SelectAll())
+    end
+    function controller.Show(k,title,text,help)
+        if busy then return nil,"busy" end
+        local ok,why=copyContent(k,title,text,help)
+        if not ok then return nil,why end
+        controller.Close()
+        busy=true
+        ok,why=pcall(show,k,title,text,help)
+        if not ok then
+            if window then window.Close() end
+            clear()
+        end
+        busy=nil
+        if not ok then return nil,why or "open" end
+        return true
+    end
+    return controller
 end
 
 function lib.NewConfirmation(parent)
@@ -4415,11 +4530,12 @@ function lib.NewConfirmation(parent)
     local view={frame=f,status=status,scroll=scroll}
     local pending
     function view.Close() f:Hide() end
-    escapeFrame(f,view.Close)
     parent:HookScript("OnHide",view.Close)
     f:RegisterEvent("DISPLAY_SIZE_CHANGED")
     f:RegisterEvent("UI_SCALE_CHANGED")
-    f:SetScript("OnEvent",function() if pending then view.Refresh() end end)
+    f:SetScript("OnEvent",function(_,event)
+        if pending and (event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED") then view.Refresh() end
+    end)
     f:SetScript("OnHide",function()
         popLayer(f)
         ring(view.cancel,false)
@@ -4428,6 +4544,7 @@ function lib.NewConfirmation(parent)
         f:Hide()
         if request and request.cancel then request.cancel() end
     end)
+    escapeFrame(f,view.Close)
     view.cancel=action(f,"",view.Close)
     function view.Refresh()
         local r=pending
@@ -5980,7 +6097,6 @@ function lib.NewDrawer(parent,o)
     local key,restore
     function v.Close() f:Hide() end
     v.back=action(f,o.back,v.Close)
-    escapeFrame(f,v.Close)
     function v.Refresh()
         if key==nil then return end
         local w,h=parent:GetWidth(),parent:GetHeight()
@@ -6025,6 +6141,7 @@ function lib.NewDrawer(parent,o)
         if parent:IsVisible() and focus then focus() end
         if o.closed and old~=nil then o.closed(old) end
     end)
+    escapeFrame(f,v.Close)
     return v
 end
 

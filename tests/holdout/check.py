@@ -33,6 +33,7 @@ mutations = {
     "logging": ('local line = stamp .. prefix', 'local line = prefix'),
     "home": ('if not reserved.home then', 'if false then'),
     "optional": ('return nil,"Ace3"', 'return true,"Ace3"'),
+    "independent": ('if not host.native then', 'if true then'),
     "versions": ("embedded=pin.minor", "embedded=active or 0"),
     "layers": ("i == 4 and text or icon", "text"),
     "transactions": ("if not eligible(owner)", "if false"),

@@ -1,5 +1,5 @@
 local ct=...
-ct.test("Ace settings survive minor 16 upgrade and a fresh login with the previous embed",{
+ct.test("Ace settings survive minor 17 upgrade and a fresh login with the previous embed",{
     checkThat="missing",
     savedVariables={FixtureDB={profiles={Default={enabled=false,limit=0,future={unknown=42}}}}},
 },function(ctx)
@@ -9,7 +9,7 @@ ct.test("Ace settings survive minor 16 upgrade and a fresh login with the previo
         local db=LibStub("AceDB-3.0"):New("FixtureDB",nil,true)
         local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
         ctx.eq(minor,ctx.ns.frozen)
-        local provider,why=ctx.ns.LTTProvider(16,"SetButtonStyle","NewProgress","NewProfilesPage")
+        local provider,why=ctx.ns.LTTProvider(17,"SetButtonStyle","NewProgress","NewProfilesPage")
         ctx.eq(provider,nil)
         ctx.eq(why,"older")
         if minor<13 then ctx.eq(lib.SetButtonStyle,nil) end
@@ -35,9 +35,9 @@ ct.test("Ace settings survive minor 16 upgrade and a fresh login with the previo
         ctx.ok(gui:GetWidgetVersion("LTT"..math.min(14,ctx.ns.frozen).."Copy"))
     end
     ctx.ns.loadNewer()
-    local active,minor=ctx.ns.LTTProvider(16,"SetButtonStyle","NewProgress","NewProfilesPage")
+    local active,minor=ctx.ns.LTTProvider(17,"SetButtonStyle","NewProgress","NewProfilesPage")
     ctx.eq(active,lib)
-    ctx.eq(minor,16)
+    ctx.eq(minor,17)
     if ctx.ns.frozen>=13 then
         local copy=assert(active.NewCopyWindow(gui))
         assert(copy.Show("quick","New","new","Copy"))
@@ -75,7 +75,7 @@ ct.test("Ace settings survive minor 16 upgrade and a fresh login with the previo
     view.Close()
 end)
 
-ct.test("active minor 10 tooltip registry survives the minor 16 upgrade",function(ctx)
+ct.test("active minor 10 tooltip registry survives the minor 17 upgrade",function(ctx)
     if ctx.ns.frozen<10 then return end
     local lib=LibStub("LibThatThat-1.0")
     local tips=lib.ItemTooltips

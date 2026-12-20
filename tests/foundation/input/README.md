@@ -1,4 +1,12 @@
-# Input baseline for UX05, UX06 and #87
+# Input checks for UX05, UX06 and #87
+
+Use `python3 tests/foundation/input/run.py --candidate` for the current
+working tree. Both clients must pass with HIGH confidence. The
+`build/foundation/input/candidate.json` report includes the safety checks
+below and additional checks for mouse-only combat use, keyboard recovery,
+reentrant dismissal, first construction in combat and legacy pooled receivers.
+
+## Reproduce the original failures
 
 Run `python3 tests/foundation/input/run.py` from a checkout with commit
 `617f688f80f56a14695883863dc699a361852948` available. Use the CheckThat 1.5.0
@@ -26,5 +34,5 @@ at handler registration. The picker scrolls its viewport directly.
 CheckThat dispatches keys to a named receiver. It does not prove what reaches
 actual movement, chat or keybindings. The tests fire a missing simulated
 edit notification after clearing the search. Keep native confirmation separate
-on both clients. For the candidate, allow explicit refusal or safe mouse-only
-use in combat and verify normal keyboard operation after combat.
+on both clients. The candidate keeps these windows usable by mouse during
+combat and restores keyboard operation afterward.

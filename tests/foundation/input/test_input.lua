@@ -2,7 +2,7 @@
 local ct=...
 local function fixture()
     local lib,minor=LibStub:GetLibrary("LibThatThat-1.0")
-    assert(minor==16)
+    assert(minor>=16)
     local parent=CreateFrame("Frame",nil,UIParent)
     parent:SetSize(360,220)
     parent:SetPoint("CENTER")
@@ -13,7 +13,10 @@ local function captures(f)
     return f:IsVisible() and f:IsKeyboardEnabled() and f:GetPropagateKeyboardInput()==false
 end
 
+local clear="W=false Space=false binding=false"
 local function movement(ctx,f)
+    ctx.ok(f:IsVisible())
+    if not f:IsKeyboardEnabled() then return clear end
     ctx.key(f,"W")
     local w=captures(f)
     ctx.key(f,"SPACE")
@@ -22,7 +25,6 @@ local function movement(ctx,f)
     local binding=captures(f)
     return ("W=%s Space=%s binding=%s"):format(tostring(w),tostring(space),tostring(binding))
 end
-local clear="W=false Space=false binding=false"
 
 local function escapeSearch(ctx,search)
     search:GetScript("OnEscapePressed")(search)
