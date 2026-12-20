@@ -6,7 +6,7 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 ## In progress · LTT first · 1.0.17
 
-**20 December 2026** · [M1 verified locally](tasks/ux-foundation/m1.md) · [M2 verified locally](tasks/ux-foundation/m2.md) · [M3 awaiting owner approval](docs/foundation/settings.html#kt/compare)
+**20 December 2026** · [M1 verified locally](tasks/ux-foundation/m1.md) · [M2 verified locally](tasks/ux-foundation/m2.md) · [M3 verified locally](tasks/ux-foundation/m3.md) · [M4 awaiting owner approval](docs/foundation/tracker.html#ct/compare)
 
 **Build the library before migrating the five addons.** One candidate, six design and validation checkpoints. Internal APIs may evolve throughout the work. Keep shipped addons compatible as they load different library copies. [Review the proposed UX foundation](tasks/ux-foundation/plan.md) against [all 40 findings](tasks/ux-foundation/audit.md).
 

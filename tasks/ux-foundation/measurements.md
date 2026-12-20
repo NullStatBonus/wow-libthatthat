@@ -137,3 +137,51 @@ Runtime `89c05e5` measured 309,350 bytes, up 7,494 bytes (2.5%) since M1 and 4.4
 The default refresh p95 stayed below M1 on each client. Reopen timings varied. Forever Foundry fell from 1,770 to 1,050 µs in a second run. First open on Era native took 15.103 and 13.559 ms. The repeat also showed 14.820 ms on Era Foundry.
 
 For a paired check, alternate the M1 and M2 native starters three times in fresh simulator processes. Wrap `SlashCmdList.TRAILKIT` to time only the original handler with `os.clock`. Collect the heap and defer GC for the first slash dispatch, then restart it. Median handler times went from 3.965 to 4.050 ms on Era and 3.802 to 3.953 ms on Forever. The larger spike did not reproduce under those conditions. GC and harness work remain possible contributors. Keep ordinary GC in the main benchmark and repeat in game at qualification.
+
+## M3 candidate
+
+20 December 2026 · [Review and limits](m3.md) · [Starter cost](../../tests/foundation/cost/run.py) · [Settings benchmark](../../tests/foundation/settings-cost/README.md)
+
+Runtime `0adfc54` measured 347,880 bytes. **Both growth thresholds fired.** Lua grew 17.4% since 16 and 12.5% since M2. The default ZIP grew 13.3% at fixed dependencies versus 16 and 9.1% versus M2. Changing the generated starter's dependencies still saves 44.5% compared with the original 184,819-byte complete starter.
+
+| Setup | Library scripts | Installed bytes | ZIP bytes | ZIP with 16 at fixed dependencies | Generate and verify, cached |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native | 5 | 398,369 | 102,623 | 90,611 | 0.268 s |
+| AceAddon | 6 | 423,738 | 109,570 | 97,558 | 0.275 s |
+| Foundry | 8 | 464,914 | 120,141 | 108,129 | 0.280 s |
+| Temporary tracker | 3 | 353,572 | 88,415 | 76,403 | 0.212 s |
+
+The benchmark verifies the current ZIP, keeps every other entry fixed and substitutes only the size of the compressed frozen 16 Lua file. It never installs this hypothetical mix. The same DEFLATE settings give 72,132 bytes for 16, 75,575 for M2 and 84,144 for M3. LibStub costs 1,366 bytes installed. Managed starters add CallbackHandler (7,977) and AceDB (28,642). AceAddon adds 25,245 and Foundry adds 65,469 separately. No default GUI dependency was added.
+
+The 38,530 extra Lua bytes since M2 break down into category launchers (5,295), registry and guarded writes (13,392), choice layouts (6,115), form binding and lifecycle (12,781) and existing window, form and input changes (947). Retain the explicit adapter and one LibStub provider. All five hosts need the routes and the confirmed cases require owner, path and action checks. The temporary tracker pays for unused definitions too. Repeat the fixed comparison at each milestone and compare against deleted host code at adoption. No consumer savings are claimed yet.
+
+| Client and setup | Harness start ms | First open ms | Idle advance CPU ms | Refresh p95 µs | Reopen p95 µs | Whole Lua heap KiB before → after GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| era · N | 1,227 | 4.297 | 40.8 | 311 | 526 | 100,216 → 99,192 |
+| forever · N | 1,784 | 5.598 | 123.0 | 286 | 910 | 144,042 → 141,995 |
+| era · A | 1,156 | 14.581 | 52.2 | 312 | 637 | 100,254 → 99,226 |
+| forever · A | 1,800 | 5.841 | 128.9 | 294 | 1,052 | 144,064 → 142,018 |
+| era · F | 1,250 | 4.838 | 68.9 | 376 | 795 | 100,290 → 99,259 |
+| forever · F | 1,712 | 5.922 | 120.5 | 323 | 1,264 | 144,122 → 142,075 |
+| era · tracker | 1,193 | 0.008 | 63.4 | 67 | 4 | 100,025 → 99,052 |
+| forever · tracker | 1,911 | 0.009 | 101.0 | 55 | 4 | 143,836 → 141,827 |
+
+Timing review flagged a first AceAddon open on Era of 14.581 ms and refresh p95 increases above 10% on some runs. A separate alternating M2 and M3 pass collected the heap and deferred GC only during first open. AceAddon on Era measured 4.499 and 4.614 ms. Foundry measured 4.405 and 4.401 ms. Refresh p95 still varied. Era Foundry rose from 283 to 342 µs and the tracker rose from 46 to 56 µs. Even the unchanged tracker path moved. The paired test does not isolate a cause. Recheck these workloads at qualification. Native timing and retained-memory limits remain unverified.
+
+### Settings refresh · #85
+
+Each cell gives mean CPU milliseconds and gross KiB per refresh. Twelve warm-ups preceded 150 timed refreshes and 150 allocation samples with GC paused. Both clients used a two-character, two-profile fixture. The stock and minor 14 rows reproduce the historical inline group for comparison only. Native, AceAddon and Foundry use direct refresh. The registry-only host notifies Home and directly refreshes shared Profiles.
+
+| Setup | Era Home | Forever Home | Era Profiles | Forever Profiles |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 0.136 / 24 | 0.118 / 23 | 0.344 / 95 | 0.316 / 95 |
+| AceAddon | 0.124 / 23 | 0.118 / 24 | 0.357 / 95 | 0.312 / 96 |
+| Foundry | 0.122 / 23 | 0.119 / 24 | 0.329 / 95 | 0.318 / 96 |
+| Registry-only | 0.368 / 183 | 0.358 / 183 | 0.333 / 93 | 0.310 / 93 |
+| Legacy shell, direct | 0.273 / 47 | 0.259 / 47 | 0.338 / 93 | 0.335 / 93 |
+| Legacy shell, scheduled | 0.696 / 366 | 0.694 / 366 | 1.127 / 608 | 1.118 / 608 |
+| Legacy shell, notified | 0.696 / 371 | 0.704 / 371 | 1.119 / 613 | 1.115 / 613 |
+| Stock Ace | 0.178 / 28 | 0.167 / 28 | 3.455 / 1,419 | 6.262 / 2,773 |
+| Minor 14 | 0.712 / 369 | 0.717 / 369 | 14.279 / 6,448 | 23.784 / 10,846 |
+
+Compared with a legacy Home notification, the new binding used 47% less CPU on Era, 49% less on Forever and 51% less gross heap on both. The matched scheduled and notified legacy measurements point to the simulator's timer path. The new binding read the live value once per notification and stopped reading after close. No monitored widget pool grew after warm-up. Keep timer coalescing and dynamic refresh. Repeat against real game frames before making a native performance claim.

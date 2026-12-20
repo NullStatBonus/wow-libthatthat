@@ -50,6 +50,10 @@ Toggle Bank to update the Copper Bar preview. Turn off Icon tint and check the d
 
 ## M4
 
+[Compare A, B and C](../../docs/foundation/tracker.html#ct/compare) · [Vendor HUD](../../docs/foundation/tracker.html#cv/a) · [Materials](../../docs/foundation/tracker.html#kt/a) · [Item links](../../docs/foundation/tracker.html#ddt/a) · [Sale records](../../docs/foundation/tracker.html#st/a) · [Run card](../../docs/foundation/tracker.html#card/a)
+
+Expand a category, open More on another, then jump to a third. Only jumping should move the gold marker. Try 24 px rows, longer labels and 125% scale. The alternatives share the same fictional run. The browser simulates links, combat and protected boundaries. Native input and frame ordering remain game checks.
+
 **A tracker that leaves gameplay alone.** Present a 380-wide checklist with 14 rows, 20-unit row height, jump, expansion and More. Pair it with a locked HUD and searchable alternatives. Refilter with focus in search, wheel over a row, page, shrink, reuse rows, open and dismiss a menu, and return to typing. Include the KT Materials inspector and shopping drawer return, an input receiving a link, a retained draft and a disappearing item.
 
 **Compare** leading disclosure with trailing More, distinct labelled trailing actions, and a compact action area that expands on deliberate focus. Each alternative must keep independent actions accessible without hover and must preserve the current step. Browser key simulation cannot settle actual movement or combat safety.

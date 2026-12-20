@@ -54,6 +54,7 @@ The binding exposes the original `option` and a snapshot of `info`. Every callba
 
 - `Read(member, ...)` returns `true, value` with up to four values for a color, or `nil, reason`. A missing confirmation returns `true, nil`. A string in `confirm` names a method. Use `confirm=true` with literal `confirmText` for a fixed question.
 - `Commit("set", ...)` or `Commit("func")` dispatches an already authorized operation. This low-level call never asks for confirmation. Route UI actions through the form. Supply the action's stable `target` and the page's `scope` so LTT can guard the decision. Never connect a destructive button directly to `Commit`.
+- `Current()` checks the binding against the current revision, ancestors and callback identities. `CommitIf(guard, member, ...)` additionally requires a successful guard after validation. LTT forms use it to recheck the original owner and selected record immediately before writing.
 - Validation checks input patterns and registered validators. A validator returning nil, false or a string rejects the edit. Literal `validate=false` disables inherited validation. An execute action ignores inherited field validation and honors an explicit validator on that action.
 - A notification invalidates previous bindings even if the keys stay the same. An option, handler or callback replaced during a decision also prevents dispatch. On `nil, "stale"` refresh for a new decision. Never retry a write automatically.
 
