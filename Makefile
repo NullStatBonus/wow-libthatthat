@@ -50,3 +50,4 @@ check-startup:
 test-foundation:
 	CT="$(CT)" python3 -B tests/foundation/input/run.py --candidate
 	CT="$(CT)" python3 -B tests/foundation/providers/run.py
+	CT="$(CT)" python3 -B tests/starter/rebuild.py
