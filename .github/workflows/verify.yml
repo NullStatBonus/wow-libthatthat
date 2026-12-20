@@ -1,4 +1,4 @@
-name: Consumer verification
+name: LTT verification
 
 on: [push, pull_request]
 
@@ -24,81 +24,37 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/ux" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/ux/browser.cjs
           NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/quickstart/browser.cjs
-      - name: Check out CheckThat 1.5.0
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: NullStatBonus/wow-checkthat
-          ref: 806f51ec482719320e281de100aca0445d0fbcfd
-          path: .consumers/wow-checkthat
-          persist-credentials: false
-      - name: Check out the previous CheckThat for frozen plan and saved run replay
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: NullStatBonus/wow-checkthat
-          ref: f80e05d24f742c67897ce0cf3aac74e98fbd5eab
-          path: .consumers/checkthat-1.4
-          persist-credentials: false
-      - name: Check out KeepThat with minor 11 and its minor 6 ancestor
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: NullStatBonus/wow-keepthat
-          ref: cbccea520e08671c89cc196c48b814da63c1770e
-          fetch-depth: 5
-          path: .consumers/wow-keepthat
-          persist-credentials: false
-      - name: Check out Closest Vendor
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: NullStatBonus/wow-closestvendor
-          ref: 64f26c60fc1ddc7b4f9a605eee80a6d9e964d24b
-          path: .consumers/wow-closest-vendor
-          persist-credentials: false
-      - name: Check out Don't Do That
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: NullStatBonus/wow-dontdothat
-          ref: a14f4452e103aa8e3850e0a33bdb3b87104b8d35
-          path: .consumers/wow-dontdothat
-          persist-credentials: false
-      - name: Check out private SellThat on owner pushes only
-        id: sellthat
-        if: github.event_name == 'push' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: NullStatBonus/wow-sellthat
-          ref: 8920ee9ab150303db804c6cd95b1e2a01d2bf633
-          path: .consumers/wow-sellthat
-          ssh-key: ${{ secrets.SELLTHAT_READ_ONLY_KEY }}
-          persist-credentials: false
-      - name: CheckThat offline · Era and Forever
+      - name: Prepare pinned test dependencies
         run: |
-          python3 -m venv .consumers/wow-checkthat/.venv
-          .consumers/wow-checkthat/.venv/bin/pip install -r .consumers/wow-checkthat/requirements.txt
-          make test-ct CT=.consumers/wow-checkthat/tools/ct
-          CT=.consumers/wow-checkthat/tools/ct python3 tests/checklist.py .consumers/wow-checkthat
-          CT=.consumers/wow-checkthat/tools/ct python3 tests/starter.py .consumers/wow-keepthat/KeepThat/Libs
-      - name: UX-10 · Unchanged integrations and prior saved runs
-        run: python3 tests/ux/replay.py .consumers/checkthat-1.4 .consumers/wow-checkthat .consumers/wow-dontdothat
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/NullStatBonus/wow-checkthat/releases/download/v1.5.0/CheckThat-toolkit-1.5.0.zip -o toolkit.zip
+          echo '953a8581f3def0ffb407f3357ffd5c9ca5b2a9648b46a2bc53f170298bdb0e35  toolkit.zip' | sha256sum -c -
+          unzip -q toolkit.zip 'ct-test-plan/ct/*'
+          runner="$RUNNER_TEMP/ct-test-plan/ct"
+          chmod +x "$runner/tools/ct"
+          python3 -m venv "$runner/.venv"
+          "$runner/.venv/bin/pip" install -r "$runner/requirements.txt"
+          echo "CT=$runner/tools/ct" >> "$GITHUB_ENV"
+          ace=ac3d1225037e0dc74e025a72342c0f7824aae147
+          curl -fsSL --retry 3 "https://codeload.github.com/WoWUIDev/Ace3/tar.gz/$ace" -o ace3.tar.gz
+          echo 'b7e14bfe7c73c6b3f38af285d7916905c8298f3779012c8430180e770c2968d1  ace3.tar.gz' | sha256sum -c -
+          mkdir Ace3
+          tar -xzf ace3.tar.gz --strip-components=1 -C Ace3
+          cp Ace3/LICENSE.txt Ace3/LICENSE-Ace3.txt
+          echo "Commit: $ace" > Ace3/VERSIONS.txt
+          echo "ACE_LIBS=$RUNNER_TEMP/Ace3" >> "$GITHUB_ENV"
+      - name: LTT and generated starter · Era and Forever
+        run: make test-ct test-starter
       - name: Ace3 settings and profile rollback · Era and Forever
         run: |
-          runner="$PWD/.consumers/wow-checkthat"
+          runner="$RUNNER_TEMP/ct-test-plan/ct"
           "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare era --helper GameTooltipMixin.OnLoadGameTooltip
           "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare forever
           export CT_UI_SOURCE_ERA="$runner/build/wus-classic_era"
           export CT_UI_SOURCE_FOREVER="$runner/build/wus-forever"
-          make test-ace CT="$runner/tools/ct" ACE_LIBS=.consumers/wow-keepthat/KeepThat/Libs
-          CT="$runner/tools/ct" python3 -B tests/quickstart/check.py .consumers/wow-keepthat/KeepThat/Libs
-          CT="$runner/tools/ct" python3 tests/release_check.py --ace .consumers/wow-keepthat/KeepThat/Libs
-      - name: Public chat, merchant and mixed-version checks
-        if: steps.sellthat.outcome == 'skipped'
-        run: CT=.consumers/wow-checkthat/tools/ct python3 tests/consumers.py --public .consumers
-      - name: Owner chat, merchant, auction, mixed-version and inventory checks
-        if: steps.sellthat.outcome == 'success'
-        env:
-          CT: .consumers/wow-checkthat/tools/ct
-        run: |
-          python3 tests/consumers.py .consumers
-          python3 tests/inventory_hosts.py .consumers
+          make test-ace
+          python3 -B tests/quickstart/check.py "$ACE_LIBS"
+          python3 tests/release_check.py --ace "$ACE_LIBS"
       - name: Verify downstream packaging at this commit
         run: python3 tools/embed.py build/embed --revision "$GITHUB_SHA"
       - name: Prepare disposable in-game review addon

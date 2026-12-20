@@ -1,0 +1,87 @@
+name: Consumer verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      sellthat:
+        description: Run the private SellThat matrix and five-addon inventory (owner only)
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  consumers:
+    if: ${{ !inputs.sellthat || (github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node 24
+        with:
+          persist-credentials: false
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Check out CheckThat 1.5.0
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-checkthat
+          ref: 806f51ec482719320e281de100aca0445d0fbcfd
+          path: .consumers/wow-checkthat
+          persist-credentials: false
+      - name: Check out the previous CheckThat for frozen plan and saved run replay
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-checkthat
+          ref: f80e05d24f742c67897ce0cf3aac74e98fbd5eab
+          path: .consumers/checkthat-1.4
+          persist-credentials: false
+      - name: Check out KeepThat with minor 11 and its minor 6 ancestor
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-keepthat
+          ref: cbccea520e08671c89cc196c48b814da63c1770e
+          fetch-depth: 5
+          path: .consumers/wow-keepthat
+          persist-credentials: false
+      - name: Check out Closest Vendor
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-closestvendor
+          ref: 64f26c60fc1ddc7b4f9a605eee80a6d9e964d24b
+          path: .consumers/wow-closest-vendor
+          persist-credentials: false
+      - name: Check out Don't Do That
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-dontdothat
+          ref: a14f4452e103aa8e3850e0a33bdb3b87104b8d35
+          path: .consumers/wow-dontdothat
+          persist-credentials: false
+      - name: Check out private SellThat on request
+        if: inputs.sellthat
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NullStatBonus/wow-sellthat
+          ref: 8920ee9ab150303db804c6cd95b1e2a01d2bf633
+          path: .consumers/wow-sellthat
+          ssh-key: ${{ secrets.SELLTHAT_READ_ONLY_KEY }}
+          persist-credentials: false
+      - name: CheckThat as an addon · Era and Forever
+        run: |
+          python3 -m venv .consumers/wow-checkthat/.venv
+          .consumers/wow-checkthat/.venv/bin/pip install -r .consumers/wow-checkthat/requirements.txt
+          CT=.consumers/wow-checkthat/tools/ct python3 tests/checklist.py .consumers/wow-checkthat
+      - name: UX-10 · Unchanged integrations and prior saved runs
+        run: python3 tests/ux/replay.py .consumers/checkthat-1.4 .consumers/wow-checkthat .consumers/wow-dontdothat
+      - name: Public chat, merchant and mixed-version checks
+        if: ${{ !inputs.sellthat }}
+        run: CT=.consumers/wow-checkthat/tools/ct python3 tests/consumers.py --public .consumers
+      - name: Owner chat, merchant, auction, mixed-version and inventory checks
+        if: inputs.sellthat
+        env:
+          CT: .consumers/wow-checkthat/tools/ct
+        run: |
+          python3 tests/consumers.py .consumers
+          python3 tests/inventory_hosts.py .consumers
