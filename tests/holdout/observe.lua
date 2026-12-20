@@ -43,7 +43,11 @@ env.LibStub.GetLibrary=function(...)
 end
 local _,err,page=lib.NewSettingsWindow({native=true,app="App",title="App",pages={{id="home",title="Home"}}})
 local snapshot=lib.NewCopyWindow(nil,{native=true})
+local plain=lib.NewFormPage({id="home",title="Home",items={{heading="Welcome"}}})
+local blocked,why=lib.NewFormPage({id="home",title="Home",app="App",
+    registry={Resolve=record,Subscribe=record},items={{bind={"settings","Profiles","reset"}}}})
 env.LibStub.GetLibrary=lookup
+observe("form",joined({tostring(plain and type(plain.render)),tostring(blocked),tostring(why),lookups}))
 observe("independent",joined({err or "",page or "",tostring(snapshot and not snapshot.IsOpen()),lookups}))
 observe("duplicate",lib==again and first==again.NewCopyWindow)
 

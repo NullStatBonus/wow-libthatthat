@@ -34,6 +34,7 @@ mutations = {
     "home": ('if not reserved.home then', 'if false then'),
     "optional": ('return nil,"Ace3"', 'return true,"Ace3"'),
     "independent": ('if not host.native then', 'if true then'),
+    "form": ('if profileRoute(nil,item.bind) or', 'if false or'),
     "versions": ("embedded=pin.minor", "embedded=active or 0"),
     "edge": ("i == 2 and edge or i <= 3", "i <= 3"),
     "layers": ("i == 4 and text or icon", "text"),
