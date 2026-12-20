@@ -11,7 +11,7 @@ The library SHALL display a standalone themed settings frame using optional Ace3
 - **THEN** the shared title and navigation remain and the host controls its content
 
 ### Requirement: Preserve configuration
-The library SHALL delegate storage and operations to the host and Ace3, preserve profile data and fall back on unsupported pages or missing capabilities.
+The library SHALL delegate storage and operations to the host and Ace3, preserve profile data and allow fallback only for ordinary pages. Reserved Profiles routes SHALL never render through Ace or a host fallback.
 
 #### Scenario: Read without writes
 - **WHEN** a player opens, navigates, resizes, refreshes or closes settings without editing
@@ -23,4 +23,4 @@ The library SHALL delegate storage and operations to the host and Ace3, preserve
 
 #### Scenario: Failure
 - **WHEN** initialization fails or a required widget is unavailable
-- **THEN** partial UI is cleaned up and the original settings are reachable
+- **THEN** partial UI is cleaned up and unrelated settings remain reachable and unavailable Profiles has no legacy opener

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from embed import ROOT, SCRIPTS, VERSIONS, bundle, stage, stage_ace
 from inventory import CLIENTS, package
 
-MODULES = ("CallbackHandler-1.0", "AceAddon-3.0", "AceDB-3.0", "AceDBOptions-3.0",
+MODULES = ("CallbackHandler-1.0", "AceAddon-3.0", "AceDB-3.0",
            "AceConsole-3.0", "AceGUI-3.0", "AceConfig-3.0")
 
 

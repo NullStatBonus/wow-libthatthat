@@ -17,7 +17,9 @@ local window = assert(lib.NewSettingsWindow({
 return window.Open("profiles")
 ```
 
-Supply actual page descriptors in a dense array. Omit optional pages entirely. Keep Home first, then features, then Addon with optional Advanced, Profiles and About. Reuse this window for sidebar, search, slash commands and Blizzard launchers. Insert the descriptor directly. Do not add a path, a second renderer, custom buttons or host-specific rows. `NewProfilesPage` returns `nil, "profiles"` for missing callbacks. On an older provider retain the approved legacy route or report the missing capability. Existing `ProfileOptions` and registered groups remain available for older consumers.
+Supply actual page descriptors in a dense array. Omit optional pages entirely. Keep Home first, then features, then Addon with optional Advanced, Profiles and About. Reuse this window for sidebar, search, slash commands and Blizzard launchers. Insert the descriptor directly. Do not add a path, a second renderer, custom buttons or host-specific rows. `NewProfilesPage` returns `nil, "profiles"` for missing callbacks. **No Ace-rendered Profiles on any route.** Remove the visible AceDBOptions group, custom renderer and legacy opener. Do not include Profiles as an inline subgroup on another page. `ProfileOptions` remains callable for compatibility with code that needs the table. It does not authorize an Ace UI.
+
+Minor 16 reserves the `profiles` page ID and any path segment named `profiles`, case-insensitively. Registered, custom and legacy descriptors without the shared renderer show an unavailable notice. A missing Profiles link returns `nil, "NewProfilesPage required"` without invoking the fallback. With an older or incomplete provider explain the missing feature and leave Home and other supported settings usable. Check older hosts sharing the same LibStub winner before rolling out. Existing windows created by older library code keep their original controllers until rebuilt.
 
 ## Read without writing
 

@@ -12,4 +12,4 @@ Return a ready-to-insert Profiles descriptor using the settings viewport, LTT co
 
 ## Risks / Trade-offs
 
-Hosts must supply correct usage and lock information. Keep test data isolated, exercise real callbacks on both clients and verify focus and clipping in game. Restore the prior embed and prior route together on rollback.
+Hosts must supply correct usage and lock information. Keep test data isolated, exercise real callbacks on both clients and verify focus and clipping in game. Disable unavailable profile management on rollback. Never fall back to an Ace-rendered page.

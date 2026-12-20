@@ -16,7 +16,7 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.13](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [#71](https://github.com/NullStatBonus/wow-libthatthat/issues/71) | 235,293 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 | [1.0.14](#1014-action-states) | [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) · [Hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.14/SHA256SUMS) | 243,332 | 288 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 | [1.0.15](#1015-reusable-interactions) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 278,050 | 360 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
-| [1.0.16](#1016-shared-profiles) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.16) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 295,076 | 440 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.16](#1016-shared-profiles) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.16) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 296,261 | 440 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -28,7 +28,7 @@ The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with e
 
 ## 1.0.16 shared profiles
 
-[NewProfilesPage](docs/PROFILES.md) standardizes six rows and four named confirmations for AceDB and native stores. Keep the [five host audits](docs/ADOPTION.md), interactive review, persistence and in-game checks in each adoption ticket. General registered Ace prompts remain tracked separately by [#78](https://github.com/NullStatBonus/wow-libthatthat/issues/78).
+[NewProfilesPage](docs/PROFILES.md) standardizes six rows and four named confirmations for AceDB and native stores. Keep the [five host audits](docs/ADOPTION.md), interactive review, persistence and in-game checks in each adoption ticket. Profiles routes without the shared renderer stay unavailable and cannot open Ace. General registered Ace prompts remain tracked separately by [#78](https://github.com/NullStatBonus/wow-libthatthat/issues/78).
 
 ## 1.0.15 reusable interactions
 

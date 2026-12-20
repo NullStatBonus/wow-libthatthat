@@ -2077,6 +2077,15 @@ local function windowFrame(host,view)
     return f,surface
 end
 
+-- Reserved routes never delegate to a registered group or a legacy opener.
+local profiles={renderers=setmetatable({},{__mode="k"})}
+local function profileRoute(id,path)
+    if type(id)=="string" and id:lower()=="profiles" then return true end
+    for _,key in ipairs(path or {}) do
+        if key:lower()=="profiles" then return true end
+    end
+end
+
 local function buildWindow(host, gui, registry, dialog, view, navigation, firstAddon, addonTitle)
     registerPane(gui)
     local f,surface=windowFrame(host,view)
@@ -2260,7 +2269,11 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         unmark()
         local previous = scope:GetText()
         local w = layout(page)
-        if page.render then
+        local renderPage=page.render
+        if profileRoute(page.id,page.path) and not profiles.renderers[renderPage] then
+            error("NewProfilesPage required")
+        end
+        if renderPage then
             if not bodies[page] then
                 local scroll,body = viewport(area)
                 bodies[page] = {scroll=scroll,body=body}
@@ -2271,7 +2284,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
             place(s,area,0,0,w-26,area:GetHeight())
             s:Show()
             body:SetWidth(w-26)
-            local height = page.render(body,w-26,view,area:GetHeight())
+            local height = renderPage(body,w-26,view,area:GetHeight())
             assert(atLeast(height,0),"page height")
             body:SetHeight(math.max(1,height))
             s:SetVerticalScroll(math.max(0,math.min(offset,height-area:GetHeight())))
@@ -2290,6 +2303,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         end
     end
     local function failed(id,reason)
+        if profileRoute(id,pages[id] and pages[id].path) then return nil,"NewProfilesPage required" end
         view.Close()
         if host.fallback then host.fallback(id,reason) end
         return nil,reason
@@ -2556,7 +2570,13 @@ function lib.NewSettingsWindow(host)
     local dialog = stub:GetLibrary("AceConfigDialog-3.0",true)
     if not gui or not gui.RegisterAsContainer or not registry or not registry.GetOptionsTable or not registry.RegisterCallback
         or not registry.UnregisterCallback or not dialog or not dialog.Open then return nil,"Ace3" end
-    for _,page in ipairs(host.pages) do
+    for i,page in ipairs(navigation) do
+        if page.path and type(page.path)~="table" then return nil,"path" end
+        for _,key in ipairs(page.path or {}) do if not validText(key) then return nil,"path" end end
+        if profileRoute(page.id,page.path) then
+            page=profiles.mount(page)
+            navigation[i]=page
+        end
         if page.targets then
             if page.legacy or not entriesValid(page.targets) then return nil,"targets" end
             for _,target in ipairs(page.targets) do
@@ -2569,8 +2589,6 @@ function lib.NewSettingsWindow(host)
                 for _,key in ipairs(target.aliases or {}) do if not validText(key) then return nil,"alias" end end
             end
         end
-        if page.path and type(page.path)~="table" then return nil,"path" end
-        for _,key in ipairs(page.path or {}) do if not validText(key) then return nil,"path" end end
         if page.render and type(page.render)~="function" then return nil,"render" end
         if page.cards and not entriesValid(page.cards,"description") then return nil,"cards" end
         if not page.render and not page.legacy and not registry:GetOptionsTable(host.app) then
@@ -7082,19 +7100,29 @@ do
         return p
     end
 
+    local function unavailable()return 0 end
+    profiles.renderers[unavailable]=true
+    function profiles.mount(page)
+        local ready=profiles.renderers[page.render]
+        return {id=page.id,title=t("Profiles"),
+            help=ready and t("Choose shared settings or keep separate settings for this character.")
+                or t("Profile management is unavailable."),
+            render=ready and page.render or unavailable,targets=ready and page.targets or nil}
+    end
+
     function lib.NewProfilesPage(host)
         if type(host)~="table" or type(host.read)~="function" or type(host.apply)~="function" then
             return nil,"profiles"
         end
         local pages={}
-        return {id="profiles",title=t("Profiles"),
-            help=t("Choose shared settings or keep separate settings for this character."),
-            render=function(body,width,window)
-                local p=pages[body]
-                if not p then p=build(host,body,window);pages[body]=p end
-                window.profiles=p
-                window.OnLeave(p.leave)
-                return p.render(width)
-            end}
+        local function render(body,width,window)
+            local p=pages[body]
+            if not p then p=build(host,body,window);pages[body]=p end
+            window.profiles=p
+            window.OnLeave(p.leave)
+            return p.render(width)
+        end
+        profiles.renderers[render]=true
+        return profiles.mount({id="profiles",render=render})
     end
 end

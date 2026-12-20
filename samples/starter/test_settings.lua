@@ -1,4 +1,19 @@
 local ct=...
+ct.test("missing shared page leaves Home and About usable without an Ace profile group",function(ctx)
+    local ns=ctx.ns
+    local original=ns.LTTProvider
+    ns.LTTProvider=function(minimum,...)
+        if minimum==16 then return nil,"older" end
+        return original(minimum,...)
+    end
+    ctx.slash("/"..ns.addon:GetName():lower())
+    ctx.eq(ns.settings.args.profiles,nil)
+    ctx.eq(ns.window.id,"home")
+    ctx.eq(ns.window.Select("profiles"),nil)
+    assert(ns.window.Select("about"))
+    ns.window.Close()
+end)
+
 ct.test("settings, profile persistence and diagnostics without a runtime test dependency",
     {checkThat="missing"},function(ctx)
     local ns=ctx.ns

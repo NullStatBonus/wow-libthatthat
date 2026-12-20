@@ -8,6 +8,11 @@ The library SHALL provide a Profiles descriptor with the same three groups and s
 - **THEN** LTT shows active name and Switch, Reset, New, Existing Profiles, Copy From and Delete in that order
 - **AND** uses the settings viewport for narrow layouts without opening AceConfigDialog
 
+#### Scenario: Prevent alternate Profiles UI
+- **WHEN** the reserved ID or a Profiles path targets an Ace group, legacy opener or custom renderer
+- **THEN** LTT shows an unavailable notice without calling those renderers or a fallback
+- **AND** unrelated settings remain accessible
+
 ### Requirement: Single approval and authoritative writes
 LTT SHALL own the confirmation for switch, reset, copy and delete, and SHALL delegate at most once to the host.
 

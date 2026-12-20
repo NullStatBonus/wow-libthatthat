@@ -208,3 +208,42 @@ ct.test("same six rows and independent dialogs across hosts, widths and locale l
     a.Close()
     ctx.eq(calls,0)
 end)
+
+ct.test("reserved Profiles paths cannot open Ace, custom renderers or a legacy fallback",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local dialog=LibStub("AceConfigDialog-3.0")
+    local original=dialog.Open
+    local bypass=0
+    local function forbidden()bypass=bypass+1 end
+    dialog.Open=forbidden
+    local home={id="home",title="Home",render=function()return 44 end}
+    LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable("OldProfiles",
+        {type="group",name="Fixture",args={profiles={type="group",name="Old",args={}}}})
+    for _,page in ipairs({
+        {id="profiles",title="Profiles"},
+        {id="other",title="Old",path={"options","Profiles","manage"}},
+        {id="profiles",title="Profiles",legacy=true},
+        {id="profiles",title="Profiles",render=forbidden},
+    }) do
+        local v=assert(lib.NewSettingsWindow({app="OldProfiles",title="Old",
+            pages={home,page},fallback=forbidden}))
+        assert(v.Open(page.id))
+        ctx.eq(bypass,0)
+        ctx.ok(not v.pane and not v.profiles)
+        assert(v.Select("home"))
+        v.frame:SetSize(340,340)
+        assert(v.Select(page.id))
+        assert(v.Refresh())
+        ctx.eq(bypass,0)
+        v.Close()
+    end
+    local v=assert(lib.NewSettingsWindow({app="OldProfiles",title="Old",
+        pages={home},fallback=forbidden}))
+    assert(v.Open("home"))
+    ctx.eq(v.Open("profiles"),nil)
+    ctx.eq(bypass,0)
+    ctx.ok(v.frame:IsShown())
+    ctx.eq(v.id,"home")
+    v.Close()
+    dialog.Open=original
+end)
