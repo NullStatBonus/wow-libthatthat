@@ -1,16 +1,16 @@
 # LibThatThat release roadmap
 
-**Current release** [v1.0.16](#1016-shared-profiles) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
+**Current runtime** [1.0.17](#1017-ux-foundation) · **Last tag** [v1.0.16](#1016-shared-profiles) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
-## In progress · LTT first · 1.0.17
+## 1.0.17 UX foundation
 
-**20 December 2026** · [M1 verified locally](tasks/ux-foundation/m1.md) · [M2 verified locally](tasks/ux-foundation/m2.md) · [M3 verified locally](tasks/ux-foundation/m3.md) · [M4 verified locally](tasks/ux-foundation/m4.md) · [M5 verified locally](tasks/ux-foundation/m5.md) · [M6 verified locally](tasks/ux-foundation/m6.md) · [Updated practice build installed · owner review pending](tasks/ux-foundation/qualification.md)
+**20 December 2026** · [M1 verified locally](tasks/ux-foundation/m1.md) · [M2 verified locally](tasks/ux-foundation/m2.md) · [M3 verified locally](tasks/ux-foundation/m3.md) · [M4 verified locally](tasks/ux-foundation/m4.md) · [M5 verified locally](tasks/ux-foundation/m5.md) · [M6 verified locally](tasks/ux-foundation/m6.md) · [Combined build approved](tasks/ux-foundation/qualification.md)
 
-**Build the library before migrating the five addons.** One candidate, six design and validation checkpoints. Internal APIs may evolve throughout the work. Keep shipped addons compatible as they load different library copies. [Review the proposed UX foundation](tasks/ux-foundation/plan.md) against [all 40 findings](tasks/ux-foundation/audit.md).
+**Adopt one addon at a time.** Re-audit each host after the library merges. Use its own interactive comparison, keep game actions with the host and verify both load orders before updating its pin. [Review the UX foundation](tasks/ux-foundation/plan.md) against [all 40 findings](tasks/ux-foundation/audit.md).
 
-**Describe the feature once.** [Native WoW, Ace3 and Foundry](tasks/ux-foundation/plan.md#three-backends-one-experience) are the three target setups. Keep existing projects on their own services and data. For new addons, generate native WoW startup by default. Managed settings include LibStub, CallbackHandler and AceDB. No other Ace module is required. A standalone widget needs no database. An optional project choice changes startup and event wiring without changing screens. Players never choose a backend.
+**Describe the feature once.** [Native WoW, Ace3 and Foundry](tasks/ux-foundation/plan.md#three-backends-one-experience) are the three supported starter setups. Keep existing projects on their own services and data. For new addons, generate native WoW startup by default. Managed settings include LibStub, CallbackHandler and AceDB. No other Ace module is required. A standalone widget needs no database. An optional project choice changes startup and event wiring without changing screens. Players never choose a backend.
 
 - **Profiles** · LTT renders and confirms. AceDB manages profiles in all three generated setups. Existing capable stores stay in place.
 - **Settings** · LTT renders. The host's configured backend supplies values and handles changes.
@@ -28,7 +28,7 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 Start with the [baseline and decisions](tasks/ux-foundation/baseline.md), [measurements](tasks/ux-foundation/measurements.md) and [working gallery](docs/foundation/index.html). Owner direction on 20 December 2026 keeps PR #91 separate. Merge reviewed roadmap work only after green CI and both client simulations. Pin by commit and runtime hash without creating a tag. The owner performs live checks on the combined build.
 
-Each milestone and release needs a [comprehensive interactive mockup and approval](tasks/ux-foundation/mockups.md). Compare working alternatives for unresolved designs. See the [independent reviews and decisions](tasks/ux-foundation/reviews.md). [Qualification](tasks/ux-foundation/todo.md#qualification) ends with one combined owner review and a single candidate pin. Complete themes and optional external skins follow separately under [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+Each milestone and release needs a [comprehensive interactive mockup and approval](tasks/ux-foundation/mockups.md). Compare working alternatives for unresolved designs. See the [independent reviews and decisions](tasks/ux-foundation/reviews.md). [Qualification](tasks/ux-foundation/todo.md#qualification) covers one combined owner review and a single candidate pin. Complete themes and optional external skins follow separately under [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
 
 ## Delivery record
 
