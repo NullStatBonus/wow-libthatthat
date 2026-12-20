@@ -82,6 +82,8 @@ CheckThat toolkit 1.5.0, LuaJIT 2.1.1794386141, macOS arm64. UI source commits `
 
 Heap figures include the entire simulator, measured after two collections at both endpoints. Idle cost includes simulator work. These samples support regression triage only. Native startup, idle cost, retained addon memory, visual fidelity and performance remain for owner validation on both live clients.
 
+**Correction from [M4](#m4-candidate).** Disregard the M1–M3 temporary tracker first-open and reopen timings. The starter asked for less than the default minimum height. The frame opened without the item. Refresh timings used an explicit valid size. The corrected harness checks the visible item on first open and after each reopen batch.
+
 ## M1 candidate
 
 20 December 2026 · [Review and limits](m1.md) · [Run the benchmark](../../tests/foundation/cost/run.py)
@@ -185,3 +187,33 @@ Each cell gives mean CPU milliseconds and gross KiB per refresh. Twelve warm-ups
 | Minor 14 | 0.712 / 369 | 0.717 / 369 | 14.279 / 6,448 | 23.784 / 10,846 |
 
 Compared with a legacy Home notification, the new binding used 47% less CPU on Era, 49% less on Forever and 51% less gross heap on both. The matched scheduled and notified legacy measurements point to the simulator's timer path. The new binding read the live value once per notification and stopped reading after close. No monitored widget pool grew after warm-up. Keep timer coalescing and dynamic refresh. Repeat against real game frames before making a native performance claim.
+
+## M4 candidate
+
+20 December 2026 · [Verification](m4.md) · [Starter cost](../../tests/foundation/cost/run.py) · [Probe](../../tests/foundation/cost/probe.lua)
+
+The M4 runtime in `5f52844` and `f396169` is 358,553 bytes, up 10,673 bytes (3.1%) since M3. Its raw DEFLATE size is 86,747 bytes, up 2,603. The native starter ZIP grew 2.5% versus M3. **Cumulative size remains over budget** at +21.0% for Lua and +16.1% for the native ZIP versus minor 16 at fixed dependencies. The new native starter still saves 43.1% versus the original 184,819-byte complete starter.
+
+| Setup | Library scripts | Installed bytes | ZIP bytes | ZIP with 16 at fixed dependencies | Generate and verify, cached |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native | 5 | 409,042 | 105,229 | 90,614 | 0.312 s |
+| AceAddon | 6 | 434,411 | 112,175 | 97,560 | 0.312 s |
+| Foundry | 8 | 475,587 | 122,746 | 108,131 | 0.278 s |
+| Temporary tracker | 3 | 364,253 | 91,024 | 76,409 | 0.211 s |
+
+The tracker and mark drawing account for 5,482 extra source bytes, the field implementation for 1,818 and the collection inspector through active layer checks for 2,088. The remaining 1,285 cover shared window, wheel and form changes. Dependency bytes are unchanged from M3. Keep the UI code together for these confirmed flows. The protected-action example and comparison gallery stay outside the embed. Check the cumulative cost against actual host deletions during migration.
+
+| Client and setup | Harness start ms | First open ms | Idle advance CPU ms | Refresh p95 µs | Reopen p95 µs | Whole Lua heap KiB before → after GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| era · N | 1,199 | 14.691 | 62.6 | 372 | 2,631 | 100,228 → 99,207 |
+| forever · N | 1,948 | 5.722 | 103.3 | 362 | 1,866 | 144,057 → 142,010 |
+| era · A | 1,313 | 4.444 | 56.2 | 311 | 570 | 100,267 → 99,241 |
+| forever · A | 2,007 | 5.435 | 118.1 | 281 | 1,042 | 144,080 → 142,033 |
+| era · F | 1,226 | 4.728 | 48.0 | 333 | 602 | 100,299 → 99,274 |
+| forever · F | 1,908 | 5.919 | 96.0 | 299 | 1,037 | 144,121 → 142,075 |
+| era · tracker | 1,268 | 0.067 | 50.7 | 54 | 47 | 100,040 → 99,057 |
+| forever · tracker | 1,893 | 0.059 | 102.8 | 33 | 54 | 143,845 → 141,850 |
+
+The first native open on Era rose to 14.691 ms and reopen p95 exceeded M3 by more than 10%. In a separate paired pass we collected before the first open and suspended GC for that one call. M3 and M4 native Era first opens measured 4.621 and 5.294 ms. Reopen p95 was 854 and 658 µs. Native refresh p95 went from 376 to 356 µs on Era and from 345 to 326 µs on Forever. All paired managed refresh deltas stayed below +10%. The spread warrants remeasurement at qualification. Simulator timings cannot certify native responsiveness.
+
+The tracker starter previously ignored a rejected 240 × 100 layout. The [corrected test](../../samples/starter/test_tracker.lua) failed on both clients before the fix. With identical 240 × 120 example code and a visible row required on both versions, M3 → M4 refresh p95 was 40 → 46 µs on Era and 41 → 41 µs on Forever. Reopen rose from 46 to 50 µs and 25 to 38 µs respectively. Reversing the run order gave 54 → 47 and 41 → 39 µs for refresh, 37 → 53 and 57 → 41 µs for reopen. The direction varied across runs. Verify repeated openings in game before claiming player-facing speed gains.

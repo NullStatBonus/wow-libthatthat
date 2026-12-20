@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibThatThat · Reports and companions</title>
+<link rel="stylesheet" href="report.css">
+<body>
+<header class="mast">
+ <div class="flex"><svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path fill="#5ed7bb" d="M21 1 41 21 21 41 1 21z"/><path fill="#101d20" d="M21 6 36 21 21 36 6 21z"/><path fill="#ffdb91" d="M12 16h18l-3 4h-4v9l-4-3v-6h-4z"/></svg>
+ <div><b class="brand">LibThatThat</b><div class="muted">Foundation review</div></div></div>
+ <div class="right flex"><span class="pill">1.0.17 &nbsp; / &nbsp; M5</span><a href="index.html">M1 gallery</a><a href="style.html">M2 controls</a><a href="settings.html">M3 settings</a><a href="tracker.html">M4 trackers</a></div>
+</header>
+<nav id="topics" aria-label="Fictional examples"></nav>
+<main>
+ <div class="intro"><div><div class="eyebrow" id="eyebrow"></div><h1 id="title"></h1><p id="brief"></p></div>
+ <button id="reset">↺ &nbsp; Reset all examples</button></div>
+ <div class="theatre">
+  <div id="variants" class="flex" role="group" aria-label="Detail layout">
+   <button data-design="auto">Recommended · A wide / B compact</button>
+   <button data-design="a">A · Fixed detail</button><button data-design="b">B · Drawer</button>
+   <button data-design="c">C · Inline</button><button data-design="compare" id="compare">Compare all</button>
+  </div>
+  <div class="tools flex">
+   <label>Rows <select id="count"><option>24</option><option>0</option><option>1</option><option>1000</option></select></label>
+   <label>Width <select id="width"><option>940</option><option>580</option><option>380</option><option>340</option></select></label>
+   <label>Scale <select id="scale"><option>100%</option><option>75%</option><option>80%</option><option>125%</option></select></label>
+   <label>Labels <select id="language"><option value="en">English</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="zh">中文</option></select></label>
+   <label>Scene <select id="scene"><option value="dusk">Dusk</option><option value="black">Black</option><option value="snow">Bright</option><option value="gray">Grayscale</option></select></label>
+   <label><input type="checkbox" id="short"> Short</label>
+   <label><input type="checkbox" id="clear"> 0% fill</label>
+  </div>
+  <div id="stage"><div id="screen"></div></div>
+  <div id="activity" role="status"></div>
+ </div>
+ <aside>
+  <section class="controls"><h2>Try another condition</h2>
+   <label>Client <select id="client"><option>WoW Forever</option><option>Classic Era</option></select></label>
+   <label>Report source <select id="fault"><option value="ready">Ready</option><option value="pending">Loading</option><option value="stale">Stale price</option><option value="disabled">Disabled</option><option value="partial">Incomplete records</option><option value="error">Read failed</option><option value="missing">Helper missing</option><option value="older">Older provider</option></select></label>
+   <div class="flex"><button id="rescan">Rescan inventory</button><button id="remove">Remove selected</button></div>
+  </section>
+  <section class="controls"><h2 id="try"></h2>
+   <p id="check"></p><div id="extra" class="flex"></div>
+   <label>Text <select id="ink"><option>100%</option><option>75%</option><option>50%</option></select></label>
+   <label>Icons <select id="icons"><option>100%</option><option>50%</option><option>0%</option></select></label>
+  </section>
+  <section><h2>Event trace</h2><div class="stats"><div><strong id="calls">0</strong>Sample calls</div><div><strong>0</strong>Live writes</div><div><strong>0</strong>Trade actions</div></div>
+   <p id="owner"></p><p id="focus" class="muted"></p><ol id="log" reversed></ol>
+  </section>
+ </aside>
+ <footer class="readme">
+  <div><h3>One inventory, three layouts</h3><p>Switch layouts to keep the same selection, search and sort order. Compare all uses equal columns that shrink with the browser. Recommended switches from the fixed pane to the drawer in narrow or short reports. A alone moves detail below the list. Escape returns to the item.</p></div>
+  <div><h3>What the browser models</h3><p>Every amount, character and game surface is fictional. Both client labels replay the same local data. No game calls, purchases, sales, posting, addon writes or test certifications.</p></div>
+  <div><h3>Verify in game</h3><p>Test native font wrapping, wheel input, focus, companion placement, tab ownership, combat and minimap drag separately on Classic Era and WoW Forever. <a href="../UX-CONTRACT.md">UX contract</a></p></div>
+ </footer>
+</main>
+<script src="report.js"></script>
+</body>
+</html>
