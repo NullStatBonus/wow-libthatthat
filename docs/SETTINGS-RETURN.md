@@ -1,5 +1,7 @@
 # Scope, placement and merchant return
 
+**Minor 16** · The frozen scenarios below document earlier behavior. All five addon UIs must use [NewProfilesPage](PROFILES.md), including Closest Vendor. No Ace-rendered Profiles.
+
 [Contract UX-6 and UX-7](UX-CONTRACT.md#ux-6--settings-upgrades-and-scope) · [#56](https://github.com/NullStatBonus/wow-libthatthat/issues/56) · [#57](https://github.com/NullStatBonus/wow-libthatthat/issues/57)
 
 ## Home

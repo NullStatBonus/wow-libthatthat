@@ -4,7 +4,7 @@
 
 - Add [NewProfilesPage](docs/PROFILES.md) with six fixed rows, narrow layout and one named confirmation for Switch, Reset, Copy or Delete. Only hosts write data.
 - Recheck context and deletion eligibility before approval. Clear pending actions and keyboard focus on leave.
-- Demonstrate direct AceDB dispatch in the starter. Preserve legacy registered options. Extend rollback and both load orders through minor 15.
+- Demonstrate direct AceDB dispatch in the starter. Reserve Profiles routes for the shared renderer. Old host descriptors show an unavailable notice until migrated. Keep other registered options intact. Extend rollback and both load orders through minor 15.
 
 ## LibThatThat-1.0 minor 15 (1.0.15)
 

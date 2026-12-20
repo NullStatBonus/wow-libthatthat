@@ -4,7 +4,7 @@
 
 A returning player should see what needs attention, what it costs and how to back out without checking four windows. Ordinary play should require no extra setup, daily review or routine acknowledgements.
 
-Applies to Closest Vendor (CV), Don’t Do That (DDT), KeepThat (KT) and SellThat (ST). CheckThat is an independent test harness. Each new CheckThat release must continue to support prior integrations. Examples use synthetic data and proposed English copy. Each host localizes complete messages.
+Applies to Closest Vendor (CV), Don’t Do That (DDT), KeepThat (KT) and SellThat (ST). CheckThat follows the same Profiles requirement in its addon UI and remains an independent test harness. Each new CheckThat release must continue to support prior integrations. Examples use synthetic data and proposed English copy. Each host localizes complete messages.
 
 ## Review and delivery
 
@@ -69,6 +69,8 @@ At supported default placements keep transient notifications readable together a
 ## UX-6 · Settings, upgrades and scope
 
 Home shows effective automation, scope and important exceptions. Explain consequential changes once with a recovery path. On ordinary login stay quiet. Keep bare commands, aliases and deep links. `settings` targets Home, `settings <page>` a supported page. Keep Home → host features and Appearance → integrations if present → Addon with Advanced if needed, Profiles where supported and About. Compact, keyboard and sidebar navigation expose the same eligible pages.
+
+**Profiles · required from LTT 1.0.16.** All five addons and future hosts offering profile management mount [`NewProfilesPage`](PROFILES.md) unchanged. Use the same six rows from every entry point. No Ace-rendered Profiles, custom replacement, fallback dialog or second manager. Use AceDB for storage or retain the native store. LTT alone confirms Switch, Reset, Copy and Delete. Hosts check eligibility, then perform one approved operation. Cancel, Escape, stale selections and unavailable data cause zero writes. If the descriptor is missing, explain that Profiles is unavailable and keep unrelated settings accessible.
 
 Use the same validation and side effects for a control and its public command. Reading, invalid input and Cancel write nothing. On success refresh once. On failure reread authoritative state, preserve the prior value if rejected and avoid blind retries. Keep disabled values and explain why. Scope every switch, copy, reset, delete and temporary override. Preserve unrelated progress, data and evidence.
 

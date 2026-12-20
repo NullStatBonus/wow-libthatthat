@@ -36,9 +36,6 @@ function addon:OnInitialize()
                 get=function()return db.profile.greet end,
                 set=function(_,v)db.profile.greet=v end}}},
     }}
-    if not ns.LTTProvider(16,"NewProfilesPage") then
-        options.args.profiles=LibStub("AceDBOptions-3.0"):GetOptionsTable(db)
-    end
     registry:RegisterOptionsTable(name,options)
     local function refresh() registry:NotifyChange(name) end
     for _,event in ipairs({"OnProfileChanged","OnProfileCopied","OnProfileReset","OnProfileDeleted"}) do
@@ -53,21 +50,24 @@ function addon:OnInitialize()
         if msg=="diagnostics" then print(lib.VersionReport(ns.LibThatThatPins));return end
         if not ns.window then
             local about
-            local provider=ns.LTTProvider(16,"NewProfilesPage")
-            local profiles=provider and assert(provider.NewProfilesPage(ns.ProfileActions(db)))
-                or {id="profiles",title=L.Profiles}
+            local pages={{id="home",title=L.Home}}
+            local provider,reason=ns.LTTProvider(16,"NewProfilesPage")
+            if provider then
+                pages[#pages+1]=assert(provider.NewProfilesPage(ns.ProfileActions(db)))
+            else
+                print(name,L.Profiles,reason)
+            end
+            pages[#pages+1]={id="about",title=L.About,render=function(body,w)
+                if not about then
+                    about=assert(lib.NewAbout(body,w,ns.LibThatThatPins,{libraries=L.Libraries,
+                        active=L.Active,embedded=L.Embedded,missing=L.Missing,matching=L.Matching,
+                        newer=L.Newer,older=L.Older}))
+                end
+                about.Refresh()
+                return about.height
+            end}
             ns.window=assert(lib.NewSettingsWindow({app=name,title=name,addonTitle=L.Addon,
-                scope=function()return db:GetCurrentProfile() end,
-                pages={{id="home",title=L.Home},profiles,
-                    {id="about",title=L.About,render=function(body,w)
-                        if not about then
-                            about=assert(lib.NewAbout(body,w,ns.LibThatThatPins,{libraries=L.Libraries,
-                                active=L.Active,embedded=L.Embedded,missing=L.Missing,matching=L.Matching,
-                                newer=L.Newer,older=L.Older}))
-                        end
-                        about.Refresh()
-                        return about.height
-                    end}}}))
+                scope=function()return db:GetCurrentProfile() end,pages=pages}))
         end
         ns.window.Open("home")
     end
