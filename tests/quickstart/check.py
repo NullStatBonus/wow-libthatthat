@@ -54,3 +54,20 @@ with TemporaryDirectory() as temp:
             assert not any(p in member.split("/") for p in ("skills", "tests", "tools", ".agents"))
             assert not member.endswith(("review.html", "SKILL.md", ".py"))
     print(f"Examples verified in {monotonic()-start:.1f}s total, {review.stat().st_size} bytes")
+
+# Exercise the existing-addon walkthrough independently, with no Ace modules.
+with TemporaryDirectory() as temp:
+    host = Path(temp) / "MeterExample"
+    tests = Path(temp) / "tests"
+    tests.mkdir()
+    check(sys.executable, ROOT / "tools/embed.py", host, "--revision", pin)
+    guide = (ROOT / "docs/INTEGRATION.md").read_text()
+    manifest = re.search(r"```text\n(.*?)\n```", guide, re.S)[1]
+    script = re.search(r"```lua\n(.*?)\n```", guide, re.S)[1]
+    for client, interface in (("Vanilla", 11509), ("Camelot", 16001)):
+        (host / f"MeterExample_{client}.toc").write_text(
+            f"## Interface: {interface}\n## Title: MeterExample\n{manifest}\n")
+    (host / "Meter.lua").write_text(script + "\n")
+    copyfile(HERE / "test_meter.lua", tests / "test_meter.lua")
+    check(ct, "test", host, "--tests", tests, "--client", "both", "--strict", "--ui-source")
+    check(sys.executable, ROOT / "tools/inventory.py", host, "--package", Path(temp) / "MeterExample.zip")

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TrailKit · LibThatThat field guide</title>
+<title>TrailKit · LibThatThat widget examples</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--cream:#ffefcb;--gold:#f4c475;--mint:#85e3b1;--muted:#adbab9;--edge:#405053}
@@ -62,6 +62,12 @@ button[aria-pressed=true]::before{content:"◆";font-size:10px;color:var(--gold)
 label{display:flex;gap:10px;align-items:center;font-size:15px}
 input{accent-color:var(--mint);width:19px;height:19px}
 .links{margin:15px 0;gap:7px}.links button{padding:7px 10px}.links button::before{margin-right:4px}
+#profiles h3{margin:15px 0 5px}
+#profiles>label,#profiles .pair{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:9px;background:#22282d;border-bottom:1px solid #424e56}
+#profiles select,#profiles span,#scope{max-width:100%;overflow-wrap:anywhere}
+#profiles input{width:115px;min-width:0;height:34px;padding:4px 7px;background:#101519;color:inherit;border:1px solid #8090a0;border-radius:3px}
+#decision p,#profileDetail{overflow-wrap:anywhere}
+#decision p{margin:12px 0}
 dialog{color:inherit;background:#101519;border:1px solid #697b84;max-width:min(380px,95%);width:100%;border-radius:5px}
 dialog::backdrop{background:#04080bd1}
 textarea{border:1px solid #64737a;background:#0c1214;display:block;padding:10px;margin:14px 0;width:100%;font:14px/1.6 monospace}
@@ -125,7 +131,17 @@ footer{margin-top:16px}
    <div class="line"><strong>TrailKit settings</strong><small id="scope">Default</small></div>
    <div class="links" id="pages"><button aria-pressed="true">Home</button><button aria-pressed="false">Profiles</button><button aria-pressed="false">About</button></div>
    <label id="home"><input type="checkbox" id="greeting" checked> Show greeting</label>
-   <label id="profiles" hidden>Active profile <select id="profile"><option>Default</option><option>Raid</option></select></label>
+   <div id="profiles" hidden>
+    <h3>Current Profile</h3>
+    <div class="pair"><span id="current"></span><button id="switch">Switch profile</button></div>
+    <div class="pair">Reset Profile <button id="reset">Reset Profile</button></div>
+    <h3>Choose a profile</h3>
+    <form class="pair" id="create"><label for="newName">New</label><input id="newName" placeholder="Profile name"><button>Okay</button></form>
+    <label>Existing Profiles <select id="profile"></select></label>
+    <h3>Manage profiles</h3>
+    <label>Copy From <select id="source"></select></label>
+    <label>Delete a Profile <select id="remove"></select></label>
+   </div>
    <p id="about" hidden>TrailKit 0.1.0 · LibThatThat 1.0.16</p>
    <div class="detail" id="profileDetail" role="status">Greeting enabled for Default.</div>
   </div>
@@ -146,6 +162,10 @@ footer{margin-top:16px}
 </section>
 <footer>Fictional data · Changes last until you reload. This browser simulation shows behavior. Verify native input in Classic Era and WoW Forever.</footer>
 </main>
+<dialog id="decision" aria-labelledby="question" aria-describedby="effect">
+ <h2 id="question"></h2><p id="effect"></p>
+ <div class="tools"><button autofocus id="decline">Cancel</button><button id="accept"></button></div>
+</dialog>
 <dialog aria-labelledby="reportTitle" id="copy"><h2 id="reportTitle">Diagnostic snapshot</h2>
  <textarea id="payload" aria-label="Redacted snapshot" rows="5" readonly></textarea>
  <p>Use Ctrl+C or ⌘C to copy the selected text.</p>
@@ -157,7 +177,7 @@ const examples = {
  supplies: ["Inspect a shortage", "Pick an item, then simulate a restock to see the empty list.", "NewTracker shows counts and sends the selected row ID.", "Choose a minimum for each item. Use its ID to open the right detail."],
  days: ["Follow one result", "Select a bar or a row. Both reveal the same day’s breakdown.", "NewChart shows the pattern. NewDataTable gives exact counts.", "Group by day, format the totals and handle both selections with one ID."],
  snapshot: ["Share a safe report", "Add an entry, open a snapshot and select the text. Escape returns to the history.", "NewMultiline shows live history. NewCopyWindow holds a separate snapshot.", "Remove personal data before display. Decide which fields to include and how long to keep events."],
- settings: ["Change one profile", "Toggle the greeting on Home. Switch profiles, then switch back. Check Home again.", "This example illustrates persistence. Use NewProfilesPage for the full six-row layout and all confirmations.", "Register one tree, keep your AceDB and decide which settings follow a profile. This demo uses memory only."],
+ settings: ["Change one profile", "Toggle the greeting on Home. Switch profiles, then switch back. Check Home again.", "NewProfilesPage supplies six rows and one confirmation per switch, reset, copy or delete.", "Register one tree, keep your AceDB and decide which settings follow a profile. This demo uses memory only."],
  scan: ["Follow a scan", "Start without a total, advance the count and cancel or finish.", "NewProgress shows a label until the total is known. Then a track shows the fraction.", "Publish counts, handle cancellation and clear the display. No scan runs in the background."]
 }
 const links = [...document.querySelectorAll("nav a")]
@@ -253,16 +273,68 @@ el("report").onclick = () => {
 }
 el("copy").onclose = () => { el("payload").value = "" }
 
-const greetings = {Default:true, Raid:true}
-function update(){
- const profile = el("profile").value
- el("scope").textContent = profile
- el("greeting").checked = greetings[profile]
- el("profileDetail").textContent = "Greeting " + (greetings[profile] ? "enabled" : "disabled") + " for " + profile + "."
+// Local model for the review only. In Lua use NewProfilesPage.
+const personal = "Branna - Realm"
+const greetings = new Map([["Default",true],["Raid",true],[personal,true]])
+let active = "Default"
+function options(id,names){
+ const field = el(id)
+ field.replaceChildren(...names.map(name => new Option(name,name)))
+ if (id === "profile") field.value = active
+ else field.prepend(new Option(names.length ? "Choose a profile" : "None available","",true,true))
+ field.disabled = !names.length
 }
-el("greeting").onchange = () => { greetings[el("profile").value] = el("greeting").checked; update() }
-el("profile").onchange = update
+function update(){
+ const names = [...greetings.keys()].sort()
+ const others = names.filter(name => name !== active)
+ options("profile",names)
+ options("source",others)
+ options("remove",others.filter(name => name !== personal && name !== "Default"))
+ el("scope").textContent = el("current").textContent = active
+ el("greeting").checked = greetings.get(active)
+ el("profileDetail").textContent = "Greeting " + (greetings.get(active) ? "enabled" : "disabled") + " for " + active + "."
+}
+const decision = el("decision")
+function ask(title,message,action,apply){
+ el("question").textContent = title
+ el("effect").textContent = message
+ el("accept").textContent = action
+ el("accept").onclick = () => { decision.close(); apply(); update() }
+ decision.showModal()
+}
+el("decline").onclick = () => decision.close()
+el("greeting").onchange = () => { greetings.set(active,el("greeting").checked); update() }
+el("create").onsubmit = event => {
+ event.preventDefault()
+ const name = el("newName").value.trim()
+ if (!name || [...name].length > 50 || /[|\p{Cc}]/u.test(name) ||
+     [...greetings.keys()].some(key => key.toLowerCase() === name.toLowerCase())) {
+    el("profileDetail").textContent = "Enter a unique profile name of 1–50 characters without vertical bars."
+    return
+ }
+ greetings.set(name,true)
+ active = name
+ el("newName").value = ""
+ update()
+}
+function switchTo(key){
+ ask("Switch profiles?", "Switch from “"+active+"” to “"+key+"”? Both keep their settings.", "Switch profile", () => active=key)
+}
+el("switch").onclick = () => switchTo(active === personal ? "Default" : personal)
+el("reset").onclick = () => ask("Reset Profile?", "Restore “"+active+"” to addon defaults for all characters using it? This cannot be undone.", "Reset Profile", () => greetings.set(active,true))
+for (const id of ["profile","source","remove"]) {
+ el(id).onchange = event => {
+   const key = event.target.value
+   update()
+   if (!key) return
+   if (id === "profile") switchTo(key)
+   if (id === "source") ask("Replace settings?", "Copy settings from “"+key+"” into “"+active+"”? This replaces the current settings.", "Copy From", () => greetings.set(active,greetings.get(key)))
+   if (id === "remove") ask("Delete a Profile?", "Permanently delete “"+key+"”? This cannot be undone.", "Delete Profile", () => greetings.delete(key))
+ }
+}
+update()
 Array.from(el("pages").children).forEach((button,i) => button.onclick = () => {
+ el("newName").value = ""
  pressed(el("pages"), i)
  ;["home","profiles","about"].forEach((id,j) => el(id).hidden = i !== j)
 })

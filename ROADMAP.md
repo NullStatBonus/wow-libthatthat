@@ -103,7 +103,7 @@ Configurable appearance [#20] and previews [#21] shipped together. The KeepThat 
 | Controls [#24] | KeepThat exact scale entry uses range validation. SellThat can relabel and resize buttons and focus individual coins. Currency controls support native icons and optional independent arrows. |
 | Compact trackers [#25] | Closest Vendor fits a 130-wide list. CheckThat fits 14 rows and expands categories independently. Hosts retain secure actions and targeting. |
 
-Native review led to seven focused test tabs and wheel handoff at nested list boundaries. CheckThat verified both clients offline. See [the test addon](README.md#release-candidate-checks) for native retests.
+Native review led to seven focused test tabs and wheel handoff at nested list boundaries. CheckThat verified both clients offline. See [the test addon](docs/VERIFICATION.md#release-candidate-checks) for native retests.
 
 ## Developer tooling
 

@@ -1,51 +1,89 @@
-# Integrate LibThatThat-1.0 minor 16
+# Add LTT to an existing addon
 
-First, [audit the addon and record the findings](ADOPTION.md#start-with-an-audit). Use the audit to choose the APIs and identify which player tasks need a browser review.
+[Choose a widget](README.md) · [New project](../skills/ltt-addon-quickstart/references/first-addon.md) · [Use an agent](AGENT-GUIDE.md)
 
-Use [NewProfilesPage](PROFILES.md) for one consistent settings page and confirmation flow across addons. Require minor 16 for this descriptor.
+Try one visible change first. This walkthrough adds a progress meter to an addon with no Ace3 dependency. You will know it works when `/lttmeter` shows **Checked 17 of 50** and `/lttmeter hide` clears it.
 
-The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. Pin the [tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.16) and verify your packaged copy against its SHA256SUMS.
-
-[Command styles and copy windows](BUTTONS.md) default to Raised Steel for every host. Authors can opt into a different style on their own windows. Use [action states](BUTTONS.md#action-states) for a single recommended next step and explicit keyboard focus.
-
-Use [NewLogger](LOGGING.md) to bind local history, levels, debug recording and log command actions to the host. Use [FormatChatLine](COMMUNICATIONS.md#local-chat-api) for local replies with a shared title, literal text and explicit trusted game links.
-
-See [item presentation](ITEM-PARITY.md) for optional tint layers and native Shift refresh.
-
-See [shared presentation](SHARED.md) for minor 10 capabilities, lifecycle and fallback.
-
-See [starter and packaging](TOOLING.md) for a complete project. Generated Versions.lua exposes `local lib, minorOrReason = ns.LTTProvider(9, "NewControl")`. Check at use time. Failure returns nil and `missing`, `older` or the missing method name. Disable only the affected feature. For diagnostics, add `features={{id="exact",method="NewFieldRow",minimum=9,title="Exact editing"}}` to the LTT pin in memory before passing pins to NewAbout and VersionReport. Localize titles. Source and SHA describe the embedded copy. Active provenance remains unknown.
-
-Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
+Before editing, [trace the current player task](ADOPTION.md#start-with-an-audit). For a visual change, open [Follow a scan](../skills/ltt-addon-quickstart/assets/review.html#scan) locally. Click **Start scan**, **Advance** and **Cancel**. Review the adapted, working example with the owner and get approval before implementation.
 
 ## Package a copy
 
-Use Git and Python 3.9+ at build time. A player needs only the resulting addon. Choose a reviewed 40-character SHA from the private repository and save it in the consumer build configuration. Do not resolve a moving branch during packaging.
+You need Git, Python 3.9+ and read access to LTT. Work from a fresh build directory. Use the published version below or a reviewed revision that supplies the APIs you need.
 
 ```sh
-git clone https://github.com/NullStatBonus/wow-libthatthat.git
-cd wow-libthatthat
-git checkout --detach "$PIN"
-python3 tools/embed.py build/embed --revision "$PIN" --ace /path/to/host/Libs
+PIN=617f688f80f56a14695883863dc699a361852948
+LTT="$PWD/ltt-source"
+git clone --branch v1.0.16 --depth 1 https://github.com/NullStatBonus/wow-libthatthat.git "$LTT"
+python3 "$LTT/tools/embed.py" "$PWD/ltt-stage" --revision "$PIN"
 ```
 
-Omit `--ace` for a host without Ace3. Point it at the exact module tree you ship and load. The builder reads nested Ace*-3.0.lua declarations, including AceConfig submodules. It rejects unrecognized declarations and duplicates. A partially loaded upstream Ace distribution will overstate the inventory. Stage only loaded modules. Check versions against the packaged manifests.
+The builder checks the commit, file contents and hashes. It writes only to a new directory. If you already have the right checkout, set `LTT` to its absolute path and skip the clone.
 
-The builder checks HEAD and source bytes against the requested revision and [checksums](../SHA256SUMS), then writes into a new directory. Review the tool in a clean checkout. Record the tag when available, full commit, checksums and license in the addon repository. Keep credentials outside the package. Check in the verified output if downstream builds lack private repository access.
+**Already using Ace3?** Add `--ace /absolute/path/to/YourAddon/Libs` to the builder command. Use the actual staged modules your manifests load. This inventories dependencies. It does not install Ace3. Keep CallbackHandler before Ace modules and include their license. [Check the inventory](TOOLING.md#existing-hosts).
 
-Merge the generated Libs tree into the addon staging tree. Compare an existing LibStub with the pinned copy before reusing it. Include the MIT file beside the library. Load the following scripts once per addon in both the Vanilla and Camelot manifests, before host initialization. Keep existing Ace modules in dependency order and load AceGUI widgets before opening copy windows.
+Merge `ltt-stage/Libs` into the **staged addon**, retaining its other libraries. Compare an existing LibStub with the pinned file and keep one compatible copy. Include `Libs/LibThatThat-1.0/LICENSE`. Never ship a second nested `Libs/Libs` folder.
+
+### Load the files
+
+In `YourAddon_Vanilla.toc` (Era, interface `11509`) and `YourAddon_Camelot.toc` (Forever, `16001`), put these three library lines first, followed by your existing dependencies and addon code. Add `Meter.lua` once to each manifest for the exercise.
 
 ```text
 Libs/LibStub/LibStub.lua
 Libs/LibThatThat-1.0/LibThatThat-1.0.lua
 Libs/LibThatThat-1.0/Versions.lua
+Meter.lua
 ```
 
-For XML use Script file entries in the same order. The generated Versions.lua runs even when a newer library wins. It writes only to the addon's private namespace. [Package examples](../tests/packages.py) cover both formats.
+Using XML? Keep the same order in `Script` entries and reference the XML once. Choose direct lines or XML for each file. [Both formats are tested](../tests/packages.py).
+
+## Show your first widget
+
+![TrailKit browser preview showing a progress bar at 17 of 50, with Advance and Cancel buttons](../skills/ltt-addon-quickstart/assets/images/scan.png)
+
+*Browser preview.* LTT draws the label and meter. This exercise uses a slash command in place of the two demo buttons. Save this code in `Meter.lua` beside your manifests.
+
+```lua
+local _, ns = ...
+SLASH_LTTMETER1 = "/lttmeter"
+SlashCmdList.LTTMETER = function(message)
+    if message == "hide" then
+        if ns.meter then ns.meter.Clear() end
+        return
+    end
+    local lib, why = ns.LTTProvider(15, "NewProgress")
+    if not lib then print("Progress unavailable", why) return end
+    if not ns.meter then
+        ns.meter = assert(lib.NewProgress(UIParent))
+        ns.meter.frame:SetPoint("CENTER")
+    end
+    ns.meter.Render(240, "Finding items", 0, nil)
+    ns.meter.Update("Checked 17 of 50", 17, 50)
+end
+```
+
+1. Enable only your addon on a test client. Reload after changing code. Restart if the client has not discovered a new addon.
+2. Run `/lttmeter` twice. You should see one label and one bar about a third full. Run `/lttmeter hide`, then show it again.
+3. For a real scan, replace the demo command with your event handlers. Call `Render` on start. Call `Update` as results arrive. A nil total shows only the label. Call `Clear` on cancellation and `Render` again on restart. Use your own parent frame, localized text and namespace. Remove the demo slash command before shipping.
+
+[How the meter works](GALLERY.md#compact-progress) · [Verify the packaged addon](TOOLING.md#existing-hosts) · [Troubleshoot a missing widget](TOOLING.md#troubleshooting)
 
 ## Bind the UI
 
-Use [standalone settings](SETTINGS.md) for the shared dark and gold experience, AceConfig pages, custom content and Profiles. Follow the [per-addon implementation plans](ADOPTION.md). The earlier fixed helpers remain available.
+Keep one controller per parent. Use dot calls, refresh from authoritative data and leave decisions, protected actions, saved data and transactions in your addon.
+
+| Next task | Where to start |
+| --- | --- |
+| Settings with custom pages | Register one AceConfig tree, then mount [`NewSettingsWindow`](SETTINGS.md). |
+| Profile management | Require minor 16 and insert [`NewProfilesPage`](PROFILES.md) directly. Never open an Ace or custom Profiles page, including fallback. |
+| A panel beside Blizzard UI | [Create a companion](#companion-windows) after the owning frame exists. |
+| A downloadable report | [Freeze a redacted snapshot](../skills/ltt-addon-quickstart/references/player-tasks.md#snapshot) with AceGUI. For changing text use [inline history](GALLERY-TEXT.md). |
+| Check the active library | [Diagnose a version mismatch](TOOLING.md#troubleshooting). The generated `Versions.lua` describes your embedded bytes even if another copy wins. |
+
+For help with code-level choices, see the [offline integration reference](../skills/ltt-addon-quickstart/references/integration.md). It covers capability checks, fallback rules, profile operations and the host responsibilities for each component.
+
+## Earlier fixed helpers
+
+The following example supports hosts maintaining the older fixed settings layout. New settings windows use the [shared settings shell](SETTINGS.md).
 
 Use [samples/Integration.lua](../samples/Integration.lua) as a host adapter. Copy it into the host or adapt its functions. Load it after Versions.lua. Use dot calls throughout. Provide two host-created frames, a settings viewport and a toast anchor. The following example assumes an English locale and an existing profile accessor. Substitute localized strings and the addon's existing keys and setters.
 
@@ -78,7 +116,7 @@ The icon argument is a texture ID or path. Resolve item icons in the host. Build
 | `LibraryVersions(pins)` | Fresh rows with major, embedded, active, status, embedded revision and file sha256. Status is matching, newer, older or missing. Never derive a loaded commit from a minor. |
 | `VersionReport(pins)` | Generate multiline diagnostic text with embedded SHA-256, known source revision, active minor and comparison status. |
 | `NewAbout(parent, width, pins, strings)` | Width ≥180. First pin stays visible. Toggle shows module minors and known source revision. Refresh() queries LibStub again. Use the page scope for addon version. |
-| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [opacity and move callbacks](../README.md#surface) and [copy contract](../RETROFIT.md). |
+| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [opacity and move callbacks](REFERENCE.md#surface) and [copy contract](../RETROFIT.md). |
 
 Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented inputs normally return nil and a reason. Native frame failures and host callback errors may throw. Surface failures can leave partial updates. Redraw from the authoritative profile. Apply the user's existing opacity and display preferences before defaults. Show alternative vendor arrows, Shift explanations and trade decisions in host code.
 
@@ -129,9 +167,13 @@ Minor 4 adds `NewTutorial(parent, width, steps, strings, onStep, onClose)`. Crea
 
 ## About and diagnostics
 
-Keep LibThatThat visible without a command. The expanded list must include every Ace3 library actually loaded by the addon. Append `ns.versionReport()` to redacted diagnostic text before opening the copy window. Leave importable data untouched. The summary shows the embedded revision when known. The report includes full embedded hashes. A newer active revision can come from another addon. Missing helper or GUI support must leave an actionable host status or fallback.
+Show the library list on About so players can find it without a command. Resolve `ns.LTTProvider(9, "NewAbout", "VersionReport")` and handle a missing provider before calling either method. Pass the generated `ns.LibThatThatPins` to `lib.NewAbout(parent, width, ns.LibThatThatPins, strings)`. Expand the list and check every Ace3 module your addon loads.
+
+Append `lib.VersionReport(ns.LibThatThatPins)` to redacted diagnostics before opening the copy window. Leave importable data untouched. The summary shows the embedded revision when known. The report includes full embedded hashes. Another addon may have loaded a newer minor. If the GUI is unavailable, offer the text through your existing diagnostics command.
 
 ## Release checklist
+
+For an independent addon, check the package, both clients, fallback behavior and saved data. The five family integrations also track issues, OpenSpec and policy evidence.
 
 - [ ] Link the initial audit. Match each finding to the shipped change, a retained exception or an open gap with a safe fallback. Record offline and native results separately for both clients.
 - [ ] Review the [addon issue](../openspec/changes/plan-addon-adoption/tasks.md), OpenSpec change, approved scenes and current profile behavior. Include all required settings, notifications, positioning, About and diagnostics in the same release.

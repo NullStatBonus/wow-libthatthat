@@ -1,8 +1,14 @@
 # Profiles in LibThatThat 1.0.16
 
-Use the same page in KeepThat, SellThat, Closest Vendor, Don't Do That and CheckThat. The host owns its data and permission checks. LTT owns all six rows, prompts, navigation cleanup and compact layout. The shared labels follow the game locale (English and German today, English fallback). Keep localized addon names, scope text and domain errors in the host.
+Give players the same six controls wherever they manage profiles. LTT draws the rows, handles confirmations and clears pending actions when the player leaves. Your addon owns the data and permissions. The shared labels follow the game locale (English and German today, English fallback). Keep localized addon names, scope text and domain errors in the host.
+
+![Shared Profiles page showing all six rows in a Closest Vendor browser example](images/profiles.png)
+
+*Approved browser layout.* The active name and available choices come from the host. All six rows come from the same descriptor.
 
 ## Mount once
+
+If you currently pass `{id="profiles", path={"profiles"}}`, replace that entire entry. Remove any custom rendering branch and inline Profiles group. Keep the existing database, test locks and change callbacks. Route every launcher to the same settings window.
 
 Audit existing profile storage, locks, callbacks, test settings and entry points first. See the [working AceDB adapter](../samples/starter/Main.lua) and [settings window](SETTINGS.md). Resolve the active provider after initialization.
 
@@ -12,7 +18,7 @@ if not lib then return nil, why end
 local profiles = assert(lib.NewProfilesPage({read=readProfiles, apply=applyProfile}))
 local window = assert(lib.NewSettingsWindow({
     app=app, title=title, addonTitle=L.Addon, scope=currentScope,
-    pages={home, features, advanced, profiles, about},
+    pages={home, appearance, advanced, profiles, about},
 }))
 return window.Open("profiles")
 ```
@@ -53,6 +59,10 @@ return {
 LTT alone asks once for Switch, Reset, Copy and Delete. Create trims and rejects empty, duplicate, over-50-character, control or pipe-containing names. Validate host-specific and localized collisions too. Never silently replace data.
 
 For AceDB use `SetProfile`, `ResetProfile`, `CopyProfile` and `DeleteProfile` directly after the host checks. AceDB itself displays no dialog. Do not open AceConfigDialog, click registered controls, call their confirmation wrappers or disable their metadata globally. A native store provides equivalent operations without a second database. Keep unrelated Save As or export actions outside this page.
+
+![Single Reset Profile confirmation naming Branna and explaining which characters lose settings, with Cancel and Reset Profile](images/confirm.png)
+
+*Reset in the browser example.* Cancel must leave both the active profile and its values unchanged. A second prompt usually means a registered handler is still opening the Ace dialog.
 
 ## Verify in each addon
 
