@@ -27,7 +27,7 @@ with TemporaryDirectory(dir=dest.parent) as tmp:
         entries.extend(f"Libs/{module}/{module}.xml" for module in modules)
     samples = ["Gallery.lua", "GalleryActions.lua", "GalleryLists.lua", "GalleryText.lua",
                "ReleaseCheck.lua", "SharedCheck.lua", "UXCheck.lua", "Decisions.lua", "ItemAdvice.lua",
-               "Notices.lua", "Scopes.lua", "Placement.lua", "Practice.lua"]
+               "Notices.lua", "Scopes.lua", "Placement.lua", "Practice.lua", "ImportCheck.lua"]
     for sample in samples:
         copyfile(Path("samples") / sample, folder / sample)
     for client, interface in clients.items():

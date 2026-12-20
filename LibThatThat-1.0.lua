@@ -458,7 +458,7 @@ local function copyContent(kind,title,text,hint)
         or (kind == "quick" and text:find("[\r\n]")) then return nil,"content" end
     return true
 end
--- The host supplies its existing AceGUI and retains one controller per copy slot.
+-- Retain one controller per copy slot. Older callers supply their own AceGUI.
 -- No GUI lookup, report generation or fallback output at library load time.
 function lib.NewCopyWindow(gui,options)
     if options~=nil and type(options)~="table" then return nil,"options" end
@@ -2191,7 +2191,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         end
     end
     local bodies = {}
-    local recovery,failedPage
+    local recovery,failedPage,leaving
     local disposers={}
     function view.OnLeave(fn,key)
         assert(type(fn)=="function")
@@ -2208,7 +2208,9 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         unmark()
         local oldCallbacks=disposers
         disposers={}
+        leaving=true
         for _,fn in pairs(oldCallbacks) do pcall(fn) end
+        leaving=nil
         failedPage=nil
         if recovery then recovery.frame:Hide(); view.status=nil end
         if pane then
@@ -2225,10 +2227,16 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         release()
         if picker then picker.Clear() end
     end
-    f:SetScript("OnHide",function() forgetWindow(f); cleanup() end)
-    function view.Close()
-        f:Hide()
+    f:SetScript("OnHide",function()
+        if f:IsShown() then f:Hide() end -- parent disappeared while the root was shown
+        forgetWindow(f)
         cleanup()
+    end)
+    function view.Close()
+        if leaving then return nil,"busy" end
+        local visible=f:IsVisible()
+        f:Hide()
+        if not visible then cleanup() end
     end
     keyboardFrame(f,function(_,key)
         local move = IsAltKeyDown() and (key=="UP" or key=="DOWN")
@@ -2266,7 +2274,10 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         end
         title:SetWidth(math.max(60,w-right-56))
         scope:SetWidth(math.max(60,w-right-56))
-        updateHeader()
+        if failedPage then
+            scope:SetText("")
+            for _,a in ipairs(actions) do a.button:Update(false,true) end
+        else updateHeader() end
         divider:SetWidth(w-2)
         nav:SetShown(not compact)
         if compact then
@@ -2416,6 +2427,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         return present(page,phase)
     end
     function view.Select(id,phase)
+        if leaving then return nil,"busy" end
         local page = pages[id]
         if not page or page.legacy then return failed(id,"legacy page") end
         local ok,result,reason = pcall(selectPage,id,page,phase or (f:IsShown() and "select" or "open"))
@@ -2426,6 +2438,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         return result,reason
     end
     function view.Open(id)
+        if leaving then return nil,"busy" end
         if f:IsVisible() then raiseWindow(f) end
         return view.Select(id or view.id or order[1])
     end
@@ -4411,13 +4424,19 @@ function lib.NewWindow(host)
     end
     f:SetScript("OnSizeChanged",function() if f:IsShown() then view.Refresh() end end)
     f:SetScript("OnHide",function()
+        if f:IsShown() then f:Hide() end -- do not resurrect a cleared window after Alt-Z
         view.BlurAction()
         local foreground=windows[#windows]==f
         forgetWindow(f)
         f:StopMovingOrSizing()
-        if host.closed then host.closed(view) end
-        if foreground and focus and focus:IsVisible() then focus:SetFocus() end
+        local restore,previous=focus,windows[#windows]
         focus=nil
+        if host.closed then host.closed(view) end
+        -- A player may already be typing elsewhere, or closed may open another window.
+        if foreground and restore and previous==windows[#windows] and restore:IsVisible()
+            and not (_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then
+            restore:SetFocus()
+        end
     end)
     escapeFrame(f,view.Close,actionKey,view.BlurAction)
     function view.Open(restoreFocus)
@@ -4433,7 +4452,7 @@ end
 -- text from both the editor and its measurement region before notifying.
 nativeCopy=function(style,closed,selectTitle)
     local controller,host={}, {buttonStyle=style}
-    local window,field,content,hint,width,busy,active
+    local window,field,content,hint,width,busy,active,failed
     local function read() return content or "" end
     function controller.IsOpen() return active~=nil end
     function controller.SelectAll()
@@ -4443,7 +4462,9 @@ nativeCopy=function(style,closed,selectTitle)
     if selectTitle then host.actions={{title=selectTitle,run=controller.SelectAll}} end
     function controller.Close()
         if busy then return nil,"busy" end
+        failed=nil
         if active then window.Close() end
+        if failed then return nil,"closed" end
         return true
     end
     function host.status() return hint or "" end
@@ -4474,9 +4495,8 @@ nativeCopy=function(style,closed,selectTitle)
         clear()
         if notify and closed then
             busy=true
-            local ok,reason=pcall(closed)
+            failed=not pcall(closed)
             busy=nil
-            if not ok then error(reason,0) end
         end
     end
     local function show(k,title,text,help)
@@ -4498,7 +4518,8 @@ nativeCopy=function(style,closed,selectTitle)
         if busy then return nil,"busy" end
         local ok,why=copyContent(k,title,text,help)
         if not ok then return nil,why end
-        controller.Close()
+        ok,why=controller.Close()
+        if not ok then return nil,why end
         busy=true
         ok,why=pcall(show,k,title,text,help)
         if not ok then
