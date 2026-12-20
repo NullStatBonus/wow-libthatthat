@@ -26,6 +26,8 @@ To try the gallery in a development addon, load samples/Integration.lua in that 
 
 ## NewControl(parent, options)
 
+Minor 17 adds [secondary button and menu styling](BUTTONS.md#secondary-actions) and [independent opacity](BUTTONS.md#independent-opacity). Use the public methods on each owner. Earlier versions keep their standard styling.
+
 Use `kind` below. Read through get and commit through set. Programmatic changes update the host value followed by Refresh(width), which reads without dispatching a change. Pass disabled() returning a reason or nil and optional scope() returning an identity token. Use tip for help. Controls return nil and a reason for invalid configurations. Refresh returns the measured height. Clear hides the control and clears anchors. Re-anchor, show and refresh for reuse with the same bindings.
 
 | kind | Options and interaction |

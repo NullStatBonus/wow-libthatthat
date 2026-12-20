@@ -4,7 +4,7 @@
 
 ## 2. Implementation
 
-- [ ] 2.1 Record the role inventory and unchanged defaults.
-- [ ] 2.2 Add per-owner opacity, independent edge and popup behavior with input tests.
-- [ ] 2.3 Implement recessed buttons, alignment, indicators and Close.
-- [ ] 2.4 Check reuse and legacy paths on both clients. Review policy, costs, defects and live handoff.
+- [x] 2.1 Record the role inventory and unchanged defaults.
+- [x] 2.2 Add per-owner opacity, independent edge and popup behavior with input tests.
+- [x] 2.3 Implement recessed buttons, alignment, indicators and Close.
+- [x] 2.4 Check reuse and legacy paths on both clients. Review policy, costs, defects and live handoff.

@@ -109,3 +109,31 @@ Same simulated workload as the baseline. The temporary tracker starts visible, s
 | forever · tracker | 1,896 | 0.010 | 99.6 | 50 | 5 | 143,763 → 141,765 |
 
 Refresh p95 decreased on both managed default runs. Reopen varied across fresh processes. One earlier Forever AceAddon run reached 7,458 µs. A separate paired check timed CheckThat slash dispatch, the registered handler and window open independently. Direct handler p95 ranged from 310 to 588 µs across all six managed client runs. The simulator's slash dispatch searches global names. Treat the range as an investigation result and repeat native measurements during qualification.
+
+## M2 candidate
+
+20 December 2026 · [Review and limits](m2.md) · [Run the benchmark](../../tests/foundation/cost/run.py)
+
+Runtime `89c05e5` measured 309,350 bytes, up 7,494 bytes (2.5%) since M1 and 4.4% since 16. The default ZIP grew 2.1% since M1 and stayed 49.1% smaller than 16. The same cached archives, probes and generated features were used.
+
+| Setup | Library scripts | Installed bytes | ZIP bytes | Generate and verify, cached |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 5 | 359,839 | 94,055 | 0.279 s |
+| AceAddon | 6 | 385,208 | 101,002 | 0.282 s |
+| Foundry | 8 | 426,384 | 111,573 | 0.288 s |
+| Temporary tracker | 3 | 315,042 | 79,846 | 0.220 s |
+
+| Client and setup | Harness start ms | First open ms | Idle advance CPU ms | Refresh p95 µs | Reopen p95 µs | Whole Lua heap KiB before → after GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| era · N | 1,192 | 15.103 | 50.6 | 339 | 579 | 100,173 → 99,147 |
+| forever · N | 1,862 | 4.825 | 112.1 | 296 | 768 | 143,983 → 141,936 |
+| era · A | 1,235 | 4.644 | 52.9 | 316 | 607 | 100,206 → 99,180 |
+| forever · A | 1,880 | 4.625 | 112.6 | 307 | 660 | 144,017 → 141,970 |
+| era · F | 1,271 | 4.620 | 58.9 | 308 | 621 | 100,237 → 99,210 |
+| forever · F | 1,835 | 7.331 | 119.2 | 322 | 1,770 | 144,050 → 142,004 |
+| era · tracker | 1,180 | 0.026 | 74.9 | 53 | 10 | 99,967 → 98,987 |
+| forever · tracker | 1,922 | 0.010 | 107.2 | 52 | 4 | 143,782 → 141,773 |
+
+The default refresh p95 stayed below M1 on each client. Reopen timings varied. Forever Foundry fell from 1,770 to 1,050 µs in a second run. First open on Era native took 15.103 and 13.559 ms. The repeat also showed 14.820 ms on Era Foundry.
+
+For a paired check, alternate the M1 and M2 native starters three times in fresh simulator processes. Wrap `SlashCmdList.TRAILKIT` to time only the original handler with `os.clock`. Collect the heap and defer GC for the first slash dispatch, then restart it. Median handler times went from 3.965 to 4.050 ms on Era and 3.802 to 3.953 ms on Forever. The larger spike did not reproduce under those conditions. GC and harness work remain possible contributors. Keep ordinary GC in the main benchmark and repeat in game at qualification.
