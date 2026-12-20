@@ -2,7 +2,7 @@
 
 - [x] 1.1 Record owner approval for A wide and B compact.
 - [x] 1.2 Reproduce and address list presentation, input and detail gaps.
-- [ ] 1.3 Exercise standalone, mounted and companion reports, resize and recovery.
+- [x] 1.3 Exercise standalone, mounted and companion reports, resize and recovery.
 
 ## 2. Proof
 
