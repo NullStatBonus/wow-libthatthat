@@ -160,3 +160,114 @@ ct.test("native copy restores original editor, retries failed construction and i
     from:ClearFocus()
     from:Hide()
 end)
+
+ct.test("closing a report respects newer focus, replacement windows and failed callbacks",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local function editor()
+        local box=CreateFrame("EditBox",nil,UIParent)
+        box:SetFontObject("ChatFontNormal")
+        box:SetAutoFocus(false)
+        return box
+    end
+    local first,chat=editor(),editor()
+    local other=assert(lib.NewCopyWindow(nil,{native=true}))
+    local mode
+    local report=assert(lib.NewCopyWindow(nil,{native=true,closed=function()
+        if mode=="replace" then other.Show("quick","Second","replacement","Help") end
+        if mode=="error" then error("bad notify") end
+    end}))
+    first:SetFocus()
+    assert(report.Show("export","First","data","Help"))
+    chat:SetFocus()
+    report.Close()
+    ctx.ok(chat:HasFocus())
+    mode="replace"
+    first:SetFocus()
+    assert(report.Show("export","First","data","Help"))
+    report.Close()
+    ctx.eq(GetCurrentKeyBoardFocus():GetText(),"replacement")
+    other.Close()
+    mode="error"
+    first:SetFocus()
+    assert(report.Show("export","First","data","Help"))
+    local ok,why=report.Close()
+    ctx.eq(ok,nil)
+    ctx.eq(why,"closed")
+    ctx.ok(first:HasFocus() and not report.IsOpen())
+    assert(report.Close())
+    first:ClearFocus()
+    first:Hide()
+    chat:Hide()
+end)
+
+ct.test("settings release rejects reentrant navigation and leaves a usable next open",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local reason,rendered,left=0,0,0
+    local w=assert(lib.NewSettingsWindow({native=true,app="Leave",title="Leave",pages={
+        {id="home",title="Home",render=function(body,width,view)
+            rendered=rendered+1
+            view.OnLeave(function()
+                left=left+1
+                if left==1 then local _,why=view.Open();reason=why end
+            end)
+            return 52
+        end}}}))
+    assert(w.Open())
+    w.Close()
+    ctx.eq(reason,"busy")
+    ctx.eq(left,1)
+    ctx.ok(not w.frame:IsShown())
+    assert(w.Open())
+    ctx.eq(rendered,2)
+    w.Close()
+    ctx.eq(left,2)
+end)
+
+ct.test("inherited hide cannot bring back an empty report or an empty settings shell",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local settings=assert(lib.NewSettingsWindow({native=true,app="UI",title="UI",pages={
+        {id="home",title="Home",render=function()return 40 end}}}))
+    assert(settings.Open())
+    local closed=0
+    local copy=assert(lib.NewCopyWindow(nil,{native=true,closed=function()closed=closed+1 end}))
+    assert(copy.Show("quick","Report","safe","Copy"))
+    local frame=GetCurrentKeyBoardFocus()
+    while frame:GetParent()~=UIParent do frame=frame:GetParent() end
+    UIParent:Hide()
+    -- CT may omit the inherited hide. Deliver it only to roots still shown.
+    for _,f in ipairs({frame,settings.frame}) do
+        if f:IsShown() then f:GetScript("OnHide")(f) end
+    end
+    UIParent:Show()
+    ctx.ok(not frame:IsVisible() and not settings.frame:IsVisible())
+    ctx.eq(closed,1)
+    ctx.ok(not copy.IsOpen())
+    assert(settings.Open())
+    assert(copy.Show("quick","Next","fresh","Copy"))
+    copy.Close()
+    settings.Close()
+end)
+
+ct.test("header recovery renders without repeating the broken scope or actions",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local calls,bad=0,true
+    local function checked()
+        calls=calls+1
+        if bad then error("bad host state") end
+        return "Home"
+    end
+    for _,key in ipairs({"scope","guide"}) do
+        calls,bad=0,true
+        local w=assert(lib.NewSettingsWindow({native=true,app="Header",title="Example",
+            pages={{id="home",title="Home",render=function() return 40 end}},
+            scope=key=="scope" and checked or nil,
+            guide={title="Guide",run=function()end,enabled=key=="guide" and checked or nil}}))
+        assert(w.Open())
+        ctx.eq(calls,1)
+        ctx.ok(w.status.frame:IsVisible())
+        bad=false
+        ctx.click(w.status.button)
+        ctx.eq(w.status,nil)
+        w.Close()
+    end
+end)
