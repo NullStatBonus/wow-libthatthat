@@ -1,6 +1,6 @@
 # Changelog
 
-## LibThatThat-1.0 minor 15 (1.0.15, unreleased)
+## LibThatThat-1.0 minor 15 (1.0.15)
 
 - Update individual visible rows, sort table columns and preserve the reading position in a list with variable row heights.
 - Keep grouped filter menus open, accept eligible item drops and defer expensive searches until typing pauses.

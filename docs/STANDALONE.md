@@ -84,7 +84,7 @@ chart.Render({
 
 ## SellThat coverage
 
-The [minor 15 candidate](GALLERY.md) adds measured lists, sortable headers, delayed searches, persistent menus, inline history, paste previews and compact progress.
+The [minor 15 gallery](GALLERY.md) adds measured lists, sortable headers, delayed searches, persistent menus, inline history, paste previews and compact progress.
 
 Reuse an existing host container wherever possible. The following mappings are independent migration options.
 
