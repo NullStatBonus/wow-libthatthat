@@ -101,7 +101,7 @@ Pass `recovery=recovery` to `NewSettingsWindow`. Repair the source, call `regist
 
 ## Installation and lifetime
 
-The following instructions apply to registered Ace options and existing callers that omit `native=true`.
+**Compatibility reference for older callers only.** The five addon migrations use `native=true` and [registered fields](#registered-fields). Keep one LTT window on error. The example below documents the previous AceConfigDialog path for existing callers that omit `native=true`.
 
 Follow [packaging](INTEGRATION.md#package-a-copy). Load LibStub 2 once, LibThatThat and generated Versions.lua. Before constructing settings, load CallbackHandler-1.0, AceGUI-3.0 including widgets and AceConfig-3.0 including Registry and Dialog. Include AceConsole for AceConfigCmd when using the full bundle. For named Ace profiles load AceDB-3.0. The shared Profiles page does not require AceDBOptions. Keep Ace3 licenses with the addon. The tested Ace3 commit is `ac3d1225037e0dc74e025a72342c0f7824aae147` with GUI 41, Registry 22, Dialog 93 and DBOptions 17. Test any other embedded combination in both load orders. The panel, feature list and card helpers use native frames independently.
 
