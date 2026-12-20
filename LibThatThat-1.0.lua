@@ -3668,6 +3668,13 @@ function lib.NewCollectionBrowser(parent,source)
             place(b,f,pad+(i-1)*w,68,w-3,28)
         end
     end
+    local function readDetail()
+        local scope=source.scope and source.scope()
+        local group,item,selected=activeGroup,activeItem,v.selected
+        local detail=source.detail(group,item)
+        if group==activeGroup and item==activeItem and selected==v.selected
+            and (not source.scope or rawequal(scope,source.scope())) then return detail end
+    end
     local function redraw(reveal)
         if not width then return end
         local offset=offsets[v.mode] or 0
@@ -3745,7 +3752,12 @@ function lib.NewCollectionBrowser(parent,source)
             paint()
         end
         if showDetail or (v.inspector and v.inspector.frame:IsShown() and activeItem) then
-            local detail=source.detail(activeGroup,activeItem)
+            local detail=readDetail()
+            if not detail then
+                if v.inspector then v.inspector.Close() end
+                pane:Hide()
+                return
+            end
             if showDetail then
                 local x=compact and 0 or left+8
                 local w=width-x
@@ -3852,8 +3864,10 @@ function lib.NewCollectionBrowser(parent,source)
     local suspended
     function v.Inspect()
         if suspended or not activeItem or not f:IsVisible() then return false end
+        local detail=readDetail()
+        if not detail or suspended or not f:IsVisible() then return false end
         v.inspector=v.inspector or collectionInspector(v,source)
-        v.inspector.Show(activeGroup,activeItem,source.detail(activeGroup,activeItem))
+        v.inspector.Show(activeGroup,activeItem,detail)
         raiseWindow(v.inspector.frame)
         return true
     end
@@ -3883,8 +3897,8 @@ function lib.NewCollectionBrowser(parent,source)
             local valid=current()
             if suspended==resume then suspended=nil end
             if not valid then return end
-            if inspect and selected==v.selected and mode==v.mode and selection and v.Inspect() then
-                v.inspector.refocus=focus
+            if inspect and selected==v.selected and mode==v.mode and selection then
+                if v.Inspect() then v.inspector.refocus=focus end
             elseif focus and canFocus(search) then search:SetFocus() end
         end
         suspended=resume
@@ -5234,7 +5248,11 @@ end
 
 -- Native textures keep these marks independent of the locale's font coverage.
 function gallery.disclosure(b,style,open)
-    local ink=b.reason and {.70,.73,.78} or b.buttonStyle=="gold" and {.16,.1,.025} or cream
+    local ink=b.reason and blockedFace.ink or open and {.56,.90,.78} or recessedFace.ink
+    if not b.reason then
+        if open then b.fill:SetColorTexture(.17,.32,.32,1)
+        else b.fill:SetColorTexture(unpack(recessedFace.top)) end
+    end
     local n=0
     local function bar(x,y,w,h,c)
         n=n+1
@@ -5368,7 +5386,14 @@ function lib.NewTracker(parent,o)
         local extra=item[part]
         local side=b[part]
         if w==0 then hide(side);return end
-        if not side then side=collectionRow(body,true);b[part]=side end
+        if not side then
+            side=collectionRow(body,true)
+            b[part]=side
+            if o.expand then
+                side.emphasis="secondary"
+                paintCommand(side,side.buttonStyle)
+            end
+        end
         if GameTooltip:IsOwned(side) then GameTooltip:Hide() end
         side:Bind(part=="expand" and "" or extra.title,function()
             if side:IsVisible() then o[part](item.id) end

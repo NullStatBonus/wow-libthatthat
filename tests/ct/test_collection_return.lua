@@ -14,6 +14,7 @@ local function materials()
             {id="engi",title="Engineering",items={bar}},
         } end,
         detail=function(g,i)
+            if s.rebindDetail then s.owner={};s.rebindDetail=nil end
             s.detail=g.id.."/"..i.id
             return {description=i.title,actions={{id="export",label="Export"}}}
         end,
@@ -147,6 +148,11 @@ end)
 
 ct.test("Owner change during return and typing during compact Back invalidate refocus",function(ctx)
     local window,v,s=materials()
+    assert(s.drawer.Open("lists","Shopping lists",window.Guard(v.Suspend())))
+    s.rebindDetail=true
+    escape(s.drawer.frame)
+    ctx.ok(not v.inspector.frame:IsVisible() and not v.search:HasFocus())
+    assert(v.Inspect())
     assert(s.drawer.Open("lists","Shopping lists",window.Guard(v.Suspend())))
     s.rebind=true
     escape(s.drawer.frame)
