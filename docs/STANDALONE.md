@@ -84,12 +84,15 @@ chart.Render({
 
 ## SellThat coverage
 
+The [minor 15 gallery](GALLERY.md) adds measured lists, sortable headers, delayed searches, persistent menus, inline history, paste previews and compact progress.
+
 Reuse an existing host container wherever possible. The following mappings are independent migration options.
 
 | Current responsibility | Available primitive | Stays in SellThat |
 | --- | --- | --- |
 | UI/Widgets.lua Button, Check, Dropdown, MultiDropdown | NewControl, NewActionMenu | Labels, permissions, all-items semantics and callbacks |
-| UI/Widgets.lua List | NewScrollArea, NewScrollbar, row, NewDataTable for uniform rows | Variable heights, ScrollBox policy, filtering, selection and scroll restoration |
+| UI/Widgets.lua List | NewList for measured rows, NewDataTable for uniform rows, Invalidate for visible updates | Row measurement, filtering, ordering, selection and which ID to reveal |
+| Live log and scan status | NewMultiline in history mode, NewProgress | Retention, redaction, scan state, labels and cancellation |
 | UI/Twin.lua comparison | segments, dropdown, NewSummaryCard, NewChart bars | Channel, date range, totals, tooltip content and navigation |
 | UI/Report.lua detail, daily tables and row history | NewChart line or spark, NewDataTable, NewDrawer | Ledger grouping, retained scroll state, downsampling and drill-down decisions |
 | UI/Merchant.lua | NewChart line with reference, existing NewCompanionWindow | Payout and threshold calculations, docking, eligibility and transactions |

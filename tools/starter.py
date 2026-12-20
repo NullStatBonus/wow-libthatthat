@@ -2,10 +2,10 @@
 from argparse import ArgumentParser
 from pathlib import Path
 import re
-from shutil import copyfile, copytree
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 
-from embed import ROOT, SCRIPTS, VERSIONS, bundle, stage
+from embed import ROOT, SCRIPTS, VERSIONS, bundle, stage, stage_ace
 from inventory import CLIENTS, package
 
 MODULES = ("CallbackHandler-1.0", "AceAddon-3.0", "AceDB-3.0", "AceDBOptions-3.0",
@@ -17,9 +17,6 @@ def create(name, output, ace, revision):
         raise ValueError("Use 2–32 ASCII letters or digits, starting with a letter")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
-    commit = re.search(r"Commit:\s+([0-9a-f]{40})\b", (ace / "VERSIONS.txt").read_text())
-    if not commit:
-        raise ValueError("Expected pinned Ace3 provenance in VERSIONS.txt")
     source = ROOT / "samples/starter"
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
@@ -27,10 +24,7 @@ def create(name, output, ace, revision):
         addon = project / name
         stage(addon, bundle(revision=revision))
         libs = addon / "Libs"
-        for module in MODULES:
-            copytree(ace / module, libs / module, symlinks=True)
-        copyfile(ace / "LICENSE-Ace3.txt", libs / "LICENSE-Ace3.txt")
-        (libs / "VERSIONS.txt").write_text("Ace3\nCommit: " + commit[1] + "\n")
+        stage_ace(ace, libs, MODULES)
         for file in ("Main.lua", "Locales.lua"):
             copyfile(source / file, addon / file)
         entries = [*SCRIPTS, *(f"Libs/{m}/{m}.xml" for m in MODULES), "Locales.lua", "Main.lua"]

@@ -1,6 +1,6 @@
 # Contributing
 
-Start with the [integration contract](docs/INTEGRATION.md) and [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Open an OpenSpec change for a behavior or API change. Include a failing consumer scenario before modifying the runtime.
+For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) the first task in the host issue. Link the findings from the [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) and follow the [integration contract](docs/INTEGRATION.md). Open an OpenSpec change for a behavior or API change. Include a failing consumer scenario before modifying the runtime.
 
 ## Local workflow
 

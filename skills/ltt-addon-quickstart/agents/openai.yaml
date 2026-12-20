@@ -1,0 +1,4 @@
+interface:
+  display_name: "LibThatThat Addon Quickstart"
+  short_description: "Choose LTT widgets for a WoW addon by player task"
+  default_prompt: "Use $ltt-addon-quickstart to audit my addon and recommend public widgets for each player task."
