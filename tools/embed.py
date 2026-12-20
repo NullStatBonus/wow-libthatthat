@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 from pathlib import Path
 import re
+from shutil import copyfile, copytree
 from subprocess import check_output
 from tempfile import TemporaryDirectory
 
@@ -19,7 +20,7 @@ ACE = re.compile(rb'(?m)^\s*local\s+\w*MAJOR\s*,\s*\w*MINOR\s*=\s*["\x27](Ace\w+
 
 
 def metadata(files, revision, ace):
-    pins = {MAJOR: (14, files[PREFIX + LUA], revision)}
+    pins = {MAJOR: (15, files[PREFIX + LUA], revision)}
     if ace:
         if not ace.is_dir():
             raise ValueError("Expected a directory of embedded Ace3 modules")
@@ -78,10 +79,21 @@ def bundle(ace=None, revision=None):
         if revision and check_output(["git", "show", "HEAD:" + source], cwd=ROOT) != data:
             raise ValueError(f"Uncommitted changes: {source}")
         files[name] = data
-    if b'NewLibrary("LibThatThat-1.0", 14)' not in files[PREFIX + LUA]:
+    if b'NewLibrary("LibThatThat-1.0", 15)' not in files[PREFIX + LUA]:
         raise ValueError("Check embedded minor")
     files[VERSIONS] = metadata(files, revision, ace)
     return files
+
+
+def stage_ace(ace, libs, modules):
+    """Copy only the requested modules and their upstream provenance."""
+    commit = re.search(r"Commit:\s+([0-9a-f]{40})\b", (ace / "VERSIONS.txt").read_text())
+    if not commit:
+        raise ValueError("Expected pinned Ace3 provenance in VERSIONS.txt")
+    for module in modules:
+        copytree(ace / module, libs / module, symlinks=True)
+    copyfile(ace / "LICENSE-Ace3.txt", libs / "LICENSE-Ace3.txt")
+    (libs / "VERSIONS.txt").write_text("Ace3\nCommit: " + commit[1] + "\n")
 
 
 def stage(dest, files):

@@ -1,4 +1,8 @@
-# Integrate LibThatThat-1.0 minor 14
+# Integrate LibThatThat-1.0 minor 15 (candidate)
+
+First, [audit the addon and record the findings](ADOPTION.md#start-with-an-audit). Use the audit to choose the APIs and identify which player tasks need a browser review.
+
+The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. Existing adoption pins stay in effect until a release is approved.
 
 [Command styles and copy windows](BUTTONS.md) default to Raised Steel for every host. Authors can opt into a different style on their own windows. Use [action states](BUTTONS.md#action-states) for a single recommended next step and explicit keyboard focus.
 
@@ -127,6 +131,7 @@ Keep LibThatThat visible without a command. The expanded list must include every
 
 ## Release checklist
 
+- [ ] Link the initial audit. Match each finding to the shipped change, a retained exception or an open gap with a safe fallback. Record offline and native results separately for both clients.
 - [ ] Review the [addon issue](../openspec/changes/plan-addon-adoption/tasks.md), OpenSpec change, approved scenes and current profile behavior. Include all required settings, notifications, positioning, About and diagnostics in the same release.
 - [ ] Package independently on both clients. Test both mixed-version orders, disabled peers and reload. Compare embedded metadata with actual files, then open About and export diagnostics after a later upgrade.
 - [ ] Exercise long translations, small UI scales, keyboard and mouse, profile changes, combat, stale callbacks, canceled and confirmed moves, notification expiry and clipboard fidelity. Check for taint and unexpected writes.

@@ -112,6 +112,8 @@ Follow [#42](https://github.com/NullStatBonus/wow-libthatthat/issues/42), [#45](
 
 ## How to verify adoption
 
+Start with the [addon audit](ADOPTION.md#start-with-an-audit) before design or implementation. Use its baseline and decisions for the checks below.
+
 1. Record each applicable clause as pass, fail, unverified or inapplicable with a reason. Compare the same synthetic inputs before and after, with relevant peers absent and present, both LibStub load orders, older active APIs where supported and rollback. Use [#19](https://github.com/NullStatBonus/wow-libthatthat/issues/19), [#43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) and [#44](https://github.com/NullStatBonus/wow-libthatthat/issues/44). Existing defect reproductions are evidence of a gap until the corrected behavior passes.
 2. Run applicable offline fixtures on both clients. Assert visible text, focus, calls, changes and forbidden side effects. Use the UX-10 check for each component that changed. When both change, run the prior integration against the new harness separately from the revised integration. No live trades for testing.
 3. Follow the existing [adoption review](ADOPTION.md) for visual changes. Check narrow and short layouts, long translations, scaling, muted audio and keyboard interaction. Record native font, sound, geometry and protected-input results separately from simulation.

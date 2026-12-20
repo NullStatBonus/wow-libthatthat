@@ -1,5 +1,13 @@
 # Changelog
 
+## LibThatThat-1.0 minor 15 (1.0.15, unreleased)
+
+- Update individual visible rows, sort table columns and preserve the reading position in a list with variable row heights.
+- Keep grouped filter menus open, accept eligible item drops and defer expensive searches until typing pauses.
+- Fit windows to a changed display and link to settings with search, highlight and a return path.
+- Show selectable history, bounded paste previews and compact progress in existing windows. The addon owns validation, data, cursor actions and commits.
+- Try [all eleven examples](docs/GALLERY.md) with `/lttcheck15`. Existing defaults and required runtime dependencies are unchanged.
+
 ## LibThatThat-1.0 minor 14 (1.0.14)
 
 - Distinguish keyboard focus, selection and hover. Keep disabled labels opaque on shared commands and restore borrowed Ace styles on release.

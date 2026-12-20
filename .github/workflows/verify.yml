@@ -86,6 +86,7 @@ jobs:
           export CT_UI_SOURCE_ERA="$runner/build/wus-classic_era"
           export CT_UI_SOURCE_FOREVER="$runner/build/wus-forever"
           make test-ace CT="$runner/tools/ct" ACE_LIBS=.consumers/wow-keepthat/KeepThat/Libs
+          CT="$runner/tools/ct" python3 tests/release_check.py --ace .consumers/wow-keepthat/KeepThat/Libs
       - name: Public chat, merchant and mixed-version checks
         if: steps.sellthat.outcome == 'skipped'
         run: CT=.consumers/wow-checkthat/tools/ct python3 tests/consumers.py --public .consumers

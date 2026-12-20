@@ -1,8 +1,25 @@
-# Implementation briefs for the five addons
+# Addon integration and adoption
 
 [Player experience v1](UX-CONTRACT.md) · [Shared settings contract](SETTINGS.md) · [Packaging and diagnostics](INTEGRATION.md) · [Library issue 4](https://github.com/NullStatBonus/wow-libthatthat/issues/4)
 
 Each addon ships independently. The acceptance test starts with what a player sees after opening Settings. Embedding a new file or decorating a few existing widgets leaves the adoption incomplete.
+
+## Start with an audit
+
+Every new LTT integration starts with an audit. Record the findings in the addon's integration issue **before planning the migration, building mockups, changing the embedded pin or writing integration code**. For an upgrade or an extension, link the previous audit and check what changed. For a new addon, map the intended player tasks and flag anything that has no implementation yet.
+
+1. **Establish the baseline.** Identify the addon revision, shipped package and proposed LTT revision. Compare both client manifests and packaged dependencies. Distinguish the embedded minor and hash from the active LibStub provider. Mark anything you could not verify.
+2. **Trace each player task.** Start at the command, launcher or event. Follow factories, adapters, registered Ace groups, pooled controls and fallbacks to what the player sees. Include Settings, other windows, notifications, item cues, chat and reports. Check disabled, empty, error and cancellation paths. Use [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50) and the [contract](UX-CONTRACT.md) to identify applicable checks.
+3. **Check public API coverage.** Compare the actual call path with the target LTT source and examples. Flag duplicate widgets, direct Ace presentation, private frame access and workarounds. Verify that a standalone widget also supports the required binding before counting a registered page as covered. Preserve host ownership of gameplay, protected actions, profiles and saved data.
+4. **Resolve each finding.** Name the public API to reuse or compose and the code it replaces. Explain any host or Blizzard exception. For a reusable gap, search existing LTT issues first. Link or file one with a minimal reproduction, closest API, missing behavior, affected consumers and measurable acceptance checks. Record a safe fallback and which work can proceed independently.
+
+Copy this table into the issue. Include a row for each affected task, even when the current implementation already meets the contract.
+
+| Player task and entry point | Current code and evidence | Public API or gap issue | Remove, retain or defer and why | Era and Forever checks |
+| --- | --- | --- | --- | --- |
+| Example · Change where KeepThat shows marks | [Registered multiselect](https://github.com/NullStatBonus/wow-keepthat/blob/e7a8538598a9722c19a230798f5df83102c8af21/KeepThat/Options/Options.lua#L144-L153) | [#77](https://github.com/NullStatBonus/wow-libthatthat/issues/77) tracks registered layout | Keep the existing Ace binding until LTT supports it | One write per edit, none on redraw. Turning tint off preserves choices. |
+
+The audit is complete when each task has a decision, evidence or an explicit unknown, and a way to verify the result. Use it to scope the browser review below. Carry the same findings into [release verification](INTEGRATION.md#release-checklist).
 
 ## Browser approval before addon implementation
 
@@ -36,7 +53,7 @@ The original [v1.0.7 rollback baseline](https://github.com/NullStatBonus/wow-lib
 
 The current integration target is [1.0.14](BUTTONS.md), minor 14, runtime SHA-256 `3a47386530f27582d15a8d10a259287b20f522233ee6a10e15d812c4cdb2d213`. Use the verified commit in the adoption issue. Keep the default Raised Steel in all five addons.
 
-The latest tag is [v1.0.11](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.11). The chat and logging APIs first appeared in the merged **1.0.12 candidate**, LibStub minor 12, [commit `c29cbf81587cf04475aa098e9bb1f8f3fbab5b09`](https://github.com/NullStatBonus/wow-libthatthat/tree/c29cbf81587cf04475aa098e9bb1f8f3fbab5b09). Runtime SHA-256 is `2834d4e826bfec49f652c3c6bb7cd9cff872112a1d0e35eea0377be5317f3467`. The UX v1 reference work leaves those bytes unchanged. See the [release record](../ROADMAP.md) for prior pins.
+The chat and logging APIs first appeared in the merged **1.0.12 candidate**, LibStub minor 12, [commit `c29cbf81587cf04475aa098e9bb1f8f3fbab5b09`](https://github.com/NullStatBonus/wow-libthatthat/tree/c29cbf81587cf04475aa098e9bb1f8f3fbab5b09). Runtime SHA-256 is `2834d4e826bfec49f652c3c6bb7cd9cff872112a1d0e35eea0377be5317f3467`. The UX v1 reference work leaves those bytes unchanged. See the [release record](../ROADMAP.md) for prior pins.
 
 Keep each host’s approved baseline until it reviews a new pin. Verify the commit with `git rev-parse HEAD`, run `shasum -a 256 -c SHA256SUMS` and [compare the packaged files](TOOLING.md) against staging. Record the approved pin, extracted ZIP revision and active LibStub minor separately in [the adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Check required methods and controller capabilities at use time even when minors match.
 
