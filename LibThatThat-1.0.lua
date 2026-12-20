@@ -4050,6 +4050,14 @@ local function pushLayer(f)
         if edit and not edit:IsForbidden() and (edit.lttEditor or windowOwner(edit)) then edit:ClearFocus() end
     end
 end
+-- Releasing an editor can synchronously close the host before the question shows.
+function gallery.pushDecision(f)
+    local ok=pcall(pushLayer,f)
+    if ok and f:GetParent():IsVisible() then return true end
+    popLayer(f)
+    gallery.question=nil
+    return nil,ok and "hidden" or "failed"
+end
 activeLayer=function(f,escape)
     local layer
     local front=windows[#windows]
@@ -5167,8 +5175,8 @@ function lib.NewWindow(host)
         end
         if decision then
             if not view.Refresh() then gallery.question=nil; return nil,"failed" end
-            if not f:GetParent():IsVisible() then gallery.question=nil; return nil,"hidden" end
-            pushLayer(f)
+            local shown,why=gallery.pushDecision(f)
+            if not shown then return nil,why end
         else view.Refresh() end
         f:Show()
         raiseWindow(f)
@@ -5388,8 +5396,10 @@ function lib.NewConfirmation(parent)
         if invalid then return nil,invalid end
         -- A new opening always has a new identity, even when the host reuses r.
         local ticket={id={},request=r,check=r.canConfirm,confirm=r.confirm,cancel=r.cancel}
-        gallery.question,pending=f,ticket
-        pushLayer(f)
+        gallery.question=f
+        local shown,reason=gallery.pushDecision(f)
+        if not shown then return nil,reason end
+        pending=ticket
         ring(view.cancel,true)
         gallery.bindClick(view.cancel,function()
             if pending==ticket then view.Close() end
