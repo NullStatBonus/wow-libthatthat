@@ -1,0 +1,1012 @@
+{
+  "release": "1.0.17",
+  "hosts": {
+    "KT": {
+      "original": "ff82f02ed87fe5179e444e1621e856b6ea297157",
+      "current": "ff82f02ed87fe5179e444e1621e856b6ea297157",
+      "delta": "Same revision."
+    },
+    "ST": {
+      "original": "68b862bf4f3f8de73fc478f60050bda2aa16492b",
+      "current": "68b862bf4f3f8de73fc478f60050bda2aa16492b",
+      "delta": "Same revision."
+    },
+    "DDT": {
+      "original": "6a7bbba42ba2fd95a09db83867d27cc9ebe171c7",
+      "current": "6a7bbba42ba2fd95a09db83867d27cc9ebe171c7",
+      "delta": "Same revision."
+    },
+    "CT": {
+      "original": "1089772d87e040afb8fecfa8404d275c802a2189",
+      "current": "d91cd26e1cc132ce263bfd07c502d0c23027a4f6",
+      "delta": "Only tests changed. No addon source changes."
+    },
+    "CV": {
+      "original": "cedde56fae6f4825c63caf68993bf44ff9ac5179",
+      "current": "cedde56fae6f4825c63caf68993bf44ff9ac5179",
+      "delta": "Same revision."
+    }
+  },
+  "simulated": {
+    "era": "pass",
+    "forever": "pass"
+  },
+  "native": {
+    "era": "unverified",
+    "forever": "unverified"
+  },
+  "combinedApproval": "approved",
+  "flows": [
+    {
+      "id": "UX01",
+      "host": "CT",
+      "title": "Import a plan",
+      "disposition": "Prove",
+      "tasks": [
+        "M1d",
+        "M1e"
+      ],
+      "sources": [
+        "r01a",
+        "r01b",
+        "r01c"
+      ],
+      "checks": [
+        "tests/release/test_import.lua#import keeps rejected drafts and restores focus after another report",
+        "tests/ct/test_gallery_text.lua#multiline paste uses byte bounds, never commits on validation or refresh and cancels drafts"
+      ],
+      "recipe": "NewWindow + NewControl + NewMultiline paste",
+      "remove": "AceGUI import form and fallback editor",
+      "risk": "Host validates draft and commits once"
+    },
+    {
+      "id": "UX02",
+      "host": "CT",
+      "title": "Settings and run actions",
+      "disposition": "Extend",
+      "tasks": [
+        "M3b",
+        "M3c",
+        "M3e",
+        "M3f"
+      ],
+      "sources": [
+        "r02a",
+        "r02b"
+      ],
+      "checks": [
+        "tests/ace/test_binding.lua#CT and DDT decisions guard eligibility, owner, target, release and reentry",
+        "tests/ace/test_registry.lua#registered non-profile actions preserve named callbacks, explicit validation and stale guards",
+        "tests/ace/test_profiles.lua#reserved Profiles paths cannot open Ace, custom renderers or a legacy fallback"
+      ],
+      "recipe": "Registered settings actions and dedicated Profiles",
+      "remove": "Ace-rendered run and plan commands",
+      "risk": "Host rechecks target before any write"
+    },
+    {
+      "id": "UX03",
+      "host": "KT",
+      "title": "Which bags get a tint",
+      "disposition": "Extend",
+      "tasks": [
+        "M3c",
+        "M3d"
+      ],
+      "sources": [
+        "r03a",
+        "r03b"
+      ],
+      "checks": [
+        "tests/ct/test_form_page.lua#Home wraps independent marks, explains disabled choices and preserves selection on resize",
+        "tests/release/test_settings_check.lua#one forms window, shared location choices and practice-only reset",
+        "tests/ace/test_binding.lua#KT Home and inline provider use existing getters and a single shared refresh"
+      ],
+      "recipe": "NewFormPage multiselect and registered settings",
+      "remove": "Per-location toggle grid",
+      "risk": "Do not drop hidden locations"
+    },
+    {
+      "id": "UX04",
+      "host": "KT",
+      "title": "Provider options and diagnostics",
+      "disposition": "Extend",
+      "tasks": [
+        "M3a",
+        "M3d",
+        "M3g"
+      ],
+      "sources": [
+        "r04a",
+        "r04b"
+      ],
+      "checks": [
+        "tests/ace/test_binding.lua#KT Home and inline provider use existing getters and a single shared refresh",
+        "tests/ace/test_binding.lua#provider availability, validation errors and changed bounds survive recovery"
+      ],
+      "recipe": "Bound provider fields with inline help and refresh",
+      "remove": "Provider panel layout and redraw callbacks",
+      "risk": "Provider availability belongs to the host"
+    },
+    {
+      "id": "UX05",
+      "host": "CV",
+      "title": "HUD and Other vendors",
+      "disposition": "Extend",
+      "tasks": [
+        "M1a",
+        "M4a",
+        "M4b"
+      ],
+      "sources": [
+        "r05a",
+        "r05b"
+      ],
+      "checks": [
+        "tests/release/test_tracker_check.lua#vendor chevron previews another seller without changing the checklist",
+        "tests/ct/test_tracker_actions.lua#UX05 HUD fits at full width, caps overflow and invalidates anchors before reuse",
+        "tests/ct/test_tracker_actions.lua#UX05 picker resets pending filters and selection without taking chat focus",
+        "tests/ct/test_tracker_focus.lua#a passive tracker cannot intercept chat or another editor"
+      ],
+      "recipe": "Measured tracker and anchored row alternatives",
+      "remove": "Child hooks and keyboard patches",
+      "risk": "Check combat reuse and live chat focus"
+    },
+    {
+      "id": "UX06",
+      "host": "CT",
+      "title": "Category tracker and keyboard",
+      "disposition": "Extend",
+      "tasks": [
+        "M1a",
+        "M4a",
+        "M4b"
+      ],
+      "sources": [
+        "r06a"
+      ],
+      "checks": [
+        "tests/ct/test_tracker_actions.lua#UX06 borderless row icons reuse strokes and retain keyboard and selection cues",
+        "tests/ct/test_tracker_actions.lua#UX06 split actions keep current step, labels and independent eligibility in all three styles",
+        "tests/ct/test_tracker_actions.lua#UX06 page at the edge, recycle the row and let a declined wheel reach an outer list",
+        "tests/release/test_tracker_check.lua#split checklist compares all marks on the same practice run"
+      ],
+      "recipe": "Tracker with disclosure, More and deliberate focus",
+      "remove": "Extra row controls and keyboard redirects",
+      "risk": "Keep step identity through paging"
+    },
+    {
+      "id": "UX07",
+      "host": "ST",
+      "title": "Main report and navigation",
+      "disposition": "Prove",
+      "tasks": [
+        "M2a",
+        "M2d",
+        "M5a",
+        "M5b"
+      ],
+      "sources": [
+        "r07a",
+        "r07b"
+      ],
+      "checks": [
+        "tests/ct/test_report_layout.lua#UX07 detail docks when both dimensions fit and the same record survives shrink",
+        "tests/release/test_report_check.lua#Mounted and standalone reports are independent across tabs and owner hide",
+        "tests/release/test_report_check.lua#Practice moves commit once, cancel cleanly and stay put through reopen"
+      ],
+      "recipe": "Mounted and standalone report compositions",
+      "remove": "Separate shell, navigation and drag controls",
+      "risk": "Host retains filters and position"
+    },
+    {
+      "id": "UX08",
+      "host": "ST",
+      "title": "Opportunity search, sort and rows",
+      "disposition": "Prove",
+      "tasks": [
+        "M4b",
+        "M5b",
+        "M5c"
+      ],
+      "sources": [
+        "r08a",
+        "r08b"
+      ],
+      "checks": [
+        "tests/ct/test_tracker_hosts.lua#UX08 sale detail survives sorting, a filtered rescan and recycled rows",
+        "tests/ct/test_standalone.lua#nested sale rows hand wheel to window only at scroll limits",
+        "tests/release/test_report_check.lua#Report keeps the selected stack and filter across size, sorting, refresh and an Escape return"
+      ],
+      "recipe": "NewControl filters with keyed rows and details",
+      "remove": "Sort buttons and wheel forwarding",
+      "risk": "Never trade on refresh or selection"
+    },
+    {
+      "id": "UX09",
+      "host": "KT",
+      "title": "Game settings categories",
+      "disposition": "Extend",
+      "tasks": [
+        "M3a",
+        "M3b"
+      ],
+      "sources": [
+        "r09a"
+      ],
+      "checks": [
+        "tests/ct/test_launchers.lua#five launch patterns route only on activation and share the slash destination",
+        "tests/ct/test_launchers.lua#release relinquishes only this host and safely reuses existing categories"
+      ],
+      "recipe": "Shared settings launchers and deep links",
+      "remove": "Repeated category glue",
+      "risk": "Keep localized Materials route stable"
+    },
+    {
+      "id": "UX10",
+      "host": "DDT",
+      "title": "Game settings categories",
+      "disposition": "Extend",
+      "tasks": [
+        "M3a",
+        "M3b"
+      ],
+      "sources": [
+        "r10a"
+      ],
+      "checks": [
+        "tests/ct/test_launchers.lua#five launch patterns route only on activation and share the slash destination",
+        "tests/ace/test_registry.lua#DDT refreshes only the subscribed app once as the class changes"
+      ],
+      "recipe": "Settings launchers with registry refresh",
+      "remove": "Duplicate registration and panel refresh",
+      "risk": "Keep localized app names and class choices"
+    },
+    {
+      "id": "UX11",
+      "host": "CT",
+      "title": "Game settings category flash",
+      "disposition": "Extend",
+      "tasks": [
+        "M3a",
+        "M3b"
+      ],
+      "sources": [
+        "r11a"
+      ],
+      "checks": [
+        "tests/ct/test_launchers.lua#five launch patterns route only on activation and share the slash destination",
+        "tests/ace/test_profiles.lua#reserved Profiles paths cannot open Ace, custom renderers or a legacy fallback"
+      ],
+      "recipe": "One launcher and one Profiles descriptor",
+      "remove": "Transient Ace settings body",
+      "risk": "Check native panel transitions"
+    },
+    {
+      "id": "UX12",
+      "host": "CT",
+      "title": "Checklist header and note",
+      "disposition": "Extend",
+      "tasks": [
+        "M2d",
+        "M2e",
+        "M4c",
+        "M4e"
+      ],
+      "sources": [
+        "r12a"
+      ],
+      "checks": [
+        "tests/ct/test_close.lua#Close action keeps compact checklist and adjacent control disjoint at both scales",
+        "tests/ct/test_field_routes.lua#Compact note Escape and Tab, search blur and background focus",
+        "tests/release/test_card_check.lua#UX12 shared categories, practice result and note keyboard leave the marker alone"
+      ],
+      "recipe": "Compact actions, Close and a shared note field",
+      "remove": "Header art and child focus hooks",
+      "risk": "Preserve secure button boundary"
+    },
+    {
+      "id": "UX13",
+      "host": "CT",
+      "title": "Checklist progress",
+      "disposition": "Prove",
+      "tasks": [
+        "M5d",
+        "M5e"
+      ],
+      "sources": [
+        "r13a"
+      ],
+      "checks": [
+        "tests/release/test_boundary_check.lua#UX13 checklist keeps outcome meaning at zero fill, cancellation and resume"
+      ],
+      "recipe": "NewProgress with a labelled outcome breakdown",
+      "remove": "Single-fraction meter code",
+      "risk": "Host computes distinct outcome totals"
+    },
+    {
+      "id": "UX14",
+      "host": "ST",
+      "title": "Settings disclosure and provider cards",
+      "disposition": "Prove",
+      "tasks": [
+        "M2d",
+        "M3d"
+      ],
+      "sources": [
+        "r14a",
+        "r14b"
+      ],
+      "checks": [
+        "tests/ct/test_ux14.lua#UX14 vendor disclosure survives provider navigation and appearance reuses an inert row",
+        "tests/ct/test_secondary.lua#SellThat commands keep independent focus, selection, ink and edge across refresh"
+      ],
+      "recipe": "Disclosure, NewFeaturePage and inert report rows",
+      "remove": "Disclosure art, provider cards and preview shell",
+      "risk": "Preview must never dispatch a trade"
+    },
+    {
+      "id": "UX15",
+      "host": "ST",
+      "title": "Merchant scan and rows",
+      "disposition": "Prove",
+      "tasks": [
+        "M5a",
+        "M5c",
+        "M5e",
+        "M5p"
+      ],
+      "sources": [
+        "r15a"
+      ],
+      "checks": [
+        "tests/ct/test_report_companions.lua#UX15 merchant scan and totals stay fixed above and below 17 scrolling stacks",
+        "tests/ct/test_report_companions.lua#UX15 two companions, live merchant decision and three timed notices beat a preview",
+        "tests/release/test_report_check.lua#Merchant practice bounds the same report and preserves an independent scan"
+      ],
+      "recipe": "Companion detail, NewProgress and report rows",
+      "remove": "Independent merchant panel and scan bar",
+      "risk": "Check real merchant anchors without selling"
+    },
+    {
+      "id": "UX16",
+      "host": "ST",
+      "title": "Finance history comparison",
+      "disposition": "Prove",
+      "tasks": [
+        "M5d"
+      ],
+      "sources": [
+        "r16a",
+        "r16b",
+        "r16c",
+        "r16d"
+      ],
+      "checks": [
+        "tests/release/test_finance_check.lua#Chart distinguishes inspection of a gap from selecting recorded zero and keeps legacy gaps inert",
+        "tests/release/test_finance_check.lua#Finance links day, gap, exact amounts and scope without changing totals on series toggles",
+        "tests/release/test_finance_check.lua#Finance reflows the exact selected date and releases keyboard focus on selection"
+      ],
+      "recipe": "Shared chart and table keyed by series",
+      "remove": "Custom axes and hover targets after parity",
+      "risk": "Host owns signed values, gaps and comparison data"
+    },
+    {
+      "id": "UX17",
+      "host": "CV",
+      "title": "Tracker title and settings gear",
+      "disposition": "Prove",
+      "tasks": [
+        "M2d",
+        "M4b"
+      ],
+      "sources": [
+        "r17a"
+      ],
+      "checks": [
+        "tests/ct/test_tracker_hosts.lua#UX17 HUD settings and Shift title drag at both review scales"
+      ],
+      "recipe": "Compact actions and movable panel",
+      "remove": "Gear art and custom hit targets",
+      "risk": "Host owns locking and saved position"
+    },
+    {
+      "id": "UX18",
+      "host": "CV",
+      "title": "Route and diagnostic prompts",
+      "disposition": "Prove",
+      "tasks": [
+        "M1s",
+        "M6a",
+        "M6b"
+      ],
+      "sources": [
+        "r18a"
+      ],
+      "checks": [
+        "tests/ct/test_decision_owner.lua#UX18 UX19 unrelated addons defer instead of covering a live question",
+        "tests/release/test_decision_check.lua#UX18 routes take one click and the other owner waits for explicit review",
+        "tests/release/test_decision_check.lua#UX19 both diagnostic routes check ownership and only clear their authorized log"
+      ],
+      "recipe": "NewConfirmation with owner and session checks",
+      "remove": "Two-way direction and log dialogs",
+      "risk": "Keep map destinations and alternative choices explicit"
+    },
+    {
+      "id": "UX19",
+      "host": "DDT",
+      "title": "Clear diagnostic history",
+      "disposition": "Prove",
+      "tasks": [
+        "M1s",
+        "M6a"
+      ],
+      "sources": [
+        "r19a",
+        "r19b",
+        "r19c"
+      ],
+      "checks": [
+        "tests/release/test_decision_check.lua#UX19 both diagnostic routes check ownership and only clear their authorized log",
+        "tests/ct/test_decision_owner.lua#UX19 stale handlers cannot answer another opening even with the same request object",
+        "tests/ct/test_logging.lua#log command confirms once, rejects a stale profile and leaves unrelated data alone"
+      ],
+      "recipe": "One NewConfirmation for both entry points",
+      "remove": "Parallel command and settings prompts",
+      "risk": "Host owns log scope and clear operation"
+    },
+    {
+      "id": "UX20",
+      "host": "DDT",
+      "title": "Trainer explanation and banner",
+      "disposition": "Prove",
+      "tasks": [
+        "M2d",
+        "M6c",
+        "M6d"
+      ],
+      "sources": [
+        "r20a",
+        "r20b",
+        "r20c"
+      ],
+      "checks": [
+        "tests/release/test_notice_check.lua#UX20 trainer anchor, tooltip and optional rank survive a sample but release on filter and reuse",
+        "tests/release/test_notice_check.lua#UX20 decline a competing request explicitly and restore only the matching pin"
+      ],
+      "recipe": "Anchored explanation and status overlay",
+      "remove": "Help button, demo banner and extra frame",
+      "risk": "Do not displace a real trainer explanation"
+    },
+    {
+      "id": "UX21",
+      "host": "DDT",
+      "title": "Class search, item entry and toast preview",
+      "disposition": "Extend",
+      "tasks": [
+        "M4c",
+        "M6c"
+      ],
+      "sources": [
+        "r21a",
+        "r21b",
+        "r21c",
+        "r21d"
+      ],
+      "checks": [
+        "tests/ct/test_field_routes.lua#Shift-click edits a focused draft only, with host parsing and explicit Save",
+        "tests/release/test_notice_check.lua#UX21 sample yields to five independent events, deduplicates and keeps the pin through expiry"
+      ],
+      "recipe": "Shared fields with link insertion and notice preview",
+      "remove": "Child indexing and demo toast plumbing",
+      "risk": "Check link handling and timed notice priority"
+    },
+    {
+      "id": "UX22",
+      "host": "CT",
+      "title": "Choose categories and tracker shell",
+      "disposition": "Prove",
+      "tasks": [
+        "M2e",
+        "M4a",
+        "M4b"
+      ],
+      "sources": [
+        "r22a",
+        "r22b",
+        "r22c"
+      ],
+      "checks": [
+        "tests/ct/test_tracker_hosts.lua#UX22 category checks follow IDs through scroll, resize, paging and reorder",
+        "tests/ct/test_close.lua#Close action leaves Escape and dismissal entirely with the owning window"
+      ],
+      "recipe": "Scrollable choices in the tracker shell",
+      "remove": "Custom checks and scroll frame",
+      "risk": "Selection follows category identity"
+    },
+    {
+      "id": "UX23",
+      "host": "ST",
+      "title": "Background and selection cues",
+      "disposition": "Extend",
+      "tasks": [
+        "M2b",
+        "M2c",
+        "M5d"
+      ],
+      "sources": [
+        "r23a",
+        "r23b",
+        "r23c"
+      ],
+      "checks": [
+        "tests/ct/test_opacity.lua#history panel, edge and text opacity stay independent of focus and selection",
+        "tests/ct/test_secondary.lua#SellThat commands keep independent focus, selection, ink and edge across refresh",
+        "tests/release/test_style.lua#two style examples retain independent channels, popup and approval state"
+      ],
+      "recipe": "Independent background, ink and icon channels",
+      "remove": "Extra backdrop and proxy button",
+      "risk": "Keep focus and selection legible"
+    },
+    {
+      "id": "UX24",
+      "host": "KT",
+      "title": "Materials to Shopping lists",
+      "disposition": "Prove",
+      "tasks": [
+        "M4d"
+      ],
+      "sources": [
+        "r24a"
+      ],
+      "checks": [
+        "tests/ct/test_collection_return.lua#Shopping lists Back returns to the same inspected path, then Escape restores filtered search",
+        "tests/ct/test_collection_return.lua#Drawer Escape does not substitute a different profession or steal typing"
+      ],
+      "recipe": "Suspend collection and restore the keyed item",
+      "remove": "Inspector frame traversal and manual focus",
+      "risk": "Check live stacking and input after return"
+    },
+    {
+      "id": "UX25",
+      "host": "KT",
+      "title": "Sample tint panel",
+      "disposition": "Prove",
+      "tasks": [
+        "M6d",
+        "M6g"
+      ],
+      "sources": [
+        "r25a",
+        "r25b",
+        "r25c",
+        "r25d"
+      ],
+      "checks": [
+        "tests/ct/test_bag_owners.lua#UX25 a cue previews an isolated mark, restores it on show and clears it on reuse",
+        "tests/release/test_bag_check.lua#Bag practice retains warnings in both orders and rejects old price replies",
+        "tests/release/test_bag_check.lua#Bag sample tint stays separate through provider changes and reopening",
+        "tests/ct/test_item_parity.lua#coordinated Shift changes ignore stale replies and unsupported targets"
+      ],
+      "recipe": "Isolated sample with the live item cue and tooltip",
+      "remove": "One-off tint preview and redraw code",
+      "risk": "Live provider layering and stationary Shift need separate checks"
+    },
+    {
+      "id": "UX26",
+      "host": "ST",
+      "title": "Auction House reminder and action strip",
+      "disposition": "Prove",
+      "tasks": [
+        "M2e",
+        "M5e",
+        "M5f"
+      ],
+      "sources": [
+        "r26a",
+        "r26b"
+      ],
+      "checks": [
+        "tests/release/test_boundary_check.lua#UX26 Auction House attachment follows visit, resize, parent and tab without a post",
+        "tests/ct/test_close.lua#Close action keeps compact checklist and adjacent control disjoint at both scales"
+      ],
+      "recipe": "Compact actions and Close on the native strip",
+      "remove": "Painted strip commands",
+      "risk": "Host owns visit lifetime and auction actions"
+    },
+    {
+      "id": "UX27",
+      "host": "CV",
+      "title": "Find supplies",
+      "disposition": "Extend",
+      "tasks": [
+        "M4c"
+      ],
+      "sources": [
+        "r27a"
+      ],
+      "checks": [
+        "tests/ct/test_field_routes.lua#Find supplies commits one current draft from Enter or the button"
+      ],
+      "recipe": "Submit the active field through the public form",
+      "remove": "Private editor reads and commit forwarding",
+      "risk": "Enter and click each dispatch once"
+    },
+    {
+      "id": "UX28",
+      "host": "CV",
+      "title": "Registry refresh and launcher glue",
+      "disposition": "Extend",
+      "tasks": [
+        "M3a",
+        "M3b"
+      ],
+      "sources": [
+        "r28a",
+        "r28b"
+      ],
+      "checks": [
+        "tests/ace/test_registry.lua#owners cannot replace or notify another registration, including a legacy app",
+        "tests/ace/test_registry.lua#KT groups inherit methods and maintain one provider revision and one write per edit",
+        "tests/ct/test_launchers.lua#invalid categories and missing or failed APIs preserve standalone routing"
+      ],
+      "recipe": "One registration, refresh and slash fallback",
+      "remove": "Registry notification and launcher adapters",
+      "risk": "Keep slash access if the category API is absent"
+    },
+    {
+      "id": "UX29",
+      "host": "ST",
+      "title": "Game settings entry",
+      "disposition": "Prove",
+      "tasks": [
+        "M3b"
+      ],
+      "sources": [
+        "r29a"
+      ],
+      "checks": [
+        "tests/ct/test_launchers.lua#five launch patterns route only on activation and share the slash destination",
+        "tests/ct/test_launchers.lua#keyboard launcher, custom route and native discard protect single dispatch"
+      ],
+      "recipe": "Settings launcher and slash aliases to one Home",
+      "remove": "Duplicate Blizzard launcher code",
+      "risk": "Host retains command routing"
+    },
+    {
+      "id": "UX30",
+      "host": "CT",
+      "title": "Results copy and key guard",
+      "disposition": "Extend",
+      "tasks": [
+        "M1d"
+      ],
+      "sources": [
+        "r30a",
+        "r30b"
+      ],
+      "checks": [
+        "tests/ct/test_foundation.lua#native report controller isolates owners and releases snapshot, focus and close",
+        "tests/ct/test_foundation.lua#native copy restores original editor, retries failed construction and ignores stale escape",
+        "tests/ct/test_foundation.lua#closing a report respects newer focus, replacement windows and failed callbacks",
+        "tests/release/test_import.lua#import keeps rejected drafts and restores focus after another report"
+      ],
+      "recipe": "NewCopyWindow with explicit focus return",
+      "remove": "AceGUI focus proxy and key guard hooks",
+      "risk": "Never restore focus over a newer editor"
+    },
+    {
+      "id": "UX31",
+      "host": "KT",
+      "title": "Debug report fallback",
+      "disposition": "Recover",
+      "tasks": [
+        "M1d",
+        "M6e"
+      ],
+      "sources": [
+        "r31a",
+        "r31b"
+      ],
+      "checks": [
+        "tests/ct/test_foundation.lua#native copy restores original editor, retries failed construction and ignores stale escape",
+        "tests/release/test_recovery_check.lua#UX31–33 a failed copy or history view exposes only a selectable redacted snapshot"
+      ],
+      "recipe": "Read-only report with explicit local recovery",
+      "remove": "Backup Ace debug report",
+      "risk": "Host redacts private diagnostics"
+    },
+    {
+      "id": "UX32",
+      "host": "DDT",
+      "title": "Diagnostic copy and toast",
+      "disposition": "Recover",
+      "tasks": [
+        "M1d",
+        "M3a",
+        "M6c",
+        "M6e"
+      ],
+      "sources": [
+        "r32a",
+        "r32b",
+        "r32c"
+      ],
+      "checks": [
+        "tests/release/test_recovery_check.lua#UX31–33 a failed copy or history view exposes only a selectable redacted snapshot",
+        "tests/release/test_recovery_check.lua#UX32,34,35 a failed tracker, notice or preview preserves the actionable facts once",
+        "tests/release/test_notice_check.lua#UX21 mute, replace, hold silently and discard stale notices without suppressing required questions"
+      ],
+      "recipe": "Report and notice with one failure response",
+      "remove": "Fallback editor and duplicate toast",
+      "risk": "Preserve redaction and warning priority"
+    },
+    {
+      "id": "UX33",
+      "host": "ST",
+      "title": "Old settings and log windows",
+      "disposition": "Recover",
+      "tasks": [
+        "M1d",
+        "M3b",
+        "M5f",
+        "M6e"
+      ],
+      "sources": [
+        "r33a",
+        "r33b",
+        "r33c",
+        "r33d"
+      ],
+      "checks": [
+        "tests/release/test_boundary_check.lua#UX33 helper failure and old provider keep a private draft through history and retry",
+        "tests/release/test_recovery_check.lua#UX33 an in-flight draft stays private and retry never commits a setting",
+        "tests/ct/test_foundation.lua#native screen recovers without a second options window"
+      ],
+      "recipe": "Recoverable settings, history and retry",
+      "remove": "Legacy windows after both manifest checks",
+      "risk": "Keep drafts private and recheck missing helpers"
+    },
+    {
+      "id": "UX34",
+      "host": "CT",
+      "title": "Legacy settings and lists",
+      "disposition": "Recover",
+      "tasks": [
+        "M1d",
+        "M3b",
+        "M4b",
+        "M6e"
+      ],
+      "sources": [
+        "r34a",
+        "r34b",
+        "r34c",
+        "r34d"
+      ],
+      "checks": [
+        "tests/release/test_recovery_check.lua#UX32,34,35 a failed tracker, notice or preview preserves the actionable facts once",
+        "tests/ct/test_foundation.lua#native screen recovers without a second options window",
+        "tests/ace/test_binding.lua#Missing registered field reports its path and recovers on Retry without an Ace pane"
+      ],
+      "recipe": "Recoverable shell, list and copy actions",
+      "remove": "Legacy Profiles and parallel list renderer",
+      "risk": "Keep usable routes on partial failure"
+    },
+    {
+      "id": "UX35",
+      "host": "CV",
+      "title": "Diagnostic copy and old HUD",
+      "disposition": "Recover",
+      "tasks": [
+        "M1d",
+        "M2d",
+        "M4b",
+        "M6e"
+      ],
+      "sources": [
+        "r35a",
+        "r35b",
+        "r35c",
+        "r35d"
+      ],
+      "checks": [
+        "tests/release/test_recovery_check.lua#UX31–35 each report has one local recovery path, with an explicit restore before retry",
+        "tests/release/test_recovery_check.lua#UX32,34,35 a failed tracker, notice or preview preserves the actionable facts once",
+        "tests/ct/test_tracker_actions.lua#UX05 HUD fits at full width, caps overflow and invalidates anchors before reuse"
+      ],
+      "recipe": "Single tracker, report and notice recovery",
+      "remove": "Old HUD and duplicate report surface",
+      "risk": "Retain navigation access in degraded mode"
+    },
+    {
+      "id": "UX36",
+      "host": "DDT",
+      "title": "Three-way item purchase and resets",
+      "disposition": "Retain",
+      "tasks": [
+        "M1s",
+        "M6b",
+        "M6n"
+      ],
+      "sources": [
+        "r36a",
+        "r36b",
+        "r36c",
+        "r36d"
+      ],
+      "checks": [
+        "tests/release/test_decision_check.lua#UX36 lasting approval takes its own review and survives a sample refusal",
+        "tests/release/test_decision_check.lua#UX36 one purchase is distinct from a lasting exception, stale input and replays",
+        "tests/release/test_notice_check.lua#UX36 and UX40 an invalidated trainer row and reset warning cannot issue a game command"
+      ],
+      "recipe": "Shared explanation beside host-owned decisions",
+      "remove": "No purchase or reset warning code",
+      "risk": "Native purchase, persistent exception and reset stay separate"
+    },
+    {
+      "id": "UX37",
+      "host": "CV",
+      "title": "Ammo and reagent purchase prompts",
+      "disposition": "Retain",
+      "tasks": [
+        "M1s",
+        "M6a"
+      ],
+      "sources": [
+        "r37a"
+      ],
+      "checks": [
+        "tests/release/test_decision_check.lua#UX37 stock, merchant, scope and price changes cannot authorize a submitted offer",
+        "tests/release/test_decisions.lua#native ammo and reagent questions stay inert with or without a guard"
+      ],
+      "recipe": "Inert purchase summary beside the native prompt",
+      "remove": "No native purchase logic",
+      "risk": "Host checks stock, merchant and request again"
+    },
+    {
+      "id": "UX38",
+      "host": "ST",
+      "title": "Minimap, Auction House tab and actions",
+      "disposition": "Retain",
+      "tasks": [
+        "M5f"
+      ],
+      "sources": [
+        "r38a",
+        "r38b",
+        "r38c",
+        "r38d"
+      ],
+      "checks": [
+        "tests/release/test_boundary_check.lua#UX38 drag the native launcher without activating the report and release on departure"
+      ],
+      "recipe": "Shared visuals around native attachments",
+      "remove": "Duplicated button paint only",
+      "risk": "Keep minimap drag, tab lifecycle and trades host-owned"
+    },
+    {
+      "id": "UX39",
+      "host": "CT",
+      "title": "Secure action",
+      "disposition": "Retain",
+      "tasks": [
+        "M2e",
+        "M4e"
+      ],
+      "sources": [
+        "r39a"
+      ],
+      "checks": [
+        "tests/release/test_card_check.lua#UX39 cold start and repeated combat requests place one inert sibling per final layout",
+        "tests/release/test_card_check.lua#UX39 switching run drops queued layout and dismissal, then accepts new requests"
+      ],
+      "recipe": "Shared shell around a host-owned secure control",
+      "remove": "Duplicated surrounding chrome only",
+      "risk": "Never set secure attributes or simulate clicks"
+    },
+    {
+      "id": "UX40",
+      "host": "DDT",
+      "title": "Trainer filter and buy interception",
+      "disposition": "Retain",
+      "tasks": [
+        "M6n"
+      ],
+      "sources": [
+        "r40a",
+        "r40b"
+      ],
+      "checks": [
+        "tests/release/test_notice_check.lua#UX36 and UX40 an invalidated trainer row and reset warning cannot issue a game command"
+      ],
+      "recipe": "Adjacent explanation and status only",
+      "remove": "Duplicated adjacent explanatory presentation",
+      "risk": "Leave trainer interception and purchases untouched"
+    }
+  ],
+  "run": {
+    "candidate": "7972b4f810c4d2cb2d15b9388f729ea57778a6a2",
+    "runtime": "1577cefe53ea1a07acdc72530846dde81cce25e82397be6767f6e24465030d83",
+    "operator": "Codex",
+    "reports": {
+      "Vendor": {
+        "date": "2026-12-20",
+        "sha256": "a0193d2297652aa1c0df0f6f13e6ab767512bcf342bfc54bdcb8e78dd474e36d",
+        "mapped": "30bb05df0563ffb1a841969da997cc845976cf989b6757f67bc9e004628a607a",
+        "era": {
+          "passed": 158,
+          "confidence": "HIGH"
+        },
+        "forever": {
+          "passed": 158,
+          "confidence": "HIGH"
+        }
+      },
+      "Warning": {
+        "date": "2026-12-20",
+        "sha256": "a0193d2297652aa1c0df0f6f13e6ab767512bcf342bfc54bdcb8e78dd474e36d",
+        "mapped": "30bb05df0563ffb1a841969da997cc845976cf989b6757f67bc9e004628a607a",
+        "era": {
+          "passed": 158,
+          "confidence": "HIGH"
+        },
+        "forever": {
+          "passed": 158,
+          "confidence": "HIGH"
+        }
+      },
+      "SettingsFixture": {
+        "date": "2026-12-20",
+        "sha256": "ca8c779ca074436193ffeeed8e75189be53c2cdc441d2fe9dc0683ad3eaf6c0b",
+        "mapped": "983e90801c8b18d7cff3b4f3173c82d7f8cbb58dbe2e99253d5e9bd89e61b736",
+        "era": {
+          "passed": 54,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "7ad9be457306c17e91c6a4dac64a4c118342c41d"
+        },
+        "forever": {
+          "passed": 54,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "28a0b3411eda620d36866662e04400b8d27cdd2f"
+        }
+      },
+      "LTTReleaseCheck": {
+        "date": "2026-12-20",
+        "sha256": "1dc8cdc86b8e4ba512b25c38bcc5b714d8a0ceaf344f35035b44f04a9bb1a807",
+        "mapped": "727997ace232e54944aa09779e5c8b647f947f9e58b447a5c51c6d791802d5d0",
+        "era": {
+          "passed": 92,
+          "confidence": "PARTIAL"
+        },
+        "forever": {
+          "passed": 92,
+          "confidence": "PARTIAL"
+        }
+      },
+      "LTTReleaseCheck-Ace": {
+        "date": "2026-12-20",
+        "sha256": "faecc6822fac10fe4124fa8292f2d526a59c51905dc9742d17f1cc58079c7a48",
+        "mapped": "727997ace232e54944aa09779e5c8b647f947f9e58b447a5c51c6d791802d5d0",
+        "era": {
+          "passed": 92,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "7ad9be457306c17e91c6a4dac64a4c118342c41d"
+        },
+        "forever": {
+          "passed": 92,
+          "confidence": "PARTIAL",
+          "uiSourcePin": "28a0b3411eda620d36866662e04400b8d27cdd2f"
+        }
+      }
+    },
+    "builds": {
+      "era": "1.15.9.71313",
+      "forever": "1.60.1.71427"
+    },
+    "locale": {
+      "era": "enUS",
+      "forever": "enUS"
+    },
+    "harness": "CheckThat 1.5.0"
+  }
+}

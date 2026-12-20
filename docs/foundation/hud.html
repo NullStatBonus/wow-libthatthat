@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracker icons in CheckThat and Closest Vendor · LibThatThat</title>
+<link rel="stylesheet" href="hud.css">
+<body>
+<header><div class="brand"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><path fill="#79e4ca" fill-rule="evenodd" d="M16 0 32 16 16 32 0 16ZM16 5 5 16 16 27 27 16Z"/><path fill="#ffdc93" d="M9 12H23L20 16H18V23L14 20V16H12Z"/></svg> LibThatThat<span>1.0.17</span></div>
+<nav><a href="index.html#import">Import practice</a><a href="tracker.html#ct/icons">Icon comparison</a></nav></header>
+<main>
+ <h1>Trackers in play</h1>
+ <p>Try the Closest Vendor checklist in CheckThat. Then pick a vendor from the HUD. Both use the same icon set.</p>
+ <div class="controls">
+  <div id="marks" role="group" aria-label="CheckThat expand icon"></div>
+  <label><input type="checkbox" id="outline"> Button outlines</label>
+  <label>Scale <select id="zoom"><option>75%</option><option>100%</option><option selected>125%</option><option>150%</option></select></label>
+  <label>Scene <select id="sky"><option>Twilight</option><option>Daylight</option><option>Black</option></select></label>
+  <button id="reset">Reset</button>
+ </div>
+ <section id="world" aria-label="Interactive interface preview">
+  <svg id="terrain" viewBox="0 0 1240 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+   <defs>
+    <linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#203550"/><stop offset=".38" stop-color="#72647b"/><stop offset=".65" stop-color="#e8a070"/><stop offset="1" stop-color="#955d57"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#fffbd8"/><stop offset=".13" stop-color="#ffd483" stop-opacity=".8"/><stop offset="1" stop-color="#f59e67" stop-opacity="0"/></radialGradient>
+    <path id="pine" d="M-1 0V-11L-17-7 -10-13 -22-11 -11-19 -16-18 -8-25 -17-20 -8-31 -13-29 -6-36 -10-36 -4-44 -7-42 0-62 6-44 3-45 11-36 6-37 13-30 9-31 16-23 9-25 19-16 12-17 22-10 10-13 16-8 2-10V0Z"/>
+   </defs>
+   <rect width="1240" height="500" fill="url(#sunset)"/>
+   <circle cx="632" cy="255" r="238" fill="url(#light)"/><circle cx="632" cy="255" r="19" fill="#fff5cb"/>
+   <path fill="#54506a" opacity=".62" d="M0 70 170 135 202 126 287 170 410 226 432 215 517 254 572 250 630 296 701 269 742 274 875 137 948 167 1118 75 1240 35V500H0Z"/>
+   <path fill="#453e56" d="M0 118 117 80 169 117 193 111 242 177 357 150 466 258 502 268 625 330 778 293 830 227 862 225 952 144 1022 179 1240 111V500H0Z"/>
+   <g id="forest"></g>
+  </svg>
+  <div class="station" id="checks">
+   <h2>CheckThat <small>Categories</small></h2>
+   <div class="size"><div id="ct" class="hud"></div></div>
+   <p>Expand on the left. Select a title with open steps to jump.<br>Open the three dots for category actions.</p>
+  </div>
+  <div class="station" id="vendors">
+   <h2>Closest Vendor <small>Status</small></h2>
+   <div class="size"><div id="cv" class="hud"></div></div>
+   <p>Select a row for the nearest vendor.<br>Use its arrow for other vendors.</p>
+  </div>
+ </section>
+ <div class="receipt"><span id="message" role="status">No game actions. Changes last only in this tab.</span><button id="restore" hidden>Show Categories</button></div>
+ <footer>Browser preview with sample results from the Closest Vendor core plan. The scene is illustrative. Check icon sharpness in game after approval.</footer>
+ <dialog id="popup" aria-labelledby="heading">
+  <form method="dialog"><h3 id="heading"></h3><button id="close" aria-label="Close"></button></form>
+  <div id="options"></div>
+ </dialog>
+</main>
+<script src="hud.js"></script>
+</body>
+</html>

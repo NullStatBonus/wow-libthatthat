@@ -38,7 +38,11 @@ ct.test("sample yields to a live question and cannot steal it back",options,func
     widget.Refresh()
     p.interrupt();widget.play:Click()
     ctx.eq(calls,0);ctx.eq(p.plays,0)
-    r[2].buttons[3]:Click();assert(not p.busy and not f:IsVisible())
+    r[2].buttons[3]:Click()
+    assert(p.busy and f:IsVisible(),"covered action dismissed a live decision")
+    p.leave() -- The host can still invalidate a profile externally.
+    ux.Refresh()
+    assert(not p.busy and not f:IsVisible())
     ctx.eq(p.answers,1)
     widget.play:Click();ctx.eq(calls,1);ctx.eq(p.plays,1)
 end)

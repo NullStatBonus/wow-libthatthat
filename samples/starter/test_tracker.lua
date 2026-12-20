@@ -1,0 +1,12 @@
+local ct=...
+ct.test("transient tracker requires no database",function(ctx)
+    ctx.ok(not LibStub("AceDB-3.0",true))
+    ctx.ok(ctx.ns.tracker.frame:IsVisible())
+    ctx.ok(ctx.ns.tracker.Anchor("linen"),"initial item missing")
+    ctx.ok(not ctx.ns.tracker.frame:IsKeyboardEnabled())
+    ctx.ns.Disable()
+    ctx.ok(not ctx.ns.tracker.frame:IsVisible())
+    ctx.ns.Enable()
+    ctx.ok(ctx.ns.tracker.frame:IsVisible())
+    ctx.ok(ctx.ns.tracker.Anchor("linen"),"reopened item missing")
+end)

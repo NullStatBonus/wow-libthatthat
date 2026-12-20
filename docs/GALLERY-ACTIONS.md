@@ -6,6 +6,8 @@ These options require LibThatThat minor 15. Leave them out for immediate searche
 
 `lib.NewActionMenu(parent).Open(anchor, entries, choose, width, keepOpen)` takes a visible anchor, an ordered array of unique string IDs and titles, and a callback receiving one ID. Width is optional. Pass `true` last to keep the menu open, preserve scroll and keyboard focus and reread checks and disabled reasons after each action. The default closes before dispatch. Use `Close()` before replacing the entries or changing their order.
 
+On minor 17, a keyboard launcher may pass a sixth argument, `restore`. The menu starts on the first marked item if present. Escape closes the menu and calls `restore()` once. Check that the launcher can still accept focus before restoring it. Omit this argument for pointer clicks. A [secondary dropdown or multi-select](BUTTONS.md#secondary-actions) handles this automatically.
+
 ```lua
 local menu = assert(lib.NewActionMenu(parent))
 local herbs, sort = true, "price"
