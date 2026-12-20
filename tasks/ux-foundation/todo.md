@@ -111,22 +111,24 @@
 
 ## M6
 
-[Compare item warnings](../../docs/foundation/decision.html#item/compare) · [Compare vendor directions](../../docs/foundation/decision.html#route/compare) · Owner review pending
+[Compare item warnings](../../docs/foundation/decision.html#item/compare) · [Compare vendor directions](../../docs/foundation/decision.html#route/compare) · B for lasting exceptions and A for routes approved 20 December 2026
+
+[Verification and limits](m6.md)
 
 **Explanations, decisions and recovery** · M1s, M1d, M2, M4c and M5a · UX-1–5, UX-8–9 · Audit 18–21, 25, 31–37, 40 · [#39](https://github.com/NullStatBonus/wow-libthatthat/issues/39), [#40](https://github.com/NullStatBonus/wow-libthatthat/issues/40) · [Mock](mockups.md#m6).
 
-- [ ] **M6M · Review before implementation.** Complete the [working gallery](mockups.md#m6), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
-- [ ] **M6a · Medium.** Repeat M1s at the final layout for eligible log, route and trainer questions. Replay 37 with lost stock, expired quote and merchant closure during a pending CV purchase. Require the action, target, cost and consequence, safe focus, bounded long content and revalidation. Demonstrate simultaneous owners, explicit deferral or cancellation before replacement, Cancel, Escape and stale callbacks.
-- [ ] **M6b · Medium.** Compare DDT’s lasting exception and CV’s two possible destinations. A shared third action needs separate permission semantics and two genuinely compatible cases. Otherwise document the native exceptions. Never send a real purchase, route, verdict or protected input.
-- [ ] **M6n · Small.** Test DDT reset warnings and trainer filters (36, 40) across show, filter, disable, row reuse and close. Assert the game remains the decision owner and no protected purchase or reset is invoked.
-- [ ] **Checkpoint.** Verify one permitted action callback after acceptance, zero action callbacks after dismissal, error or reload, and explicit settlement or deferral for each outstanding request. Changing the merchant, profile or item invalidates previous approval.
-- [ ] **M6c · Medium.** Use NewToastQueue, NewToastStack, NewStatus and shared controls to present a live warning and an inert sample. Expose safe lifetime or use host-owned state. Check queue replacement, mute, no duplicate sound, pinned text, stale policy and no overlap with a decision.
-- [ ] **M6d · Medium.** Exercise marks, tooltip redraw and sample isolation. First reproduce two-owner tooltip order in the UX25 fixture. KT protection precedes ST price or exclusion in both load orders. Keep essential warnings visible on Shift press and release, add optional details only on Shift, and count zero scans on hover. Switch rapidly between two items and reject delayed replies for the old target.
-- [ ] **M6g · Medium.** Verify Blizzard bags and bank, Bagnon, Baganator and EllesmereUI provider layering, counts, icon tints and stationary Shift on each supported client combination. Record unsupported combinations and versions.
-- [ ] **Checkpoint.** Exercise the simultaneous-owner scene and supported bag/client combinations. Mark an unavailable client or provider as unverified, never silently skipped.
-- [ ] **M6e · Medium.** Force one failure per settings, copy, history, list, notice and preview path. Preserve safe data access, blocked actions and retry. Record a supported fallback for each older provider. On the current provider leave no need for a secondary hand-built UI.
-- [ ] **Checkpoint.** Check 31–40 against explicit recovery and native-boundary decisions, including M5f evidence for 38 and M4e evidence for 39. No unacknowledged workaround can be labelled complete.
-- [ ] **M6V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
+- [x] **M6M · Review before implementation.** Complete the [working gallery](mockups.md#m6), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
+- [x] **M6a · Medium.** Repeat M1s at the final layout for eligible log, route and trainer questions. Replay 37 with lost stock, expired quote and merchant closure during a pending CV purchase. Require the action, target, cost and consequence, safe focus, bounded long content and revalidation. Demonstrate simultaneous owners, explicit deferral or cancellation before replacement, Cancel, Escape and stale callbacks.
+- [x] **M6b · Medium.** Compare DDT’s lasting exception and CV’s two possible destinations. A shared third action needs separate permission semantics and two genuinely compatible cases. Otherwise document the native exceptions. Never send a real purchase, route, verdict or protected input.
+- [x] **M6n · Small.** Test DDT reset warnings and trainer filters (36, 40) across show, filter, disable, row reuse and close. Assert the game remains the decision owner and no protected purchase or reset is invoked.
+- [x] **Checkpoint.** Verify one permitted action callback after acceptance, zero action callbacks after dismissal, error or reload, and explicit settlement or deferral for each outstanding request. Changing the merchant, profile or item invalidates previous approval.
+- [x] **M6c · Medium.** Use NewToastQueue, NewToastStack, NewStatus and shared controls to present a live warning and an inert sample. Expose safe lifetime or use host-owned state. Check queue replacement, mute, no duplicate sound, pinned text, stale policy and no overlap with a decision.
+- [x] **M6d · Medium.** Exercise marks, tooltip redraw and sample isolation. First reproduce two-owner tooltip order in the UX25 fixture. KT protection precedes ST price or exclusion in both load orders. Keep essential warnings visible on Shift press and release, add optional details only on Shift, and count zero scans on hover. Switch rapidly between two items and reject delayed replies for the old target.
+- [x] **M6g · Medium.** Verify Blizzard bags and bank, Bagnon, Baganator and EllesmereUI provider layering, counts, icon tints and stationary Shift on each supported client combination. Record unsupported combinations and versions.
+- [x] **Checkpoint.** Exercise the simultaneous-owner scene and supported bag/client combinations. Mark an unavailable client or provider as unverified, never silently skipped.
+- [x] **M6e · Medium.** Force one failure per settings, copy, history, list, notice and preview path. Preserve safe data access, blocked actions and retry. Record a supported fallback for each older provider. On the current provider leave no need for a secondary hand-built UI.
+- [x] **Checkpoint.** Check 31–40 against explicit recovery and native-boundary decisions, including M5f evidence for 38 and M4e evidence for 39. No unacknowledged workaround can be labelled complete.
+- [x] **M6V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
 
 ## Qualification
 
