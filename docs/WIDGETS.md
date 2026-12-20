@@ -69,6 +69,8 @@ Append the ordered descriptors from `IntegrationPages(title, providers)` before 
 
 ## Trackers and windows
 
+[Build a split tracker, fit a HUD and page a picker](TRACKERS.md) · [Route field edits and Shift-clicks](FIELD-ROUTES.md) · [Keep secure controls separate](SECURE-CARD.md)
+
 `NewTracker(parent, options)` reads items() returning rows with id, title, optional detail, trailing text, tip and disabledReason. Call Refresh(width,height) initially and Refresh() on data changes. Default minimum size is 160 by 120 with 46-high rows. Set rowHeight=16 or 20 for compact rows that grow with text and allow width 130. Supply secondary=function(id) ... end and item.secondary={title="+",tip="Expand",disabledReason=nil} for an independent action. Focus(index,true) addresses that visible secondary button. Hosts own paging, targeting and protected actions. Pass search=false to omit search or match(item,query) for custom filtering. Use empty for localized empty text. Optional selected() and select(id) synchronize the host. Selection survives filtering. Only the explicit actionTitle button calls run(id). Recheck eligibility in the host.
 
 `NewWindow({title, parent, width, height, render, status, actions, closed})` provides a standalone movable window. Only title and render are required. Reuse controls in render(body,width,view) and return the full scroll height. Optional status() supplies progress text. Footer actions take title, run(view) and optional disabled(). Open(optionalEditBox) restores focus to that visible input on close. Call Refresh() after changes and Close() to dismiss. Use NewCompanionWindow for Blizzard attachments.

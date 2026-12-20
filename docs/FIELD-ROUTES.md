@@ -17,7 +17,7 @@ form = assert(LTT.NewForm(parent, {
 form.Refresh(width)
 ```
 
-Enter and Find use the same validation and setter. A clean draft returns false. An accepted draft returns true and refreshes from the getter. The empty getter clears Find after a lookup. Use the saved value for a persistent setting. Re-entering that value skips the write. Return `false, localizedReason` from `validate(value)` or `set(value)` to keep an invalid text draft editable with feedback.
+Enter and Find use the same validation and setter. A clean draft returns `false, "clean"`. Save can close a note after Tab without writing twice. An accepted draft returns true and refreshes from the getter. The empty getter clears Find after a lookup. Use the saved value for a persistent setting. Re-entering that value skips the write. Return `false, localizedReason` from `validate(value)` or `set(value)` to keep an invalid text draft editable with feedback.
 
 ## Route a Shift-click
 

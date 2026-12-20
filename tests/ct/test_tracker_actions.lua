@@ -26,6 +26,8 @@ ct.test("UX06 split actions keep current step, labels and independent eligibilit
         assert(v.Refresh(380,280))
         local first=v.rows[1]
         local side=assert(v.Anchor("c1","expand"))
+        ctx.eq(side.emphasis,"secondary")
+        ctx.eq(first.secondary.emphasis,"secondary")
         ctx.eq(side:GetWidth(),26)
         ctx.eq(side:GetHeight(),20)
         ctx.eq(first:GetWidth()+54,v.scroll:GetWidth())
