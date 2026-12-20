@@ -26,3 +26,12 @@ LTT SHALL reject a held click across reuse of a tracker, list, or menu control.
 #### Scenario: Change a visible row
 - **WHEN** a different key occupies the control before release or another menu replaces it
 - **THEN** no action is dispatched to the replacement
+
+### Requirement: Keep tracker icons legible without button borders
+Tracker side buttons SHALL default to no idle fill or border. The author can toggle the borders while preserving focus, the current selection and the expanded state. Icons SHALL keep a localized action name.
+
+#### Scenario: Use the compact tracker at different scales
+- **WHEN** a player expands a group using the chevron and opens a vendor picker on another row
+- **THEN** two continuous strokes turn down on the open group and point right on the picker
+- **AND** a reused button hides old strokes when the host supplies a title instead
+- **AND** switching outlines never hides the focus ring or selects the row

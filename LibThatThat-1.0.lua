@@ -5467,45 +5467,51 @@ function gallery.rowFocus(f)
     return acquire,blur
 end
 
--- Native textures keep these marks independent of the locale's font coverage.
+-- The same pooled action can show text, a picker arrow or a menu on its next bind.
 function gallery.disclosure(b,style,open)
     local ink=b.reason and blockedFace.ink or open and {.56,.90,.78} or recessedFace.ink
-    if not b.reason then
-        if open then b.fill:SetColorTexture(.17,.32,.32,1)
-        else b.fill:SetColorTexture(unpack(recessedFace.top)) end
-    end
     local n=0
-    local function bar(x,y,w,h,c)
+    local function stroke(x,y,u,v,w,c)
         n=n+1
-        local t=b.swatches[n] or b:CreateTexture(nil,"ARTWORK",nil,n>2 and 1 or 0)
+        local t=b.swatches[n] or b:CreateLine(nil,"ARTWORK",nil,math.min(n,7))
         b.swatches[n]=t
         c=c or ink
+        t:SetThickness(w)
         t:SetColorTexture(c[1],c[2],c[3],1)
-        t:ClearAllPoints()
-        t:SetPoint("CENTER",x,y)
-        t:SetSize(w,h)
+        t:SetStartPoint("CENTER",b,x,y)
+        t:SetEndPoint("CENTER",b,u,v)
         t:Show()
     end
     if style=="chevron" then
-        for i=-5,5 do
-            local d=3-math.abs(i)
-            if open then bar(i,-d,1,3) else bar(d,i,3,1) end
+        -- Overlap by half a stroke along the diagonal to keep the tip closed.
+        for sign=-1,1,2 do
+            if open then stroke(-5*sign,2.5,.85*sign,-3.35,2.4)
+            else stroke(-2.5,-5*sign,3.35,.85*sign,2.4) end
+        end
+    elseif style=="more" then
+        for x=-5,5,5 do
+            stroke(x-1.5,0,x+1.5,0,2.2)
+            stroke(x,1.5,x,-1.5,2.2)
         end
     elseif style=="folder" then
-        local edge=b.reason and ink or {.52,.31,.12}
-        local face=b.reason and {.44,.47,.52} or open and {1,.87,.60} or {.86,.61,.27}
-        bar(-4,5,6,2,edge)
-        bar(0,0,14,10,edge)
-        if open then
-            for i=0,2 do bar(i-1,-4+i*2,12,2,face) end
-        else bar(0,-1,12,6,face) end
+        local edge=b.reason and ink or {1,.82,.47}
+        local face=b.reason and {.44,.47,.52} or open and {1,.85,.52} or {.85,.57,.21}
+        local paper=b.reason and ink or {1,.94,.77}
+        stroke(-7,-1,6,-1,9,edge)
+        stroke(-7,4,-2,4,3,edge)
+        stroke(-6,-1,5,-1,7,b.reason and blockedFace.top or {.56,.31,.13})
+        stroke(-4,1,4,1,2,paper)
+        local lip=open and -4 or -7
+        stroke(lip,-2,6,-2,6,face)
+        if open then stroke(-6,-5,-4,1,2,face) end
+        stroke(lip,1,6,1,1,paper)
     else
-        bar(0,6,12,1)
-        bar(0,-6,12,1)
-        bar(-6,0,1,12)
-        bar(6,0,1,12)
-        bar(0,0,7,2)
-        if not open then bar(0,0,2,7) end
+        for i=-6,6,12 do
+            stroke(-6,i,6,i,1.5)
+            stroke(i,-6,i,6,1.5)
+        end
+        stroke(-3,0,3,0,1.8)
+        if not open then stroke(0,-3,0,3,1.8) end
     end
 end
 
@@ -5520,6 +5526,8 @@ function lib.NewTracker(parent,o)
         if o[key]~=nil and type(o[key])~="function" then return nil,key end
     end
     if o.fit~=nil and type(o.fit)~="boolean" then return nil,"fit" end
+    if o.outline~=nil and type(o.outline)~="boolean" then return nil,"outline" end
+    local outlined=o.outline==true
     local compact=o.rowHeight~=nil
     local height=o.rowHeight or 46
     if not atLeast(height,16) or (o.secondary and type(o.secondary)~="function") then return nil,"row" end
@@ -5579,6 +5587,15 @@ function lib.NewTracker(parent,o)
     local function hide(b)
         if b then b.run=nil;b:Hide() end
     end
+    local function edges(side)
+        if side then for _,edge in ipairs(side.edges) do edge:SetShown(outlined) end end
+    end
+    function view.SetOutline(enabled)
+        if type(enabled)~="boolean" then return nil,"outline" end
+        outlined=enabled
+        for _,b in ipairs(view.rows) do edges(b.expand);edges(b.secondary) end
+        return true
+    end
     local function bindSide(b,part,item,x,y,w,h)
         local extra=item[part]
         local side=b[part]
@@ -5586,18 +5603,19 @@ function lib.NewTracker(parent,o)
         if not side then
             side=collectionRow(body,true)
             b[part]=side
-            if o.expand then
-                side.emphasis="secondary"
-                paintCommand(side,side.buttonStyle)
-            end
+            side.emphasis="secondary"
+            paintCommand(side,side.buttonStyle)
+            side.fill:Hide()
+            edges(side)
         end
         if GameTooltip:IsOwned(side) then GameTooltip:Hide() end
-        gallery.scopeClick(side,item.id,extra.expanded)
-        side:Bind(part=="expand" and "" or extra.title,function()
+        local mark=part=="expand" and icon or extra.icon
+        gallery.scopeClick(side,item.id,part=="expand" and extra.expanded or mark)
+        side:Bind(mark and "" or extra.title,function()
             if side:IsVisible() then o[part](item.id) end
         end,false,extra.disabledReason)
         side.tip=extra.tip or extra.title
-        if part=="expand" then gallery.disclosure(side,icon,extra.expanded)
+        if mark then gallery.disclosure(side,mark,part=="expand" and extra.expanded)
         else
             side.title:SetPoint("CENTER")
             side.title:SetWidth(w-2)
@@ -5787,7 +5805,9 @@ function lib.NewTracker(parent,o)
         local items=o.items()
         if type(items)~="table" or (#items>0 and not entriesValid(items)) then return reject("items") end
         for _,item in ipairs(items) do
-            if item.secondary and (type(item.secondary)~="table" or not validText(item.secondary.title)) then
+            local s=item.secondary
+            if s and (type(s)~="table" or not validText(s.title)
+                or s.icon~=nil and s.icon~="more" and s.icon~="chevron") then
                 return reject("secondary")
             end
             local a=item.expand

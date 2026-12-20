@@ -13,6 +13,7 @@ local function practice()
             "Copy with Ctrl+C or ⌘C. Escape returns to the draft.")
     end
     local function bind(body)
+        v.guide=lib.NewStatus(body)
         v.paste=assert(lib.NewMultiline(body,{mode="paste",maxBytes=80,
             submitTitle="Import",cancelTitle="Cancel",limitReason="Over 80 bytes. Shorten the code.",
             invalidReason="Check the plan code.",
@@ -33,18 +34,21 @@ local function practice()
                 v.paste.Focus()
             end}))
         v.report=assert(lib.NewControl(body,{kind="button",title="Open practice report",run=report}))
-        v.recent.frame:SetPoint("TOPLEFT")
+        v.guide.frame:SetPoint("TOPLEFT")
+        v.recent.frame:SetPoint("TOPLEFT",v.guide.frame,"BOTTOMLEFT",0,-12)
         v.paste.frame:SetPoint("TOPLEFT",v.recent.frame,"BOTTOMLEFT",0,-12)
         v.report.frame:SetPoint("TOPLEFT",v.paste.frame,"BOTTOMLEFT",0,-12)
     end
     v.window=assert(lib.NewWindow({title="Import a plan",width=490,height=450,
         status=function()
             if v.last then return "Imported · "..v.last.."   ·   "..v.writes.." saved for this session" end
-            return "Paste a code or choose a recent plan. Practice only."
+            return "Paste a code or choose a recent plan."
         end,
         render=function(body,width)
             if not v.paste then bind(body) end
-            return v.recent.Refresh(width)+v.paste.Refresh(width)+v.report.Refresh(width)+24
+            local h=v.guide.Render(width,"info","Practice only",
+                "Type TRAIL-17. Open the practice report and press Escape. Your cursor should return to the code. Import it twice. Only the first attempt should work.")
+            return h+v.recent.Refresh(width)+v.paste.Refresh(width)+v.report.Refresh(width)+36
         end}))
     return v
 end

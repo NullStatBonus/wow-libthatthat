@@ -5,7 +5,7 @@ const on=(id,fn)=>{if($(id))$(id).onclick=fn}
 const names={
  merchant:["Merchant","One approval, one bundle","Check what happens when the price changes or another request arrives. All amounts and results are fictional.","Try a price change","Review one bundle, approve it, then change the price before submitting."],
  baseline:["Current UX","Where the experience diverges","Reconstructed v1.0.16 flows from the first eight audit findings. These are interactive comparisons, not client captures.","Compare the paths","Open a registered group, a shared form and a host control. Compare how an edit reads, writes and cancels."],
- import:["Import a plan","Choose an import layout","Try the same plan in each layout. Your draft follows you when you switch designs.","Try a bad paste","Enter an invalid code, switch layouts, then try TRAIL-17. Oversized drafts start at 81 bytes."],
+ import:["Import a plan","Practice a plan import","Try /lttcheck17 in game. The combined layout uses two sample codes, TRAIL-17 and RIVER-24. Your draft follows you when you switch designs.","Try a bad paste","Enter an invalid code, switch layouts, then try TRAIL-17. Oversized drafts start at 81 bytes."],
  starter:["Starter","Start with a supply tracker","Simulate a project with saved settings or a temporary tracker. Inspect the package only if you need to.","Change the setup","Build once, then change the simulated package. The feature and screens should stay the same."],
  profiles:["Settings","One Profiles page","Every managed starter uses the same six controls. Only this page asks for confirmation.","Test recovery","Switch profiles, change a setting and reload. Try a missing dependency, then restore the original package."],
  input:["Input safety","Keep movement and chat available","Compare simulated combat reuse with intended behavior. This browser never intercepts game input.","Test a reopening","Open the menu, press Escape, enter combat, then try to reopen it. Type in chat afterward."]
@@ -155,13 +155,21 @@ function baseline(){
  }
 }
 function report(){
- const back=document.activeElement.id
- if($("reportPane"))return $("copyText").focus()
- $("stage").insertAdjacentHTML("afterend",`<section id="reportPane" class="stack"><h2>Supply report · redacted</h2><textarea id="copyText" readonly aria-label="Report text">Iron arrows · 600 requested
-Price · 5s per bundle
-Merchant · [redacted]</textarea><div class="flex">${button("highlight","Select all")}${button("closeReport",t(5))}</div></section>`)
+ const back=topic==="import"&&$("draft")?"draft":document.activeElement.id
+ const practice=topic==="import"
+ const body=practice?"Imported plans · "+s.writes+(back==="draft"?"\nPress Escape to return to your draft.":"\nPress Escape to close."):"Iron arrows · 600 requested\nPrice · 5s per bundle\nMerchant · [redacted]"
+ if($("reportPane")){
+  $("copyText").value=body
+  return $("copyText").focus()
+ }
+ $("stage").insertAdjacentHTML("afterend",`<section id="reportPane" class="stack"><h2>${practice?"Practice report":"Supply report · redacted"}</h2><textarea id="copyText" readonly aria-label="Report text">${body}</textarea><div class="flex">${button("highlight","Select all")}${button("closeReport",t(5))}</div></section>`)
  on("highlight",()=>{$("copyText").select();record("Selection ready · use your system copy shortcut")})
- on("closeReport",()=>{$("reportPane").remove();$(back)?.focus();record("Report closed · draft retained")})
+ on("closeReport",()=>{
+  const returnFocus=$("reportPane").contains(document.activeElement)
+  $("reportPane").remove()
+  if(returnFocus)$(back)?.focus()
+  record("Report closed · draft retained")
+ })
  $("copyText").focus()
 }
 document.addEventListener("keydown",e=>{
@@ -170,26 +178,26 @@ document.addEventListener("keydown",e=>{
 function importPlan(){
  const size=()=>new TextEncoder().encode(s.draft).length
  function feedback(){
-  if(!s.draft)return "Paste a code or choose a recent plan."
+  if(!s.draft)return s.imported?"Imported · "+s.imported+" · "+s.writes+" saved for this session":"Paste a code or choose a recent plan."
   if(size()>80)return "Too large · 80 bytes maximum."
   if(!s.plans.includes(s.draft))return "Invalid code. Try TRAIL-17 or RIVER-24."
-  if(s.imported===s.draft)return "Imported · "+s.draft
+  if(s.imported===s.draft)return "Already imported · "+s.draft
   return s.draft==="TRAIL-17"?"Trail supplies · 7 checks · ready to import":"River crossing · 4 checks · ready to import"
  }
  const ready=()=>s.plans.includes(s.draft)&&s.imported!==s.draft
  function entry(id){
   const recent=select("recent"+id,t(3),s.plans,s.draft,"Choose a recent plan")
   const title=`<div class="over">${t(3)}</div>`
-  const paste=`<label>Plan code<textarea id="draft${id}" placeholder="TRAIL-17" spellcheck="false">${esc(s.draft)}</textarea></label>`
+  const paste=`<label>Plan code<textarea id="draft${id}" aria-describedby="response${id}" placeholder="TRAIL-17" spellcheck="false">${esc(s.draft)}</textarea></label>`
   const confirm=`<div id="response${id}" role="status" class="note ${s.draft&&!s.plans.includes(s.draft)?"bad":""}">${feedback()}</div><div class="flex">${button("back"+id,t(1))}${button("commit"+id,t(2),true,!ready())}</div>`
   const v=id||variant
-  if(v==="a")return title+recent+paste+confirm
+  if(v==="a")return (compare?"":"<p>Type TRAIL-17. Open the practice report and press Escape. Your cursor should return to the code. Import it twice. Only the first attempt should work.</p>")+title+recent+paste+confirm
   if(v==="b")return paste+button("toggle"+id,(s.recent?"▾ ":"▸ ")+t(3))+(s.recent?recent:"")+confirm
   return s.step===1?title+recent+button("paste"+id,s.draft?"Review draft":"Paste a code",true)+button("back"+id,t(1)):button("first"+id,"← Choose source")+paste+confirm
  }
  const list=compare?["a","b","c"]:[""]
- $("screen").innerHTML=compare?`<div class="compare">${list.map(id=>`<section class="option"><h3>${id.toUpperCase()} · ${({a:"Combined",b:"Expandable",c:"Two steps"})[id]}</h3>${entry(id)}</section>`).join("")}</div>`:panel("Import a plan","CheckThat",entry(""))
- $("lab").innerHTML=button("fill","Use valid sample")+button("big","Try 81 bytes")+button("openReport","Open another report")
+ $("screen").innerHTML=compare?`<div class="compare">${list.map(id=>`<section class="option"><h3>${id.toUpperCase()} · ${({a:"Combined",b:"Expandable",c:"Two steps"})[id]}</h3>${entry(id)}</section>`).join("")}</div>`:panel("Import a plan","Practice only",entry("")+button("openReport","Open practice report"))
+ $("lab").innerHTML=button("fill","Use valid sample")+button("big","Try 81 bytes")+(compare?button("openReport","Open practice report"):"")
  for(const key of list){
   if($("toggle"+key))$("toggle"+key).setAttribute("aria-expanded",s.recent)
   if($("recent"+key))$("recent"+key).onchange=e=>{s.draft=e.target.value;if(s.draft)s.step=2;render();$("draft"+key)?.focus();record("Recent plan · still a draft")}
@@ -207,7 +215,7 @@ function importPlan(){
   on("paste"+key,()=>{s.step=2;render();$("draft"+key).focus()})
   on("first"+key,()=>{s.step=1;render();$("paste"+key).focus()})
   on("back"+key,()=>{s.step=1;s.draft="";render();record("Cancelled · draft removed")})
-  on("commit"+key,()=>{if(!ready())return;s.writes++;s.imported=s.draft;render();$("draft"+key).focus();record("Imported one plan · duplicate submit blocked")})
+  on("commit"+key,()=>{if(!ready())return;s.writes++;s.imported=s.draft;s.draft="";render();$("draft"+key).focus();record("Imported one plan · duplicate submit blocked")})
  }
  for(const key of ["fill","big"])on(key,()=>{s.step=2;s.draft=key==="big"?"x".repeat(81):"TRAIL-17";render();record(feedback())})
  on("openReport",report)
