@@ -70,6 +70,10 @@ Select a protected stack. Change Width from 940 to 340, or turn on Short. The re
 
 ## M6
 
+[Item exception](../../docs/foundation/decision.html#item/compare) · [Vendor destinations](../../docs/foundation/decision.html#route/compare) · [Merchant](../../docs/foundation/decision.html#quote/a) · [Logs](../../docs/foundation/decision.html#log/a) · [Trainer](../../docs/foundation/decision.html#trainer/a) · [Notices](../../docs/foundation/decision.html#notices/a) · [Bag marks](../../docs/foundation/decision.html#bags/a) · [Recovery](../../docs/foundation/decision.html#recovery/a)
+
+Try **Review exception** on B, then go back and buy once. Repeat with a price change during acceptance. For vendor directions try both nearby destinations. Compare how quickly each alternative identifies the destination and the waypoint it will replace. Queue another request, finish the first and check the event trace before continuing. Change width to 340, enable Short and Long explanation and try 125% scale. Nothing in this gallery can call a live addon.
+
 **Explain and decide safely.** Simulate a trainer warning, pinned explanation, vendor choice, log clearing, item exception, bag tint and a stack of notices. Start a sample, then deliver a real warning and a decision. Verify mute, precedence, no duplicate dialog, and expired requests. Show a KT protection warning above ST price or exclusion in both owner orders. Toggle Shift on a stationary pointer and switch items while an old response is pending. Show the evidence trace for zero hover scans and no stale rows. Cover long consequences, price change, profile switch, missing helper, retry and a native protected boundary clearly labelled as such.
 
 **Compare** a secondary action, separate follow-up and explicit alternate-choice layout within the same use case only where a third outcome is justified. Always show lasting effects in words. Keep Cancel reachable. If the choices have different authorization rules, preserve the native boundary. Never exercise a live transaction.

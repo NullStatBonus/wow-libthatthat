@@ -93,21 +93,25 @@
 
 ## M5
 
+[Implementation, verification and live handoff](m5.md) · 20 December 2026
+
 **Responsive reports and windows** · M2 and M4 · UX-2, UX-3, UX-5, UX-7–9 · Audit 07–08, 13, 15–16, 23, 26, 33, 38 · [Mock](mockups.md#m5).
 
-- [ ] **M5M · Review before implementation.** Complete the [working gallery](mockups.md#m5), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
-- [ ] **M5a · Medium.** Prove standalone, mounted and companion layouts using NewWindow, NewPanel, NewMove and NewCompanionWindow. Demonstrate automatic sizing, minimum and maximum bounds, dock-side change, remembered position and safe resizing. Keep the merchant companion within its host height.
-- [ ] **M5p · Medium.** Test two merchant companions and one live question with five independent owners. Follow the [coexistence rules](plan.md#coexistence). If default positions genuinely collide, prove the same failure in two owners before introducing any placement coordination. Test hide, reopen, failure, scale change and manual placement.
-- [ ] **M5b · Medium.** Use NewSummaryCard, NewFeaturePage and NewControl for actions and filters. Fit the same data to wide navigation and a compact selector. Verify empty, loading, stale, disabled, partial and error states with one visible next action.
-- [ ] **M5c · Medium.** Use NewList or NewDataTable for variable or fixed rows. Measure scrolling and recycling at 0, 1 and 1,000 items, including wrapped text. Refilter, sort and refresh while a detail is open. Preserve selection by stable ID and report removed items.
-- [ ] **Checkpoint.** Rebuild the two P1 report scenes with no private controls. Compare line count, p95 refresh, text wrapping and the exact host code still needed for trade safety.
-- [ ] **M5d · Medium.** Link chart, summary and exact values by ID. Verify signed values, missing dates, independent series and shared zero baseline. Provide an accessible alternative to hover. Keep specialized geometry in the host unless a second need is established.
-- [ ] **M5e · Medium.** Prove known, unknown, cancelled and resumed progress on a checklist and vendor panel. Preserve category outcomes as data, verify readable progress at zero fill, and keep the auction strip inert in review.
-- [ ] **M5f · Small.** Exercise minimap drag, Auction House tab show, reparent, close and reopen (38) with inert host actions. Verify no lingering attachment. For 33, trace the old pane through both manifests and feature flags. Record suspected unused code separately from executed fallbacks.
-- [ ] **Checkpoint.** Verify signed totals, gold/silver/copper agreement, zero false actions from scroll or selection and safe restoration after merchant closure. Check every visible control in the mock against the runtime.
-- [ ] **M5V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
+- [x] **M5M · Review before implementation.** Complete the [working gallery](mockups.md#m5), compare alternatives for open decisions, collect independent selections and record dated owner approval before any milestone runtime Lua.
+- [x] **M5a · Medium.** Prove standalone, mounted and companion layouts using NewWindow, NewPanel, NewMove and NewCompanionWindow. Demonstrate automatic sizing, minimum and maximum bounds, dock-side change, remembered position and safe resizing. Keep the merchant companion within its host height.
+- [x] **M5p · Medium.** Test two merchant companions and one live question with five independent owners. Follow the [coexistence rules](plan.md#coexistence). If default positions genuinely collide, prove the same failure in two owners before introducing any placement coordination. Test hide, reopen, failure, scale change and manual placement.
+- [x] **M5b · Medium.** Use NewSummaryCard, NewFeaturePage and NewControl for actions and filters. Fit the same data to wide navigation and a compact selector. Verify empty, loading, stale, disabled, partial and error states with one visible next action.
+- [x] **M5c · Medium.** Use NewList or NewDataTable for variable or fixed rows. Measure scrolling and recycling at 0, 1 and 1,000 items, including wrapped text. Refilter, sort and refresh while a detail is open. Preserve selection by stable ID and report removed items.
+- [x] **Checkpoint.** Rebuild the two P1 report scenes with no private controls. Compare line count, p95 refresh, text wrapping and the exact host code still needed for trade safety.
+- [x] **M5d · Medium.** Link chart, summary and exact values by ID. Verify signed values, missing dates, independent series and shared zero baseline. Provide an accessible alternative to hover. Keep specialized geometry in the host unless a second need is established.
+- [x] **M5e · Medium.** Prove known, unknown, cancelled and resumed progress on a checklist and vendor panel. Preserve category outcomes as data, verify readable progress at zero fill, and keep the auction strip inert in review.
+- [x] **M5f · Small.** Exercise minimap drag, Auction House tab show, reparent, close and reopen (38) with inert host actions. Verify no lingering attachment. For 33, trace the old pane through both manifests and feature flags. Record suspected unused code separately from executed fallbacks.
+- [x] **Checkpoint.** Verify signed totals, gold/silver/copper agreement, zero false actions from scroll or selection and safe restoration after merchant closure. Check every visible control in the mock against the runtime.
+- [x] **M5V · Verify before advancing.** Compare the approved gallery with runtime behavior, record differences, both simulations and native status per client, reapprove material changes and rerun affected checks. Block advancement on an unresolved critical failure.
 
 ## M6
+
+[Compare item warnings](../../docs/foundation/decision.html#item/compare) · [Compare vendor directions](../../docs/foundation/decision.html#route/compare) · Owner review pending
 
 **Explanations, decisions and recovery** · M1s, M1d, M2, M4c and M5a · UX-1–5, UX-8–9 · Audit 18–21, 25, 31–37, 40 · [#39](https://github.com/NullStatBonus/wow-libthatthat/issues/39), [#40](https://github.com/NullStatBonus/wow-libthatthat/issues/40) · [Mock](mockups.md#m6).
 
