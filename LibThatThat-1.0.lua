@@ -4490,20 +4490,14 @@ function lib.NewTracker(parent,o)
     measure:Hide()
     local tops,focus={}
     local function blur()
-        if focus then dropFocus(focus,blur);focus=nil;f:EnableKeyboard(false) end
+        if not focus then return end
+        dropFocus(focus,blur)
+        focus=nil
+        f:SetScript("OnKeyDown",nil)
+        f:EnableKeyboard(false)
     end
-    function view.Focus(index,secondary)
-        local b=view.rows[index]
-        if secondary and b then b=b.secondary end
-        if not b or not canFocus(b) or b.reason then return nil,"focus" end
-        takeFocus(b,blur)
-        focus=b
-        f:EnableKeyboard(true)
-        f:SetPropagateKeyboardInput(true)
-        return true
-    end
-    f:SetScript("OnHide",blur)
-    f:SetScript("OnKeyDown",function(_,key)
+    -- Registering OnKeyDown can itself enable keyboard capture on a visible frame.
+    local function keyDown(_,key)
         if not focus or InCombatLockdown() then return end
         if not canFocus(focus) then blur(); return end
         local enter=key=="ENTER" or key=="SPACE"
@@ -4513,7 +4507,20 @@ function lib.NewTracker(parent,o)
             blur()
             if b.run and not b.reason then b.run() end
         elseif key=="ESCAPE" then blur() end
-    end)
+    end
+    f:EnableKeyboard(false)
+    f:SetScript("OnHide",blur)
+    function view.Focus(index,secondary)
+        local b=view.rows[index]
+        if secondary and b then b=b.secondary end
+        if not b or not canFocus(b) or b.reason then return nil,"focus" end
+        takeFocus(b,blur)
+        focus=b
+        f:SetScript("OnKeyDown",keyDown)
+        f:EnableKeyboard(true)
+        f:SetPropagateKeyboardInput(true)
+        return true
+    end
     local function paint()
         blur()
         local w=body:GetWidth()

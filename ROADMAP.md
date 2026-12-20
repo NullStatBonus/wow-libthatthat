@@ -15,7 +15,7 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 | [1.0.12](#1012-local-chat--candidate) | [#47](https://github.com/NullStatBonus/wow-libthatthat/pull/47) · [c29cbf8](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50420081625) | 223,645 | 168 standalone and mixed, 4 notice and 2 normal dependency cases per pair. [UX v1 checks](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/50431912615) use the same runtime. |
 | [1.0.13](#1013-buttons-and-copy) | [#69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [#71](https://github.com/NullStatBonus/wow-libthatthat/issues/71) | 235,293 | 224 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 | [1.0.14](#1014-action-states) | [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) · [Hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.14/SHA256SUMS) | 243,332 | 288 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
-| [1.0.15](#1015-reusable-interactions) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 277,836 | 360 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
+| [1.0.15](#1015-reusable-interactions) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 278,050 | 360 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -27,11 +27,11 @@ The [Ace3 rollback test](tests/rollback/test_profiles.lua) opens settings with e
 
 ## 1.0.15 reusable interactions
 
-[Tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Runtime checksums](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.15/SHA256SUMS) · SHA-256 `dfe94acc8832a33fd904e6bd2dfbc1072362fbe327825dd7f4fd21a8648a627d`
+[Tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Runtime checksums](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.15/SHA256SUMS) · SHA-256 `822f363a827bfadc4c77bd6a4c52923537e980a40fbecab1ea79f55bebccc2ce`
 
 The [eleven approved examples](docs/GALLERY.md) cover targeted row refresh, persistent filters, measured lists, window recovery, item drops, sortable headers, settings links, deferred search, [selectable history](https://github.com/NullStatBonus/wow-libthatthat/issues/79), [compact progress](https://github.com/NullStatBonus/wow-libthatthat/issues/80) and paste preview. Host addons own data, actions and validation. No new required dependency.
 
-The runtime is 277,836 bytes, up 34,504 from 1.0.14. Local offline checks passed on Era and Forever. Direct and XML installs each passed 70 checks per client at HIGH confidence. Real Ace3 settings and rollback passed 96 checks. The review addon passed 82 checks with and without Ace3. Ace3 and review runs include PARTIAL confidence results.
+The runtime is 278,050 bytes, up 34,718 from 1.0.14. Local offline checks passed on Era and Forever. Direct and XML installs each passed 71 checks per client at HIGH confidence. Real Ace3 settings and rollback passed 96 checks. The review addon passed 82 checks with and without Ace3. Ace3 and review runs include PARTIAL confidence results.
 
 KeepThat paired with SellThat and with a test-only Closest Vendor embed passed 360 standalone and mixed cases, four notice cases and two normal dependency cases per pair. Both clients rejected the wrong active provider. The [known host defects](docs/COMMUNICATIONS.md) still reproduce in their pinned baselines.
 

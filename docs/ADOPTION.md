@@ -51,7 +51,7 @@ Home comes first. Keep feature pages in host order. End with one localized **Add
 
 The original [v1.0.7 rollback baseline](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.7) is commit `06e198c875420d309f4d92053410b2b1fa3543a3`, SHA-256 `f4eda72841e5e593a4565fb21df0c31d2959b66349ae12f99ec369ce40833226`. Retain coverage with minor 7 still active and with minor 8 winning in both load orders.
 
-The current integration target is [1.0.15](GALLERY.md), minor 15, runtime SHA-256 `dfe94acc8832a33fd904e6bd2dfbc1072362fbe327825dd7f4fd21a8648a627d`. Use the verified commit in the adoption issue. Keep the default Raised Steel in all five addons.
+The current integration target is [1.0.15](GALLERY.md), minor 15, runtime SHA-256 `822f363a827bfadc4c77bd6a4c52923537e980a40fbecab1ea79f55bebccc2ce`. Use the verified commit in the adoption issue. Keep the default Raised Steel in all five addons.
 
 The chat and logging APIs first appeared in the merged **1.0.12 candidate**, LibStub minor 12, [commit `c29cbf81587cf04475aa098e9bb1f8f3fbab5b09`](https://github.com/NullStatBonus/wow-libthatthat/tree/c29cbf81587cf04475aa098e9bb1f8f3fbab5b09). Runtime SHA-256 is `2834d4e826bfec49f652c3c6bb7cd9cff872112a1d0e35eea0377be5317f3467`. The UX v1 reference work leaves those bytes unchanged. See the [release record](../ROADMAP.md) for prior pins.
 
