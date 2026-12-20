@@ -173,8 +173,14 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
             report.Close()
             ctx.eq(report.buttons[2].focusRing[1]:IsShown(),false)
         end
-        if pin==14 and name~="ClosestVendor" then
-            assert(host.ns.LTTProvider(14,"SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
+        if minor>=15 then
+            local progress=assert(host.call("NewProgress",UIParent))
+            assert(progress.Render(120,"Scan",1,2))
+            ctx.eq(progress.fill:GetWidth(),60)
+            progress.Clear()
+        end
+        if pin==15 and name~="ClosestVendor" then
+            assert(host.ns.LTTProvider(15,"NewProgress","NewList","NewMultiline","SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))
             for _,row in ipairs(lib.LibraryVersions(host.ns.LibThatThatPins)) do

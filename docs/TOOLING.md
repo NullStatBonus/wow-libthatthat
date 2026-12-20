@@ -1,5 +1,7 @@
 # Start and verify an addon
 
+For a new addon, [audit the planned player tasks](ADOPTION.md#start-with-an-audit) before generating the starter. For an existing addon, begin with its actual source and package.
+
 Run from a clean LTT checkout with Python 3, Git, CheckThat and an audited Ace3 Libs folder. The examples use sibling clones. Pin the Ace3 source as in [CI](../.github/workflows/verify.yml). The starter copies the required modules and license locally. Players need only the generated addon.
 
 ```sh
