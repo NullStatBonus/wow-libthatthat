@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibThatThat · Style review</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header class="mast">
+ <div class="flex"><svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path fill="#5ed7bb" d="M21 1 41 21 21 41 1 21z"/><path fill="#101d20" d="M21 6 36 21 21 36 6 21z"/><path fill="#ffdb91" d="M12 16h18l-3 4h-4v9l-4-3v-6h-4z"/></svg>
+ <div><b class="brand">LibThatThat</b><div class="muted">Foundation review</div></div></div>
+ <div class="right flex"><span class="pill">1.0.17 &nbsp; / &nbsp; M2</span><a href="index.html">M1 gallery</a><a href="settings.html#kt/compare">M3 settings</a></div>
+</header>
+<nav id="topics" aria-label="Interactive examples">
+ <button data-topic="check">Checklist</button><button data-topic="vendor">Vendor report</button><button data-topic="settings">Settings</button>
+</nav>
+<main>
+ <div class="intro"><div><div class="eyebrow">Secondary actions · #74, #86, #88</div><h1>Which controls catch your eye?</h1><p id="brief"></p></div>
+ <button id="reset">↺ &nbsp; Reset example</button></div>
+ <div class="workspace">
+  <div class="theatre">
+   <div id="variants" class="flex" role="group" aria-label="Secondary action style">
+    <button data-option="prior">16 · Baseline</button><button data-option="a">A · Quiet text</button>
+    <button data-option="b">B · Recessed</button><button data-option="c">C · Outline</button><button id="compare">Compare all</button>
+   </div>
+   <div id="stage"><div id="screen"></div></div>
+   <div id="activity" role="status"><span id="status"></span></div>
+   <div class="tools flex">
+    <label>Width <select id="width"><option value="940">940 px</option><option value="580">580 px</option><option value="340">340 px</option></select></label>
+    <label>Labels <select id="language"><option value="en">English</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="zh">中文</option></select></label>
+    <label>Scene <select id="scene"><option value="dusk">Dusk</option><option value="black">Black</option><option value="snow">Bright</option><option value="gray">Grayscale</option></select></label>
+    <label>Scale <select id="scale"><option value="100">100%</option><option value="75">75%</option><option value="80">80%</option><option value="125">125%</option></select></label>
+    <label><input type="checkbox" id="short"> Short</label>
+   </div>
+   <div class="tools flex">
+    <label>Data <select id="state"><option value="normal">Ready</option><option value="empty">Empty</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="stale">Stale</option></select></label>
+    <button id="recover" disabled>Restore data</button><button id="rebind">Reuse row</button>
+   </div>
+  </div>
+  <aside>
+   <section>
+    <h2>Opacity</h2><p id="levels"></p>
+    <div id="channels"></div>
+    <label id="edgeLink"><input id="linked" type="checkbox" checked> Match edge to fill</label>
+    <p class="muted" id="warning"></p>
+   </section>
+   <section class="opts">
+    <h2>Author choices</h2>
+    <label>Commands<select id="style"><option value="steel">Raised Steel</option><option value="outline">Gold Outline</option><option value="gold">Burnished Gold</option></select></label>
+    <label>Menu label<select id="align"><option value="left">Left aligned</option><option value="right">Right aligned</option></select></label>
+    <label><input id="arrow" type="checkbox" checked> Show disclosure arrow</label>
+   </section>
+   <section>
+    <h2>Event trace</h2>
+    <div class="stats"><div><strong id="calls">0</strong>Host calls</div><div><strong id="writes">0</strong>Writes</div><div><strong>0</strong>Run ends</div></div>
+    <p class="muted" id="focus"></p><ol id="log" reversed></ol>
+   </section>
+  </aside>
+ </div>
+ <section class="readme">
+  <div><h2>Try the same task</h2><p id="task"></p><p>Press Enter to open a menu. Use the arrows, then Escape to return. A second Escape inside the sample closes only that window.</p></div>
+  <div><h2>What changes?</h2><p>Minor 16 uses a raised face on every command. A leaves the most space around labels. B gives quiet actions a recessed surface. C outlines the entire target. The primary stays Raised Steel by default.</p><p>Compare shares one example across three equal columns. Use a single option for a full-width view.</p></div>
+  <div><h2>Review limits</h2><p>Silent browser simulation with fictional data, system fonts and a stand-in for the native Close button. No live actions, saved data or protected controls. Host callbacks and writes are simulated. Native scale, layering and input await both clients.</p><p><a href="../../tasks/ux-foundation/mockups.md#m2">Review plan</a> · <a href="../UX-CONTRACT.md">UX-5 and UX-9</a></p></div>
+ </section>
+</main>
+<script src="style.js"></script>
+</body>
+</html>

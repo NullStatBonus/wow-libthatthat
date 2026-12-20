@@ -36,6 +36,19 @@ local view,reason=lib.NewSettingsWindow({app="App",title="App",pages={{id="page"
 observe("home",tostring(view)..","..tostring(reason))
 view,reason=lib.NewSettingsWindow({app="App",title="App",pages={{id="home",title="Home"}}})
 observe("optional",tostring(view)..","..tostring(reason))
+local lookups,lookup=0,env.LibStub.GetLibrary
+env.LibStub.GetLibrary=function(...)
+    lookups=lookups+1
+    return lookup(...)
+end
+local _,err,page=lib.NewSettingsWindow({native=true,app="App",title="App",pages={{id="home",title="Home"}}})
+local snapshot=lib.NewCopyWindow(nil,{native=true})
+local plain=lib.NewFormPage({id="home",title="Home",items={{heading="Welcome"}}})
+local blocked,why=lib.NewFormPage({id="home",title="Home",app="App",
+    registry={Resolve=record,Subscribe=record},items={{bind={"settings","Profiles","reset"}}}})
+env.LibStub.GetLibrary=lookup
+observe("form",joined({tostring(plain and type(plain.render)),tostring(blocked),tostring(why),lookups}))
+observe("independent",joined({err or "",page or "",tostring(snapshot and not snapshot.IsOpen()),lookups}))
 observe("duplicate",lib==again and first==again.NewCopyWindow)
 
 local paint={}
@@ -50,6 +63,10 @@ layers.icon=region("I")
 lib.ApplySurface(layers,0,.75,.25)
 lib.ApplySurface(layers,.125,.75,.25)
 observe("layers",joined(paint))
+paint={}
+lib.ApplySurface(layers,0,.75,.25,.5)
+lib.ApplySurface(layers,1,.75,.25,0)
+observe("edge",joined(paint))
 paint={}
 layers.icon={}
 local bad=lib.ApplySurface(layers,1,.75,.25)

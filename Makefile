@@ -42,3 +42,12 @@ test-inventories:
 
 test-starter:
 	CT="$(CT)" python3 -B tests/starter.py "$(ACE_LIBS)"
+
+.PHONY: check-startup test-foundation
+check-startup:
+	python3 -B tests/holdout/startup.py
+
+test-foundation:
+	CT="$(CT)" python3 -B tests/foundation/input/run.py --candidate
+	CT="$(CT)" python3 -B tests/foundation/providers/run.py
+	CT="$(CT)" python3 -B tests/starter/rebuild.py

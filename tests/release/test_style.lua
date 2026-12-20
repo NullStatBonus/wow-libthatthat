@@ -1,0 +1,36 @@
+local ct=...
+ct.test("two style examples retain independent channels, popup and approval state",function(ctx)
+    ctx.slash("/lttstyle")
+    local a=ctx.ns.styles.main
+    ctx.click(a.reference.buttons[1])
+    local b=ctx.ns.styles.other
+    b.window.frame:SetScale(.8)
+    b.window.frame:SetWidth(340)
+    ctx.ok(a.window.frame:IsVisible() and b.window.frame:IsVisible())
+    for _,c in ipairs({a.period,b.period,a.refresh,b.refresh}) do
+        local action=c.buttons[1]
+        ctx.ok(action:GetHeight()>=24 and action:GetWidth()>=24)
+        ctx.ok(action.title:GetStringWidth()>0 and action.title:GetStringHeight()<=action:GetHeight())
+    end
+    ctx.click(a.period.buttons[1])
+    ctx.ok(a.period.menu.frame:IsVisible())
+    ctx.click(b.channels[1].buttons[1])
+    ctx.ok(a.period.menu.frame:IsVisible())
+    ctx.eq(a.period.buttons[1].fill:GetAlpha(),1)
+    ctx.eq(b.period.buttons[1].fill:GetAlpha(),0)
+    ctx.eq(b.period.buttons[1].edges[1]:GetAlpha(),1)
+    ctx.click(a.period.menu.buttons[2])
+    ctx.eq(a.range,"week")
+    ctx.eq(b.range,"today")
+    ctx.click(b.channels[3].buttons[1])
+    ctx.ok(not b.refresh.buttons[1]:IsVisible())
+    ctx.ok(a.refresh.buttons[1]:IsVisible())
+    ctx.click(b.channels[3].buttons[3])
+    ctx.click(b.refresh.buttons[1])
+    ctx.eq(b.scans,1)
+    ctx.eq(a.scans,0)
+    ctx.click(b.window.close)
+    ctx.ok(a.window.frame:IsVisible())
+    ctx.eq(a.range,"week")
+    a.window.Close()
+end)

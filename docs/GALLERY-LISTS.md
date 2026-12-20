@@ -4,6 +4,44 @@ LibThatThat 1.0.15 adds targeted updates to `NewDataTable` and `NewList`. Use
 dot calls. Keep each row ID stable and unique within a view. Valid IDs are
 nonblank strings and finite numbers. Two views can show the same ID.
 
+## Build a report row in minor 17
+
+[Try the report](foundation/report.html#report/auto) · [Standalone and mounted example](../samples/ReportCheck.lua) · [Finance](REPORT-FINANCE.md) · [Merchant](REPORT-COMPANIONS.md) · [Checklist and Auction House](REPORT-BOUNDARIES.md)
+
+Give `NewList` an ID and title per row. LTT measures the content and reuses visible controls. Keep the current ID in your addon. A new row may have the same title as the previous one.
+
+```lua
+local selected
+local list = assert(LTT.NewList(parent, {
+    selected = function() return selected end,
+    select = function(id)
+        selected = id
+        refreshReport()
+    end,
+}))
+list.frame:SetPoint("TOPLEFT")
+local rows = {
+    {id = 41, title = "Arcanite Bar", icon = 134412,
+     detail = "20 items · Protected", extra = "Cost 13g",
+     trailing = "Profit +1g 92s 40c"},
+}
+assert(list.Render(rows, 580, 240))
+```
+
+Define `refreshReport` in your addon. Localize the strings and call `Render` again after resizing, sorting, adding or removing rows, or changing the height of text. Check that the selected ID still belongs to the filtered result before presenting details. Pass a nonblank `disabledReason` to explain an unavailable row. Optional `tip` offers additional context. Never hide the only copy of a warning in a tooltip.
+
+The list reserves 28 units for scrolling. In the remaining width the icon appears at 156 units, `trailing` stacks under the title below 200, and `extra` appears from 460. Put essential information in the title, detail or trailing value. Use `SetOpacity(background, text, icon, edge)` to keep the selected mark legible on transparent fills. Existing custom `measure` and `bind` callbacks still work together.
+
+For a deliberate keyboard command call `list.Reveal(id)`, then `list.Focus(id)`. Only a visible, available row with a selection callback can take focus. Enter or Space selects once. Escape, scrolling, a fresh render, hiding or combat releases focus. `Blur()` releases it explicitly. `NewDataTable` also accepts `Focus(id)` on a visible row and `Blur()`. Never focus a row on an ordinary refresh.
+
+## Show details at two widths
+
+In minor 17, `NewWindow` calls `render(body, width, window, height)` with usable viewport dimensions. Return the full content height. Anchor the list and a `NewDrawer` to the same sized parent. Set `sideWidth` for a responsive drawer, `minListWidth` for the space needed by the list and `minHeight` for the minimum split height. Leave out `sideWidth` for the original overlay.
+
+1. Open the drawer once with `Open(id, title)` after its parent becomes visible. Use `Refresh()` after changing the parent dimensions or the record. Close before switching IDs.
+2. Read `local width, beside = drawer.AvailableWidth()`. A split reserves the chosen side width plus an eight-unit gap. With the default minimums the list needs 360 units and the parent needs 300 units of height.
+3. If the drawer is open and `beside` is false, blur the search and hide the covered list. On Back or Escape, show the result again and reveal the original ID. Do not scroll it into view on every update.
+
 ## Update a visible row
 
 Keep the row object passed to `Render`. Change its display fields in place,

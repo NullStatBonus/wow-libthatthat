@@ -1,10 +1,12 @@
-# Integrate LibThatThat-1.0 minor 16
+# Integrate LibThatThat-1.0 minor 17
 
 First, [audit the addon and record the findings](ADOPTION.md#start-with-an-audit). Use the audit to choose the APIs and identify which player tasks need a browser review.
 
+Start a new addon with [the generator](TOOLING.md). Minor 17 adds [rendered settings](SETTINGS.md#rendered-pages) and [native copy](BUTTONS.md#native-snapshots). Both run without a GUI framework. An existing host keeps its startup, events and store.
+
 Use [NewProfilesPage](PROFILES.md) for one consistent settings page and confirmation flow across addons. Require minor 16 for this descriptor.
 
-The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. Pin the [tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.16) and verify your packaged copy against its SHA256SUMS.
+The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. For this release use the [reviewed minor 17 pin](ADOPTION.md#reviewed-pins-and-rollback) and verify the packaged copy against its SHA256SUMS.
 
 [Command styles and copy windows](BUTTONS.md) default to Raised Steel for every host. Authors can opt into a different style on their own windows. Use [action states](BUTTONS.md#action-states) for a single recommended next step and explicit keyboard focus.
 
@@ -17,6 +19,19 @@ See [shared presentation](SHARED.md) for minor 10 capabilities, lifecycle and fa
 See [starter and packaging](TOOLING.md) for a complete project. Generated Versions.lua exposes `local lib, minorOrReason = ns.LTTProvider(9, "NewControl")`. Check at use time. Failure returns nil and `missing`, `older` or the missing method name. Disable only the affected feature. For diagnostics, add `features={{id="exact",method="NewFieldRow",minimum=9,title="Exact editing"}}` to the LTT pin in memory before passing pins to NewAbout and VersionReport. Localize titles. Source and SHA describe the embedded copy. Active provenance remains unknown.
 
 Use one reviewed pin and ship one complete change per addon. The [preview](../preview.html) shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
+
+## Choose the settings entry point
+
+| Existing host | Integration |
+| --- | --- |
+| Session-only tool or existing store | Use [direct fields](SETTINGS.md#direct-callbacks-without-ace) with the host's scope and write callbacks. No Ace modules required. |
+| New managed settings | Load LibStub, CallbackHandler and AceDB. Add [shared Profiles](PROFILES.md) next to the native pages. |
+| Registered options | Add AceConfigRegistry and the [named bindings](REGISTRY.md). Reuse the original handler and paths. Render the declared pages through `native=true`. |
+| Legacy AceConfigDialog | [Existing callers](SETTINGS.md#installation-and-lifetime) retain their previous dependencies during migration. Replace an entire ordinary page at a time. Keep Profiles exclusively in LTT. |
+
+For an AceDB host the minimum database setup after loading its saved variable is `local db=LibStub("AceDB-3.0"):New("TrailKitDB", {profile={greet=true}}, true)`. Supply the variable in each manifest. The [starter adapter](../samples/starter/ProfileActions.lua) shows profile ownership and [Main.lua](../samples/starter/Main.lua) shows window construction. Keep the same database name, defaults and keys during migration.
+
+Create one window per addon. Route [Game Settings and commands](LAUNCHERS.md) to that instance. Check for `NewFormPage`, `NewSettingsRegistry` and `NewSettingsLauncher` only where each is needed. A missing category API must leave the slash command available. Verify both clients, changed profiles, stale decisions, drafts and Retry before replacing a route.
 
 ## Package a copy
 

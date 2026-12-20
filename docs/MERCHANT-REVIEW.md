@@ -13,9 +13,23 @@ In the disposable review addon type `/lttux`. Request three bundles. Choose Buy 
 | `nil, "busy"` | Keep the visible question. Record the other request as deferred. Require a new explicit review with a new callback. Other errors leave the operation blocked until safely reviewed. |
 | Cancel, Escape, owner hide | Consume the opening without buying or writing an exception. Ignore late callbacks including Cancel. Never retry a decline. |
 | Approval | Consume once. Report submission separately from the observed result. Preserve pending observations across UI teardown. Never grant a new action from an observation. |
-| Host needs secure input or a third button | Retain the native question. Explain whether it buys now and which item, character and duration are affected. Revalidate both approval paths. Never replace Always Allow with a second meaning for Buy once. |
+| Host needs secure input | Keep the game’s secure action and question. LTT may explain the outcome without simulating hardware input or granting permission. |
 
 Try Review sale, then simulate one Bag update and one Payment in either order. Only the two observations for the same pending operation can confirm one stack. The next review quotes two remaining stacks for 28s. The simulation uses a constant unit price and one successful stack per request. Actual selection, freshness, protection checks, money attribution, expiry and settlement belong to ST. Query KT again before auction staging when protection is enabled. Unknown protection cannot grant permission.
+
+## When a decision needs more than Yes and No
+
+[Practice addon](../samples/DecisionCheck.lua) · [Both-client checks](../tests/release/test_decision_check.lua) · [Review both designs](foundation/decision.html#item/compare)
+
+Run `/lttdecision item`. **Buy once** permits this attempt only. **Review exception** opens a separate question that names the item, character, immediate purchase and lasting effect. **Back** returns without granting permission. **Always allow** records the exception even if the sample purchase later fails. The host chooses the policy and must explain it before acceptance.
+
+Run `/lttdecision route`. Cancel or replace the existing waypoint with one of two named destinations. Only the preferred destination gets primary emphasis. For a single destination use `/lttdecision single`. Test `quote`, `log`, `cvlog` and `settings` for the same two-action question with different hosts.
+
+Use `NewWindow({decision=true, ...})` on minor 17 for these multi-action screens. Its footer actions have independent handlers. It shares one visible decision slot with `NewConfirmation`. Keep a request object in the host and capture its identity in every callback. Revalidate the subject and terms on activation. On Close, release or explicitly defer the request. To change steps, invalidate the old handlers, close the old window and check the next Open result. A normal window remains independent.
+
+For either component, `nil, "busy"` means **blocked**. Explain who must finish first or offer Review next. Never coerce that outcome to purchase permission, report success or automatically show a second approval under a repeated click. On hidden, invalid or failed presentation, clear the host’s outstanding prompt and offer a safe retry. A failed initial Open need not call Cancel. Older embeds cannot coordinate across all copies. Preserve the existing safe gate until the active provider supports the requested behavior.
+
+See also [trainer and notice lifetime](DECISION-NOTICES.md), [bag and tooltip ownership](DECISION-BAGS.md) and [recovery when a capability fails](DECISION-RECOVERY.md).
 
 ## Status and amounts
 

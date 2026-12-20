@@ -15,7 +15,7 @@ UX.copper=copper
 
 -- The guard owns a single live question. A busy request remains explicitly deferred.
 function UX.Merchant(dialog)
-    local m={orders={},units=200,item=2515,price=500,scope="A",generation=1,open=true,
+    local m={orders={},units=200,item=2515,price=500,merchant="vendor",stock=3,scope="A",generation=1,open=true,
         allowed=true,submitted=0,exceptions=0,spent=0,receipts=0,auction=0,sold=0,proceeds=0,
         stackPrice=1400,selected={},protected=false}
     local live,opening
@@ -38,8 +38,9 @@ function UX.Merchant(dialog)
         local cancel=q.cancel or function()end
         q.cancel=once(cancel)
         opening=q
-        local ok,why=dialog.Open(q)
+        local opened,ok,why=pcall(dialog.Open,q)
         opening=nil
+        if not opened then return nil,"failed" end
         if interrupted or m.generation~=generation then
             cancel()
             return nil,"cancelled"
@@ -49,12 +50,13 @@ function UX.Merchant(dialog)
     end
     function m.invalidate()
         m.generation=m.generation+1
+        local owned=live
         live=nil
         m.saleDeferred=nil
         for _,o in ipairs(m.orders) do
             if o.state=="waiting" or o.state=="deferred" then o.state="expired" end
         end
-        dialog.Close()
+        if owned then dialog.Close() end
         UX.Refresh()
     end
     function m.ask(index)
@@ -62,6 +64,7 @@ function UX.Merchant(dialog)
         if not o or o.state~="deferred" then return end
         local function ready()
             if m.open and m.generation==o.generation and m.scope==o.scope and m.item==o.item
+                and m.merchant==o.merchant and m.stock==o.stock
                 and m.units==o.units and m.price==o.price and o.state=="waiting"
                 and m.allowed==true then return true end
             return false,"Offer changed or unavailable. Cancel and review again."
@@ -98,9 +101,11 @@ function UX.Merchant(dialog)
     end
     function m.request()
         if #m.orders>0 then return nil,"already requested" end
-        if not m.open or not m.item or not m.units or not m.price then return nil,"unavailable" end
+        if not m.open or not m.item or not m.units or not m.price or not m.merchant
+            or not m.stock or m.stock<1 then return nil,"unavailable" end
         for i=1,3 do
-            m.orders[i]={state="deferred",item=m.item,units=m.units,price=m.price,scope=m.scope,generation=m.generation}
+            m.orders[i]={state="deferred",item=m.item,units=m.units,price=m.price,
+                merchant=m.merchant,stock=m.stock,scope=m.scope,generation=m.generation}
         end
         for i=1,3 do m.ask(i) end
         UX.Refresh()
@@ -123,12 +128,13 @@ function UX.Merchant(dialog)
         return true
     end
     function m.sale()
-        local selected,owner,scope=m.selected,m.generation,m.scope
+        local selected,owner,scope,merchant=m.selected,m.generation,m.scope,m.merchant
         local count,price=3-m.sold,m.stackPrice
-        if count==0 or m.pending or not price or not m.open then return nil,"unavailable" end
+        if count==0 or m.pending or not price or not m.open or not merchant then return nil,"unavailable" end
         local function ready()
             return m.open and selected and selected==m.selected and not m.pending and 3-m.sold==count
-                and owner==m.generation and m.protected==false and m.scope==scope and m.stackPrice==price,
+                and owner==m.generation and m.protected==false and m.scope==scope and m.stackPrice==price
+                and merchant==m.merchant,
                 "Selection, price or protection changed. Review again."
         end
         local title=count==1 and "Sell 1 stack of Runecloth for %s?" or "Sell %d stacks of Runecloth for %s?"

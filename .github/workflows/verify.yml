@@ -8,7 +8,7 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 28
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node 24
         with:
@@ -24,6 +24,12 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/ux" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/ux/browser.cjs
           NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/quickstart/browser.cjs
+          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/browser.cjs
+          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/style.cjs
+          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/settings.cjs
+          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/tracker.cjs
+          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/report.cjs
+          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/decision.cjs
       - name: Prepare pinned test dependencies
         run: |
           cd "$RUNNER_TEMP"
@@ -43,16 +49,29 @@ jobs:
           cp Ace3/LICENSE.txt Ace3/LICENSE-Ace3.txt
           echo "Commit: $ace" > Ace3/VERSIONS.txt
           echo "ACE_LIBS=$RUNNER_TEMP/Ace3" >> "$GITHUB_ENV"
-      - name: LTT and generated starter · Era and Forever
-        run: make test-ct test-starter
-      - name: Ace3 settings and profile rollback · Era and Forever
+          mkdir starter-cache
+          cp ace3.tar.gz "starter-cache/Ace3-$ace.tar.gz"
+          release=Foundry-1.0-v1.0.118.zip
+          curl -fsSL --retry 3 "https://github.com/Royaleint/Foundry/releases/download/v1.0.118/$release" -o "starter-cache/$release"
+          echo "5a10fef7dc4705b2861501bb15d3be2291b8189fd6962f4fc23f8fd8f29f90b0  starter-cache/$release" | sha256sum -c -
+          echo "LTT_CACHE=$RUNNER_TEMP/starter-cache" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 https://github.com/open-policy-agent/conftest/releases/download/v0.71.1/conftest_0.71.1_Linux_x86_64.tar.gz -o conftest.tar.gz
+          echo 'c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985  conftest.tar.gz' | sha256sum -c -
+          mkdir policy-tools
+          tar -xzf conftest.tar.gz -C policy-tools conftest
+          echo "$RUNNER_TEMP/policy-tools" >> "$GITHUB_PATH"
+      - name: Runtime and generated package guardrails
+        run: make check-policy check-startup
+      - name: LTT · Era and Forever
+        run: make test-ct
+      - name: Host startup, input, embedded versions and rollback · Era and Forever
         run: |
           runner="$RUNNER_TEMP/ct-test-plan/ct"
           "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare era --helper GameTooltipMixin.OnLoadGameTooltip
           "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare forever
           export CT_UI_SOURCE_ERA="$runner/build/wus-classic_era"
           export CT_UI_SOURCE_FOREVER="$runner/build/wus-forever"
-          make test-ace
+          make test-starter test-foundation test-ace
           python3 -B tests/quickstart/check.py "$ACE_LIBS"
           python3 tests/release_check.py --ace "$ACE_LIBS"
       - name: Verify downstream packaging at this commit
