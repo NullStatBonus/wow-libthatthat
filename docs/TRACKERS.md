@@ -1,6 +1,6 @@
 # A compact tracker with three actions
 
-[Compare the marks](foundation/tracker.html#ct/icons) · [Practice addon](../samples/TrackerCheck.lua) · [Widget index](WIDGETS.md#trackers-and-windows)
+[Try the two trackers](foundation/hud.html) · [Compare the marks](foundation/tracker.html#ct/icons) · [Practice addon](../samples/TrackerCheck.lua) · [Widget index](WIDGETS.md#trackers-and-windows)
 
 Minor 17 adds an optional left button to `NewTracker`. Use the title for Jump, the left button for Expand and the right button for More. Only the title changes selection. Existing title-only and title-plus-secondary rows work as before.
 
@@ -18,7 +18,7 @@ local function items()
         id = "bags", title = "Bag search", trailing = "2 / 4",
         tip = "Jump to Bag search",
         expand = {title = open and "Collapse Bag search" or "Expand Bag search", expanded = open},
-        secondary = {title = "...", tip = "More for Bag search"},
+        secondary = {icon = "more", title = "More for Bag search"},
     }}
     if open then
         rows[2] = {id = "bags/query", title = "Enter a partial item name"}
@@ -57,6 +57,10 @@ Set `expandIcon` on the tracker at construction. All three choices keep the same
 | `"chevron"` | Right | Down |
 | `"folder"` | Closed gold folder | Open folder with a lighter angled flap |
 
+Use `secondary = {icon = "more", title = "More for Bag search"}` for an action menu or `secondary = {icon = "chevron", title = "Other vendors for Food"}` for a picker. The picker arrow always points right. The left chevron rotates when expanded. Omit `icon` to display the title as text. Localize the title even when using an icon. Unknown secondary icons cause `Refresh` to return `nil, "secondary"`.
+
+Side buttons have no idle fill or outline by default. Set `outline = true` at construction or call `tracker.SetOutline(true)` to show edges. Call `tracker.SetOutline(false)` to hide them again. Only booleans are valid. This changes neither the current row nor the keyboard focus ring. The box in boxed plus/minus is part of that icon.
+
 Specify `disabledReason` independently on the row, `expand` or `secondary`. Provide a complete localized `tip` when shortening a title or using an icon. `Focus(visibleIndex, part)` accepts `"primary"`, `"expand"` or `"secondary"`. Omit the part for the title. The old `true` argument still selects the secondary action. A successful call returns `true, label`. A blocked action returns `nil, reason, label` so the host can display both in its status area. Unavailable focus returns `nil, "focus"`.
 
 Use Focus only on explicit request. Enter or Space runs that action once. Escape, combat, dismissal and refresh release the row's keyboard handler. Refresh never acquires keyboard focus. Keep ordinary HUDs passive.
@@ -69,4 +73,4 @@ Use Focus only on explicit request. Enter or Space runs that action once. Escape
 
 ## Check in game
 
-In the combined review addon run `/ltttracker`. Expand one row, open More on another and jump to a third. Only Jump should move the current step. Change the mark, narrow the window, try a locked title, then close with a menu open and type in chat. Repeat at low and high UI scale. Use [the separate card exercise](SECURE-CARD.md) to check the host boundary during combat.
+In the combined review addon run `/ltttracker`. Expand one row, open More on another and jump to a third. Only Jump should move the current step. Compare all three marks and toggle Outlines. In the compact vendor example, select a row for the nearest vendor and its right arrow for alternatives. Narrow the window, try a locked title, then close with a menu open and type in chat. Repeat at low and high UI scale. Use [the separate card exercise](SECURE-CARD.md) to check the host boundary during combat.

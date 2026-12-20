@@ -64,6 +64,8 @@ aside input{width:100%;margin:4px 0 12px}
 .entry .complete,.done .step-count{color:var(--mint)}
 .demo .active .entry :is(.pos,.jump,.step-count){font-weight:700;color:var(--gold)}
 .demo .entry .side{background:rgb(18 28 34 / calc(.82 * var(--bg)));color:#b9e5ed;flex:none;padding-inline:.45em;min-width:26px;max-width:29%;font-size:.91em}
+.outlined :is([data-v=a],[data-v=chevron],[data-v=box],[data-v=folder]) .entry .side{box-shadow:inset 0 0 0 1px rgb(88 111 124 / var(--edge))}
+#outlineChoice{cursor:pointer;white-space:nowrap;color:#dbe9f0}
 .demo .entry .more{font-size:1em;letter-spacing:.02em}
 .demo .entry button:hover{color:#fff;background:rgb(62 85 97 / var(--bg))}
 .demo .entry button[aria-expanded=true]{background:rgb(44 83 82 / var(--bg));color:var(--mint)}
@@ -102,6 +104,7 @@ aside input{width:100%;margin:4px 0 12px}
 #sheet .ingot{width:62px}
 .draggable{touch-action:none;cursor:move}
 #stage.glass .demo :is(button,label,b,strong,span,div,h2,h3,p,i,small,input){text-shadow:-1px 0 1px #000,1px 0 1px #000,0 1px 1px #000,0 -1px 1px #000,0 0 3px #000}
+#stage.glass .demo :is(.substeps,.hero,.paging,.badge){background:transparent;border-color:transparent}
 #stage.glass .demo :is(button,input,select){background:transparent;border-color:transparent;box-shadow:none}
 #stage.glass .demo button:focus-visible{outline:2px solid #b5ecff;box-shadow:0 0 0 4px #000}
 @media(max-width:1070px){#screen.multi{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}}

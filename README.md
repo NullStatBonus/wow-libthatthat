@@ -43,7 +43,7 @@ Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract 
 
 Type `/lttcheck17` in the disposable review addon to import a practice plan. Choose a recent plan or paste `TRAIL-17`. Open the practice report mid-edit and press Escape. The draft should still have focus.
 
-Try `/ltttracker` for [row actions](tasks/ux-foundation/m4.md), `/lttreport finance` for [report details](tasks/ux-foundation/m5.md) and `/lttdecision item` for [one-time actions and lasting exceptions](tasks/ux-foundation/m6.md). All three use practice data.
+Try `/ltttracker` for [CheckThat and Closest Vendor row actions](docs/TRACKERS.md), `/lttreport finance` for [report details](tasks/ux-foundation/m5.md) and `/lttdecision item` for [one-time actions and lasting exceptions](tasks/ux-foundation/m6.md). All three use practice data.
 
 Type `/lttcheck15` to try the [eleven new interactions](docs/GALLERY.md#review-both-clients). Settings links require Ace3. The CI review ZIP includes the required modules. The minimal local build expects them to be loaded already.
 

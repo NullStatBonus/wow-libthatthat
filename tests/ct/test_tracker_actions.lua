@@ -232,3 +232,75 @@ ct.test("a rejected rebind retires pending search, keyboard, menu and mouse acti
     ctx.eq(v.Anchor("c1"),nil)
     v.frame:Hide()
 end)
+
+ct.test("UX06 borderless row icons reuse strokes and retain keyboard and selection cues",function(ctx)
+    local rows=categories(2)
+    rows[1].secondary={title="More options",icon="more"}
+    rows[2].secondary={title="Other vendors",icon="chevron"}
+    local o={rowHeight=20,search=false,items=function()return rows end,
+        expandIcon="chevron",expand=function()end,secondary=function()end,selected=function()return "c1" end}
+    local v=assert(tracker(o))
+    assert(v.Refresh(380,120))
+    local first=v.rows[1]
+    local expand,more=first.expand,first.secondary
+    local function check(b,on)
+        ctx.eq(b.fill:IsShown(),false)
+        for _,e in ipairs(b.edges) do ctx.eq(e:IsShown(),on) end
+    end
+    check(expand,false)
+    check(more,false)
+    ctx.eq(more.title:GetText() or "","")
+    ctx.eq(more.tip,"More options")
+    local function strokes(b,open)
+        for i,sign in ipairs({1,-1}) do
+            local l=b.swatches[i]
+            ctx.eq(l:GetObjectType(),"Line")
+            ctx.eq(l:GetThickness(),2.4)
+            ctx.ok(l:IsVisible())
+            local p,ref,x,y=l:GetStartPoint()
+            ctx.eq(p,"CENTER");ctx.eq(ref,b)
+            ctx.eq(x,open and sign*5 or -2.5);ctx.eq(y,open and 2.5 or sign*5)
+            local _,_,u,w=l:GetEndPoint()
+            ctx.eq(u,open and -.85*sign or 3.35);ctx.eq(w,open and -3.35 or -.85*sign)
+        end
+    end
+    local line=expand.swatches[1]
+    strokes(expand,false)
+    strokes(v.rows[2].secondary,false)
+    ctx.eq(#expand.swatches,2)
+    assert(v.Focus(1,"expand"))
+    assert(v.SetOutline(true))
+    check(expand,true);check(more,true)
+    ctx.eq(v.SetOutline(0),nil)
+    check(expand,true)
+    assert(v.SetOutline(false))
+    ctx.ok(first.mark:IsShown() and expand.focusRing[1]:IsShown())
+    rows[1].expand.expanded=true
+    rows[1].secondary={title="Show",icon="chevron",disabledReason="No seller"}
+    assert(v.Refresh())
+    strokes(expand,true)
+    ctx.eq(line,expand.swatches[1])
+    ctx.ok(not expand.focusRing[1]:IsShown())
+    check(more,false)
+    strokes(more,false)
+    ctx.eq(v.Focus(1,"secondary"),nil)
+    rows[1].secondary={title="Text"}
+    assert(v.Refresh())
+    ctx.eq(more.title:GetText(),"Text")
+    for _,s in ipairs(more.swatches) do ctx.ok(not s:IsShown()) end
+    rows[1].secondary.icon="unknown"
+    local ok,why=v.Refresh()
+    ctx.eq(ok,nil);ctx.eq(why,"secondary")
+    ctx.eq(v.Anchor("c1","secondary"),nil)
+    v.frame:Hide()
+    o.outline=1
+    ok,why=tracker(o)
+    ctx.eq(ok,nil);ctx.eq(why,"outline")
+    rows[1].secondary.icon="more"
+    o.outline=true
+    o.expand=nil
+    v=assert(tracker(o))
+    assert(v.Refresh(200,80))
+    check(v.rows[1].secondary,true)
+    v.frame:Hide()
+end)

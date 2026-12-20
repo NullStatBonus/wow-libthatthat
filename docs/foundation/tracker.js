@@ -31,7 +31,7 @@ const labels={prior:"Title opens menu",a:"Expand on the left",b:"Two named butto
 const marks={chevron:"1 · Chevron",box:"2 · Boxed + / − (default)",folder:"3 · Gold folder"}
 function mark(type,open){
  const path=type==="chevron"?
-  `<path d="${open?"M3 6l5 5 5-5":"M6 3l5 5-5 5"}" stroke-width="2.4"/>`:
+  `<path d="${open?"M3 5.5l5 5 5-5":"M5.5 3l5 5-5 5"}" stroke-width="2.4" stroke-linecap="butt" stroke-linejoin="miter"/>`:
   type==="box"?
   `<rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M5 8h6${open?"":"M8 5v6"}" stroke-width="1.9"/>`:
   `<path d="M1 13V3h5l2 2h6v8Z" fill="#996334" stroke="#ffcd78"/><path d="${open?"M1 13l3-6h11l-3 6Z":"M1 13V6h13v7Z"}" fill="${open?"#ffdf99":"#d59943"}" stroke="#ffe3ad"/>`
@@ -182,21 +182,23 @@ function draw(k,v,reset=false){
  const compareMarks=topic==="ct"&&design==="icons"
  const multi=compareMarks||topic==="ct"&&design==="compare"
  if(topic==="ct"){
-  set("title",compareMarks?"Split layout · Choose an expand icon":topics.ct[2])
-  set("brief",compareMarks?"Try the left button on any row. All three lists open together. The gold marker stays on your current step.":topics.ct[3])
+  set("title",compareMarks?"Expand and collapse a row":topics.ct[2])
+  set("brief",compareMarks?"The side buttons start without outlines. Expand a row, then Tab through the controls. The focus ring and gold current step stay visible.":topics.ct[3])
  }
+ $("outlineChoice").hidden=!(multi||design==="a")
  $("variants").hidden=topic!=="ct";$("room").hidden=topic!=="ct"
  for(const b of all("[data-design]"))b.setAttribute("aria-pressed",b.dataset.design===design)
  $("stage").className=$("scene").value+($("short").checked?" short":"")+($("clear").checked?" glass":"")
  document.documentElement.style.setProperty("--scale",parseInt($("scale").value)/100)
  document.documentElement.style.setProperty("--width",($("width").value)+"px")
  $("screen").className=(multi?"multi ":"")+($("roomy").checked?"roomy":"")
+ $("screen").classList.toggle("outlined",!$("outlineChoice").hidden&&$("outlines").checked)
  const fault={none:"The host returned no records.",pending:"Waiting for the host to respond.",error:"Couldn’t read this view. Your previous state is safe.",partial:"Required component unavailable. The host can still provide diagnostics."}[s.condition]
  const content=v=>s.closed?btn("reopen","Reopen "+topics[topic][1]):fault?head(topics[topic][1],"Practice data")+`<div class="body"><p>${fault}</p>${s.condition==="partial"?btn("diagnostic","Diagnostic summary"):""}${btn("retry","Retry")}</div>`:
   ({ct:checklist,cv:hud,kt:materials,ddt:itemForm,st:sales,card})[topic](v)
  const views=compareMarks?Object.keys(marks):multi?["a","b","c"]:[topic==="ct"?design:"a"]
  $("screen").innerHTML=views.map(id=>{
-  const heading=compareMarks?`<strong class="mark-pair"><span>${marks[id]}</span>${mark(id,false)}<small>→</small>${mark(id,true)}</strong>`:
+  const heading=compareMarks?`<strong class="mark-pair"><span>${marks[id]}</span>${mark(id,false)}<small aria-hidden="true">→</small>${mark(id,true)}</strong>`:
    topic==="ct"?`<strong><span>${designs[id]}</span> ${labels[id]}</strong>`:""
   return `<section class="sample" data-v="${id}">${heading}<div class="demo" data-skin="b">${content(id)}</div></section>`
  }).join("")
@@ -495,7 +497,8 @@ $("game").onclick=()=>{$("game").blur();trace("Game sample active. Press W, A, S
 $("variants").onclick=e=>{if(e.target.dataset.design){design=e.target.dataset.design;draw();url()}}
 $("topics").onclick=e=>{if(e.target.dataset.topic){load(e.target.dataset.topic+"/"+design);url()}}
 function url(){history.replaceState(null,"","#"+topic+"/"+design)}
-$("reset").onclick=()=>{init();load(topic+"/"+design)}
+$("outlines").onchange=()=>draw()
+$("reset").onclick=()=>{$("outlines").checked=false;init();load(topic+"/"+design)}
 $("combat").onclick=toggleCombat
 $("refresh").onclick=()=>{trace("Refreshed the active view.",1);draw()}
 $("fault").onchange=e=>{s.condition=e.target.value;draw()}
