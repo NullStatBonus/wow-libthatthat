@@ -2,16 +2,18 @@
 
 20 December 2026 · [Owner review](mockups.md#combined-review) · [Audit](audit.md) · [Evidence by task](coverage.json) · [Measurements](measurements.md#m6-and-qualification) · [Milestones](reviews.md#milestone-reviews)
 
-**Decision pending.** Runtime and samples froze at `fabdba45a88638f0dce2ccd057dc994760a40aab`. The combined test ZIP and 40-flow capture use `94b5f0700a1de9cbb853b4e28a427aa5b18fc2e7`. Only tests, author guidance and review records changed between them. Compare with `git diff fabdba4 94b5f07 -- LibThatThat-1.0.lua samples vendor`. Runtime SHA-256 is `13f4f196b31dfd5687f0ed2f5fa2d698f5fbd35e9c7c705cae1b481430321239`.
+**Waiting for the owner’s in-game review before PR.** The refreshed practice addon and the 40-flow capture use `7972b4f810c4d2cb2d15b9388f729ea57778a6a2`. Runtime SHA-256 is `1577cefe53ea1a07acdc72530846dde81cce25e82397be6767f6e24465030d83`. Both client installations matched all 69 ZIP entries. After reloading, use `/ltttracker` for the borderless actions and 130-unit vendor list. Use `/lttcheck17` for the draft and focus check. See [trackers in context](../../docs/foundation/hud.html).
 
-The merge needs the owner’s combined review and green public and owner CI. Leave #91 separate. No tag. After merge, use the reviewed merge commit and the same runtime digest for consumer issues. No addon repins or deployments during qualification.
+The original combined review used `94b5f07` and the frozen runtime `fabdba4`. Startup benchmarks, the five-host rollback rehearsal and the three-backend recording below refer to that earlier build. The refreshed runtime adds 1,000 bytes. Only the tracker, two practice exercises and library inventory changed in the ZIP.
+
+The merge needs the owner’s combined review and green public and owner CI. Leave #91 separate. No tag. After merge, use the reviewed merge commit and the same runtime digest for consumer issues. Production addons stay on their current pins during qualification.
 
 ## What the tests establish
 
 | Check | Results | Limits |
 | --- | --- | --- |
-| [Coverage](../../tests/foundation/coverage/README.md) | 40 findings, 81 distinct named cases. Every required case passed on both simulated clients in all mapped packages. Each finding links to original source, supported composition, acceptance and residual host work. | This tests LTT. The five consuming UIs still need their own acceptance. |
-| Shared and release addons | Per client, 157 Vendor, 157 Warning, 54 SettingsFixture, 91 practice without Ace and 91 with Ace. Strict runs, zero skipped tests, zero handled errors. | Core HIGH. Real Ace and practice PARTIAL. Simulator globals are incomplete. No inference of native parity. |
+| [Coverage](../../tests/foundation/coverage/README.md) | 40 findings, 83 distinct named cases. Every required case passed on both simulated clients in all mapped packages. Each finding links to original source, supported composition, acceptance and residual host work. | This tests LTT. The five consuming UIs still need their own acceptance. |
+| Shared and release addons | Per client, 158 Vendor, 158 Warning, 54 SettingsFixture, 92 practice without Ace and 92 with Ace. Strict runs, zero skipped tests, zero handled errors. | Core HIGH. Real Ace and practice PARTIAL. Simulator globals are incomplete. No inference of native parity. |
 | [Startup, events and old versions](../../tests/starter.py) | 90 generated starter checks across both clients plus four generator checks. Three real loaders, overlapping owners, historical storage and missing CallbackHandler. The 38 input probes and 60 provider cells passed. Real Ace rollback also passed for frozen minors 8–16. | Stock CheckThat 1.5.0, enUS, Era 1.15.9.71313 and Forever 1.60.1.71427. A newer renderer supplied visual comparisons separately. |
 | [Cold replacement](../../tests/starter/rebuild.py) | Three clean starts, six directional replacements and six returns per client. Each boot sees one ZIP. Tested true, false, zero, unknown state, character mappings, inactive profiles, Cancel, one refresh per external profile change and reload. | These generated projects share one storage contract. Other addons still own their migrations. |
 | [Unchanged host packages](../../tests/foundation/manual-hosts/README.md) | Per client 23 stock and 7 observer installations, including 12 cold rollbacks. All 100 saved profile assignments matched across both clients. Both clients rejected a missing host and stale equal minor. | Four primary hosts had PARTIAL confidence. The isolated observer allows the actual CheckThat dependency. Its results are separate from stock. No private source or raw host data belongs in CI. |
@@ -24,8 +26,8 @@ The [release review](m6.md#corrections-from-verification) exercised stale inputs
 ## How to replay
 
 1. Use the [pinned CI tools](../../.github/workflows/verify.yml). Run `make verify test check-startup`, then `make test-starter test-foundation test-ace`, the [guide tests](../../docs/TOOLING.md#quickstart-verification) and `python3 -B tests/release_check.py --ace "$ACE_LIBS"`. Use the Ace build for the combined rehearsal. Rebuilding without the last command overwrites the local ZIP with the smaller test package.
-2. Follow the [capture instructions](../../tests/foundation/coverage/README.md) for the five raw reports and the expanded index. Retain `build/foundation/q0/94b5f0700a1de9cbb853b4e28a427aa5b18fc2e7` locally. Run the [manual comparison](../../tests/foundation/manual-hosts/README.md) separately with isolated, unmodified local archives.
-3. Open `build/foundation/release-17/index.html` locally. It contains the interactive examples, 40 task links, the six-state recording, inventories, capture digests and test guide. The local review ZIP SHA-256 is `4193e25f4172b0ca9ba5f68290816b3627fa0bfc56f19b2d9bb06e887e0459ce`. Other packages include different build metadata. Verify the runtime itself every time.
+2. Follow the [capture instructions](../../tests/foundation/coverage/README.md) for the five raw reports and the expanded index. Retain `build/foundation/q0/7972b4f810c4d2cb2d15b9388f729ea57778a6a2` locally. Run the [manual comparison](../../tests/foundation/manual-hosts/README.md) separately with isolated, unmodified local archives.
+3. Use `build/foundation/playtest-17/LTTReleaseCheck.zip` for the updated practice build. Its SHA-256 is `58040d9d09f6759ddafe6dd10eb2fcd2e99451dacc759cc0b79134f5ffd2b03f`. The initial gallery and recording in `build/foundation/release-17/index.html` retain the earlier ZIP. Other packages include different build metadata. Verify the runtime itself every time.
 
 ## Upgrade and cold rollback
 
