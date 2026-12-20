@@ -1,24 +1,28 @@
 # Build your first addon with LibThatThat
 
-**TrailKit** is a small working addon. It displays a greeting, remembers a separate preference for each profile and reports its embedded libraries. You will build one ZIP that loads on Classic Era and WoW Forever.
+**TrailKit** is a complete working starter addon. It opens a settings window, saves a separate greeting preference per profile and reports its embedded library versions. By the end of this walkthrough you will have one verified ZIP that loads cleanly on Classic Era and WoW Forever, plus offline tests that catch regressions before you launch the game.
 
-Have an addon already? [Connect one widget](integration.md). Want help from an agent? [Install the skill](#optional-agent-setup). Neither an agent nor the game is needed to try the [offline examples](../assets/review.html).
+Have an addon already? [Connect one widget](integration.md). Want help from an agent? [Install the skill](#optional-agent-setup). Neither an agent nor a game install is needed to try the [offline examples](../assets/review.html).
 
 ## Review before coding
 
+Previewing interactions in a browser catches layout, Cancel, Escape and focus issues in seconds before you touch Lua.
+
 Open `assets/review.html` from the skill folder in a browser. On GitHub, download the raw file first. Choose **Switch profiles** and turn off **Show greeting** on Home. Open **Profiles** and choose **Raid** under **Existing Profiles**.
 
-![Browser preview of the switch from Default to Raid with Cancel first](../assets/images/switch.png)
+![TrailKit browser preview showing the confirmation dialog when switching from Default to Raid with Cancel first](../assets/images/switch.png)
 
-Choose **Cancel** first. Default stays active. Repeat the selection and approve the switch. You should see one confirmation per attempt. Return to Default and check Home. Its greeting should still be off. Reloading this demo restores fictional data.
+Choose **Cancel** first and confirm **Default** stays active. Repeat the selection and approve the switch. You should see one confirmation per attempt. Switch back to **Default** and open **Home** to confirm its greeting is still off. Reloading the page resets the fictional data.
 
-For your own interface, [audit the player task](player-tasks.md#audit-first). Copy the HTML outside the shipping addon, replace the data and make each visible control work. Try short and long names, empty lists, errors, Cancel, Escape and typing in another field. Check 340, 580 and 940 px widths and a short window. Open the working mock for the owner and get explicit approval before implementing visual changes. Repeat for material revisions.
+When designing your own screen, [audit the player task](player-tasks.md#audit-first) first. Copy `review.html` outside the addon folder you plan to ship, swap in fictional data for your addon and make every visible control work. Test short and long names, empty lists, errors, Cancel, Escape and typing in another field across 340, 580 and 940 px widths plus a short window. Open the working mock for the owner and get explicit approval before writing visual Lua. Repeat the review for material design changes.
 
 ## Generate an approved starter
 
-Use a fresh folder and one shell session. The commands below work in a POSIX shell with Git, Python 3.9+, curl, tar and shasum. You need read access to the [LTT repository](https://github.com/NullStatBonus/wow-libthatthat). Stop if a command fails. The build creates new directories and leaves existing addons alone.
+Use a fresh working folder and one shell session. These commands run in a POSIX shell with Git, Python 3.9+, curl, tar and shasum, plus read access to the [LTT repository](https://github.com/NullStatBonus/wow-libthatthat). Stop immediately if any command fails. Nothing here modifies existing addons.
 
 ### 1. Get the library
+
+Cloning the pinned tag gives you the reviewed LTT runtime and the packaging scripts.
 
 ```sh
 PIN=617f688f80f56a14695883863dc699a361852948
@@ -28,11 +32,11 @@ git clone --branch v1.0.16 --depth 1 https://github.com/NullStatBonus/wow-libtha
 git -C "$LTT" rev-parse HEAD
 ```
 
-The printed commit must match `PIN`. The generator checks that revision and the runtime bytes. If you have that clean revision already, set `LTT` to its absolute path instead of cloning.
+The printed commit hash must match `PIN`. The starter generator verifies both that commit and the runtime bytes. If you already have a clean checkout at that exact revision, set `LTT` to its absolute path and skip the clone.
 
 ### 2. Prepare Ace3
 
-TrailKit uses AceDB for storage and Ace3 for ordinary registered settings. This step prepares the same source and license as [release CI](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/.github/workflows/verify.yml). If you already have the vetted modules plus `VERSIONS.txt` and `LICENSE-Ace3.txt`, set `ACE_LIBS` to that directory and skip the download.
+TrailKit uses AceDB for saved profiles and Ace3 for ordinary registered settings pages. Staging the pinned Ace3 archive gives you the exact modules and license tested in [release CI](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/.github/workflows/verify.yml). If you already have those vetted modules alongside `VERSIONS.txt` and `LICENSE-Ace3.txt`, set `ACE_LIBS` to that directory and skip the download.
 
 ```sh
 ACE_LIBS="$PWD/Ace3"
@@ -45,14 +49,18 @@ cp "$ACE_LIBS/LICENSE.txt" "$ACE_LIBS/LICENSE-Ace3.txt"
 echo "Commit: $ACE_PIN" > "$ACE_LIBS/VERSIONS.txt"
 ```
 
+Expect `ace3.tar.gz: OK` from `shasum` before unpacking.
+
 ### 3. Build and verify the ZIP
+
+This step generates the dual-client addon folder, starter tests and player archive, then checks that every packaged file matches the stage.
 
 ```sh
 python3 "$LTT/tools/starter.py" TrailKit "$OUT" --revision "$PIN" --ace "$ACE_LIBS"
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/TrailKit.zip"
 ```
 
-The first command generates these files. The second checks the archive against the folder.
+Confirm both commands exit cleanly and produce this layout.
 
 ```text
 TrailKitProject/
@@ -68,7 +76,7 @@ TrailKitProject/
 
 ## Test both clients
 
-For this step install LuaJIT and unzip. CheckThat runs Lua against simulated clients. If you already have a working CheckThat 1.5.0, set `CT` to its absolute executable path and configure both UI source variables. Otherwise run this once from the same folder.
+Running CheckThat offline verifies both Classic Era and WoW Forever load paths, profile persistence and upgrade behavior without opening the game. Install LuaJIT and `unzip` first. If you already have CheckThat 1.5.0 configured with both UI source variables, set `CT` to its absolute executable path. Otherwise run this setup once from the same folder.
 
 <details>
 <summary>Set up the standalone CheckThat toolkit</summary>
@@ -94,21 +102,23 @@ export CT_UI_SOURCE_FOREVER="$RUNNER/build/wus-forever"
 "$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source
 ```
 
-Expect **three tests per client**, six passes total. The tests cover a missing Profiles capability, preferences across profile changes and reload, and an upgrade with existing saved values. See [the tests](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/samples/starter/test_settings.lua).
+Expect **three tests per client**, six passes total. The suite checks the unavailable notice when Profiles is missing, preference isolation across profile switches and reload, and safe upgrades over existing saved values. See [the starter tests](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/samples/starter/test_settings.lua).
 
 ## Native checks
 
-On an authorized test installation, extract `TrailKit.zip` into `Interface/AddOns`. Confirm that `TrailKit/TrailKit_Vanilla.toc` sits one level below AddOns. Restart the client and enable TrailKit.
+Offline tests verify logic, while native clients verify fonts, sizing, focus and taint. On an authorized test installation, extract `TrailKit.zip` into `Interface/AddOns` so `TrailKit/TrailKit_Vanilla.toc` sits one folder below `AddOns`. Restart the client and enable **only** TrailKit.
 
-1. Type `/trailkit`. Home opens. Clear **Show greeting**.
-2. Choose **Profiles → New**, enter `Gathering` and click **Okay**. Home shows the new profile's default greeting.
-3. Switch back to **Default** using **Existing Profiles**. Accept one named confirmation. The greeting stays off.
-4. Try **Reset Profile → Cancel**, then `/reload`. Verify the preference survived. Compare **About** with `/trailkit diagnostics`.
-5. Repeat on the other client. Verify focus returns to chat after closing. Record these observations separately from simulated results.
+1. Type `/trailkit`. **Home** opens. Clear **Show greeting**.
+2. Open **Profiles**, enter `Gathering` under **New** and click **Okay**. Switch to **Home** and confirm the new profile starts with **Show greeting** enabled.
+3. Return to **Profiles** and select **Default** under **Existing Profiles**. Accept the single named confirmation and confirm **Show greeting** is still off.
+4. Click **Reset Profile**, choose **Cancel**, then run `/reload`. Confirm your preference survived and compare **About** with `/trailkit diagnostics`.
+5. Repeat on the other client. Close the window and type in chat to confirm keyboard focus returned cleanly. Record these live results separately from simulated runs.
 
 ## Make your first change
 
-For a German client, change the translation of `Hello!` in `Locales.lua`. For English, edit the greeting in `Main.lua` and update the matching key in `Locales.lua`. To add another interaction, pick a [tested recipe](player-tasks.md) and bind it to a real event or button. Add a matching assertion under `tests/`. The first ZIP is a snapshot. Build another after editing.
+Edit the greeting to confirm your edit-test-package loop works end to end. For a German client, update the translation of `Hello!` in `Locales.lua`. For English, edit the greeting text in `Main.lua` and update its matching key in `Locales.lua`.
+
+To add another interaction, pick a [tested recipe](player-tasks.md), bind it to a real event or button and add a matching assertion under `tests/`. The original `TrailKit.zip` is a snapshot from generation, so re-run tests and build a fresh verified ZIP after every edit.
 
 ```sh
 "$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source
@@ -116,21 +126,23 @@ python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --package "$OUT/review.zip"
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/review.zip"
 ```
 
+Extract `review.zip` into your test client, reload and run `/trailkit` to see your updated greeting live.
+
 ## Troubleshooting
 
 | Symptom | First check |
 | --- | --- |
-| Generator refuses the output | Pick a new directory. Keep any existing project intact. |
-| No slash command | Check the ZIP root, matching client manifest, file case and load errors. |
-| Blank settings or double writes | Register the tree once. Use one writer and keep layout read-only. |
-| Progress is invisible | Anchor to a visible parent. Use `Render` before `Update` and again after `Clear`. |
-| CheckThat reports `expected commit` | The selected UI source belongs to another toolkit version. Use the matching runner’s setup above in a fresh directory and export both paths again. Keep any other checkout intact. |
-| Test cannot load tooltip helpers | Verify the runner, both UI source paths and the Era helper preparation step. |
-| Library missing, too old or partial | [Check the provider](integration.md#check-the-provider) and test with only this addon enabled. |
+| Generator refuses the output folder | Pick a new directory that does not exist yet so any prior project stays intact. |
+| `/trailkit` does nothing in game | Verify `TrailKit/TrailKit_Vanilla.toc` or `TrailKit_Camelot.toc` sits one level below `AddOns`, check filename case and look for Lua load errors. |
+| Blank settings page or double writes | Register the AceConfig tree once, keep one writer and never mutate saved data during render. |
+| Progress meter stays invisible | Anchor it to a visible parent with nonzero dimensions, and call `Render` before `Update` and again after `Clear`. |
+| CheckThat reports `expected commit` | The exported UI source belongs to a different toolkit version. Run the matching toolkit setup above in a fresh folder and export both paths again. |
+| Tests cannot load tooltip helpers | Confirm `$CT`, `CT_UI_SOURCE_ERA`, `CT_UI_SOURCE_FOREVER` and the Era `--helper GameTooltipMixin.OnLoadGameTooltip` step all completed cleanly. |
+| Library missing, older or partial | [Check the provider](integration.md#check-the-provider) and test with only your addon enabled so another addon cannot mask a packaging error. |
 
 ## Optional agent setup
 
-Copy the **entire** skill from the documentation checkout you are reading. Use the latest documentation with the runtime pin above. Run this from your consumer repository, outside the folder you package.
+Copy the **entire** skill folder from your local LTT checkout into your consumer repository, outside the addon folder you package for players. Keep the latest documentation aligned with the runtime pin above.
 
 ```sh
 SOURCE=/absolute/path/to/wow-libthatthat/skills/ltt-addon-quickstart
@@ -139,4 +151,4 @@ mkdir -p .agents/skills
 test ! -e "$DEST" && test ! -L "$DEST" && cp -R "$SOURCE" "$DEST"
 ```
 
-If the destination exists, inspect it before replacing anything. Start a fresh session and try `$ltt-addon-quickstart Audit my addon and suggest a widget for low supplies. Advice only.` Expect a public API, supporting evidence, safe fallback and observable test.
+If `.agents/skills/ltt-addon-quickstart` already exists, inspect it before replacing anything. Start a fresh session and try `$ltt-addon-quickstart Audit my addon and suggest a widget for low supplies. Advice only.` Expect a concrete public API, cited evidence, a safe fallback and an observable check with zero file edits.

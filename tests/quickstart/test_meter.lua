@@ -1,4 +1,14 @@
 local ct=...
+ct.test("README tracker selects once without claiming keyboard input",function(ctx)
+    local example=assert(ctx.ns.example)
+    local list=example.list
+    list.rows[1]:Click()
+    ctx.same(example.clicks,{{"Inspecting","linen"}})
+    example.rows[1]=nil
+    assert(list.Refresh())
+    ctx.ok(not list.frame:IsKeyboardEnabled())
+end)
+
 ct.test("first widget works without Ace and reuses one meter",function(ctx)
     ctx.eq(LibStub("AceGUI-3.0",true),nil)
     ctx.slash("/lttmeter")

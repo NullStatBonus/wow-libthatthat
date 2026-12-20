@@ -64,10 +64,13 @@ with TemporaryDirectory() as temp:
     guide = (ROOT / "docs/INTEGRATION.md").read_text()
     manifest = re.search(r"```text\n(.*?)\n```", guide, re.S)[1]
     script = re.search(r"```lua\n(.*?)\n```", guide, re.S)[1]
+    tracker = re.search(r"```lua\n(.*?)\n```", (ROOT / "README.md").read_text(), re.S)[1]
     for client, interface in (("Vanilla", 11509), ("Camelot", 16001)):
         (host / f"MeterExample_{client}.toc").write_text(
             f"## Interface: {interface}\n## Title: MeterExample\n{manifest}\n")
-    (host / "Meter.lua").write_text(script + "\n")
+    (host / "Meter.lua").write_text(
+        script + "\nlocal clicks = {}\nlocal function print(...) clicks[#clicks+1] = {...} end\n"
+        + tracker + "\nns.example = {list=list, rows=rows, clicks=clicks}\n")
     copyfile(HERE / "test_meter.lua", tests / "test_meter.lua")
     check(ct, "test", host, "--tests", tests, "--client", "both", "--strict", "--ui-source")
     check(sys.executable, ROOT / "tools/inventory.py", host, "--package", Path(temp) / "MeterExample.zip")

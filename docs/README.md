@@ -1,40 +1,66 @@
 # Addon author handbook
 
-[First addon](../skills/ltt-addon-quickstart/references/first-addon.md) · [Existing addon](INTEGRATION.md) · [Agent guide](AGENT-GUIDE.md) · [Offline examples](EXAMPLES.md)
+[Start from scratch](../skills/ltt-addon-quickstart/references/first-addon.md) · [Add to an existing addon](INTEGRATION.md) · [Work with an agent](AGENT-GUIDE.md) · [Offline browser examples](EXAMPLES.md)
 
-Start with what the player needs to do. The examples target [1.0.16](../CHANGELOG.md). Older version numbers in reference titles indicate when a feature appeared. Check the active provider before using it.
+Use this handbook to pick the right LibThatThat (LTT) API for your player task and follow the path from prototype to verified ZIP. All guides target [v1.0.16](../CHANGELOG.md) (LibStub minor **16**) on Classic Era and WoW Forever.
 
-## Choose a widget
+## Pick your path
 
-| Player task | Use | Your addon supplies |
+1. **First time with LTT.** [Build TrailKit](../skills/ltt-addon-quickstart/references/first-addon.md) to see a complete addon with settings, profiles, localization, dual-client tests and a verified ZIP.
+2. **Adding LTT to an existing addon.** [Walk through one standalone widget](INTEGRATION.md) with no Ace3 dependency, then expand page by page.
+3. **Working with an agent.** [Install and verify the quickstart skill](AGENT-GUIDE.md) so the agent recommends public APIs, produces an HTML preview for approval and checks the packaged ZIP.
+
+## Choose an API by player task
+
+Start with what the player needs to do. LTT draws the interface and returns user choices. Your addon owns the data, rules, localization, saved variables and protected actions.
+
+### Lists, trackers and data
+
+| Player task | Start with | Your addon supplies |
 | --- | --- | --- |
-| Notice a shortage and inspect an item | [`NewTracker`](../skills/ltt-addon-quickstart/references/player-tasks.md#supplies) | Thresholds, counts and the click action |
-| Find a row in a long list | [`NewList`](GALLERY-LISTS.md) | Stable IDs, row data and selection |
-| Compare numbers or trends | [Charts and sparklines](STANDALONE.md#charts-and-sparklines) and [sortable tables](GALLERY-LISTS.md#sort-a-fixed-height-table) | Units, time boundaries and sort keys |
-| Browse the same collection as tree, ledger or gallery | [`NewCollectionBrowser`](COLLECTIONS.md) | Groups, item identity and detail data |
-| Inspect items in bags or tooltips | [Item cues](WIDGETS.md#item-cues-and-actions), [tint and Shift refresh](ITEM-PARITY.md) | Item lookup and provider anchors |
-| Choose an action or filter a menu | [Buttons and focus](BUTTONS.md), [action menus and search](GALLERY-ACTIONS.md) | Availability, reason and callbacks |
-| Enter an amount, percentage or price | [Controls](STANDALONE.md), [settings rows and money](WIDGETS.md#settings-rows-and-money) | Limits, validation, integer copper and a single setter |
-| Change preferences | [`NewSettingsWindow`](SETTINGS.md), [fields and appearance](WIDGETS.md), [forms, color and sound](SHARED.md) | Localization, settings tree, preferences and playback |
-| Manage profiles | [`NewProfilesPage`](PROFILES.md) | A read-only snapshot and one approved operation |
-| Dock a panel, move it or restore it | [Companion windows](INTEGRATION.md#companion-windows), [movement](REFERENCE.md#move), [placement](GALLERY.md) | The Blizzard frame, saved position and lock rules |
-| Follow a scan, including an unknown total | [`NewProgress` walkthrough](INTEGRATION.md#show-your-first-widget) | Counts, lifecycle and cancellation |
-| Confirm a decision or see a notification | [Decisions and feedback](WIDGETS.md#decisions-and-feedback), [shared notification space](NOTICES.md) | Consequences, eligibility, timing and sound |
-| Copy a fixed report or select live text | [Snapshot](../skills/ltt-addon-quickstart/references/player-tasks.md#snapshot), [history and paste](GALLERY-TEXT.md) | Safe fields, redaction and validation |
-| Read chat or debug a problem | [Local chat](COMMUNICATIONS.md#local-chat-api), [logging](LOGGING.md) | Levels, privacy, storage and retention |
-| Learn a workflow | [Tutorials](INTEGRATION.md#tutorials) | Approved steps and real control anchors |
+| Watch a short list of low supplies and click an item | [`NewTracker`](../skills/ltt-addon-quickstart/references/player-tasks.md#supplies) | Thresholds, filtered counts and the click handler |
+| Scroll a long list with mixed row heights | [`NewList`](GALLERY-LISTS.md) | Stable string IDs, row measurement and selection |
+| Compare totals or trends over time | [`NewChart`](STANDALONE.md#charts-and-sparklines) and [`NewDataTable`](GALLERY-LISTS.md#sort-a-fixed-height-table) | Units, date boundaries, sort order and detail lookup |
+| Browse grouped items as a tree, ledger or gallery | [`NewCollectionBrowser`](COLLECTIONS.md) | Groups, item IDs, filters and detail data |
+| Inspect bag items and Shift tooltips | [Item cues](WIDGETS.md#item-cues-and-actions) and [tooltip parity](ITEM-PARITY.md) | Item lookup, protection rules and provider anchors |
 
-## Assemble a screen
+### Inputs, settings and profiles
 
-![Illustrative loot browser showing a selected sword in a scrolling list and the matching detail view](images/loot.png)
+| Player task | Start with | Your addon supplies |
+| --- | --- | --- |
+| Click an action or filter a menu | [Buttons and focus](BUTTONS.md) and [action menus](GALLERY-ACTIONS.md) | Availability, disabled reasons and callbacks |
+| Enter a number, percentage or gold/silver/copper price | [Standalone controls](STANDALONE.md) and [settings rows](WIDGETS.md#settings-rows-and-money) | Limits, validation, integer copper and one setter |
+| Configure addon preferences | [`NewSettingsWindow`](SETTINGS.md), [fields and appearance](WIDGETS.md) and [forms, color and sound](SHARED.md) | Localization, one AceConfig tree and saved preferences |
+| Switch, create, copy, reset or delete profiles | [`NewProfilesPage`](PROFILES.md) | A read-only snapshot and one approved operation handler |
 
-*Browser study of a loot list.* Keep one item ID for the row and detail panel. When the player returns, restore selection by ID, then [reveal the row](GALLERY-LISTS.md#reveal-a-key-in-a-mixed-height-list). Your addon owns the artwork, item rules and saved selection. Use [a window and independent controls](STANDALONE.md) for a custom layout.
+### Windows, feedback and diagnostics
 
-## Before release
+| Player task | Start with | Your addon supplies |
+| --- | --- | --- |
+| Dock a panel beside a Blizzard frame, move or restore it | [Companion windows](INTEGRATION.md#companion-windows), [movement](REFERENCE.md#move) and [position recovery](GALLERY.md#window-recovery) | The Blizzard host frame, saved coordinates and lock rules |
+| Follow a multi-step scan with or without a known total | [`NewProgress` walkthrough](INTEGRATION.md#show-your-first-widget) | Scan scheduling, counts, cancellation and labels |
+| Confirm a risky action or show an alert | [Decisions and status](WIDGETS.md#decisions-and-feedback) and [shared notifications](NOTICES.md) | Consequences, eligibility checks, timing and sound |
+| Copy a frozen support report or read live history | [Copy snapshot](../skills/ltt-addon-quickstart/references/player-tasks.md#snapshot) and [inline history](GALLERY-TEXT.md) | Redaction allowlist, retention and validation |
+| Format chat lines or record debug logs | [Local chat](COMMUNICATIONS.md#local-chat-api) and [logging](LOGGING.md) | Log levels, privacy rules and storage |
+| Walk a player through a screen | [Tutorials](INTEGRATION.md#tutorials) | Approved steps and visible control anchors |
 
-1. [Audit the integration](ADOPTION.md#start-with-an-audit). Trace the player's route, decide which code goes away and identify which data must survive.
-2. [Review a working browser example](EXAMPLES.md) with fictional data and get approval for visual changes. The [UX contract](UX-CONTRACT.md) describes the behavior shared by this addon family.
-3. [Check the package and diagnose failures](TOOLING.md). Test once with only this addon enabled. Then check mixed versions and both native clients.
-4. For a version change, review the [embed contract](REFERENCE.md#embed-contract), [changelog](../CHANGELOG.md) and [release roadmap](../ROADMAP.md).
+## Combine widgets into one screen
 
-Working on LTT itself? See [contributor setup](../CONTRIBUTING.md), [library verification](VERIFICATION.md) and [earlier design studies](EXAMPLES.md#design-archive).
+![Illustrative browser mockup of a loot browser with a selected sword in a scrolling list and its matching detail panel](images/loot.png)
+
+*Illustrative browser mockup.* Share one stable string ID across connected views, such as a list row and its detail panel, or a chart bar and a data table row. When the player returns to the screen, restore the selection by ID and [reveal the row](GALLERY-LISTS.md#reveal-a-key-in-a-mixed-height-list). Use [a standalone window and controls](STANDALONE.md) when you need a custom layout outside Settings.
+
+## Before you ship
+
+1. **Audit what exists.** [Trace each player route](ADOPTION.md#start-with-an-audit) to see what code you can remove and what saved data must survive.
+2. **Approve a working browser mockup.** [Build a local HTML preview](EXAMPLES.md) with fictional data and get owner approval before writing visual Lua. Check your design against the [shared UX contract](UX-CONTRACT.md).
+3. **Verify the package and test both clients.** [Run the inventory check and troubleshoot issues](TOOLING.md). Test with only your addon enabled first, then check mixed LTT versions on Classic Era and WoW Forever.
+4. **Check version contracts.** Before upgrading or rolling back, review the [embed contract](REFERENCE.md#embed-contract), [changelog](../CHANGELOG.md) and [roadmap](../ROADMAP.md).
+
+## Deep reference
+
+Older version numbers in reference titles show when a feature first appeared. Always check the active LibStub provider and required methods before calling an API.
+
+- **Core contracts.** [Embedding, surfaces and movement](REFERENCE.md) · [Shared settings shell](SETTINGS.md) · [Profiles](PROFILES.md) · [Shared UX contract](UX-CONTRACT.md)
+- **Widget details.** [Standalone controls and charts](STANDALONE.md) · [Settings rows, trackers and cues](WIDGETS.md) · [Minor 15 interactions](GALLERY.md) · [Collections](COLLECTIONS.md) · [Buttons and focus](BUTTONS.md)
+- **Contributing to LTT.** [Contributor setup](../CONTRIBUTING.md) · [Library verification](VERIFICATION.md) · [Earlier design archive](EXAMPLES.md#design-archive)

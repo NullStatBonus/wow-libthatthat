@@ -1,10 +1,10 @@
 # Build, verify and troubleshoot
 
-Creating a new addon? [Build TrailKit from an empty directory](../skills/ltt-addon-quickstart/references/first-addon.md). It includes a working settings page, both manifests, Ace3 and tests. To choose your next interaction, see the [player task recipes](../skills/ltt-addon-quickstart/references/player-tasks.md). For an existing project [stage the library first](INTEGRATION.md#package-a-copy).
+Starting a new addon? [Build TrailKit from an empty directory](../skills/ltt-addon-quickstart/references/first-addon.md) for a complete settings window, dual manifests, Ace3 and offline tests. Looking for your next widget? Browse the [player task recipes](../skills/ltt-addon-quickstart/references/player-tasks.md). Integrating an existing project? [Stage the library first](INTEGRATION.md#package-a-copy).
 
 ## Existing hosts
 
-Verify the exact folder you plan to ship. Set `LTT` to the reviewed checkout and `ADDON` to the folder containing the two manifests. Use a fresh destination outside that folder.
+Run these three commands before handing a ZIP to players. They inspect your staged addon's load order and hashes, package a clean player archive and confirm the ZIP matches your stage byte for byte. Set `LTT` to your reviewed checkout, `ADDON` to the folder containing both `.toc` manifests and `ZIP` to a destination outside `ADDON`.
 
 ```sh
 LTT=/absolute/path/to/ltt-source
@@ -15,29 +15,29 @@ python3 "$LTT/tools/inventory.py" "$ADDON" --package "$ZIP"
 python3 "$LTT/tools/inventory.py" "$ADDON" --verify "$ZIP"
 ```
 
-1. The inventory follows direct and XML entries on both clients. Check the declared libraries, order and hashes. LTT 1.0.16 reports minor `16` and runtime SHA-256 `d2a926ea3f70381be3ff81cdb26c7b1aa0cf041cf6837fa1ac4f80b3d162dd43`.
-2. The package contains one top-level addon folder. Keep adjacent `tests/`, `tools/`, `.agents/` and mockups outside that folder.
-3. Verification compares the ZIP with the stage, including paths, case and bytes. Repeat it **after** any downstream packaging step. For an existing ZIP, skip the package command and point `ZIP` at the existing file.
+1. **Inventory check.** Follows direct TOC lines and nested XML on both clients to verify declared libraries, load order and hashes. LTT 1.0.16 reports minor `16` and runtime SHA-256 `d2a926ea3f70381be3ff81cdb26c7b1aa0cf041cf6837fa1ac4f80b3d162dd43`.
+2. **Clean packaging.** Writes one top-level addon folder inside the ZIP. Keep `tests/`, `tools/`, `.agents/` and browser mockups outside `ADDON` so they never ship to players.
+3. **Archive verification.** Compares the ZIP against `ADDON` for paths, filename case and exact bytes. Re-run `--verify` **after** any downstream packager. To check an archive you already built, skip `--package` and point `ZIP` at that file.
 
-For a trusted addon with its own CheckThat tests, run `"$CT" test "$ADDON" --tests /absolute/path/to/tests --client both --strict --ui-source`. [Prepare the toolkit](../skills/ltt-addon-quickstart/references/first-addon.md#test-both-clients) if necessary. Test the addon alone on both native clients. Verify upgrade, reload, focus, Escape and retained preferences. Run cross-addon checks separately when relevant. [Release CI and optional manual checks](VERIFICATION.md#release-candidate-checks) are independent.
+For an addon with CheckThat tests, run `"$CT" test "$ADDON" --tests /absolute/path/to/tests --client both --strict --ui-source` ([set up CheckThat](../skills/ltt-addon-quickstart/references/first-addon.md#test-both-clients) if needed). Always test your addon **alone** on both native clients to verify upgrades, `/reload`, focus, Escape and saved preferences before testing alongside other addons. [Release CI and optional manual checks](VERIFICATION.md#release-candidate-checks) are tracked separately.
 
 ## Troubleshooting
 
-| Symptom | What to inspect |
+| Symptom | What to check and fix |
 | --- | --- |
-| The builder rejects the pin | Run `git -C "$LTT" rev-parse HEAD`. Use the chosen full commit, unchanged runtime bytes and an output folder that does not exist. |
-| `ns.LTTProvider` is nil | In both manifests check that `Versions.lua` runs in your addon's namespace before the first caller. |
-| Provider returns `missing`, `older` or a method name | Check LibStub first, then minimum minor, then every method. Compare the active provider with `ns.LibThatThatPins`. A second addon can hide a packaging error. |
-| Inventory reports stale metadata | Rebuild using only the loaded modules. Check nested XML order, licenses, case and duplicate declarations. Regenerate `Versions.lua`. |
-| A control never appears | Anchor it to a visible parent with usable dimensions. Check return reasons. A cleared progress meter needs `Render` before `Update`. |
-| Profiles says unavailable | Check [the minor 16 descriptor](PROFILES.md#mount-once), host lock and `read` result. Registered Ace groups cannot supply this page. |
-| Profiles opens two confirmations | Remove the host or Ace confirmation wrapper. Keep validation and call the raw operation once after LTT approval. |
-| Copy returns `options` | Store `LibStub("AceGUI-3.0", true)` in one local before calling `NewCopyWindow(gui)`. |
-| It only works alongside another addon | Verify your ZIP alone first. Compare the packaged hash and observed minor in both load orders. Equal minors keep the first copy. |
+| The builder rejects the pin | Run `git -C "$LTT" rev-parse HEAD`. Pass that exact full commit, keep runtime bytes unmodified and choose an output directory that does not exist yet. |
+| `ns.LTTProvider` is nil | Check both `.toc` manifests and ensure `Libs/LibThatThat-1.0/Versions.lua` loads in your addon's namespace before your first caller. |
+| Provider returns `missing`, `older` or a method name | Verify `LibStub.lua` loads first, check the minimum minor, and check every required method name. Compare the active provider against `ns.LibThatThatPins` with only your addon enabled. |
+| Inventory reports stale metadata | Re-run `embed.py` pointing `--ace` only at modules your manifests actually load. Check nested XML order, licenses, filename case and duplicate entries, then regenerate `Versions.lua`. |
+| A control never appears | Anchor it to a visible parent with nonzero width and height, and print any `nil, reason` return. After `meter.Clear()`, call `Render` again before `Update`. |
+| Profiles displays an unavailable notice | Verify you pass [the minor 16 `NewProfilesPage` descriptor](PROFILES.md#mount-once) directly, and check your host lock or `read()` return. Registered Ace groups cannot render Profiles. |
+| Profiles opens two confirmations | Delete any Ace confirmation wrapper or custom dialog around profile actions. Keep validation in `apply` and call raw AceDB or host methods once after LTT approval. |
+| `NewCopyWindow` returns `"options"` | Store `local gui = LibStub("AceGUI-3.0", true)` in a local variable before calling `lib.NewCopyWindow(gui)` so the minor is not passed as options. |
+| It works only when another addon is enabled | Test your ZIP alone first, then compare packaged SHA-256 and observed minor in both load orders. When two addons ship the same minor, the first one loaded wins. |
 
 ## Quickstart verification
 
-When maintaining the author guides, use the [release test setup](../.github/workflows/verify.yml) and the [installed skill](AGENT-GUIDE.md#install-the-skill). With `CT`, `ACE_LIBS`, both UI sources and Playwright configured, run from LTT's root.
+When maintaining the author guides, use the [release test setup](../.github/workflows/verify.yml) and the [installed skill](AGENT-GUIDE.md#install-the-skill). With `CT`, `ACE_LIBS`, both UI sources and Playwright configured, run these checks from LTT's root.
 
 ```sh
 make verify
@@ -45,14 +45,14 @@ CT="$CT" python3 -B tests/quickstart/check.py "$ACE_LIBS"
 node tests/quickstart/browser.cjs
 ```
 
-The first command checks the documentation pin, links and library contracts. The Python check runs TrailKit and the guide snippets on both simulated clients, then the first-widget walkthrough in a separate addon without Ace3. The browser test covers five tasks at seven widths. All sample data is fictional. A complete native or unaided human walkthrough is separate evidence.
+`make verify` checks the documentation pin, links and library contracts. `check.py` generates TrailKit, runs all guide snippets on both simulated clients and exercises the no-Ace3 progress walkthrough in a separate host. `browser.cjs` tests all five interactive tasks across seven widths using fictional TrailKit data. Complete native client runs and unaided human walkthroughs are recorded separately.
 
 ### Refresh on release
 
-1. Check the tag, full revision, runtime hash, feature floors and dependency pins. Update the author walkthroughs and the installed skill together.
-2. Repeat the commands above. Open the guide and check each picture against the example. When visible behavior changes, recapture that state without player data.
-3. Validate the skill, install a fresh copy and run the [audit exercise](AGENT-GUIDE.md#audit-an-existing-addon). With Codex skill-creator installed and PyYAML available, use `python3 "$CODEX_HOME/skills/.system/skill-creator/scripts/quick_validate.py" skills/ltt-addon-quickstart`.
-4. Record what you actually tested. Keep the versioned reference and [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) separate from host rollout.
+1. Verify the tag, full Git revision, runtime SHA-256 hash, feature floors and dependency pins, then update the author walkthroughs and installed skill together.
+2. Re-run the three verification commands above, open the guides and compare each mockup image against the live example. Recapture changed visuals with fictional data only.
+3. Validate the skill, install a fresh copy and run the [audit exercise](AGENT-GUIDE.md#audit-an-existing-addon). With Codex skill-creator and PyYAML installed, run `python3 "$CODEX_HOME/skills/.system/skill-creator/scripts/quick_validate.py" skills/ltt-addon-quickstart`.
+4. Record exactly what you tested, keeping the versioned reference and [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) separate from host rollouts.
 
 <details>
 <summary>Historical setup times and previous trials</summary>

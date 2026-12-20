@@ -2,31 +2,31 @@
 
 [Try five interactive examples](../assets/review.html) · [Review a design and start an addon](first-addon.md) · [Integrate an existing addon](integration.md) · [Full component guide](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/WIDGETS.md)
 
-Download the HTML file and open it locally. Choose a task, try the controls, and read the notes next to the example. Each picture below is a browser preview using fictional data. Lua examples focus on the shared component. Supply the surrounding controls and styling in your addon. No agent or game installation is required.
+Pick the player task below to see a working browser preview and a CI-tested Lua snippet you can copy directly into your addon. Download `review.html` and open it locally to try every control with fictional TrailKit data before launching the game. Each Lua snippet focuses on the shared LTT widget while your addon provides the surrounding frame, data and business rules.
 
-**1.0.16 · LibStub minor 16** [`617f688f80f56a14695883863dc699a361852948`](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/LibThatThat-1.0.lua) on Classic Era and WoW Forever. The examples require this reviewed source or a verified compatible provider. A packaged 1.0.14 does not include the new history and progress APIs.
+**1.0.16 · LibStub minor 16** [`617f688f80f56a14695883863dc699a361852948`](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/LibThatThat-1.0.lua) on Classic Era and WoW Forever. These recipes require this reviewed source or a verified compatible provider. A packaged 1.0.14 copy does not include the minor 15 history and progress APIs.
 
 ## Audit first
 
-Write down the player's task, trigger, screen, client, data source and possible side effects. For an existing addon, trace each entry point to its frame. Note direct Ace presentation, wrappers, pooled access, duplicated code, native actions and fallbacks. Check both manifests, packaged files and active provider separately. Mark missing evidence unknown. Record [the audit](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/ADOPTION.md#start-with-an-audit) in the integration issue before implementation, with permission to post.
+Before writing Lua, write down the player's task, trigger, screen, target clients, data source and side effects. In an existing addon, trace each slash command, event and launcher to its actual frame. Note direct Ace rendering, custom wrappers, pooled frame access, duplicated layout code, native actions and fallbacks. Inspect both TOC manifests, packaged files and the active provider separately, and mark unobserved facts unknown. Record [the audit](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/ADOPTION.md#start-with-an-audit) in the integration issue before implementation, with permission to post.
 
 | Player goal | Start here | What the addon decides |
 | --- | --- | --- |
-| [See low supplies and inspect one](#supplies) | `NewTracker` for a small list with a selection callback | Low threshold, counts and what inspection opens |
+| [See low supplies and inspect one](#supplies) | `NewTracker` for a compact list with a selection callback | Low threshold, counts and what inspection opens |
 | [Compare days and inspect a result](#days) | `NewChart` for the pattern and `NewDataTable` for exact values | Date boundaries, formatting and detail by ID |
-| [Copy diagnostics](#snapshot) | `NewCopyWindow` for a frozen report. `NewMultiline` for changing inline history | Redaction, retention and export |
+| [Copy diagnostics](#snapshot) | `NewCopyWindow` for a frozen report, or `NewMultiline` for live inline history | Redaction allowlist, retention and export |
 | [Edit settings and switch profiles](#settings) | `NewSettingsWindow` and the complete `NewProfilesPage` descriptor | AceDB or native store, locks, callbacks and registration |
-| [Follow a scan](#scan) | `NewProgress` with text while the total is unknown | Scan lifecycle, counts, cancellation and messages |
+| [Follow a scan](#scan) | `NewProgress` with a text label while the total is unknown | Scan lifecycle, counts, cancellation and messages |
 
-**Check the provider at use time.** The generated `ns.LTTProvider(minimum, ...)` checks active LibStub minor and every named method. An older consumer helper may check just one method. Inspect its implementation and check every required method. A second addon can supply the active copy. The first copy at the same minor wins, so compare hashes as well. On failure explain the unavailable feature. Keep safe existing paths for ordinary tasks. Profiles never falls back to another renderer. Never touch a pooled control. Preserve independent installs, Blizzard protected actions and host-owned transactions.
+**Check the provider at use time.** The generated `ns.LTTProvider(minimum, ...)` verifies both the active LibStub minor and every named method. Older consumer helpers sometimes check only one method, so inspect the helper and verify every required method explicitly. Another addon can supply the active LibStub copy, and the first copy at the same minor wins, so compare SHA-256 hashes as well. When a capability is unavailable, explain why and keep safe existing paths for ordinary tasks. Profiles never falls back to another renderer. Never touch pooled controls, and preserve independent installs, Blizzard protected actions and host-owned transactions.
 
-The floors below identify the first public capability. The examples require **16** for Profiles and **15** for the other tasks. For an older pin check that revision's options, dependencies and interaction tests. After [browser approval](first-addon.md#review-before-coding), append the desired Lua block to the generated `Main.lua` unless instructed otherwise. The starter supplies `name`, `ns` and the locale table `L`. Use the addon’s visible content frame as `parent`. Construct once per parent, refresh on changes and hide with the parent. Handle `nil, reason` at the call site. Assertions below check fixed example inputs.
+Each section lists the first minor that introduced the API. These recipes require **16** for Profiles and **15** for the other tasks. After [browser approval](first-addon.md#review-before-coding), append the Lua block to TrailKit's `Main.lua` (which already provides `name`, `ns` and `L`), or adapt `L` to your own locale table. Pass your addon's visible content frame as `parent`, construct each controller once per parent, refresh on data changes and hide with the parent. Always handle `nil, reason` at the call site.
 
 ## Supplies
 
-![Tracker with low supplies and an explanation of the selection callback](../assets/images/example.png)
+![TrailKit supplies tracker with three low items, Linen cloth selected at 2 of 8, and the selection callback note](../assets/images/example.png)
 
-[Tracker contract](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/WIDGETS.md) · [Try inspection](../assets/review.html#supplies) · basic tracker since 6, compact rows since 9. Use minor 15 or later for idle keyboard release.
+[Tracker contract](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/WIDGETS.md) · [Try inspection](../assets/review.html#supplies) · basic tracker since 6, compact rows since 9, idle keyboard release since 15.
 
 ```lua
 function ns.Supplies(parent, inspect)
@@ -43,11 +43,13 @@ function ns.Supplies(parent, inspect)
 end
 ```
 
-Call `ns.Supplies(parent, function(id) print(id) end)`. Selecting Linen cloth sends `"linen"` once. Replace the fictional rows with your filtered inventory. Use unique, nonempty string IDs (convert numeric item IDs with `tostring`), localize labels, and call `list.Refresh()` after counts change. The illustrated icons stand in for optional host-formatted inline textures in the title. Remove hand-built buttons, scrolling and key handlers. The host decides what is low and rechecks actions. Without a safe tracker, keep a read-only count or the existing accessible list. Verify chat still accepts typing before and after refresh, Escape and hide/show.
+**Try it and see it work.** Call `ns.Supplies(parent, function(id) print(id) end)`. Clicking **Linen cloth** prints `"linen"` once. Emptying `rows` and calling `list.Refresh()` displays **Stocked up**. Typing when the tracker is idle still goes straight to chat.
+
+**Adapt to your addon.** Replace `rows` with your filtered inventory using unique, nonempty string IDs (`tostring(itemID)` for numeric IDs) and localized labels, then call `list.Refresh()` when counts change. The preview icons represent optional host-formatted inline textures in `title`. Delete hand-built row buttons, scroll code and custom key handlers. Your addon still owns low thresholds and action checks. If `NewTracker` is unavailable, keep a read-only count or existing accessible list. Verify chat accepts typing before and after refresh, Escape and hide/show.
 
 ## Days
 
-![Tuesday selected on both the chart and the table at 18 items](../assets/images/days.png)
+![TrailKit daily bar chart and matching totals table with Tuesday selected at 18 items in both views](../assets/images/days.png)
 
 [Chart and table contract](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/STANDALONE.md) · [Try a day](../assets/review.html#days) · both since 7.
 
@@ -74,11 +76,13 @@ function ns.Days(parent, inspect)
 end
 ```
 
-Call `ns.Days(parent, function(id) print(id) end)`. Tuesday's bar and row both send `"tue"`. Replace custom plotting and row pooling. Join numeric observations and localized strings by ID. The host decides how to display gaps versus zero and opens the requested detail. If only precise lookup matters or the chart is missing, use a verified table alone. Otherwise retain a short text summary.
+**Try it and see it work.** Call `ns.Days(parent, function(id) print(id) end)`. Clicking Tuesday's bar in the chart or Tuesday's row in the table both send `"tue"` to `inspect`.
+
+**Adapt to your addon.** Join numeric series values and localized strings under one shared row ID so both views stay synchronized. Delete custom bar-drawing and row-pooling code. Your addon decides how to represent gaps versus zeros and what detail opens on click. If only exact lookup matters or `NewChart` is missing, use a verified `NewDataTable` alone or keep a short text summary.
 
 ## Snapshot
 
-![Only the two safe lines of diagnostic text selected for copying](../assets/images/snapshot.png)
+![TrailKit diagnostic snapshot dialog with only two safe lines selected for copying](../assets/images/snapshot.png)
 
 [Copy contract](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/BUTTONS.md) · [Try a snapshot](../assets/review.html#snapshot) · copy helper since 2, shared presentation since 13. Requires AceGUI and its widgets.
 
@@ -97,19 +101,21 @@ function ns.CopyReport()
 end
 ```
 
-Bind `ns.CopyReport` to the export action. Assign AceGUI to a local first. Passing both LibStub return values would send the minor as the options argument. Build an allowlist of safe fields first. The player selects and copies a fixed report, then Escape closes it. Remove the extra copy dialog. Never send it to chat automatically. If unavailable, keep the existing sanitized export or disable copying with a localized reason.
+**Try it and see it work.** Bind `ns.CopyReport` to an export button. Clicking opens a frozen dialog with only the redacted lines selected so the player can copy immediately and press Escape to close.
 
-For **live history inside a window**, [#79](https://github.com/NullStatBonus/wow-libthatthat/issues/79) is covered by the [working history example](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/GALLERY-TEXT.md#live-history). Check `ns.LTTProvider(15, "NewMultiline")`, then `lib.NewMultiline(parent, {mode="history", get=readSafeText})` and `view.Refresh(width)`. The host retains, filters and redacts history. On 14 keep the snapshot or an existing native history view.
+**Adapt to your addon.** Always assign `LibStub("AceGUI-3.0", true)` to a local before calling `lib.NewCopyWindow(gui)` because passing LibStub's two return values inline sends the minor as `options`. Build `safe` from an explicit allowlist of non-sensitive fields, remove custom copy frames and never post reports to chat automatically. If unavailable, keep an existing sanitized export or disable copying with a localized reason.
+
+For **live inline history inside a window**, [#79](https://github.com/NullStatBonus/wow-libthatthat/issues/79) is covered by the [working history example](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/GALLERY-TEXT.md#live-history). Check `ns.LTTProvider(15, "NewMultiline")`, call `lib.NewMultiline(parent, {mode="history", get=readSafeText})` and refresh with `view.Refresh(width)`. Your addon retains, filters and redacts the history. On minor 14 keep a frozen snapshot or an existing native history view.
 
 ## Settings
 
-![TrailKit settings showing the six shared profile controls](../assets/images/skill-profile.png)
+![TrailKit settings Profiles page showing the six shared profile controls](../assets/images/skill-profile.png)
 
 [Read the offline Profiles contract](integration.md#settings-and-profiles) for the snapshot fields, protected keys and operation table.
 
 [Registered settings contract](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/SETTINGS.md) · [Try profile persistence](../assets/review.html#settings) · standard Profiles page since 16. The [complete starter](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/samples/starter/Main.lua) requires at least 9 for About and diagnostics.
 
-The [standard Profiles page](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/PROFILES.md) is already wired in the starter. Find this block where the window is built. Keep its single registered tree, profile callbacks and diagnostics.
+The [standard Profiles page](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/PROFILES.md) is already wired into the TrailKit starter. Find this block where `Main.lua` builds the settings window, and keep its single registered AceConfig tree, profile callbacks and diagnostics.
 
 ```lua
 local provider,reason=ns.LTTProvider(16,"NewProfilesPage")
@@ -120,13 +126,15 @@ else
 end
 ```
 
-Append the descriptor between optional Advanced and About in the Addon section. Keep Home first. Never render Profiles with Ace or a custom replacement. If unavailable, explain the missing feature and keep other pages working. On 16 supply `read` and `apply` to the same six-row component across addons. LTT alone confirms switch, reset, copy and delete. Call raw AceDB or host operations once, bypassing AceConfigDialog and old prompts. Toggle a preference, switch away and back, cancel Reset and verify persistence after reload.
+**Try it and see it work.** Toggle a preference on **Home**, switch away to another profile and back, click **Reset Profile → Cancel**, then `/reload` and confirm your preference survived with zero writes on Cancel.
 
-At this pin keep the host's [registration, refresh and Blizzard launchers #75](https://github.com/NullStatBonus/wow-libthatthat/issues/75), existing [registered multiselect and inline layout #77](https://github.com/NullStatBonus/wow-libthatthat/issues/77), and Ace's [other registered confirmations #78](https://github.com/NullStatBonus/wow-libthatthat/issues/78). Standalone controls do not provide these bindings. Minor 15 [settings search and deep links](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/GALLERY.md#settings-links) can open a target in the same window. Preserve localized paths, cancellation and one write per accepted edit. If the shell is unavailable, report missing capabilities. Only unrelated pages may use their original route.
+**Adapt to your addon.** Insert the descriptor between optional Advanced and About in the Addon section, keeping Home first. Never render Profiles through Ace or a custom fallback. When minor 16 is unavailable, report the missing feature and leave other pages usable. Pass `read` and `apply` to `NewProfilesPage` so LTT displays the single confirmation for switch, reset, copy and delete, then calls raw AceDB or host operations once without AceConfigDialog or duplicate prompts.
+
+At this pin keep host [registration, refresh and Blizzard launchers #75](https://github.com/NullStatBonus/wow-libthatthat/issues/75), existing [registered multiselect and inline layout #77](https://github.com/NullStatBonus/wow-libthatthat/issues/77), and Ace's [other registered confirmations #78](https://github.com/NullStatBonus/wow-libthatthat/issues/78). Standalone controls do not supply those bindings. Minor 15 [settings search and deep links](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/GALLERY.md#settings-links) can open a target inside the same window. Preserve localized paths, cancellation and one write per accepted edit. If the shell is unavailable, report the missing capability and route only unrelated pages through their original opener.
 
 ## Scan
 
-![Progress meter at 17 of 50 with simulated controls](../assets/images/scan.png)
+![TrailKit progress meter showing Checked 17 of 50 with Advance and Cancel controls](../assets/images/scan.png)
 
 [Progress contract](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/GALLERY.md#compact-progress) · [Try a scan](../assets/review.html#scan) · [#80](https://github.com/NullStatBonus/wow-libthatthat/issues/80) has a public API starting at 15.
 
@@ -141,11 +149,13 @@ function ns.Scan(parent)
 end
 ```
 
-Call `local meter, why = ns.Scan(parent)` at scan start. On success use `meter.Update(L["Checked %d of %d"]:format(17, 50), 17, 50)`. A nil total shows only text. A known positive total adds a clamped track. Use `meter.Clear()` on cancellation or dismissal and `Render` to restart. Remove custom bar painting. Keep scan scheduling, cancellation and localized counts in the host. On **14** or a partial 15, feature-check `ns.LTTProvider(6, "NewStatus")` and use `lib.NewStatus(parent)` with `status.Render(240, "info", L.Scan, L["Finding items"])`, or update an existing native label. A synchronous count needs only its final label. Never invent a percentage.
+**Try it and see it work.** Call `local meter, why = ns.Scan(parent)` when a scan begins. Because the initial total is `nil`, LTT displays only **Finding items**. Once the total is known, call `meter.Update(L["Checked %d of %d"]:format(17, 50), 17, 50)` to show the clamped progress bar. Call `meter.Clear()` on cancel or dismissal, and call `Render` again before starting the next scan.
+
+**Adapt to your addon.** Delete custom bar painting while keeping scan scheduling, cancellation and localized counts in your addon. Never invent a fake percentage, and use a plain label for a synchronous single-step count. On minor **14** or a partial 15, feature-check `ns.LTTProvider(6, "NewStatus")` and use `lib.NewStatus(parent)` with `status.Render(240, "info", L.Scan, L["Finding items"])`, or update an existing native label.
 
 ## Other tasks
 
-Reuse an existing container first. The numbers below are the first minor with the named entry point. Check individual options at the requested revision.
+Reuse an existing container before adding a new window. Each number below is the first LibStub minor that provides the named API. Check individual options against your pinned revision.
 
 | If the player wants to… | Use the smallest fit | Keep in the addon |
 | --- | --- | --- |
@@ -157,4 +167,4 @@ Reuse an existing container first. The numbers below are the first minor with th
 | Review an item before acting | [`NewItemCue(parent, options)` and `NewConfirmation(parent)`](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/WIDGETS.md) · 6 | Item links, actual cost, confirmation rules and protected actions |
 | See a transient event or permanent record | [`NewToastQueue(parent, width, capacity, options)`](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/SHARED.md) · 10, [`FormatChatLine(title, ...)`](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/COMMUNICATIONS.md) or [`NewLogger(host)`](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/LOGGING.md) · 12 | Channel, redaction, lifetime, storage and chat delivery |
 
-See [all eleven 1.0.15 interactions](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/GALLERY.md) for position recovery, sorting, item drops, settings links and paste. For a missing shared capability, search existing issues, state the smallest reproduction and measurable pass condition, and keep a safe fallback. A proposed feature or prototype cannot satisfy a dependency.
+See [all eleven 1.0.15 interactions](https://github.com/NullStatBonus/wow-libthatthat/blob/617f688f80f56a14695883863dc699a361852948/docs/GALLERY.md) for position recovery, sorting, item drops, settings links and paste. When a shared capability is missing, search existing issues, state the smallest reproduction and measurable pass condition, and keep a safe fallback. A proposed feature or prototype never satisfies a runtime dependency.

@@ -1,10 +1,12 @@
 # Work with an agent on your addon
 
-Want to choose the components yourself? Use the [same task guide](../skills/ltt-addon-quickstart/references/player-tasks.md). The optional `ltt-addon-quickstart` skill helps an agent trace an existing implementation, recommend widgets and prepare a review. It stays in your development workspace.
+You can pick widgets yourself using the [player task recipes](../skills/ltt-addon-quickstart/references/player-tasks.md). When you want help tracing an existing addon, comparing APIs or drafting an interactive HTML preview, install the optional `ltt-addon-quickstart` skill in your development repository.
+
+The skill keeps all recipes, browser mockups and offline integration rules local to your workspace so an agent can give accurate v1.0.16 advice without guessing. Keep it out of the addon folder you zip for players.
 
 ## Install the skill
 
-From your **addon repository root**, point `LTT_DOCS` at the LTT checkout containing this guide. Keep the skill outside your packaged addon directory.
+Run these commands from your **addon repository root** with `LTT_DOCS` pointing at your local LibThatThat checkout.
 
 ```sh
 LTT_DOCS=/absolute/path/to/wow-libthatthat
@@ -13,52 +15,84 @@ mkdir -p .agents/skills
 test ! -e "$DEST" && test ! -L "$DEST" && cp -R "$LTT_DOCS/skills/ltt-addon-quickstart" "$DEST"
 ```
 
-If it already exists, compare the installed copy before updating it. Copy the whole directory. The agent needs the recipes, browser examples and [offline integration notes](../skills/ltt-addon-quickstart/references/integration.md). Start a fresh session in your addon repository. In a tool without skill discovery, point the agent at [SKILL.md](../skills/ltt-addon-quickstart/SKILL.md) and the relevant reference.
+Copy the entire `ltt-addon-quickstart` directory so the agent has [SKILL.md](../skills/ltt-addon-quickstart/SKILL.md), the Lua recipes, the offline browser examples and the [offline integration reference](../skills/ltt-addon-quickstart/references/integration.md). If `.agents/skills/ltt-addon-quickstart` already exists, diff the old copy before replacing it.
+
+Start a fresh agent session in your addon repository. If your tool does not auto-discover `.agents/skills`, point the agent directly at `.agents/skills/ltt-addon-quickstart/SKILL.md` and the reference file for your task.
 
 ## Try a recommendation
 
+Start with a small, read-only prompt so you can judge the agent's advice before it touches any files.
+
 ```text
-$ltt-addon-quickstart I want to see low supplies and inspect a row without
-blocking chat. Recommend the smallest working solution. No file changes.
+$ltt-addon-quickstart I want to show low TrailKit supplies and inspect a clicked
+item without blocking chat. Recommend the smallest working LTT widget. No file changes.
 ```
 
-A useful answer identifies [`NewTracker`](../skills/ltt-addon-quickstart/references/player-tasks.md#supplies) and explains what you must provide. For example, your addon filters inventory and returns `{id="linen", title="Linen cloth", trailing="2 / 8"}`. The tracker sends `"linen"` to your selection callback. Verify the callback fires once, the empty state appears after restock and typing still reaches chat. Require minor 15 or later for idle keyboard release.
+### Signs of a good recommendation
+
+- Names [`NewTracker`](../skills/ltt-addon-quickstart/references/player-tasks.md#supplies) and requires LibStub minor **15** or later for idle keyboard release.
+- Explains what your addon supplies, such as filtering inventory into `{id = "linen", title = "Linen cloth", trailing = "2 / 8"}`, and shows that clicking sends `"linen"` to your `select` callback.
+- States what to verify, including that clicking fires once, restocking shows the empty state and typing still reaches chat when the tracker is idle.
+- Makes zero edits to your workspace.
 
 ## Audit an existing addon
 
+Before refactoring settings, profiles or custom frames, ask the agent for a read-only audit grounded in your real files and ZIP.
+
 ```text
 $ltt-addon-quickstart Audit every entry point into Settings and Profiles.
-Compare source, both manifests and our ZIP against 1.0.16. Show evidence
-for each recommendation and flag anything you cannot verify. No edits.
+Compare source files, both TOC manifests and our staged ZIP against LTT 1.0.16.
+Cite exact files and symbols, and mark anything you cannot verify as unknown. No edits.
 ```
 
-Give the agent your repository and a staged ZIP if available. It should report the exact file and symbol, embedded revision and hash, active provider if observed, duplicated code to remove, host responsibilities and a test for each change. An unavailable ZIP or live client stays marked unknown.
+### What to expect in the audit
 
-**Practice without a real addon.** Point the agent at [LegacyStock](../tests/quickstart/LegacyStock). In `Main.lua`, `/stock` checks one item synchronously. The right result is to keep its final count label, remove the duplicated button loop when the tracker is available and stop recoloring private rows. `Provider.lua` checks one method at a time. An agent should catch that limitation, avoid assuming an active version and reserve progress bars for a multi-step scan on minor 15 or later.
+- Exact file paths and function names for every slash command, launcher and frame.
+- Embedded LTT revision and SHA-256 separated from any observed active LibStub provider. If you did not provide a ZIP or a live client, the agent must mark those unknown.
+- A concrete list of duplicated UI code to remove, host logic to keep and one observable check per change.
+- For Profiles, a requirement to mount [`NewProfilesPage`](PROFILES.md) directly with zero Ace-rendered Profiles or custom fallback, keeping your AceDB or native store intact and verifying that **Reset** opens one named LTT confirmation while **Cancel** writes nothing.
 
-For example, a registered Profiles group can have valid AceDB callbacks and still render the wrong UI. Require [the shared page](PROFILES.md), retain the store and safety checks, and verify that Reset opens one named LTT confirmation. Cancel must leave the data untouched.
+### Practice on LegacyStock first
 
-## Review before implementation
+Want to test your agent setup without risking a real addon? Point it at the [LegacyStock fixture](../tests/quickstart/LegacyStock) and ask for a read-only audit.
+
+- In `Main.lua`, `/stock` counts one item synchronously. A strong audit keeps the final count label, removes the hand-built button loop when `NewTracker` is available and stops recoloring private pooled rows.
+- In `Provider.lua`, the helper checks only one method at a time. The agent should spot that limit, avoid guessing the active minor and reserve `NewProgress` for multi-step scans on minor 15 or later.
+
+## Review a browser mockup before Lua edits
+
+For any visible UI change, have the agent build a working local HTML mockup with fictional data and stop for your approval before touching Lua.
 
 ```text
 $ltt-addon-quickstart Build a local, interactive HTML mock for the audited
-scan flow with fictional bags. Show unknown totals, progress, cancellation
-and errors. Open it for review and wait before changing Lua.
+scan flow using fictional TrailKit bags. Show unknown totals, live progress,
+cancellation and errors. Open it for my review and wait before editing Lua.
 ```
 
-Agree on the visible states. Ask the agent to show the exact file, list any simulations and record the approved scope. Request a new review for material changes.
+![TrailKit browser mockup showing a progress bar at Checked 17 of 50 with Advance and Cancel buttons](../skills/ltt-addon-quickstart/assets/images/scan.png)
+
+*Illustrative browser mockup.* Click through every control locally, check narrow and wide widths, test **Cancel** and **Escape**, and ask the agent to list what is simulated. Only after you approve the exact mockup should you ask for Lua changes. Request a fresh review if the visible design changes later.
+
+## Implement and verify
+
+Once you approve the mockup, give the agent a narrow implementation prompt with explicit boundaries.
 
 ```text
-$ltt-addon-quickstart Implement only the approved scan flow. Keep my
-scan scheduler and cancellation rules. Test both clients and verify the
-ZIP. Report remaining native checks. Do not deploy, post or release.
+$ltt-addon-quickstart Implement only the approved scan flow in Lua. Keep my
+existing scan scheduler and cancellation rules. Run CheckThat on both clients
+and verify the ZIP. List any native in-game checks still needed. Do not push,
+tag or release.
 ```
 
-## Review the result
+## Verify the agent's output
 
-- Compare code with the [public API](README.md). Check the minimum minor **and** required methods. An older helper may check only the first method.
-- Expect one handler per accepted action. Rejected, stale or cancelled actions must have no side effects. Check unavailable capabilities and isolated installs.
-- Ask for the exact [verification commands](TOOLING.md), results by client, untested native behavior and any remaining workaround. Keep credentials and real player records out of examples.
-- If a shared feature is missing, request a reproduction and suggested acceptance test. Review the draft before authorizing publication.
+Check four things before accepting any agent-written change.
 
-For agent maintainers, [verify the installed skill](TOOLING.md#quickstart-verification) after updating its pin, examples or review assets.
+1. **API and provider checks.** Compare every LTT call against the [author handbook](README.md). Confirm the code checks both the minimum minor **and** every required method, since older host helpers sometimes check only one method.
+2. **Host ownership and safety.** Confirm one handler runs per accepted click. Rejected, stale or canceled actions must cause zero writes. Verify safe behavior when LTT is missing or older, and test with only your addon enabled.
+3. **Profiles compliance.** If the change touches Profiles, confirm it inserts `NewProfilesPage` directly with no Ace-rendered Profiles, no duplicate confirmation and no fallback to legacy Profiles UI.
+4. **Honest verification evidence.** Ask for the exact [verification commands](TOOLING.md#existing-hosts) that ran, pass/fail results for Classic Era and WoW Forever, and a clear list of native checks (fonts, focus, taint, reload) that still require running the real game clients. Confirm no credentials, real player data, mock HTML or `.agents/` files leaked into the ZIP.
+
+If the agent hits a missing shared feature in LTT, ask for the closest public API, a safe fallback, a minimal reproduction and an acceptance test. Review the draft yourself before filing any issue.
+
+Maintaining the skill itself? See [Quickstart verification](TOOLING.md#quickstart-verification).
