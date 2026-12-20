@@ -1,5 +1,11 @@
 # Changelog
 
+## LibThatThat-1.0 minor 16 (1.0.16)
+
+- Add [NewProfilesPage](docs/PROFILES.md) with six fixed rows, narrow layout and one named confirmation for Switch, Reset, Copy or Delete. Only hosts write data.
+- Recheck context and deletion eligibility before approval. Clear pending actions and keyboard focus on leave.
+- Demonstrate direct AceDB dispatch in the starter. Preserve legacy registered options. Extend rollback and both load orders through minor 15.
+
 ## LibThatThat-1.0 minor 15 (1.0.15)
 
 - Keep idle trackers from capturing keyboard input. Only an explicit row focus installs a key handler. Leaving focus removes it.

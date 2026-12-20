@@ -1,8 +1,10 @@
-# Integrate LibThatThat-1.0 minor 15
+# Integrate LibThatThat-1.0 minor 16
 
 First, [audit the addon and record the findings](ADOPTION.md#start-with-an-audit). Use the audit to choose the APIs and identify which player tasks need a browser review.
 
-The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. Pin the [tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) and verify your packaged copy against its SHA256SUMS.
+Use [NewProfilesPage](PROFILES.md) for one consistent settings page and confirmation flow across addons. Require minor 16 for this descriptor.
+
+The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. Pin the [tagged commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.16) and verify your packaged copy against its SHA256SUMS.
 
 [Command styles and copy windows](BUTTONS.md) default to Raised Steel for every host. Authors can opt into a different style on their own windows. Use [action states](BUTTONS.md#action-states) for a single recommended next step and explicit keyboard focus.
 
