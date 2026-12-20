@@ -699,7 +699,7 @@ local function dropFocus(b,release)
 end
 
 local blockedFace={edge={.322,.357,.4},top={.141,.157,.18},ink={.702,.733,.78}}
-local recessedFace={edge={.345,.435,.486},top={.035,.063,.08},bottom={.062,.1,.12},ink={.792,.914,.937}}
+local recessedFace={edge={.345,.435,.486},rim={.024,.043,.059},top={.051,.075,.094},ink={.792,.914,.937}}
 local function paintCommand(b,style,blocked)
     local p=blocked and blockedFace or b.emphasis=="secondary" and recessedFace or palettes[style]
     b.buttonStyle=style
@@ -709,14 +709,17 @@ local function paintCommand(b,style,blocked)
     else b.hover:SetColorTexture(1,.88,.64,.16) end
     b.hover:SetShown(not blocked)
     local fill=b.fill
-    if fill.SetGradient and CreateColor then
+    if p==recessedFace then
+        -- Clear the previous raised or disabled gradient on reuse.
+        if fill.SetVertexColor then fill:SetVertexColor(1,1,1,1) end
+        fill:SetColorTexture(unpack(p.top))
+    elseif fill.SetGradient and CreateColor then
         fill:SetColorTexture(1,1,1,1)
         fill:SetGradient("VERTICAL",CreateColor(unpack(p.bottom or p.top)),CreateColor(unpack(p.top)))
     else fill:SetColorTexture(unpack(p.top)) end
     for i,edge in ipairs(b.edges) do
-        local boost=i==1 and not blocked and style~="outline" and .18 or 0
-        if p==recessedFace then boost=i==1 and -.31 or 0 end
-        local rgb=p.edge
+        local boost=i==1 and not blocked and not p.rim and style~="outline" and .18 or 0
+        local rgb=i==1 and p.rim or p.edge
         edge:SetColorTexture(math.min(1,rgb[1]+boost),math.min(1,rgb[2]+boost),math.min(1,rgb[3]+boost),1)
     end
     if b.title then b.title:SetTextColor(unpack(p==palettes.gold and b.lightInk and palettes.steel.ink or p.ink)) end

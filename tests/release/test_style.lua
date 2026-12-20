@@ -4,7 +4,14 @@ ct.test("two style examples retain independent channels, popup and approval stat
     local a=ctx.ns.styles.main
     ctx.click(a.reference.buttons[1])
     local b=ctx.ns.styles.other
+    b.window.frame:SetScale(.8)
+    b.window.frame:SetWidth(340)
     ctx.ok(a.window.frame:IsVisible() and b.window.frame:IsVisible())
+    for _,c in ipairs({a.period,b.period,a.refresh,b.refresh}) do
+        local action=c.buttons[1]
+        ctx.ok(action:GetHeight()>=24 and action:GetWidth()>=24)
+        ctx.ok(action.title:GetStringWidth()>0 and action.title:GetStringHeight()<=action:GetHeight())
+    end
     ctx.click(a.period.buttons[1])
     ctx.ok(a.period.menu.frame:IsVisible())
     ctx.click(b.channels[1].buttons[1])
