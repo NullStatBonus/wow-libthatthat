@@ -142,6 +142,7 @@
         "r05b"
       ],
       "checks": [
+        "tests/release/test_tracker_check.lua#vendor chevron previews another seller without changing the checklist",
         "tests/ct/test_tracker_actions.lua#UX05 HUD fits at full width, caps overflow and invalidates anchors before reuse",
         "tests/ct/test_tracker_actions.lua#UX05 picker resets pending filters and selection without taking chat focus",
         "tests/ct/test_tracker_focus.lua#a passive tracker cannot intercept chat or another editor"
@@ -164,6 +165,7 @@
         "r06a"
       ],
       "checks": [
+        "tests/ct/test_tracker_actions.lua#UX06 borderless row icons reuse strokes and retain keyboard and selection cues",
         "tests/ct/test_tracker_actions.lua#UX06 split actions keep current step, labels and independent eligibility in all three styles",
         "tests/ct/test_tracker_actions.lua#UX06 page at the edge, recycle the row and let a declined wheel reach an outer list",
         "tests/release/test_tracker_check.lua#split checklist compares all marks on the same practice run"
@@ -923,39 +925,39 @@
     }
   ],
   "run": {
-    "candidate": "94b5f0700a1de9cbb853b4e28a427aa5b18fc2e7",
-    "runtime": "13f4f196b31dfd5687f0ed2f5fa2d698f5fbd35e9c7c705cae1b481430321239",
+    "candidate": "7972b4f810c4d2cb2d15b9388f729ea57778a6a2",
+    "runtime": "1577cefe53ea1a07acdc72530846dde81cce25e82397be6767f6e24465030d83",
     "operator": "Codex",
     "reports": {
       "Vendor": {
         "date": "2026-12-20",
-        "sha256": "716263aaf3d438be7c709a8f51013535d27d162032f134438463f246e3456f07",
-        "mapped": "2b433ac1bd3d86429e1eee9fa0107cea1a091c579d2e8a954ee5f54c73b2280e",
+        "sha256": "a0193d2297652aa1c0df0f6f13e6ab767512bcf342bfc54bdcb8e78dd474e36d",
+        "mapped": "30bb05df0563ffb1a841969da997cc845976cf989b6757f67bc9e004628a607a",
         "era": {
-          "passed": 157,
+          "passed": 158,
           "confidence": "HIGH"
         },
         "forever": {
-          "passed": 157,
+          "passed": 158,
           "confidence": "HIGH"
         }
       },
       "Warning": {
         "date": "2026-12-20",
-        "sha256": "716263aaf3d438be7c709a8f51013535d27d162032f134438463f246e3456f07",
-        "mapped": "2b433ac1bd3d86429e1eee9fa0107cea1a091c579d2e8a954ee5f54c73b2280e",
+        "sha256": "a0193d2297652aa1c0df0f6f13e6ab767512bcf342bfc54bdcb8e78dd474e36d",
+        "mapped": "30bb05df0563ffb1a841969da997cc845976cf989b6757f67bc9e004628a607a",
         "era": {
-          "passed": 157,
+          "passed": 158,
           "confidence": "HIGH"
         },
         "forever": {
-          "passed": 157,
+          "passed": 158,
           "confidence": "HIGH"
         }
       },
       "SettingsFixture": {
         "date": "2026-12-20",
-        "sha256": "0f149007f92bf7806af0cfa0334ade65d4281f6992e02b9c4735e2beced95d5b",
+        "sha256": "ca8c779ca074436193ffeeed8e75189be53c2cdc441d2fe9dc0683ad3eaf6c0b",
         "mapped": "983e90801c8b18d7cff3b4f3173c82d7f8cbb58dbe2e99253d5e9bd89e61b736",
         "era": {
           "passed": 54,
@@ -970,28 +972,28 @@
       },
       "LTTReleaseCheck": {
         "date": "2026-12-20",
-        "sha256": "26eae882cc5124f9884b027f6b026a4766dd81dbaaf218e041d4e6a41e56e5e5",
-        "mapped": "fce79c429a78001b0e7a8abcd8706e2a721c54fec08f6a575b9a0ff67b1785b7",
+        "sha256": "1dc8cdc86b8e4ba512b25c38bcc5b714d8a0ceaf344f35035b44f04a9bb1a807",
+        "mapped": "727997ace232e54944aa09779e5c8b647f947f9e58b447a5c51c6d791802d5d0",
         "era": {
-          "passed": 91,
+          "passed": 92,
           "confidence": "PARTIAL"
         },
         "forever": {
-          "passed": 91,
+          "passed": 92,
           "confidence": "PARTIAL"
         }
       },
       "LTTReleaseCheck-Ace": {
         "date": "2026-12-20",
-        "sha256": "4276ec1fd6f6f9150a9a092e4c75ef79d50621e9cedbfce425e9bd81e67ab97f",
-        "mapped": "fce79c429a78001b0e7a8abcd8706e2a721c54fec08f6a575b9a0ff67b1785b7",
+        "sha256": "faecc6822fac10fe4124fa8292f2d526a59c51905dc9742d17f1cc58079c7a48",
+        "mapped": "727997ace232e54944aa09779e5c8b647f947f9e58b447a5c51c6d791802d5d0",
         "era": {
-          "passed": 91,
+          "passed": 92,
           "confidence": "PARTIAL",
           "uiSourcePin": "7ad9be457306c17e91c6a4dac64a4c118342c41d"
         },
         "forever": {
-          "passed": 91,
+          "passed": 92,
           "confidence": "PARTIAL",
           "uiSourcePin": "28a0b3411eda620d36866662e04400b8d27cdd2f"
         }
