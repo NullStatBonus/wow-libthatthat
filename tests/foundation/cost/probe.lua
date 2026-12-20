@@ -18,6 +18,7 @@ ct.test("footprint and interaction latency",function(ctx)
     end
     if not home then close() end
     local cold=clock();open();cold=clock()-cold
+    if not home then ctx.ok(ctx.ns.tracker.Anchor("linen"),"blank tracker") end
     local function memory()
         gc('collect')
         gc('collect')
@@ -37,6 +38,7 @@ ct.test("footprint and interaction latency",function(ctx)
         for i=1,100 do
             local t=clock();close();open();o[i]=ms(clock()-t)
         end
+        if not home then ctx.ok(ctx.ns.tracker.Anchor("linen"),"blank after reopen") end
         table.sort(r);table.sort(o)
         local a=memory()
         out:write(table.concat({name,k,ms(calling),ms(cold),ms(idle),math.floor(b+.5),math.floor(a+.5),r[50],r[95],o[50],o[95]},','),'\n')

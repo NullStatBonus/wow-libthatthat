@@ -10,6 +10,6 @@ function ns.Initialize()
 end
 function ns.Start()
     ns.tracker.frame:Show()
-    ns.tracker.Refresh(240,100)
+    assert(ns.tracker.Refresh(240,120))
 end
 function ns.Stop() ns.tracker.frame:Hide() end
