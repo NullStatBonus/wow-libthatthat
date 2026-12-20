@@ -81,3 +81,31 @@ CheckThat toolkit 1.5.0, LuaJIT 2.1.1794386141, macOS arm64. UI source commits `
 ¹ Harness start runs from test registration through fake-client initialization and addon loading to test entry. TrailKit opens Home with `ctx.slash("/trailkit")`, uses `window.Refresh()` and closes with `window.Close()`. The tracker uses a no-search `NewTracker`, `Refresh(260,120)` and hide/show. Settings defaults are 940 × 620 with a 340 × 270 minimum, the CV picker 620 × 460, CV compact rows 18 high and the CV gear 16 × 16. These are reference dimensions. Compare long text, empty and error states in the [review gallery](mockups.md).
 
 Heap figures include the entire simulator, measured after two collections at both endpoints. Idle cost includes simulator work. These samples support regression triage only. Native startup, idle cost, retained addon memory, visual fidelity and performance remain for owner validation on both live clients.
+
+## M1 candidate
+
+20 December 2026 · [Review and limits](m1.md) · [Run the benchmark](../../tests/foundation/cost/run.py)
+
+Use the pinned toolkit and cached archives from [CI](../../.github/workflows/verify.yml). Run `python3 -B tests/foundation/cost/run.py` from the candidate checkout. The measurement used runtime `90be099` and the generator recorded at `972d5f5`. It generated TrailKit in clean directories, with no optional merchant example. All managed builds had the same feature files. The runtime measured 301,856 bytes, up 5,595 bytes (1.9%) since 16. The default starter installed 48.1% fewer bytes and its ZIP was 50.2% smaller. No human setup time or production addon reduction is claimed.
+
+| Setup | Library scripts | Installed bytes | ZIP bytes | Generate and verify, cached |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 5 | 352,345 | 92,081 | 0.278 s |
+| AceAddon | 6 | 377,714 | 99,029 | 0.341 s |
+| Foundry | 8 | 418,890 | 109,596 | 0.274 s |
+| Temporary tracker | 3 | 307,548 | 77,871 | 0.212 s |
+
+Same simulated workload as the baseline. The temporary tracker starts visible, so first open measures its first explicit re-show.
+
+| Client and setup | Harness start ms | First open ms | Idle advance CPU ms | Refresh p95 µs | Reopen p95 µs | Whole Lua heap KiB before → after GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| era · N | 1,341 | 5.351 | 52.6 | 356 | 917 | 100,151 → 99,126 |
+| forever · N | 1,961 | 4.353 | 102.9 | 327 | 877 | 143,999 → 141,952 |
+| era · A | 1,342 | 13.482 | 53.9 | 314 | 695 | 100,195 → 99,168 |
+| forever · A | 1,927 | 5.938 | 143.6 | 315 | 1,036 | 144,007 → 141,961 |
+| era · F | 1,188 | 5.718 | 43.6 | 312 | 1,251 | 100,232 → 99,208 |
+| forever · F | 1,934 | 6.951 | 102.0 | 307 | 1,076 | 144,064 → 142,017 |
+| era · tracker | 1,176 | 0.009 | 70.2 | 53 | 10 | 99,958 → 98,976 |
+| forever · tracker | 1,896 | 0.010 | 99.6 | 50 | 5 | 143,763 → 141,765 |
+
+Refresh p95 decreased on both managed default runs. Reopen varied across fresh processes. One earlier Forever AceAddon run reached 7,458 µs. A separate paired check timed CheckThat slash dispatch, the registered handler and window open independently. Direct handler p95 ranged from 310 to 588 µs across all six managed client runs. The simulator's slash dispatch searches global names. Treat the range as an investigation result and repeat native measurements during qualification.

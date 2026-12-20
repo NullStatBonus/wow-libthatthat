@@ -6,6 +6,8 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 ## In progress · LTT first · 1.0.17
 
+**20 December 2026** · [M1 verified locally](tasks/ux-foundation/m1.md) · [M2 comparison awaiting owner approval](docs/foundation/style.html#check/compare)
+
 **Build the library before migrating the five addons.** One candidate, six design and validation checkpoints. Internal APIs may evolve throughout the work. Keep shipped addons compatible as they load different library copies. [Review the proposed UX foundation](tasks/ux-foundation/plan.md) against [all 40 findings](tasks/ux-foundation/audit.md).
 
 **Describe the feature once.** [Native WoW, Ace3 and Foundry](tasks/ux-foundation/plan.md#three-backends-one-experience) are the three target setups. Keep existing projects on their own services and data. For new addons, generate native WoW startup by default. Managed settings include LibStub, CallbackHandler and AceDB. No other Ace module is required. A standalone widget needs no database. An optional project choice changes startup and event wiring without changing screens. Players never choose a backend.

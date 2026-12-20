@@ -25,6 +25,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/ux/browser.cjs
           NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/quickstart/browser.cjs
           NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/browser.cjs
+          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/style.cjs
       - name: Prepare pinned test dependencies
         run: |
           cd "$RUNNER_TEMP"

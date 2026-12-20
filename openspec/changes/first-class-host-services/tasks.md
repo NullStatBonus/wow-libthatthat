@@ -7,13 +7,13 @@
 
 ## 2. Isolate input and presentation
 
-- [ ] 2.1 Reproduce and fix keyboard capture with negative controls. Exercise merchant cancellation, busy owners, double activation and #87 combat reuse.
-- [ ] 2.2 Isolate the legacy settings bridge. Verify LTT-only screens and the unchanged Profiles flow.
-- [ ] 2.3 Support native copy and compose import, draft validation, selection and dismissal.
+- [x] 2.1 Reproduce and fix keyboard capture with negative controls. Exercise merchant cancellation, busy owners, double activation and #87 combat reuse.
+- [x] 2.2 Isolate the legacy settings bridge. Verify LTT-only screens and the unchanged Profiles flow.
+- [x] 2.3 Support native copy and compose import, draft validation, selection and dismissal.
 
 ## 3. Generate and validate hosts
 
-- [ ] 3.1 Generate minimal managed settings, native and AceAddon loaders. Verify registration and cleanup.
-- [ ] 3.2 Verify packaged Foundry services with the same feature and a separate populated existing-store fixture.
-- [ ] 3.3 Validate inventory order, required dependencies and failure behavior with Rego and negative package mutations.
-- [ ] 3.4 Run the M1 provider matrix, previous CheckThat plans and rollback, record both simulated clients and the live handoff. Obtain the milestone review.
+- [x] 3.1 Generate minimal managed settings, native and AceAddon loaders. Verify registration and cleanup.
+- [x] 3.2 Verify packaged Foundry services with the same feature and a separate populated existing-store fixture.
+- [x] 3.3 Validate inventory order, required dependencies and failure behavior with Rego and negative package mutations.
+- [x] 3.4 Run the M1 provider matrix, previous CheckThat plans and rollback, record both simulated clients and the live handoff. Obtain the milestone review.

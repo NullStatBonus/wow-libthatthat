@@ -1,6 +1,8 @@
 # LibThatThat-1.0
 
-Embed **minor 16** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Copy windows use AceGUI. The optional [standalone settings window](docs/SETTINGS.md) uses Ace3. See the [five adoption plans](docs/ADOPTION.md).
+**1.0.17 candidate** · [Generate an addon](docs/TOOLING.md) · [Review the working examples](docs/foundation/index.html) · [Milestone evidence](tasks/ux-foundation/m1.md)
+
+Embed **minor 17** in a World of Warcraft addon to share [companion windows](docs/INTEGRATION.md#companion-windows), interactive tutorials, settings presentation, descriptive choices, toast layout, surface opacity, position changes, copy windows and version reporting. One Lua implementation, no standalone addon, event loop, SavedVariables or runtime downloads. Use [native copy windows](docs/BUTTONS.md#native-snapshots) and [rendered settings pages](docs/SETTINGS.md#rendered-pages) without a GUI framework. Existing Ace integrations retain their original entry points. See the [five adoption plans](docs/ADOPTION.md).
 
 [Shared Profiles page](docs/PROFILES.md) · [Command styles and copy windows](docs/BUTTONS.md) · [Standard logging](docs/LOGGING.md) · [Local chat](docs/COMMUNICATIONS.md#local-chat-api) · [Bag tint and live Shift](docs/ITEM-PARITY.md) · [Shared presentation and migration](docs/SHARED.md) · [Standalone controls and charts](docs/STANDALONE.md) · [Shared widgets](docs/WIDGETS.md) · [UI readiness audit](docs/UX-AUDIT.md) · [Collection browser](docs/COLLECTIONS.md) · [Install and integrate](docs/INTEGRATION.md) · [Complete example](samples/Integration.lua) · [Approved preview](preview.html) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)
 
@@ -25,8 +27,8 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 | Target | Evidence |
 |---|---|
-| `make test-standard` | LuaJIT contracts, frozen minors 1–14, compatible synthetic revisions and pinned sample installs |
-| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8 through 14 → 15 → original rollback across both clients |
+| `make test-standard` | LuaJIT contracts, frozen minors through 16, compatible synthetic revisions and pinned sample installs |
+| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8 through 16 → 17 → original rollback across both clients |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
@@ -39,11 +41,13 @@ Run `make verify` for the local Lua, packaging, Rego and OpenSpec suites. Run `m
 
 Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into Interface/AddOns on a test client. Type `/lttchat` to review bracketed titles or `/lttchat log` for six synthetic timestamped log lines. Type `/lttcheck` and switch between KeepThat (appearance), SellThat (price and buttons), Closest Vendor and CheckThat (trackers), About (diagnostics), Sales (nested scrolling and drawer) and Prompts (confirmations). The fixture uses synthetic data and has no saved variables. Its library can win LibStub while enabled. Remove the folder and reload after testing.
 
+Type `/lttcheck17` in the disposable review addon to import a practice plan. Choose a recent plan or paste `TRAIL-17`. Open the practice report mid-edit and press Escape. The draft should still have focus.
+
 Type `/lttcheck15` to try the [eleven new interactions](docs/GALLERY.md#review-both-clients). Settings links require Ace3. The CI review ZIP includes the required modules. The minimal local build expects them to be loaded already.
 
 For an optional local consumer check, run `make test-consumers` with sibling clones of wow-keepthat, wow-sellthat, wow-closest-vendor, wow-dontdothat and wow-checkthat containing the [pinned commits](docs/COMMUNICATIONS.md#run-locally). It runs the [chat, merchant and auction checks](docs/COMMUNICATIONS.md) on both clients, observes the actual dependency order, then runs 440 standalone and mixed cells, four simultaneous notice cases and two normal dependency cases. The reversed order disables optional dependencies only for stress testing. Don’t Do That #122 tracks the existing overlap. The suite rejects increases in the default heights.
 
-[Release CI](.github/workflows/verify.yml) checks out only LTT. It verifies the pinned CheckThat toolkit and upstream Ace3, then tests library behavior, browser interactions, both clients, rollback, two [generated starters](docs/TOOLING.md), documentation examples and packaging.
+[Release CI](.github/workflows/verify.yml) checks out only LTT. It verifies the pinned CheckThat toolkit and upstream Ace3 and Foundry, then tests library behavior, browser interactions, both clients, rollback, three managed [starter setups and a temporary tracker](docs/TOOLING.md), documentation examples and packaging.
 
 **Optional consumer verification** · In GitHub Actions select [Consumer verification](.github/workflows/consumers.yml) → Run workflow. The default uses public hosts including a test-only Closest Vendor embed. The repository owner may select `sellthat` to run the private matrix and ten manifest inventories using `SELLTHAT_READ_ONLY_KEY`. Both modes exercise the CheckThat player addon, replay previous saved runs and reject a deliberately incorrect LibStub winner on each client. Consumer checks run only on request, independently of release CI. [Roadmap and evidence](ROADMAP.md).
 

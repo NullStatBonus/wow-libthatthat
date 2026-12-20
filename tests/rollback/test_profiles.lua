@@ -34,10 +34,29 @@ ct.test("Ace settings survive minor 17 upgrade and a fresh login with the previo
         assert(copy.Close())
         ctx.ok(gui:GetWidgetVersion("LTT"..math.min(14,ctx.ns.frozen).."Copy"))
     end
+    local stale,provider
+    if ctx.ns.frozen==16 then
+        provider={read=function()
+            return {owner=db,active="Default",character="Tester",names={"Default"}}
+        end,apply=function()error("Unexpected write")end}
+        stale=assert(lib.NewProfilesPage(provider))
+    end
     ctx.ns.loadNewer()
     local active,minor=ctx.ns.LTTProvider(17,"SetButtonStyle","NewProgress","NewProfilesPage")
     ctx.eq(active,lib)
     ctx.eq(minor,17)
+    if stale then
+        local function mount(page)
+            local shell=assert(active.NewSettingsWindow({native=true,app="Upgrade",title="Upgrade",
+                pages={{id="home",title="Home",render=function()return 36 end},page}}))
+            assert(shell.Open("profiles"))
+            local mounted=shell.profiles~=nil
+            shell.Close()
+            return mounted
+        end
+        ctx.ok(not mount(stale))
+        ctx.ok(mount(assert(active.NewProfilesPage(provider))))
+    end
     if ctx.ns.frozen>=13 then
         local copy=assert(active.NewCopyWindow(gui))
         assert(copy.Show("quick","New","new","Copy"))
