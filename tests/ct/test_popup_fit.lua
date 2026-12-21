@@ -1,6 +1,6 @@
 local ct=...
 
-ct.test("native copy fills the viewport and keeps one scroller when text grows",function(ctx)
+ct.test("layout/copy-fill native copy fills the viewport and keeps one scroller when text grows",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     local window,field
     local create,build=lib.NewWindow,lib.NewMultiline
@@ -12,11 +12,12 @@ ct.test("native copy fills the viewport and keeps one scroller when text grows",
         field=assert(build(parent,options))
         return field
     end
-    local copy=assert(lib.NewCopyWindow(nil,{native=true,selectTitle="Select all"}))
+    local copy=assert(lib.NewCopyWindow(nil,{native=true,selectTitle="Select all",compactActions=true}))
     local ok,why=copy.Show("export","Report","One line","Copy this report")
     lib.NewWindow,lib.NewMultiline=create,build
     assert(ok,why)
     local function filled()
+        ctx.ok(window.buttons[1]:GetWidth()<160)
         ctx.eq(field.frame:GetHeight(),window.scroll:GetHeight())
         ctx.eq(field.edit:GetHeight(),window.scroll:GetHeight()-8)
         ctx.eq(window.body:GetHeight(),window.scroll:GetHeight())
@@ -39,7 +40,7 @@ ct.test("native copy fills the viewport and keeps one scroller when text grows",
     ctx.ok(not copy.IsOpen())
 end)
 
-ct.test("multiline uses the available height without changing ordinary inline refresh",function(ctx)
+ct.test("layout/history-fill multiline uses the available height without changing ordinary inline refresh",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     local parent=CreateFrame("Frame",nil,UIParent)
     parent:SetSize(500,400)
@@ -60,7 +61,7 @@ ct.test("multiline uses the available height without changing ordinary inline re
     parent:Hide()
 end)
 
-ct.test("paste fills remaining room after feedback and actions without losing the draft",function(ctx)
+ct.test("layout/paste-fill paste fills remaining room after feedback and actions without losing the draft",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     local commits=0
     local input
