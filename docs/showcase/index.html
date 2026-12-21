@@ -38,16 +38,22 @@
         <h1>Cohesive addon UX.<br><em>Zero lock-in.</em></h1>
         <p class="intro">
           One embeddable Lua library providing settings windows, shared Profiles, charts, sortable tables,
-          docked companion panels, collection browsers, compact HUD trackers, and high-stakes confirmations.
-          Every screenshot below is rendered directly by <strong>LibThatThat-1.0.lua</strong>.
+          docked companion panels, collection browsers, compact HUD trackers, choice cards, surface opacity,
+          high-stakes confirmations, alerts, and native copy windows. Every screenshot below is rendered
+          directly by <strong>LibThatThat-1.0.lua</strong>.
         </p>
         <div class="pills">
           <a class="pill" href="#settings">Settings &amp; Profiles</a>
-          <a class="pill" href="#charts">Charts &amp; Tables</a>
+          <a class="pill" href="#charts">Charts &amp; Sparklines</a>
+          <a class="pill" href="#tables">Data Tables &amp; Progress</a>
           <a class="pill" href="#companion">Companion Docking</a>
           <a class="pill" href="#collections">Collection Browser</a>
           <a class="pill" href="#trackers">Compact Trackers</a>
-          <a class="pill" href="#alerts">Confirmations &amp; Alerts</a>
+          <a class="pill" href="#cards">Choice Cards &amp; Item Cues</a>
+          <a class="pill" href="#appearance">Appearance &amp; Surface</a>
+          <a class="pill" href="#confirmation">Confirmations</a>
+          <a class="pill" href="#alerts">Status, Sound &amp; Toasts</a>
+          <a class="pill" href="#diagnostics">Copy &amp; Logging</a>
         </div>
       </div>
     </section>
@@ -82,20 +88,40 @@
         <article class="card charts" id="charts">
           <div class="copy">
             <span class="label">Analytics &amp; Drill-Down</span>
-            <h3>Charts, KPI Cards &amp; Tables</h3>
+            <h3>Charts, Sparklines &amp; KPI Cards</h3>
             <p>
-              Native bar, line, and sparkline charts with explicit missing-data gaps, selectable summary cards,
-              sortable multi-column tables, and slide-over detail drawers that preserve scroll position and filters.
+              Native bar, line, and inline sparkline charts with explicit missing-data gaps, selectable
+              summary cards, reference threshold guides, and slide-over detail drawers that preserve scroll and filters.
             </p>
             <div class="apis">
               <code>NewChart</code>
               <code>NewSummaryCard</code>
-              <code>NewDataTable</code>
               <code>NewDrawer</code>
+              <code>ChartLayout</code>
             </div>
           </div>
           <a class="shot" href="images/charts.png" target="_blank" rel="noopener">
             <img src="images/charts.png" alt="LibThatThat Finance Report with sparkline summary cards, grouped bar chart, and primary/secondary footer actions">
+          </a>
+        </article>
+
+        <article class="card charts" id="tables">
+          <div class="copy">
+            <span class="label">Ledgers &amp; Scans</span>
+            <h3>Sortable Data Tables &amp; Progress</h3>
+            <p>
+              Fixed-height multi-column tables with clickable sort headers, alternating rows, right-aligned
+              numeric columns, pinned totals footers, and row pooling—paired with indeterminate or determinate scan progress bars.
+            </p>
+            <div class="apis">
+              <code>NewDataTable</code>
+              <code>NewList</code>
+              <code>NewProgress</code>
+              <code>NewScrollArea</code>
+            </div>
+          </div>
+          <a class="shot" href="images/tables.png" target="_blank" rel="noopener">
+            <img src="images/tables.png" alt="LibThatThat sortable Data Table with Item, Qty, Unit Price, and Total columns, totals footer, and scan progress bar">
           </a>
         </article>
 
@@ -105,7 +131,7 @@
             <h3>Companion Docking</h3>
             <p>
               Dock tabbed, scrollable review panels cleanly beside <code>MerchantFrame</code> or other Blizzard windows.
-              Automatically caps height, keeps detail/status/actions pinned outside the scroll region, and coordinates
+              Automatically caps height, keeps detail, status, and actions pinned outside the scroll region, and coordinates
               side-by-side placement with other LTT addons.
             </p>
             <div class="apis">
@@ -130,7 +156,6 @@
             <div class="apis">
               <code>NewCollectionBrowser</code>
               <code>NewCollectionPage</code>
-              <code>NewIconOverlay</code>
               <code>ItemTooltips</code>
             </div>
           </div>
@@ -145,13 +170,12 @@
             <h3>Compact HUD Trackers</h3>
             <p>
               Row-recycled trackers with independent Jump, Expand, and More/Picker actions, optional auto-fit sizing,
-              and zero idle keyboard capture so chat typing is never blocked.
+              screen-clamped context menus, and zero idle keyboard capture so chat typing is never blocked.
             </p>
             <div class="apis">
               <code>NewTracker</code>
               <code>NewActionMenu</code>
               <code>NewMove</code>
-              <code>ApplySurface</code>
             </div>
           </div>
           <a class="shot" href="images/trackers.png" target="_blank" rel="noopener">
@@ -159,24 +183,102 @@
           </a>
         </article>
 
-        <article class="card alerts" id="alerts">
+        <article class="card collections" id="cards">
           <div class="copy">
-            <span class="label">Safety &amp; Communication</span>
-            <h3>Confirmations, Alerts &amp; Copy</h3>
+            <span class="label">Explanatory Decisions &amp; Items</span>
+            <h3>Choice Cards &amp; Item Cues</h3>
             <p>
-              Single-slot high-stakes confirmation dialogs with pinned totals, non-color severity banners,
-              sound and channel pickers, timed toast stacks, structured local logging, and zero-AceGUI copy windows.
+              Large explanatory choice cards for mutually exclusive strategies or independent toggles, plus rich item
+              cue rows with icons, color-coded protection badges, Shift tooltips, and right-click context actions.
+            </p>
+            <div class="apis">
+              <code>NewChoiceCards</code>
+              <code>NewItemCue</code>
+              <code>NewIconOverlay</code>
+            </div>
+          </div>
+          <a class="shot" href="images/cards.png" target="_blank" rel="noopener">
+            <img src="images/cards.png" alt="LibThatThat Strategy Choice Cards and Item Cues with KEEP and SELL badges">
+          </a>
+        </article>
+
+        <article class="card trackers" id="appearance">
+          <div class="copy">
+            <span class="label">Independent 4-Channel Opacity</span>
+            <h3>Appearance &amp; Surface Controls</h3>
+            <p>
+              Turnkey appearance editor with live preview, scale, and independent background, edge, text, and icon
+              opacity channels—letting players drop backdrops to 0% transparent HUDs while keeping text and icons crisp.
+            </p>
+            <div class="apis">
+              <code>NewAppearanceEditor</code>
+              <code>ApplySurface</code>
+              <code>PickColor</code>
+              <code>SetButtonStyle</code>
+            </div>
+          </div>
+          <a class="shot" href="images/appearance.png" target="_blank" rel="noopener">
+            <img src="images/appearance.png" alt="LibThatThat Appearance Editor showing live HUD preview and independent Background, Text, Icon, and Scale sliders">
+          </a>
+        </article>
+
+        <article class="card alerts" id="confirmation">
+          <div class="copy">
+            <span class="label">High-Stakes Safety Guards</span>
+            <h3>Single-Slot Confirmations</h3>
+            <p>
+              Cross-addon single-slot confirmation dialog with scrollable summary, plain-language warning stripe,
+              pinned exact copper total, and safe Cancel focus that never binds Enter directly to an irreversible action.
             </p>
             <div class="apis">
               <code>NewConfirmation</code>
+              <code>NewWindow</code>
+              <code>MoneyParts</code>
+              <code>MoneyCopper</code>
+            </div>
+          </div>
+          <a class="shot" href="images/confirmation.png" target="_blank" rel="noopener">
+            <img src="images/confirmation.png" alt="LibThatThat high-stakes confirmation dialog with warning reason, pinned total cost, focused Cancel button, and Train Anyway button">
+          </a>
+        </article>
+
+        <article class="card alerts" id="alerts">
+          <div class="copy">
+            <span class="label">Non-Color Severity &amp; Audio</span>
+            <h3>Status Banners, Sound &amp; Toasts</h3>
+            <p>
+              Inline severity banners (info, warning, error, success) with optional actions, reusable sound and audio
+              channel pickers with explicit Play testing, and timed toast stacks with independent styling.
+            </p>
+            <div class="apis">
               <code>NewStatus</code>
               <code>NewSoundPicker</code>
               <code>NewToastStack</code>
-              <code>NewCopyWindow</code>
+              <code>NewToastQueue</code>
             </div>
           </div>
           <a class="shot" href="images/alerts.png" target="_blank" rel="noopener">
-            <img src="images/alerts.png" alt="LibThatThat Safety Guards and Alerts panel with warning status banner, sound and channel picker, toast stack, and confirmation trigger">
+            <img src="images/alerts.png" alt="LibThatThat Safety Guards and Alerts panel with warning status banner, sound and channel picker, and toast stack">
+          </a>
+        </article>
+
+        <article class="card" id="diagnostics">
+          <div class="copy">
+            <span class="label">Support Exports &amp; History</span>
+            <h3>Native Copy &amp; Structured Logs</h3>
+            <p>
+              Zero-AceGUI read-only copy window with Select All and Escape dismissal, paired with structured local
+              logging (<code>[Addon] [LEVEL] [Area]</code>) and embedded-vs-active SHA-256 library version reports.
+            </p>
+            <div class="apis">
+              <code>NewCopyWindow</code>
+              <code>NewMultiline</code>
+              <code>NewLogger</code>
+              <code>VersionReport</code>
+            </div>
+          </div>
+          <a class="shot" href="images/diagnostics.png" target="_blank" rel="noopener">
+            <img src="images/diagnostics.png" alt="LibThatThat native Copy Window displaying structured timestamped logs and VersionReport metadata with Select all button">
           </a>
         </article>
       </div>
