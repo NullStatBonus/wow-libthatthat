@@ -28,6 +28,10 @@ Run only the affected flows locally with `ct test <Addon> --tests tests/ct --nam
 
 When both clients pass with HIGH confidence, skip browser testing for that flow. For lower or missing confidence, identify what the simulator could not establish. Use a focused browser check for visible layout or interaction gaps. Reserve real client behavior for playtesting. A browser cannot certify protected actions, real fonts or native focus. Keep the [approval step for a new visual design](ADOPTION.md#browser-approval-before-addon-implementation) separate from verification.
 
+## When to install a playtest
+
+After focused offline checks pass, prepare the candidate immediately and run CI in parallel. For an authorized install, back up the affected folders on both clients, preserve saved variables and verify installed files against that candidate. Record the version, runtime digest and short test steps. A game install is ready for review even while CI runs. Follow the [playtesting rule](../AGENTS.md) and wait for owner approval of the tested build and green CI before merging.
+
 ## What blocks merging
 
 `make test-ct` loads the library through both direct and XML installs. [CheckThat](../tests/checkthat.py) rejects failed or skipped runs. [Rego](../policy/layout.rego) compares the passing `layout/` case IDs per client with the reviewed set. A missing or duplicate case fails even when the total test count stays constant. [Negative controls](../policy/layout_test.rego) check malformed and incomplete evidence.

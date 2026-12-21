@@ -6,6 +6,8 @@ For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) t
 
 Run [focused checks](docs/LAYOUT.md#choose-focused-checks) locally and leave full suites to CI. Skip browser testing for flows that pass offline with HIGH confidence on both clients.
 
+For player-facing changes, [prepare the playtest](AGENTS.md) as soon as focused offline checks pass. CI runs in parallel. An authorized install can use an unmerged candidate. Check the installed files, report the version and wait for explicit owner playtest approval and green CI before merging.
+
 Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs without addon checkouts. Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.5.0 installed. Never report a skipped gate as passing. No game account, player data or network is required by these suites.
 
 - [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
