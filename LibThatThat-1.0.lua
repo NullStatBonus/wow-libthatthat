@@ -5205,13 +5205,13 @@ nativeCopy=function(style,closed,selectTitle)
         return true
     end
     function host.status() return hint or "" end
-    function host.render(body,w)
+    function host.render(body,w,_,available)
         if not field then
             field=assert(lib.NewMultiline(body,{mode="history",get=read}))
             field.frame:SetPoint("TOPLEFT")
         end
         width=w
-        return assert(field.Refresh(w))
+        return assert(field.Refresh(w,nil,available))
     end
     local function clear()
         content,hint,active,host.title=nil,nil,nil,""
@@ -7984,6 +7984,7 @@ do
         end
         local height=o.height or (paste and 112)
         if height and not atLeast(height,48) then return nil,"height" end
+        local initialHeight,available=height
         local f=CreateFrame("Frame",nil,parent)
         local panel,surface=lib.NewPanel(f)
         panel:SetPoint("TOPLEFT")
@@ -8008,17 +8009,22 @@ do
             v.preview:SetWidth(width-28)
             local extent=math.max(1,v.preview:GetStringHeight())
             previewBody:SetSize(width-28,extent)
-            place(v.previewScroll,f,0,height+4,width-28,48)
+            v.previewScroll:SetSize(width-28,48)
             setOffset(v.previewScroll,changed and 0 or v.previewScroll:GetVerticalScroll(),extent)
         end
         local function layout()
             if not width then return end
+            -- The host has already reserved its own headers, hint and actions.
+            local actions=paste and 56+footer.Refresh(width) or 0
+            if scroll then
+                height=available and math.max(48,available-actions) or initialHeight
+            end
             local w=width-(scroll and 28 or 0)
             edit:SetWidth(w-12)
             measure:SetWidth(w-12)
             measure:SetText(text.." ")
             -- Leave room for descenders on the final line after rounding.
-            local extent=math.max(height or 26,math.ceil(measure:GetStringHeight())+12)
+            local extent=math.max(height or available or 0,26,math.ceil(measure:GetStringHeight())+12)
             local h=height or extent
             panel:SetSize(width,h)
             edit:SetHeight(extent-8)
@@ -8029,7 +8035,7 @@ do
             end
             if paste then
                 footer.frame:SetPoint("TOPLEFT",0,-h-56)
-                h=h+56+footer.Refresh(width)
+                h=h+actions
             end
             f:SetSize(width,h)
             return h
@@ -8078,11 +8084,12 @@ do
             end
             edit:SetEnabled(not (hidden or blocked or disabled(o)))
         end
-        function v.Refresh(w,reason)
+        function v.Refresh(w,reason,room)
             if not atLeast(w,120) then return nil,"width" end
+            if room~=nil and not atLeast(room,0) then return nil,"height" end
             local alpha=override or (o.textAlpha and o.textAlpha() or 1)
             if not level(alpha) then return nil,"alpha" end
-            width,blocked=w,reason
+            width,blocked,available=w,reason,room
             if paste then validate()
             else
                 local value=o.get()
@@ -8105,6 +8112,7 @@ do
         end
         if paste then
             v.previewScroll,previewBody=viewport(f)
+            v.previewScroll:SetPoint("TOPLEFT",panel,"BOTTOMLEFT",0,-4)
             v.preview=label(previewBody,"GameFontHighlightSmall","",0,0,1)
             function v.Draft() return text end
             function v.SetDraft(value)

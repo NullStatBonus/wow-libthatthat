@@ -2,6 +2,7 @@
 
 ## LibThatThat-1.0 minor 17 (1.0.17)
 
+- Fill the available height in native copy popups. [Multiline controls](docs/GALLERY-TEXT.md#fill-a-popup) accept the remaining space after surrounding rows. Preserve drafts, hints and actions on resize.
 - [Generate a working addon](docs/TOOLING.md) with native startup, AceAddon or Foundry. Managed starters use AceDB. Standalone trackers need no database.
 - Use one LTT settings window for registered options, multiselects, inline groups and confirmations. Keep profile changes and saved data in the addon.
 - Control text, icon, background and edge opacity independently. Keep focus and selection visible when controls fade.
