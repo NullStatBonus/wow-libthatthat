@@ -1,6 +1,6 @@
 # Recipe: Merchant Companion & Analytics Reports
 
-> **Proven in *SellThat*** · [Interactive Report Showcase](../foundation/report.html) · [Tutorials Preview](../../tutorials.html) · [Sample Code](../../samples/Integration.lua)
+> **Proven in *SellThat*** · [Interactive Report Showcase](https://nullstatbonus.github.io/wow-libthatthat/foundation/report.html) · [Tutorials Preview](https://nullstatbonus.github.io/wow-libthatthat/tutorials.html) · [Sample Code](../../samples/Integration.lua)
 
 Use this pattern when your addon docks a review panel beside a Blizzard frame (`MerchantFrame`, Auction House) and offers a standalone analytics report with charts, sortable tables, drill-down drawers, currency thresholds, and an optional guided tour.
 

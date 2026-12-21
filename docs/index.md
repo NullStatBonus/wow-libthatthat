@@ -9,7 +9,7 @@ Welcome to **LibThatThat-1.0** (`minor 17`), an embeddable UX framework for Worl
 - **[Getting Started](guide/getting-started.md)** — Generate a new addon in 60 seconds or embed LTT into an existing Native, Ace3, or Foundry addon.
 - **[Architecture & Ownership](guide/architecture.md)** — How LibStub versioning, `ns.LTTProvider`, host ownership, and zero-lock-in fallbacks work.
 - **[Customization Guide](guide/customization.md)** — Button styles, primary/secondary emphasis, 4-channel independent opacity, disclosure icons, scale, responsive layouts, localization, and custom form widgets.
-- **[Interactive Browser Showcase](foundation/index.html)** — Click through working offline examples before writing Lua.
+- **[Interactive Browser Showcase](https://nullstatbonus.github.io/wow-libthatthat/foundation/index.html)** — Click through working interactive examples before writing Lua.
 - **[Task-to-API Quick Map](../skills/ltt-addon-quickstart/references/player-tasks.md)** — Match five common player goals directly to copyable Lua.
 
 ---

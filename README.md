@@ -2,7 +2,7 @@
 
 **A cohesive, zero-lock-in UX framework for World of Warcraft addons (Classic Era & WoW Forever).**
 
-**1.0.17** · [Documentation Hub](docs/index.md) · [Interactive Browser Showcase](docs/foundation/index.html) · [5-Minute Quickstart](docs/guide/getting-started.md) · [Customization Guide](docs/guide/customization.md) · [API Reference](docs/index.md#api-reference)
+**1.0.17** · [Documentation Hub](docs/index.md) · [Interactive Browser Showcase](https://nullstatbonus.github.io/wow-libthatthat/foundation/index.html) · [5-Minute Quickstart](docs/guide/getting-started.md) · [Customization Guide](docs/guide/customization.md) · [API Reference](docs/index.md#api-reference)
 
 LibThatThat (`LTT`) gives addon authors **65 public exports**—settings windows, forms, shared Profiles, docked merchant companions, compact HUD trackers, Tree/Ledger/Gallery collection browsers, charts, sortable tables, drawers, high-stakes confirmations, toast queues, tooltip sections, bag overlays, structured logging, tutorials, and native copy windows—in **one embeddable Lua file** via LibStub.
 
@@ -15,11 +15,11 @@ LibThatThat (`LTT`) gives addon authors **65 public exports**—settings windows
 
 ## Try it in your browser first
 
-No game install required—open the offline interactive showcases locally to click through real layouts, narrow/wide widths, keyboard focus, and opacity controls:
+No game install required—open the live interactive showcases in your browser to click through real layouts, narrow/wide widths, keyboard focus, and opacity controls:
 
-- [Foundation Showcase](docs/foundation/index.html) — Settings, trackers, reports, decisions, and button/opacity styles
-- [Five Player-Task Quickstart Examples](skills/ltt-addon-quickstart/assets/review.html) — Supplies tracker, charts/tables, diagnostics snapshot, profiles, and scan progress
-- [Combined UX Preview](preview.html) — Multi-addon scenes across settings, companion panels, and copy exports
+- [Foundation Showcase](https://nullstatbonus.github.io/wow-libthatthat/foundation/index.html) — Settings, trackers, reports, decisions, and button/opacity styles
+- [Five Player-Task Quickstart Examples](https://nullstatbonus.github.io/wow-libthatthat/quickstart/review.html) — Supplies tracker, charts/tables, diagnostics snapshot, profiles, and scan progress
+- [Combined UX Preview](https://nullstatbonus.github.io/wow-libthatthat/preview.html) — Multi-addon scenes across settings, companion panels, and copy exports
 
 ---
 

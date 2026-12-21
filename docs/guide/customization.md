@@ -52,7 +52,7 @@ local filter = assert(lib.NewControl(parent, {
 }))
 ```
 
-See the [interactive style comparison](../foundation/style.html#check/compare) to compare Raised Steel, Recessed secondary actions, and focus rings across backgrounds.
+See the [interactive style comparison](https://nullstatbonus.github.io/wow-libthatthat/foundation/style.html#check/compare) to compare Raised Steel, Recessed secondary actions, and focus rings across backgrounds.
 
 ---
 
@@ -98,7 +98,7 @@ Customize `NewTracker` row chrome at construction or runtime:
 - `rowHeight = 16` or `20` for compact HUDs (default `46` for rich rows with detail lines).
 - `fit = true` to auto-size a HUD to its visible rows up to a maximum cap.
 
-Compare all disclosure styles in the [tracker showcase](../foundation/tracker.html#ct/icons).
+Compare all disclosure styles in the [tracker showcase](https://nullstatbonus.github.io/wow-libthatthat/foundation/tracker.html#ct/icons).
 
 ---
 
