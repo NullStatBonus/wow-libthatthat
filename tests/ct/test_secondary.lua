@@ -231,3 +231,63 @@ ct.test("transparent gold, hidden ink and explicitly edged plain cards",function
     same(ctx,card.frame.rim[1]:GetAlpha(),0)
     same(ctx,card.frame.fill:GetAlpha(),.32)
 end)
+
+ct.test("icon commands stay bare across refresh, press, hover, focus and selection",function(ctx)
+    local hits,blocked=0,nil
+    local opts={kind="icon",title="Settings",icon=136243,width=32,
+        disabled=function() return blocked end, selected=function()return true end,
+        run=function() hits=hits+1 end}
+    local icon=control(opts)
+    local b=icon.buttons[1]
+    ctx.ok(not b.edges and not b.fill:IsShown(),"no default command plate")
+    ctx.eq(b.tip,"Settings")
+    ctx.eq(b:GetWidth(),32)
+    ctx.eq(b:GetHeight(),28)
+    ctx.eq(b.icon:GetWidth(),20)
+    local hover,press=b:GetHighlightTexture(),b:GetPushedTexture()
+    ctx.eq(hover:GetWidth(),12)
+    ctx.eq(press:GetWidth(),20)
+    ctx.eq(hover:GetHeight(),2)
+    ctx.eq(press:GetHeight(),2)
+    ctx.ok(not b:GetNormalTexture() and not b:GetDisabledTexture())
+    assert(icon.Focus())
+    for _,region in ipairs({b:GetRegions()}) do
+        if region:GetObjectType()=="Texture" and region:IsShown() and region~=b.icon and region~=b.mark then
+            ctx.ok(region==hover or region==press or region==b.focusRing[1],"no extra face or highlight")
+        end
+    end
+    assert(icon.SetOpacity(1,1,.7,1))
+    icon.Refresh(24)
+    ctx.ok(not b.rim and not b.fill:IsShown() and b.mark:IsShown())
+    same(ctx,b.icon:GetAlpha(),.7)
+    ctx.eq(#b.focusRing,1)
+    ctx.ok(b.focusRing[1]:IsShown() and b.focusRing[1]:GetHeight()==2)
+    key(icon,"SPACE")
+    ctx.ok(not b.focusRing[1]:IsShown())
+    ctx.click(b)
+    ctx.eq(hits,2)
+    assert(icon.Focus())
+    blocked="Unavailable"
+    icon.Refresh()
+    ctx.ok(not b:IsEnabled() and not icon.Focus() and not icon.frame:IsKeyboardEnabled())
+    b:Click()
+    ctx.eq(hits,2)
+end)
+
+ct.test("icon commands can request a face without changing labeled buttons",function(ctx)
+    local opts={kind="icon",icon=136243,title="Open",run=function()end,outline=true}
+    local icon=control(opts)
+    local b=icon.buttons[1]
+    ctx.ok(b.fill:IsShown() and b.edges[1]:IsShown())
+    assert(icon.Focus())
+    ctx.eq(#b.focusRing,8)
+    icon.Blur()
+    opts.outline=false
+    ctx.ok(not control(opts).buttons[1].fill:IsShown())
+    opts.outline="yes"
+    local bad,why=LibStub("LibThatThat-1.0").NewControl(UIParent,opts)
+    ctx.eq(bad,nil)
+    ctx.eq(why,"outline")
+    local button=control({kind="button",icon=136243,title="Open",run=function()end})
+    ctx.ok(button.buttons[1].fill:IsShown() and button.buttons[1].edges[1]:IsShown())
+end)

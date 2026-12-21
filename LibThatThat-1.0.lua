@@ -646,9 +646,26 @@ local function inheritedStyle(frame)
     return "steel"
 end
 
+-- Keep the click target full-sized while confining feedback to the glyph.
+local function iconLine(b,layer,width,focus)
+    local line=b:CreateTexture(nil,layer)
+    if focus then
+        line:SetColorTexture(.635,.886,1,1)
+        line:SetPoint("TOP",0,-1)
+    else
+        line:SetColorTexture(1,.82,.47,1)
+        line:SetPoint("BOTTOM",0,1)
+    end
+    line:SetSize(width,2)
+    return line
+end
+
 -- Keep focus independent of hover, selection and the button's palette.
 -- Allocate only on first keyboard use. The dark keyline also works on gold.
 local function ring(b,shown)
+    if shown and not b.focusRing and b.bareIcon then
+        b.focusRing={iconLine(b,"OVERLAY",20,true)}
+    end
     if shown and not b.focusRing then
         b.focusRing={}
         for inset=0,1 do
@@ -1700,14 +1717,19 @@ local function place(frame, parent, x, y, w, h)
     frame:SetSize(w, h)
 end
 
-local function action(parent, title, run, plain)
+local function action(parent, title, run, plain, bareIcon)
     local b = CreateFrame("Button", nil, parent)
     b.title = label(b,"GameFontHighlight",title,12,0,100)
     b.title:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",-10,0)
     b.title:SetWidth(0)
     b.fill = color(b,.18,.14,.08,.8)
     b.mark = stripe(b)
-    if not plain then
+    if bareIcon then
+        b.bareIcon=true
+        b.fill:Hide()
+        b:SetHighlightTexture(iconLine(b,"HIGHLIGHT",12))
+        b:SetPushedTexture(iconLine(b,"BORDER",20))
+    elseif not plain then
         commandFace(b,parent)
         b.title:SetJustifyH("CENTER")
     else b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight") end
@@ -3239,7 +3261,7 @@ local function rowOpacity(b,background,text,icon,edge)
     b.fill:SetAlpha(background*fill)
     if b.edges then
         for _,line in ipairs(b.edges) do line:SetAlpha(edge or background) end
-    elseif edge or b.rim then
+    elseif not b.bareIcon and (edge or b.rim) then
         if not b.rim then
             b.rim=borderLines(b)
             for _,line in ipairs(b.rim) do line:SetColorTexture(.53,.41,.24,.85) end
@@ -3251,10 +3273,10 @@ local function rowOpacity(b,background,text,icon,edge)
     b.icon:SetAlpha(icon)
 end
 
-local function collectionRow(parent,command)
+local function collectionRow(parent,command,bareIcon)
     local b=action(parent,"",function(self)
         if self.run and not self.reason then self.run() end
-    end,not command)
+    end,not command or bareIcon,bareIcon)
     b.icon=b:CreateTexture(nil,"ARTWORK")
     b.info=label(b,"GameFontHighlightSmall","",0,0,100)
     b.info:SetTextColor(.8,.77,.7)
@@ -6409,6 +6431,8 @@ local function selectionControl(parent,o)
     if command and type(o.run)~="function" then return nil,"run" end
     if not command and not widgetHost(parent,o) then return nil,"binding" end
     if kind=="icon" and not o.icon then return nil,"icon" end
+    if o.outline~=nil and (kind~="icon" or type(o.outline)~="boolean") then return nil,"outline" end
+    local bareIcon=kind=="icon" and not o.outline
     local f=CreateFrame("Frame",nil,parent)
     roots[f]=o.buttonStyle
     local v={frame=f,buttons={}}
@@ -6529,8 +6553,8 @@ local function selectionControl(parent,o)
         for i=1,count do
             local b=v.buttons[i]
             if not b then
-                b=collectionRow(f,kind=="button" or kind=="icon" or menu)
-                if not b.buttonStyle then b:SetPushedTexture("Interface\\Buttons\\UI-Listbox-Highlight2") end
+                b=collectionRow(f,trigger or kind=="icon",bareIcon)
+                if not bareIcon and not b.buttonStyle then b:SetPushedTexture("Interface\\Buttons\\UI-Listbox-Highlight2") end
                 v.buttons[i]=b
             end
             if trigger and b.emphasis~=o.emphasis then

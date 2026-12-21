@@ -32,7 +32,7 @@ Use `kind` below. Read through get and commit through set. Programmatic changes 
 
 | kind | Options and interaction |
 | --- | --- |
-| button, icon, row | title, optional icon texture and tip, run(id), optional selected() boolean. Icon-only buttons require icon. Supply localized help. |
+| button, icon, row | title, optional icon texture and tip, run(id), optional selected() boolean. Supply localized help. [Icon-only commands](BUTTONS.md#icon-only-commands) require an icon texture and start bare in minor 17. Set `outline=true` for a styled button face. |
 | toggle, disclosure | title, get() boolean and set(boolean). The host decides which content opens. |
 | check | Standard native checkbox. Position any label in the host. |
 | segments, tabs, radio | choices with unique string id, title and optional disabledReason. Read and set an ID. Groups wrap at minWidth (default 94). |

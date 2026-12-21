@@ -2,7 +2,7 @@
 
 [Issue #69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [Player contract](UX-CONTRACT.md) · [Integration checklist](ADOPTION.md#contract-v1-in-each-integration) · [Copy lifecycle](../RETROFIT.md)
 
-**Raised Steel is the default.** KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat should omit the option. No player setting or SavedVariables migration is required. Existing LTT calls get the new presentation when constructed with active minor 14. Previously opened windows keep their original implementation.
+**Raised Steel is the default for labeled commands.** KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat should omit the option. No player setting or SavedVariables migration is required. Existing LTT calls get the new presentation when constructed with active minor 14. Previously opened windows keep their original implementation.
 
 The owner reviewed all three designs against black and charcoal backgrounds, including SellThat’s five log actions, copy previews, KeepThat exports and Profiles. The letter is a review label. Use the lowercase value in Lua.
 
@@ -31,7 +31,21 @@ local copy = assert(lib.NewCopyWindow(gui, {buttonStyle = style}))
 - `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewControl` and `NewFieldRow` accept `buttonStyle` on their options table. `NewCopyWindow(gui)` keeps the existing call and accepts an optional second options table.
 - For other controls inside your own frame, call `lib.SetButtonStyle(root, style)` before creating them. Commands use the closest styled ancestor. Pass nil to remove that root’s override for future controls. Existing controls keep their original appearance. Invalid styles return nil and `"buttonStyle"`. Do not bind a shared Blizzard parent.
 - Check the actual method at use time. Keep safe fallbacks with older or missing libraries. An existing minor 12 chat or logging call can keep its lower capability requirement.
-- Commands have an idle boundary, hover, pressed and disabled feedback. Lists, informational cards and navigation keep their selection marks. Test a narrow log with two rows of actions. Changing width must leave the status and scrollable report reachable.
+- Labeled commands have an idle boundary, hover, pressed and disabled feedback. Lists, informational cards and navigation keep their selection marks. Test a narrow log with two rows of actions. Changing width must leave the status and scrollable report reachable.
+
+## Icon-only commands
+
+Use `kind="icon"` for a familiar symbol with a localized tooltip. In minor 17 the icon has no background or rim by default. Hover and press show a short gold line below it. Keyboard focus shows a cyan line above it.
+
+```lua
+local settings = assert(lib.NewControl(toolbar, {
+    kind = "icon", icon = 136243, title = L["Settings"],
+    width = 28, run = openSettings,
+}))
+settings.frame:SetPoint("RIGHT")
+```
+
+The glyph is 20 units square. The button keeps its full hit area, 28 units high and at least 24 wide. Set `outline=true` when creating the control to restore the styled button face and focus ring. A bare icon follows the icon channel of `SetOpacity`. Fill and edge values cannot add a background or border to it. A labeled `kind="button"` with an icon retains its normal styling.
 
 ## Secondary actions
 
