@@ -1,10 +1,16 @@
-# Profiles in LibThatThat 1.0.16
+# Profiles in LibThatThat
 
 Give players the same six profile controls across every LTT addon. LTT draws the rows, manages confirmations and clears pending actions when the player leaves the page, while your addon keeps full ownership of the database and permissions. Shared row labels follow the game locale (English and German today, with English fallback), while your addon supplies localized addon names, scope text and domain errors.
 
 ![TrailKit settings Profiles page showing all six shared rows for switching, resetting, creating, choosing, copying and deleting profiles](../skills/ltt-addon-quickstart/assets/images/skill-profile.png)
 
 *Illustrative TrailKit browser mockup.* The active profile name and available choices come from your addon, and all six rows come from one `NewProfilesPage` descriptor.
+
+## Personal profile labels
+
+The default displays escaped profile keys. To show character names on the page, in the picker and in confirmations, set `personalProfiles=true` on the settings window. Use `lib.ProfileDisplayName(activeKey,characterKey,savedByKey)` for a matching header. Supply the same character key and set of saved names that the page sees. This returns a display string with literal pipes escaped. Keep the original key for reads and writes.
+
+Only an identified personal key qualifies. The helper uses first and last names on regional clients or a character and realm on Era. Ambiguous names and unavailable identity fall back to the original label. It never rewrites custom names or saved assignments.
 
 ## Mount once
 
@@ -23,7 +29,7 @@ local window = assert(lib.NewSettingsWindow({
 return window.Open("profiles")
 ```
 
-Pass real page descriptors in a dense array and omit optional pages completely. Keep Home first, then feature pages, then Addon with optional Advanced, Profiles and About. Reuse this window for the sidebar, search, slash commands and Blizzard launchers. Insert the `profiles` descriptor directly with no `path`, custom renderer, extra row or host-specific button. `NewProfilesPage` returns `nil, "profiles"` when `read` or `apply` is missing. **Never render Profiles through Ace on any route.** Remove the visible `AceDBOptions` group, custom renderer and legacy opener, and never nest Profiles as an inline subgroup on another page. `ProfileOptions` remains callable for code that inspects the table, but it does not authorize an Ace UI.
+Pass real page descriptors in a dense array and omit optional pages completely. By default, keep Home first, then feature pages, then Addon with optional Advanced, Profiles and About. Use `pageOrder="given"` for a custom order. Reuse this window for the sidebar, search, slash commands and Blizzard launchers. Insert the `profiles` descriptor directly with no `path`, custom renderer, extra row or host-specific button. `NewProfilesPage` returns `nil, "profiles"` when `read` or `apply` is missing. **Never render Profiles through Ace on any route.** Remove the visible `AceDBOptions` group, custom renderer and legacy opener, and never nest Profiles as an inline subgroup on another page. `ProfileOptions` remains callable for code that inspects the table, but it does not authorize an Ace UI.
 
 Minor 16 reserves the `profiles` page ID and any path segment named `profiles`, case-insensitively. Registered, custom and legacy descriptors without `NewProfilesPage` display an unavailable notice. Opening a missing Profiles link returns `nil, "NewProfilesPage required"` without invoking your fallback. On an older or incomplete provider, explain the missing feature and keep Home and other supported pages working. Check older addons sharing the same LibStub winner before rollout, since existing windows created by older library code keep their original controllers until rebuilt.
 

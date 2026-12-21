@@ -60,12 +60,17 @@ For a custom swatch, `local opened, cancel = ui.PickColor(rgb, accept, previewCo
 local sound = ui.NewSoundPicker(parent, {
     sounds=listCues, channels=routes, get=read, set=write, scope=profile,
     disabled=alertsDisabledReason, muted=channelMutedReason, play=playOnce,
-    strings={sound=L.cue, play=L.play, missing=L.packMissing},
+    strings={sound=L.cue, channel=L.volumeChannel, play=L.play, missing=L.packMissing},
+    reflow=refreshParent,
 })
 local height = sound.Refresh(width)
 ```
 
 Use stable string IDs and titles, optional silent or disabledReason per cue. Supply an array or a function returning it. read and write use sound and channel keys. Substitute `channel="SFX"` for channels to fix the route. Only Play calls playOnce(id, channel). Return false and localized copy on failure. Refresh after pack or profile changes. The missing ID stays saved. sound.sound, sound.channel and sound.button expose NewControl focus helpers. NewNotificationPreview uses the same picker. The host owns audio and mute checks.
+
+In minor 17, a silent cue disables Play and the channel selector while preserving the saved route. Pass a `reflow` callback when other controls follow the picker. LTT calls it after a user changes a selection or tries playback. A failure message survives reflow until the next attempt or a change in cue, route or scope. A regular `Refresh` never plays audio.
+
+Use the picker alone for Sound. On a combined preview page, `NewNotificationPreview` hides Example for a single sample. With multiple samples pass the chosen sample to the same renderer as the live alert. Match the selected display style and keep auditions independent of history and cooldowns.
 
 ## #35 · Toast display and lifetime
 

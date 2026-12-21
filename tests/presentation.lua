@@ -4,7 +4,11 @@ local function create(kind, name, parent, template)
     assert(not name)
     return setmetatable({kind=kind, template=template, parent=parent, scripts={}, shown=true}, {__index=frame})
 end
-function frame:CreateTexture() return create("Texture", nil, self) end
+function frame:CreateTexture(_,layer)
+    local t=create("Texture",nil,self)
+    if layer=="BACKGROUND" then self.background=t end
+    return t
+end
 function frame:CreateFontString() return create("FontString", nil, self) end
 function frame:SetFontString(text) self.fontString=text end
 function frame:GetParent() return self.parent end
@@ -26,7 +30,12 @@ function frame:SetTextColor() end
 function frame:SetAlpha(a) self.alpha=a end
 function frame:SetJustifyH() end
 function frame:SetWordWrap(v) self.wrap=v end
-function frame:SetText(v) self.text=v end
+function frame:SetText(v)
+    self.text=v
+    if self.fontString then self.fontString:SetText(v) end
+end
+function frame:GetStringWidth() return #self.text*7 end
+function frame:GetWidth() return self.width end
 function frame:GetStringHeight()
     assert(self.width > 0 and self.wrap)
     return math.ceil(#self.text*7/self.width)*14
@@ -42,6 +51,7 @@ function frame:GetTop() return self.top end
 function frame:GetEffectiveScale() return self.scale end
 function frame:SetScript(key,fn) self.scripts[key]=fn end
 function frame:SetEnabled(v) self.enabled=v end
+function frame:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function frame:IsEnabled() return self.enabled~=false end
 function frame:SetShown(state) self.shown=state end
 function frame:Hide() self:SetShown(false) end
@@ -196,6 +206,7 @@ return function(lib, ns, name)
     local action = {id="preview", title="Preview", run=function() count=count+1 end}
     assert(not lib.NewActions(root, 440, {action,action}))
     local actions = assert(lib.NewActions(root, 440, {action}))
+    assert(actions.buttons.preview.width<=112)
     actions.buttons.preview:Click()
     assert(count == 1)
     local screen = UIParent
@@ -219,8 +230,12 @@ return function(lib, ns, name)
     invalid("actions", {action,action})
     invalid("onPage", true)
     invalid("scrollStep", 32)
+    invalid("closeStyle", "other")
     local panel = assert(lib.NewCompanionWindow(host, options))
-    assert(panel.close.template=="UIPanelCloseButton")
+    assert(not panel.close.template and panel.close.text=="×")
+    local native=assert(lib.NewCompanionWindow(host,{title="Native",width=320,height=300,closeStyle="blizzard"}))
+    assert(native.close.template=="UIPanelCloseButton")
+    native.Close()
     local oldTip,oldClose = GameTooltip,CLOSE
     GameTooltip = {
         SetOwner=function(self,owner) self.owner=owner end,
@@ -232,9 +247,11 @@ return function(lib, ns, name)
     for _,text in ipairs({"Close","Schließen","閉じる"}) do
         CLOSE=text
         panel.close.scripts.OnEnter(panel.close)
+        assert(panel.close.background.color[1]==.46)
         assert(GameTooltip.shown and GameTooltip.text==text)
         GameTooltip.owner=host
         panel.close.scripts.OnLeave(panel.close)
+        assert(panel.close.background.color[1]==.14)
         assert(GameTooltip.shown)
         panel.close.scripts.OnEnter(panel.close)
         panel.close.scripts.OnHide(panel.close)

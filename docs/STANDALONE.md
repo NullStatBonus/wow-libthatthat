@@ -26,13 +26,15 @@ To try the gallery in a development addon, load samples/Integration.lua in that 
 
 ## NewControl(parent, options)
 
+Pass the available width to `Refresh(width)` and use the returned height. In minor 17 dropdowns and multi-select triggers stop at 228 units. Buttons fit their captions within the same limit. Read `control.frame:GetWidth()` before placing the next control. For fixed geometry such as a sortable table header, `Resize(width,height)` still assigns exact dimensions. Use a row for full-width list interaction.
+
 Minor 17 adds [secondary button and menu styling](BUTTONS.md#secondary-actions) and [independent opacity](BUTTONS.md#independent-opacity). Use the public methods on each owner. Earlier versions keep their standard styling.
 
 Use `kind` below. Read through get and commit through set. Programmatic changes update the host value followed by Refresh(width), which reads without dispatching a change. Pass disabled() returning a reason or nil and optional scope() returning an identity token. Use tip for help. Controls return nil and a reason for invalid configurations. Refresh returns the measured height. Clear hides the control and clears anchors. Re-anchor, show and refresh for reuse with the same bindings.
 
 | kind | Options and interaction |
 | --- | --- |
-| button, icon, row | title, optional icon texture and tip, run(id), optional selected() boolean. Icon-only buttons require icon. Supply localized help. |
+| button, icon, row | title, optional icon texture and tip, run(id), optional selected() boolean. Supply localized help. [Icon-only commands](BUTTONS.md#icon-only-commands) require an icon texture and start bare in minor 17. Set `outline=true` for a styled button face. |
 | toggle, disclosure | title, get() boolean and set(boolean). The host decides which content opens. |
 | check | Standard native checkbox. Position any label in the host. |
 | segments, tabs, radio | choices with unique string id, title and optional disabledReason. Read and set an ID. Groups wrap at minWidth (default 94). |

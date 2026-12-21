@@ -4,11 +4,33 @@ Players see the addon emblem, title, active scope, optional Undo and Guide actio
 
 ## Navigation contract
 
-Supply a localized Home page with ID `home`. It appears first in navigation. Call `window.Open("home")` to go there explicitly. Feature pages keep the order you pass them. The final **Addon** section holds **Advanced** (optional), **Profiles**, then **About**, using IDs `advanced`, `profiles` and `about`. Addons without a profile manager may omit Profiles. LTT never invents missing pages, and a missing `home` page returns `nil, "home"` before allocating a window so your original opener remains usable.
+By default, supply a localized Home page with ID `home`. It appears first in navigation. Call `window.Open("home")` to go there explicitly. Feature pages keep the order you pass them. The final **Addon** section holds **Advanced** (optional), **Profiles**, then **About**, using IDs `advanced`, `profiles` and `about`. Addons without a profile manager may omit Profiles. LTT never invents missing pages, and a missing `home` page returns `nil, "home"` before allocating a window so your original opener remains usable.
 
 Pass `addonTitle` for the localized Addon section heading. When omitted, LTT reads the group label from Profiles, About or Advanced in that order, falling back to “Addon”. The sidebar, compact picker and keyboard navigation share one order. Deep links and reopening the last page work automatically, and your page tables stay untouched.
 
-Settings and companion windows expose `view.close`, a native `UIPanelCloseButton` that displays the client's localized Close tooltip and calls `view.Close()` on click. Older hosts with a custom close workaround can skip it whenever `view.close` exists.
+Settings and companion windows expose `view.close`, the [shared Close button](CLOSE.md). Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
+
+For an author-defined structure, pass `pageOrder="given"` to `NewSettingsWindow`. It copies your order and group labels and opens on the first page, even without Home. The launcher follows that order for the categories you supply. With no categories it targets the first page. The smaller `NewSettings(parent,width,pages,"given")` accepts the same order. The reserved Profiles renderer still protects profile operations.
+
+## Form presentation
+
+Choose only the options your window needs. Omit them to keep the existing presentation.
+
+```lua
+local window = assert(lib.NewSettingsWindow({
+    app=app, title=title, native=true, pages=pages, pageOrder="given",
+    formLayout={actions="flow", headings="rule", maxWidth=520},
+    personalProfiles=true,
+}))
+```
+
+- `actions="flow"` groups consecutive visible action rows from the left, wrapping at the available width. Default groups each occupy a row and align right.
+- `headings="rule"` gives each section a quiet heading and separator. Set `rule=false` on one heading to omit the line. Use `lib.NewSectionHeading(parent).Render(width,text[,rule])` in a custom page and advance by the returned height.
+- `maxWidth` limits the width of `NewFormPage` and Profiles. Custom renderers still receive the available width. Values below 120 are rejected.
+- Nested forms inherit the window's action and heading choices. An independent form can select them with `lib.NewForm(parent,items,changed,{actions="flow",headings="rule"})`. Neither window changes other addons.
+- `personalProfiles=true` enables [personal profile labels](PROFILES.md#personal-profile-labels). It changes display only.
+
+For local navigation, `NewControl` with `kind="tabs", tabStyle="underline"` measures the translated titles and wraps the tabs. Call `window.ScrollToTop()` when choosing a new destination that shares a scrolling page. Keep the selected tab and content on ordinary refresh.
 
 ## Who draws the page?
 
@@ -38,6 +60,22 @@ shell.Open("home")
 `renderHome(body, width, window, height)` creates controls once per body, refreshes them and returns the measured content height. An unbound or legacy page returns `nil, "renderer", pageID` at construction. A failed render offers Retry. Localize failures through `recovery`. Register cleanup with `window.OnLeave(fn, key)`. During cleanup, reopening or navigating returns `nil, "busy"`. Use `window.Guard(fn)` for callbacks that could outlive the current page.
 
 Obtain the active provider and build [Profiles](PROFILES.md) and its window together. A descriptor created before a LibStub upgrade belongs to its earlier renderer. The new shell deliberately treats an unrecognized Profiles renderer as unavailable. Rebuild the descriptor from the active provider. Keep the current window if already mounted. AceDB manages the generated profiles. An addon with another existing store keeps its own writer.
+
+## Related views on one page
+
+Use `NewTabbedPage` when the player stays on one settings page and changes the controls beneath the heading. Each child supplies an ID, title and render function. Existing form pages work as children.
+
+```lua
+local display = assert(lib.NewTabbedPage({
+    id = "display", title = "Display",
+    tabs = {warningsPage, soundPage},
+    scope = currentProfile,
+}))
+```
+
+Pass `display` in the window's `pages`. The first tab opens by default. To support deep links, supply both `get()` and `set(id)`. Store the chosen ID in the addon and refresh the window after a change. A tab switch scrolls to the top and runs the previous child's `OnLeave` callbacks. Use the child's `Guard` for delayed work. Profiles stays a separate `NewProfilesPage`.
+
+For independent providers, `lib.IntegrationPages(title, providers, {direct=true})` returns one page per provider under the group heading. Each keeps its `integrations/<id>` route. Map any old overview link to a provider in the addon. Show status and availability inside each page. Omit the option to retain the overview.
 
 ## Form pages
 

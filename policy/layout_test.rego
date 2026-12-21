@@ -17,6 +17,11 @@ test_layout_rejects_incomplete_evidence if {
         missing := object.remove(for_both, [client])
         rejected := deny with input as missing
         count(rejected) == 1
+        every id in required {
+            without := [name | some name in required; name != id]
+            omitted := deny with input as object.union(missing, {client: without})
+            count(omitted) == 1
+        }
         fewer := array.slice(required, 1, count(required))
         every bad in [null, 1, true, "ok", {}, [], fewer, array.concat(required, ["fields"]),
                       array.concat(fewer, ["actions"]), array.concat(fewer, [null])] {

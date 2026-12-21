@@ -19,7 +19,11 @@ ct.test("layout/about-options About needs a localized copy title and callback to
     local lib=LibStub("LibThatThat-1.0")
     local p,s=parent(),labels()
     local plain=assert(lib.NewAbout(p,580,pins,s))
-    ctx.eq(plain.toggle:GetWidth(),580)
+    for _,w in ipairs({340,580,940}) do
+        assert(plain.Refresh(w))
+        ctx.ok(plain.toggle:GetWidth()<=228)
+        ctx.eq(plain.title:GetWidth(),w)
+    end
     ctx.eq(plain.copyControl,nil)
     ctx.ok(not lib.NewFeaturePage({}))
     s.copyTitle="Copy snapshot"
@@ -109,5 +113,28 @@ ct.test("layout/about-refresh feature renderer allows standalone inventory and r
     ctx.click(about.toggle)
     ctx.eq(h,collapsed)
     ctx.eq(count,5)
+    p:Hide()
+end)
+
+ct.test("layout/about-summary library status reflows and retains report access",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local p,s,calls=parent(),labels(),0
+    s.heading="Example · Version 1"
+    ctx.ok(not lib.NewAbout(p,580,pins,s))
+    s.purpose,s.gettingStarted,s.guide="Purpose","Getting started","Choose settings."
+    s.libraryHelp,s.library,s.status="Compare versions.","Library","Status"
+    s.copyTitle,s.onCopy="Copy report",function()calls=calls+1 end
+    local a=assert(lib.NewAbout(p,580,pins,s))
+    local h=a.height
+    ctx.eq(a.cells[0][1]:GetText(),s.library)
+    ctx.eq(a.cells[1][4]:GetText(),s.matching)
+    ctx.ok(a.Refresh(180))
+    ctx.ok(not a.cells[0][1]:IsShown())
+    ctx.eq(a.cells[1][4]:GetText(),"Status  Matching")
+    ctx.ok(a.height>h)
+    ctx.click(a.copyControl.buttons[1])
+    ctx.eq(calls,1)
+    ctx.ok(a.Refresh(580))
+    ctx.eq(a.height,h)
     p:Hide()
 end)
