@@ -114,6 +114,11 @@ headings return `nil, "header"`.
 
 ## Reveal a key in a mixed-height list
 
+![Browser study of a scrolling loot list with the selected Emberglass Blade fully visible and the same item in the detail pane](images/loot.png)
+
+*Browser example.* After a reload, verify both the selected item and its position. A correct detail panel alone cannot tell you whether the selected row scrolled into view.
+
+
 ```lua
 local rows = {
     {id="route", title="Northern ridge", heading=true},

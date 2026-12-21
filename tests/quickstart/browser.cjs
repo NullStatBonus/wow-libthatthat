@@ -23,10 +23,12 @@ async function run() {
       await page.setViewportSize({width,height:width < 600 ? 480 : 800})
       for (const id of ["supplies","days","snapshot","settings","scan"]) {
         await open(id)
+        if (id === "settings") await find("#pages button").nth(1).click()
         assert.deepEqual(await page.evaluate(() => {
           const nodes = document.querySelectorAll("html,section,.window,aside,button")
           return [...nodes].filter(n => n.scrollWidth > n.clientWidth+1).map(n => n.tagName)
         }), [], id+" at "+width)
+        if (id === "settings") await find("#pages button").first().click()
       }
     }
     await open("supplies")

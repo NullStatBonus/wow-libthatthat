@@ -93,7 +93,7 @@ The icon argument is a texture ID or path. Resolve item icons in the host. Build
 | `LibraryVersions(pins)` | Fresh rows with major, embedded, active, status, embedded revision and file sha256. Status is matching, newer, older or missing. Never derive a loaded commit from a minor. |
 | `VersionReport(pins)` | Generate multiline diagnostic text with embedded SHA-256, known source revision, active minor and comparison status. |
 | `NewAbout(parent, width, pins, strings)` | Width ≥180. First pin stays visible. Toggle shows module minors and known source revision. Refresh() queries LibStub again. Use the page scope for addon version. |
-| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [opacity and move callbacks](../README.md#surface) and [copy contract](../RETROFIT.md). |
+| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [items, surface and move](reference/items-surface-and-move.md) and [copy contract](archive/RETROFIT.md). |
 
 Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented inputs normally return nil and a reason. Native frame failures and host callback errors may throw. Surface failures can leave partial updates. Redraw from the authoritative profile. Apply the user's existing opacity and display preferences before defaults. Show alternative vendor arrows, Shift explanations and trade decisions in host code.
 
