@@ -3,6 +3,7 @@
   "use strict";
 
   const LUA_BOOTSTRAP = `
+LibStub = nil
 local js = require("js")
 local host = js.global.__WOW_HOST
 
@@ -149,11 +150,21 @@ DEFAULT = "Default"
   const subEl = document.getElementById("stage-sub");
   const widthSel = document.getElementById("stage-width");
   const styleSel = document.getElementById("button-style");
+  const workspaceEl = document.querySelector(".workspace");
+  const toggleCodeBtn = document.getElementById("toggle-code-btn");
+  const toastEl = document.getElementById("event-toast");
+  let toastTimer = null;
 
   function appendLog(msg) {
     const ts = new Date().toTimeString().slice(0, 8);
     consoleEl.textContent += `[${ts}] ${msg}\n`;
     consoleEl.scrollTop = consoleEl.scrollHeight;
+    if (toastEl && !workspaceEl.classList.contains("code-open")) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
   }
 
   async function fetchFirst(urls) {
@@ -238,6 +249,10 @@ DEFAULT = "Default"
     }
   });
   document.getElementById("clear-log").addEventListener("click", () => { consoleEl.textContent = ""; });
+  toggleCodeBtn.addEventListener("click", () => {
+    const open = workspaceEl.classList.toggle("code-open");
+    toggleCodeBtn.textContent = open ? "Hide Lua" : "Show Lua";
+  });
   widthSel.addEventListener("change", () => runLua(editorEl.value));
   styleSel.addEventListener("change", () => runLua(editorEl.value));
 

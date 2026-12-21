@@ -26,6 +26,29 @@
     generic: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#1d2b30"/><path d="M16 6l9 10-9 10-9-10z" fill="#5ed7bb" stroke="#c8fff2" stroke-width="1.2"/></svg>'),
   };
 
+  const MEASURE_CTX = (() => {
+    const c = document.createElement("canvas");
+    return c.getContext("2d");
+  })();
+
+  function measureWowText(text, fontSize, fontWeight) {
+    if (!text) return 0;
+    let iconW = 0;
+    const plain = String(text)
+      .replace(/\|T[^:|]+(?::(\d+)(?::(\d+))?)?[^|]*\|t/g, (_, h, w) => {
+        iconW += Math.max(10, Math.min(24, Number(w) || Number(h) || 12)) + 4;
+        return "";
+      })
+      .replace(/\|c[0-9a-fA-F]{8}/g, "")
+      .replace(/\|r/g, "");
+    MEASURE_CTX.font = `${fontWeight || 400} ${fontSize || 13}px system-ui, -apple-system, sans-serif`;
+    let maxW = 0;
+    for (const line of plain.split("\n")) {
+      maxW = Math.max(maxW, MEASURE_CTX.measureText(line).width);
+    }
+    return Math.ceil(maxW + iconW + 2);
+  }
+
   function resolveIcon(tex) {
     if (tex == null || tex === "") return null;
     const s = String(tex);
@@ -611,6 +634,15 @@
         });
         el.appendChild(input);
         node._sliderInput = input;
+
+        const vtrack = document.createElement("div");
+        vtrack.className = "wow-vscroll-track";
+        const vthumb = document.createElement("div");
+        vthumb.className = "wow-vscroll-thumb";
+        vtrack.appendChild(vthumb);
+        el.appendChild(vtrack);
+        node._vtrack = vtrack;
+        node._vthumb = vthumb;
       }
 
       if (ft === "CheckButton") {
@@ -817,11 +849,12 @@
         GetChecked() { return !!node._checked; },
         SetMinMaxValues(mn, mx) {
           node._minVal = Number(mn) || 0;
-          node._maxVal = Number(mx) || 100;
+          node._maxVal = Number(mx) || 0;
           if (node._sliderInput) {
             node._sliderInput.min = String(node._minVal);
             node._sliderInput.max = String(node._maxVal);
           }
+          rt._syncVScroll(node);
         },
         GetMinMaxValues() { return [node._minVal, node._maxVal]; },
         SetValueStep(step) {
@@ -832,14 +865,19 @@
         SetOrientation(o) {
           node._orientation = String(o || "HORIZONTAL").toUpperCase();
           node.el.classList.toggle("vertical", node._orientation === "VERTICAL");
+          rt._syncVScroll(node);
         },
         SetValue(v) {
           node._val = Number(v) || 0;
           if (node._sliderInput) node._sliderInput.value = String(node._val);
+          rt._syncVScroll(node);
           rt._fire(node, "OnValueChanged", node._val, false);
         },
         GetValue() { return node._val; },
-        SetThumbTexture() { return rt._createTexture(node, null, "OVERLAY")._api; },
+        SetThumbTexture() {
+          node._thumbTexApi = rt._createTexture(node, null, "OVERLAY")._api;
+          return node._thumbTexApi;
+        },
         SetScrollChild(child) {
           const cn = child && child._node;
           if (!cn) return;
@@ -876,10 +914,14 @@
             node.el.appendChild(hl);
             node._highlightEl = hl;
           }
-          return rt._createTexture(node, null, "HIGHLIGHT")._api;
+          node._hlTexApi = rt._createTexture(node, null, "HIGHLIGHT")._api;
+          return node._hlTexApi;
         },
         SetNormalTexture() { return rt._createTexture(node, null, "ARTWORK")._api; },
-        SetPushedTexture() { return rt._createTexture(node, null, "ARTWORK")._api; },
+        SetPushedTexture() {
+          node._pushedTexApi = rt._createTexture(node, null, "ARTWORK")._api;
+          return node._pushedTexApi;
+        },
         SetBackdrop() {},
         SetBackdropColor() {},
         SetBackdropBorderColor() {},
@@ -956,6 +998,7 @@
           }
         },
         GetTexture() { return node._texValue || null; },
+        GetDrawLayer() { return [layer || "ARTWORK", Number(subLevel) || 0]; },
         SetDrawLayer() {},
         SetGradient() {},
         SetVertexColor(r, g, b, a) {
@@ -1043,22 +1086,25 @@
         },
         GetText() { return node._text; },
         GetStringWidth() {
-          const prevW = el.style.width;
-          el.style.width = "auto";
-          el.style.whiteSpace = "nowrap";
-          const w = Math.ceil(el.scrollWidth || 0);
-          el.style.whiteSpace = node._wordWrap === false ? "nowrap" : "pre-wrap";
-          el.style.width = prevW;
-          return w;
+          return measureWowText(node._text, node._fontSize, node._fontWeight);
         },
         GetStringHeight() {
-          if (node._w > 0) el.style.width = Math.round(node._w) + "px";
-          const h = Math.ceil(el.scrollHeight || (node._fontSize * 1.35));
-          return Math.max(h, Math.ceil(node._fontSize * 1.25));
+          const lineH = Math.ceil((node._fontSize || 13) * 1.32);
+          if (!node._text) return lineH;
+          const availW = node._w || (node._rect && node._rect.width) || 0;
+          if (node._wordWrap === false || availW <= 0) {
+            const lines = String(node._text).split("\n").length;
+            return Math.max(lineH, lines * lineH);
+          }
+          const singleW = measureWowText(node._text, node._fontSize, node._fontWeight);
+          const estLines = Math.max(1, Math.ceil(singleW / Math.max(40, availW)));
+          const domH = el.scrollHeight || 0;
+          return Math.max(lineH, domH, estLines * lineH);
         },
         SetFontObject(f) {
           const fs = FONT_STYLES[f] || FONT_STYLES.GameFontHighlight;
           node._fontSize = fs.size;
+          node._fontWeight = fs.weight;
           el.style.fontSize = fs.size + "px";
           el.style.fontWeight = String(fs.weight);
           el.style.color = fs.color;
@@ -1167,6 +1213,19 @@
       }
       node._points.push({ point: point || "TOPLEFT", rel: rNode, relPoint: rp || point || "TOPLEFT", x: Number(ox) || 0, y: Number(oy) || 0 });
       this.scheduleLayout();
+    }
+
+    _syncVScroll(node) {
+      if (!node._vtrack || !node._vthumb) return;
+      if (node._orientation !== "VERTICAL") return;
+      const range = Math.max(0, (node._maxVal || 0) - (node._minVal || 0));
+      if (range <= 0) {
+        node._vtrack.style.display = "none";
+        return;
+      }
+      node._vtrack.style.display = "block";
+      const frac = Math.max(0, Math.min(1, ((node._val || 0) - (node._minVal || 0)) / range));
+      node._vthumb.style.top = Math.round(frac * 72) + "%";
     }
 
     _startDrag(node, downEvent) {

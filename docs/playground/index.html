@@ -34,8 +34,8 @@
       <div class="controls">
         <label>Width
           <select id="stage-width">
-            <option value="760" selected>760 px</option>
-            <option value="580">580 px</option>
+            <option value="860" selected>860 px (wide)</option>
+            <option value="620">620 px (medium)</option>
             <option value="360">360 px (compact)</option>
           </select>
         </label>
@@ -46,6 +46,7 @@
             <option value="gold">Burnished Gold</option>
           </select>
         </label>
+        <button class="btn" id="toggle-code-btn">Show Lua</button>
         <button class="btn" id="reset-btn">Reset</button>
       </div>
     </div>
@@ -63,6 +64,7 @@
         </div>
         <div class="stage-outer">
           <div id="wow-stage"></div>
+          <div class="event-toast" id="event-toast" role="status" aria-live="polite"></div>
         </div>
       </section>
 
