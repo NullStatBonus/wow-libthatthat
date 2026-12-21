@@ -118,7 +118,7 @@ ct.test("recessed actions preserve labels, disabled feedback and press counts",f
     assert(c.Resize(130,26))
     ctx.eq(b.title:GetJustifyH(),"LEFT")
     ctx.eq(b:GetHeight(),26)
-    for _,entry in ipairs({{"indicator",true},{"align","bad"},{"emphasis","unknown"}}) do
+    for _,entry in ipairs({{"indicator","bad"},{"align","bad"},{"emphasis","unknown"}}) do
         opts[entry[1]]=entry[2]
         local v,why=lib.NewControl(UIParent,opts)
         ctx.eq(v,nil)

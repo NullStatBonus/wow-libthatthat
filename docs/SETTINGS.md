@@ -4,11 +4,33 @@ Players see the addon emblem, title, active scope, optional Undo and Guide actio
 
 ## Navigation contract
 
-Supply a localized Home page with ID `home`. It always appears first. Feature pages keep their relative order. The final **Addon** section contains **Advanced** (when needed), **Profiles**, then **About**. Use IDs `advanced`, `profiles` and `about`. Hosts without a profile manager can omit Profiles. The library never creates missing pages. A missing Home returns `nil, "home"` before allocating a standalone window, so the original opener remains available.
+By default, supply a localized Home page with ID `home`. It appears first. Feature pages keep their relative order. The final **Addon** section contains **Advanced** (when needed), **Profiles**, then **About**. Use IDs `advanced`, `profiles` and `about`. Hosts without a profile manager can omit Profiles. The library never creates missing pages. A missing Home returns `nil, "home"` before allocating a standalone window, so the original opener remains available.
 
 Pass `addonTitle` for the localized Addon heading. Otherwise the library uses the group label on Profiles, About or Advanced in that priority order, then “Addon”. The sidebar, compact picker and keyboard navigation use the same order. Explicit deep links and reopening the last page still work. Host page tables stay unchanged.
 
 Settings and companion windows expose `view.close`, a native UIPanelCloseButton. Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
+
+For an author-defined structure, pass `pageOrder="given"` to `NewSettingsWindow`. It copies your order and group labels and opens on the first page, even without Home. The launcher follows that order for the categories you supply. With no categories it targets the first page. The smaller `NewSettings(parent,width,pages,"given")` accepts the same order. The reserved Profiles renderer still protects profile operations.
+
+## Form presentation
+
+Choose only the options your window needs. Omit them to keep the existing presentation.
+
+```lua
+local window = assert(lib.NewSettingsWindow({
+    app=app, title=title, native=true, pages=pages, pageOrder="given",
+    formLayout={actions="flow", headings="rule", maxWidth=520},
+    personalProfiles=true,
+}))
+```
+
+- `actions="flow"` groups consecutive visible action rows from the left, wrapping at the available width. Default groups each occupy a row and align right.
+- `headings="rule"` gives each section a quiet heading and separator. Set `rule=false` on one heading to omit the line. Use `lib.NewSectionHeading(parent).Render(width,text[,rule])` in a custom page and advance by the returned height.
+- `maxWidth` limits the width of `NewFormPage` and Profiles. Custom renderers still receive the available width. Values below 120 are rejected.
+- Nested forms inherit the window's action and heading choices. An independent form can select them with `lib.NewForm(parent,items,changed,{actions="flow",headings="rule"})`. Neither window changes other addons.
+- `personalProfiles=true` enables [personal profile labels](PROFILES.md#personal-profile-labels). It changes display only.
+
+For local navigation, `NewControl` with `kind="tabs", tabStyle="underline"` measures the translated titles and wraps the tabs. Call `window.ScrollToTop()` when choosing a new destination that shares a scrolling page. Keep the selected tab and content on ordinary refresh.
 
 ## Rendered pages
 

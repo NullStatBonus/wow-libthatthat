@@ -5,9 +5,10 @@ import rego.v1
 # Stable IDs from the two fresh CheckThat runs. Never infer coverage from totals.
 required := [
     "about-layout", "about-options", "about-refresh", "actions",
-    "command-fit", "copy-fill", "fields", "heading", "history-fill",
-    "nav-focus", "nav-options", "nav-overflow", "nav-rows", "paste-fill",
-    "sound-fit", "trigger-fit",
+    "command-fit", "copy-fill", "fields", "heading", "history-fill", "layout-scope",
+    "nav-focus", "nav-options", "nav-overflow", "nav-rows", "outcomes",
+    "paste-fill", "plain-tracker", "profile-display", "question-order",
+    "quiet-tabs", "section-actions", "sound-fit", "trigger-fit",
 ]
 
 deny contains msg if {

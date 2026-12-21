@@ -61,6 +61,7 @@ filter.frame:SetPoint("TOPRIGHT")
 filter.Refresh(180)
 ```
 
+- Use `emphasis="quiet"` on a button for a text action without a persistent face. Set `indicator=true` for a menu hint. The host supplies the menu behavior. Use a three-component RGB `accent` to add a passive mark alongside the label. Keep the meaning in text.
 - Apply `emphasis="secondary"` on a button, dropdown or multi-select trigger. Omit it to inherit the regular palette. A `NewWindow` footer action can use secondary emphasis or `primary=true`. Keep one primary action. A footer that explicitly sets `primary=true` still uses the existing gold treatment.
 - Set `align` to `"left"`, `"center"` or `"right"`. Omit it to keep existing alignment. Set `indicator=false` on a menu trigger to remove the arrow and reclaim label width. Give every command an identifying localized label. The whole rectangle stays clickable.
 - Request keyboard focus only after deliberate player input. A blocked secondary trigger returns `nil, reason`. Enter or Space opens its menu with focus on the selected choice. Up and Down wrap. Escape returns focus to the launcher if still available. A menu opened by pointer closes without taking keyboard focus. Repeating a click closes it.

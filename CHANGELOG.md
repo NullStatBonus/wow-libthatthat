@@ -2,6 +2,8 @@
 
 ## LibThatThat-1.0 minor 17 (1.0.17)
 
+- [Choose page order, section headings, action flow and maximum form width](docs/SETTINGS.md#form-presentation) per window. Opt into personal profile labels without altering saved keys.
+- [Show segmented progress](docs/GALLERY.md#compact-progress), quiet commands, outcome accents and underlined tabs. Trackers can use plain disclosure marks and host-controlled dragging.
 - [Fit commands and dropdowns](docs/LAYOUT.md) in forms, registered Settings, windows, previews and diagnostics. Sound labels its volume channel, disables it for Silent and keeps playback errors clear of the next row.
 
 - [Icon-only commands](docs/BUTTONS.md#icon-only-commands) start without a background or border. Set `outline=true` to restore the styled face.
