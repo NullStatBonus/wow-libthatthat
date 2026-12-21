@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Popup text areas · LibThatThat review</title>
+<style>
+*{box-sizing:border-box}body{color:#eff3fb;background:#0c131d;margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{max-width:1620px;padding:24px 3vw;margin:auto}
+header,nav,.bar,footer,.actions,.title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar,.title,footer{justify-content:space-between}
+h1{margin:5px 0 14px;line-height:1.1;font-size:27px}small{color:#f5c872;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:650}
+a,output,button[aria-pressed=true],.fit strong{color:#94ecd4}button{font:inherit;color:#c8d6e5;cursor:pointer;background:#141f2c;border:1px solid #304155;border-radius:7px;padding:8px 13px}button:hover,button[aria-pressed=true]{background:#1d3838;border-color:#4e8077}input[type=range]{accent-color:#8ae7c8;vertical-align:middle;width:145px}
+:focus-visible{outline:2px solid #8ae7c8;outline-offset:2px}p,footer{color:#a8b8cd}nav{margin:2px 0 22px}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:#172331;overflow:hidden;border-radius:12px;border:1px solid #2a3a4e}.bar{padding:12px 16px;background:#111a26;color:#e7be79}.bar span{color:#b0becf;font-size:12px;font-variant-numeric:tabular-nums}
+.stage{display:grid;place-items:center;padding:22px 10px;background-color:#19232d;background-image:radial-gradient(#2a3542 1px,transparent 1px);background-size:20px 20px}
+.window{max-width:100%;position:relative;width:640px;background:#0b0d0e;outline:1px solid #705637;box-shadow:0 10px 20px #0008;color:#ede5d6;font:14px/1.25 Arial,sans-serif;padding:50px 36px 14px 14px}
+.title{position:absolute;left:0;right:0;top:0;height:41px;border-bottom:1px solid #755631;padding:0 9px 0 14px;font-size:16px;font-weight:bold}
+.window button{font:13px Arial;color:#fff7df;border:1px solid #87919c;background:linear-gradient(#465262,#25303b 50%,#1a232e);border-radius:2px;padding:4px 9px;height:30px}.window button:disabled{opacity:.52;cursor:default}.window .exit{background:none;border:0;color:#efd7af;font-size:24px;padding:0 4px}
+.window button:hover:enabled{border-color:#f2cc84;color:white}
+textarea{display:block;resize:none;border:1px solid #816336;outline-offset:1px;box-shadow:inset 0 0 0 3px #110f0e;background:#110f0e;padding:5px 8px;color:#fff8ee;line-height:1.08;font-size:13px;font-family:Arial;width:100%;scrollbar-color:#a68253 #151413}
+textarea:focus{border-color:#e9c175;outline:0}textarea::selection{background:#406678}button.choose{text-align:left;width:100%;height:28px;margin-bottom:12px}
+.hint{position:absolute;left:14px;right:24px;bottom:54px;font-size:11px;color:#e4ddcd;line-height:1.22}.select{position:absolute;bottom:16px;left:14px;right:14px}
+.message{height:56px;padding:6px 0;overflow:auto;font-size:12px;color:#f5ca88}.actions{gap:6px;flex-wrap:nowrap}.actions button{flex:1}
+footer{margin:16px 0}.status{color:#8de4c8;font-size:13px;min-height:20px}
+@media(max-width:980px){section{grid-template-columns:1fr}main{padding:12px}.stage{padding:16px 8px}nav{gap:4px}nav button{padding:6px 8px}.window{padding-right:22px}.bar{padding:8px}.hint{font-size:10px}}
+</style></head>
+<body><main><header><div><small>LibThatThat · Design review</small><h1>Fill the popup</h1></div><a href="index.html">Review gallery ↗</a></header>
+<nav aria-label="Example"></nav>
+<header><strong id="example"></strong><label>Window height <input type="range" id="height" min="360" max="620" step="2"> <output for="height"></output></label></header>
+<p id="explain"></p>
+<section></section>
+<footer><span>Interactive layout mock · Measured window sizes · Sample data · No real imports</span><button id="reset">Reset example</button></footer>
+<div class="status" role="status"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const examples=[
+ ['Short report','Journal · Support summary',151,'Journal 1.0\nTrading and Auction House\nPrice data is available.\nBag support is available.\n0 uncached items\n0 failed operations\nDiagnostics enabled.','Select all should include the whole report. The box should reach the hint even when the report is short.'],
+ ['Empty log','Journal · Visible events',26,'No events recorded.','The smallest field in the captures is 26 pixels tall in a 338-pixel viewport.'],
+ ['Results','Checklist · Results string',206,'!CT1!Review!'+('example-data-1234567890'.repeat(27)),'The Copy action and keyboard hint stay at the bottom. Try changing the window height.'],
+ ['Import','Checklist · Import a plan',112,'','Choose a plan or type a sample string. Keep feedback and both actions visible while the input grows.'],
+ ['Long log','Trainer · Log',5405,Array.from({length:175},(_,i)=>(i+1).toString().padStart(3,'0')+'    Training review  ·  Frost Nova (Rank 2)  ·  50s').join('\n'),'Scroll to the last entry. Long content keeps a single scrollbar.']
+]
+const range=$('#height'), nav=$('nav')
+let index=0
+function show(i){
+ index=i
+ const [name,title,n,example,explanation]=examples[i]
+ const paste=i===3
+ range.value=paste?430:460
+ $('section').replaceChildren()
+ $('.status').textContent=''
+ $('#example').textContent=title
+ $('#explain').textContent=explanation
+ ;[...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ for(const fit of [false,true]){
+  const article=document.createElement('article')
+  article.className=fit?'fit':'current'
+  article.innerHTML='<div class="bar"><strong>'+(fit?'Approved · Fill available space':'Initial · 1.0.17')+'</strong><span></span></div><div class="stage"><div class="window"><div class="title">'+title.split(' · ')[1]+'<button class="exit" aria-label="Close">×</button></div>'+(paste?'<button class="choose">Choose a sample plan　▾</button>':'')+'<textarea spellcheck="false" aria-label="'+(fit?'Proposed':'Current')+' '+name+'"></textarea>'+(paste?'<div class="message" role="status"></div><div class="actions"><button>Cancel</button><button disabled>Import</button></div>':'<button class="select">Select all</button>')+'<div class="hint"></div></div><button hidden>Reopen popup</button></div>'
+  $('section').append(article)
+  const q=s=>article.querySelector(s)
+  const windowBox=q('.window'),text=q('textarea')
+  if(paste)windowBox.style.width='520px'
+  text.value=example;text.readOnly=!paste
+  q('.hint').textContent=paste?'Paste a plan string that starts with !CT1! or choose a plan.':'Press Ctrl+A to select everything, then Ctrl+C to copy.'
+  if(paste)q('.hint').style.bottom='12px'
+  function close(){windowBox.hidden=true;q('.stage>button').hidden=false}
+  q('.exit').onclick=close
+  q('.stage>button').onclick=()=>{windowBox.hidden=false;q('.stage>button').hidden=true;text.focus()}
+  windowBox.onkeydown=e=>{if(e.key==='Escape')close()}
+  if(paste){
+   function update(){
+    const ok=text.value.startsWith('!CT1!')&&text.value.length>5
+    q('.actions button:last-child').disabled=!ok
+    q('.message').textContent=text.value?(ok?'Ready for review · Sample plan':'The plan string should start with !CT1!'):''
+   }
+   q('.choose').onclick=()=>{text.value='!CT1!SamplePlan';update();text.focus()}
+   q('.actions button').onclick=close
+   q('.actions button:last-child').onclick=()=>$('.status').textContent='Preview only. Nothing was imported.'
+   text.oninput=update
+  }else q('.select').onclick=()=>{text.focus();text.select();$('.status').textContent='Selected '+text.value.length+' characters.'}
+  article.resize=()=>{
+   const h=Number(range.value), room=h-(paste?212:122)
+   const height=fit?room:Math.min(n,room)
+   windowBox.style.height=h+'px'
+   q('.stage').style.minHeight=(h+44)+'px'
+   text.style.height=height+'px'
+   q('.bar span').textContent=height+' px field · '+(room-height)+' px unused'
+  }
+ }
+ resize()
+}
+function resize(){$('output').textContent=range.value+' px';for(const a of document.querySelectorAll('article'))a.resize()}
+range.oninput=resize
+examples.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);nav.append(b)})
+$('#reset').onclick=()=>show(index)
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight')show((index+(e.key==='ArrowRight'?1:-1)+examples.length)%examples.length)})
+show(0)
+</script></body></html>

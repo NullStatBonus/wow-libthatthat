@@ -8,6 +8,8 @@ Each addon ships independently and chooses its own reviewed pin. Track adoption 
 
 **20 December 2026** · [M1 verified locally](tasks/ux-foundation/m1.md) · [M2 verified locally](tasks/ux-foundation/m2.md) · [M3 verified locally](tasks/ux-foundation/m3.md) · [M4 verified locally](tasks/ux-foundation/m4.md) · [M5 verified locally](tasks/ux-foundation/m5.md) · [M6 verified locally](tasks/ux-foundation/m6.md) · [Combined build approved](tasks/ux-foundation/qualification.md)
 
+**Popup follow-up.** [Compare short reports, imports and long logs](docs/foundation/popup-fit.html). The owner retained minor 17 during private development. [Use the exact runtime digest](docs/ADOPTION.md#reviewed-pins-and-rollback) and coordinate installed copies before testing. The original 40-flow evidence below remains tied to the first build.
+
 **Adopt one addon at a time.** Re-audit each host after the library merges. Use its own interactive comparison, keep game actions with the host and verify both load orders before updating its pin. [Review the UX foundation](tasks/ux-foundation/plan.md) against [all 40 findings](tasks/ux-foundation/audit.md).
 
 **Describe the feature once.** [Native WoW, Ace3 and Foundry](tasks/ux-foundation/plan.md#three-backends-one-experience) are the three supported starter setups. Keep existing projects on their own services and data. For new addons, generate native WoW startup by default. Managed settings include LibStub, CallbackHandler and AceDB. No other Ace module is required. A standalone widget needs no database. An optional project choice changes startup and event wiring without changing screens. Players never choose a backend.
