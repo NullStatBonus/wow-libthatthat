@@ -88,8 +88,17 @@ ct.test("child gutters and separators reset on reuse and inline buttons expire o
     local a=assert(lib.NewInlineActions(UIParent,{saveTitle="Save",cancelTitle="Cancel",
         save=function() saves=saves+1 end,cancel=function() cancels=cancels+1 end}))
     local old=a.save:GetScript("OnClick")
+    -- The 1.5 simulator does not propagate parent visibility to child scripts.
+    -- Probe a separate child so a broken Save binding still fails this test.
+    local probe=CreateFrame("Frame",nil,a.frame)
+    local shown=false
+    probe:SetScript("OnShow",function() shown=true end)
     a.frame:Hide()
     a.frame:Show()
+    if not shown then
+        a.save:Hide()
+        a.save:Show()
+    end
     old(a.save)
     ctx.eq(saves,0)
     ctx.click(a.save)
