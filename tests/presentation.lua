@@ -4,7 +4,11 @@ local function create(kind, name, parent, template)
     assert(not name)
     return setmetatable({kind=kind, template=template, parent=parent, scripts={}, shown=true}, {__index=frame})
 end
-function frame:CreateTexture() return create("Texture", nil, self) end
+function frame:CreateTexture(_,layer)
+    local t=create("Texture",nil,self)
+    if layer=="BACKGROUND" then self.background=t end
+    return t
+end
 function frame:CreateFontString() return create("FontString", nil, self) end
 function frame:SetFontString(text) self.fontString=text end
 function frame:GetParent() return self.parent end
@@ -215,6 +219,7 @@ return function(lib, ns, name)
     local function invalid(key, bad)
         local old = options[key]
         options[key] = bad
+    invalid("closeStyle", "other")
         assert(not lib.NewCompanionWindow(host, options) and not next(host.scripts))
         options[key] = old
     end
@@ -227,17 +232,23 @@ return function(lib, ns, name)
     invalid("onPage", true)
     invalid("scrollStep", 32)
     local panel = assert(lib.NewCompanionWindow(host, options))
-    assert(panel.close.template=="UIPanelCloseButton")
+    assert(not panel.close.template and panel.close.text=="×")
+    local native=assert(lib.NewCompanionWindow(host,{title="Native",width=320,height=300,closeStyle="blizzard"}))
+    assert(native.close.template=="UIPanelCloseButton")
+    native.Close()
     local oldTip,oldClose = GameTooltip,CLOSE
     GameTooltip = {
         SetOwner=function(self,owner) self.owner=owner end,
         IsOwned=function(self,owner) return self.owner==owner end,
         SetText=function(self,text) self.text=text end,
+        assert(panel.close.background.color[1]==.46)
         Show=function(self) self.shown=true end,
         Hide=function(self) self.shown=false end,
+        assert(panel.close.background.color[1]==.14)
     }
     for _,text in ipairs({"Close","Schließen","閉じる"}) do
         CLOSE=text
+        assert(panel.close.background.color[1]==.14)
         panel.close.scripts.OnEnter(panel.close)
         assert(GameTooltip.shown and GameTooltip.text==text)
         GameTooltip.owner=host

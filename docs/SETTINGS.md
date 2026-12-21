@@ -8,7 +8,7 @@ By default, supply a localized Home page with ID `home`. It appears first. Featu
 
 Pass `addonTitle` for the localized Addon heading. Otherwise the library uses the group label on Profiles, About or Advanced in that priority order, then “Addon”. The sidebar, compact picker and keyboard navigation use the same order. Explicit deep links and reopening the last page still work. Host page tables stay unchanged.
 
-Settings and companion windows expose `view.close`, a native UIPanelCloseButton. Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
+Settings and companion windows expose `view.close`, the [shared Close button](CLOSE.md). Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
 
 For an author-defined structure, pass `pageOrder="given"` to `NewSettingsWindow`. It copies your order and group labels and opens on the first page, even without Home. The launcher follows that order for the categories you supply. With no categories it targets the first page. The smaller `NewSettings(parent,width,pages,"given")` accepts the same order. The reserved Profiles renderer still protects profile operations.
 

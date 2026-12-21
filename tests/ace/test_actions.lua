@@ -7,7 +7,7 @@ ct.test("SellThat and KeepThat copy snapshots use independent shared shells",fun
     local shells={}
     gui.Create=function(self,kind,...)
         local widget=create(self,kind,...)
-        if kind=="Frame" or kind=="LTT14Copy" then shells[#shells+1]=widget end
+        if kind=="Frame" or kind=="LTT14Copy" or kind=="LTT14CopyBlizzard" then shells[#shells+1]=widget end
         return widget
     end
     local st=assert(lib.NewCopyWindow(gui))
@@ -51,6 +51,13 @@ ct.test("SellThat and KeepThat copy snapshots use independent shared shells",fun
     single:GetScript("OnEnterPressed")(single)
     ctx.eq(single:GetText(),"")
     ctx.eq(quick.frame:IsShown(),false)
+    local native=assert(lib.NewCopyWindow(gui,{closeStyle="blizzard"}))
+    assert(native.Show("quick","Item","Wool","Copy"))
+    ctx.ok(shells[5].close:GetText()~="×")
+    shells[5].close:Click()
+    assert(st.Show("quick","Item","Silk","Copy"))
+    ctx.eq(shells[6].close:GetText(),"×")
+    shells[6].close:Click()
     gui.Create=create
 end)
 
