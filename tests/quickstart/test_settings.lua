@@ -1,0 +1,16 @@
+local ct=...
+ct.test("README settings open without Ace and update the host profile",function(ctx)
+    ctx.eq(LibStub("AceGUI-3.0",true),nil)
+    local example=assert(ctx.ns.example)
+    local win=example.window
+    ctx.ok(win.frame:IsVisible())
+    ctx.eq(win.id,"home")
+    ctx.eq(#win.form.rows,2)
+    ctx.click(win.form.rows[1].control)
+    ctx.eq(example.store.current.greet,false)
+    ctx.eq(example.store.current.minCopper,125)
+    win.Close()
+    win.Open("home")
+    ctx.ok(win.frame:IsVisible())
+    ctx.eq(example.store.current.greet,false)
+end)

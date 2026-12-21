@@ -57,20 +57,21 @@ with TemporaryDirectory() as temp:
 
 # Exercise the existing-addon walkthrough independently, with no Ace modules.
 with TemporaryDirectory() as temp:
-    host = Path(temp) / "MeterExample"
+    host = Path(temp) / "SettingsExample"
     tests = Path(temp) / "tests"
     tests.mkdir()
     check(sys.executable, ROOT / "tools/embed.py", host, "--revision", pin)
     guide = (ROOT / "docs/INTEGRATION.md").read_text()
     manifest = re.search(r"```text\n(.*?)\n```", guide, re.S)[1]
-    script = re.search(r"```lua\n(.*?)\n```", guide, re.S)[1]
-    tracker = re.search(r"```lua\n(.*?)\n```", (ROOT / "README.md").read_text(), re.S)[1]
+    settings = re.search(r"```lua\n(.*?)\n```", (ROOT / "README.md").read_text(), re.S)[1]
     for client, interface in (("Vanilla", 11509), ("Camelot", 16001)):
-        (host / f"MeterExample_{client}.toc").write_text(
-            f"## Interface: {interface}\n## Title: MeterExample\n{manifest}\n")
-    (host / "Meter.lua").write_text(
-        script + "\nlocal clicks = {}\nlocal function print(...) clicks[#clicks+1] = {...} end\n"
-        + tracker + "\nns.example = {list=list, rows=rows, clicks=clicks}\n")
-    copyfile(HERE / "test_meter.lua", tests / "test_meter.lua")
+        (host / f"SettingsExample_{client}.toc").write_text(
+            f"## Interface: {interface}\n## Title: SettingsExample\n{manifest}\nSettings.lua\n")
+    (host / "Settings.lua").write_text(
+        'local addonName, ns = ...\n'
+        'local L = {Home="Home", Title="Settings Example", ShowGreeting="Greeting", MinProfit="Profit"}\n'
+        'local store = {current={greet=true, minCopper=125}}\n'
+        + settings + "\nns.example = {window=win, store=store}\n")
+    copyfile(HERE / "test_settings.lua", tests / "test_settings.lua")
     check(ct, "test", host, "--tests", tests, "--client", "both", "--strict", "--ui-source")
-    check(sys.executable, ROOT / "tools/inventory.py", host, "--package", Path(temp) / "MeterExample.zip")
+    check(sys.executable, ROOT / "tools/inventory.py", host, "--package", Path(temp) / "SettingsExample.zip")
