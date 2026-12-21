@@ -49,11 +49,12 @@ The host supplies the steps, step eligibility and menu actions. Recheck the curr
 
 ## Choose a disclosure
 
-Set `expandIcon` on the tracker at construction. All three choices keep the same hit area and use native textures. Set the label and `expanded` on each row. Omit `expand` on rows without children.
+Set `expandIcon` on the tracker at construction. All four choices keep the same hit area and use native textures. Set the label and `expanded` on each row. Omit `expand` on rows without children.
 
 | Option | Collapsed | Expanded |
 | --- | --- | --- |
 | `"box"` (default) | Boxed plus | Boxed minus |
+| `"plain"` | Plus | Minus |
 | `"chevron"` | Right | Down |
 | `"folder"` | Closed gold folder | Open folder with a lighter angled flap |
 
@@ -62,6 +63,8 @@ Use `secondary = {icon = "more", title = "More for Bag search"}` for an action m
 Side buttons have no idle fill or outline by default. Set `outline = true` at construction or call `tracker.SetOutline(true)` to show edges. Call `tracker.SetOutline(false)` to hide them again. Only booleans are valid. This changes neither the current row nor the keyboard focus ring. The box in boxed plus/minus is part of that icon.
 
 Specify `disabledReason` independently on the row, `expand` or `secondary`. Provide a complete localized `tip` when shortening a title or using an icon. `Focus(visibleIndex, part)` accepts `"primary"`, `"expand"` or `"secondary"`. Omit the part for the title. The old `true` argument still selects the secondary action. A successful call returns `true, label`. A blocked action returns `nil, reason, label` so the host can display both in its status area. Unavailable focus returns `nil, "focus"`.
+
+To support dragging from the primary row, supply both `onDragStart(id)` and `onDragStop(id)`. Return true from the start callback when the host accepts the drag. The release then skips row activation. The host checks modifiers and permissions and owns movement.
 
 Use Focus only on explicit request. Enter or Space runs that action once. Escape, combat, dismissal and refresh release the row's keyboard handler. Refresh never acquires keyboard focus. Keep ordinary HUDs passive.
 

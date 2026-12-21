@@ -77,6 +77,8 @@ progress.Clear()
 
 `Render(width, text, current, total[, opacity])` takes at least 60 units and returns height. `Update` reuses the label and textures. Supply short localized text, a finite current count and a finite total or nil. The fill clamps to the track. A missing or nonpositive total or zero track opacity leaves only the label. The host publishes updates, handles cancellation and calls `Clear()` to hide the display. Call `Render` again to restart or resize.
 
+For a fixed set of categories, use `progress.RenderSegments(width,caption,segments[,captionWidth])`. Each equal-width slot takes `{base={r,g,b}, parts={{fraction=0.5,color={r,g,b}}}, tip=label}`. Fractions within one slot sum to at most one. The base shows through the remainder. Repeat the call when values change. `Render` returns to a single track. The host supplies the caption, colors and meaning.
+
 ## Review both clients
 
 With a compact `NewTracker` visible, type in chat and another editor before and after refreshing and reopening the tracker. An idle tracker has no key handler. Only deliberate `Focus(index[, secondary])` enables keyboard actions. Verify Enter activates once and Escape, refresh, hide and combat release focus.

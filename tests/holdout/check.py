@@ -31,7 +31,7 @@ source = original.read_text()
 mutations = {
     "localReply": ('parts[i] = part:gsub("|", "||")', 'parts[i] = part'),
     "logging": ('local line = stamp .. prefix', 'local line = prefix'),
-    "home": ('if not reserved.home then', 'if false then'),
+    "home": ('if not host.pageOrder and not reserved.home then', 'if false then'),
     "optional": ('return nil,"Ace3"', 'return true,"Ace3"'),
     "independent": ('if not host.native then', 'if true then'),
     "form": ('if profileRoute(nil,item.bind) or', 'if false or'),

@@ -144,6 +144,10 @@ Minor 4 adds `NewTutorial(parent, width, steps, strings, onStep, onClose)`. Crea
 
 ## About and diagnostics
 
+For the single-column About tab, supply localized `heading` (addon and version), `purpose`, `gettingStarted`, `guide`, `libraryHelp`, `library` and `status` alongside the standard NewAbout strings. Set `libraries` to the section title. The view shows every provider and stacks labels on narrow screens. Use `Refresh(width)` and read `height` to size the page. Optional `copyTitle` and `onCopy` keep report access below the table. Omit `heading` for expandable diagnostics.
+
+Use button emphasis `plain` for text-only information markers with a neutral hover. Settings leave 18 units after page help, preserving the Profiles layout.
+
 Keep LibThatThat visible without a command. The expanded list must include every Ace3 library actually loaded by the addon. Append `ns.versionReport()` to redacted diagnostic text before opening the copy window. Leave importable data untouched. The summary shows the embedded revision when known. The report includes full embedded hashes. A newer active revision can come from another addon. Missing helper or GUI support must leave an actionable host status or fallback.
 
 ## Release checklist
