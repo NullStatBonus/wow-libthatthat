@@ -1,6 +1,6 @@
 # Standalone settings
 
-Players see the addon emblem, title, active scope, optional Undo and Guide actions, and close button above a gold rule. The left rail groups pages. A stripe and arrow mark the current page. At less than 580 wide or 410 high, a dropdown replaces the rail. The page heading and help stay fixed above a scrolling body. Drag empty chrome to move, use the lower corner to resize, Alt+Up/Down to change pages and Escape outside combat to close. Keep native Blizzard surfaces intact.
+Players see the addon emblem, title, active scope, optional Undo and Guide actions, and close button above a gold rule. The left rail groups pages. A stripe and arrow mark the current page. At less than 580 wide or 410 high, a dropdown replaces the rail. The selected page in the compact picker replaces the wide heading. Help stays above the scrolling body. Start custom pages with their content. [Choose a layout and test it](LAYOUT.md). Drag empty chrome to move, use the lower corner to resize, Alt+Up/Down to change pages and Escape outside combat to close. Keep native Blizzard surfaces intact.
 
 ## Navigation contract
 
