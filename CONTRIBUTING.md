@@ -4,7 +4,7 @@ For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) t
 
 ## Local workflow
 
-Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs without addon checkouts. Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. Run `make test` with CheckThat CLI 1.5.0 installed for the additional offline client gate. Never report a skipped gate as passing. No game account, player data or network is required by these suites.
+Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs without addon checkouts. Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. Run `make test` with the pinned CheckThat 1.6.0 checkout for the additional offline client gate. Never report a skipped gate as passing. No game account, player data or network is required by these suites.
 
 - [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
 - [Host examples](samples/) and [packager](tools/embed.py) form the consumption path. [Tests](tests/) cover behavior and isolated direct/XML installs. [Policy](policy/) checks independently observed behavior. Keep negative mutations independent of implementation expectations.

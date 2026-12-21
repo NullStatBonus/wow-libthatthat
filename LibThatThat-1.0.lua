@@ -3432,6 +3432,14 @@ local function rowOpacity(b,background,text,icon,edge)
     b.icon:SetAlpha(icon)
 end
 
+local function enterRow(self)
+    if self.manualHover then
+        self.hovered=true
+        self.manualHover:SetShown(not self.reason)
+    end
+    showRowTip(self)
+end
+
 local function collectionRow(parent,command,bareIcon)
     local b=action(parent,"",function(self)
         if self.run and not self.reason then self.run() end
@@ -3440,13 +3448,7 @@ local function collectionRow(parent,command,bareIcon)
     b.info=label(b,"GameFontHighlightSmall","",0,0,100)
     b.info:SetTextColor(.8,.77,.7)
     b.swatches={}
-    b:SetScript("OnEnter",function(self)
-        if self.manualHover then
-            self.hovered=true
-            self.manualHover:SetShown(not self.reason)
-        end
-        showRowTip(self)
-    end)
+    b:SetScript("OnEnter",enterRow)
     local function leave(self)
         if self.manualHover then self.hovered=nil;self.manualHover:Hide() end
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
@@ -7658,7 +7660,7 @@ local function rowPool(v,body,o,draw,gap)
         draw(b,row,width,height)
         if o.bind then o.bind(b,row,width,height) end
         if ((hovered and b:IsMouseOver()) or (o.navigation and focusTarget==b))
-            and not b.unreadable and b:GetScript("OnEnter")==showRowTip then showRowTip(b) end
+            and not b.unreadable and b:GetScript("OnEnter")==enterRow then showRowTip(b) end
     end
     local function show(i,row,y,width,height,index)
         local b=v.buttons[i]
