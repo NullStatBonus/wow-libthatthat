@@ -20,6 +20,17 @@ def check(folder):
     result = json.loads(report.read_text())
     if proc.returncode or not result["ok"] or not result["strict"] or result["strictFailures"] or result["skipped"]:
         raise SystemExit(f"{folder.name}: {report.read_text()}")
+    # Only the strict run supplies evidence. A skipped suite must not disappear
+    # behind successful, unrelated widgets in the overall pass count.
+    layout = {client: [] for client in ("era", "forever")}
+    for case in result["tests"]:
+        if case["name"].startswith("layout/") and case["ok"] is True:
+            layout[case["client"]].append(case["name"].split()[0][7:])
+    gate = run(["conftest", "test", "--policy", "policy", "--namespace", "layout",
+                "--parser", "json", "--output", "json", "-"],
+               input=json.dumps(layout), text=True, capture_output=True)
+    if gate.returncode or gate.stderr or not json.loads(gate.stdout)[0]["successes"]:
+        raise SystemExit(f"{folder.name} layout coverage: {layout} {gate.stderr or gate.stdout}")
     for name, flavor in (("era", "Vanilla"), ("forever", "Camelot")):
         stats = result["confidence"][name]
         if (stats["level"] != "HIGH" or stats["passed"] < 4 or stats["failed"]

@@ -1,78 +1,83 @@
 local name,ns=...
 local L=ns.L
-local addon=LibStub("AceAddon-3.0"):NewAddon(name)
-ns.addon=addon
+local command=name:upper()
 
--- Use AceDB's operations directly. Only LTT presents a confirmation.
-function ns.ProfileActions(db)
-    return {
-        read=function()
-            local names,unused=db:GetProfiles(),{}
-            for _,key in ipairs(names) do unused[key]=true end
-            for character,active in pairs(db.sv.profileKeys) do
-                unused[character],unused[active]=nil,nil
-            end
-            return {owner=db,active=db:GetCurrentProfile(),character=db.keys.char,
-                names=names,deletable=unused}
-        end,
-        apply=function(op,key)
-            if op=="switch" or op=="create" then db:SetProfile(key)
-            elseif op=="copy" then db:CopyProfile(key)
-            elseif op=="reset" then db:ResetProfile()
-            elseif op=="delete" then db:DeleteProfile(key)
-            else return false end
-            return true
-        end,
-    }
+local function reply(text)
+    local lib=ns.LTTProvider(17,"FormatChatLine")
+    if not lib then print("["..name.."] "..text);return end
+    for line in text:gmatch("[^\r\n]+") do
+        local message=lib.FormatChatLine(name,line)
+        if message then print(message) end
+    end
 end
 
-function addon:OnInitialize()
-    local db=LibStub("AceDB-3.0"):New(name.."DB",{profile={greet=true}},true)
-    self.db=db
-    local registry=LibStub("AceConfigRegistry-3.0")
-    local options={type="group",name=name,args={
-        home={type="group",name=L.Home,args={
-            greet={type="toggle",name=L["Show greeting"],
-                get=function()return db.profile.greet end,
-                set=function(_,v)db.profile.greet=v end}}},
-    }}
-    registry:RegisterOptionsTable(name,options)
-    local function refresh() registry:NotifyChange(name) end
-    for _,event in ipairs({"OnProfileChanged","OnProfileCopied","OnProfileReset","OnProfileDeleted"}) do
-        db.RegisterCallback(self,event,refresh)
+function ns.Initialize()
+    if ns.db then return true end
+    local db,why=ns.OpenDatabase({profile={greet=false}})
+    if not db then reply(L.Unavailable.." · "..why);return false end
+    ns.db=db
+    return true
+end
+
+local function home(body,width)
+    if not ns.form then
+        local lib=assert(ns.LTTProvider(17,"NewForm"))
+        local db=ns.db
+        local function available() return db==ns.db and db.sv==_G[name.."DB"] end
+        ns.form=assert(lib.NewForm(body,{{kind="check",title=L["Show greeting"],
+            scope=function()return db:GetCurrentProfile() end,
+            disabled=function()if not available() then return L.Unavailable end end,
+            get=function()return available() and db.profile.greet end,
+            set=function(value)if available() then db.profile.greet=value end end}}))
+        ns.form.frame:SetPoint("TOPLEFT")
     end
-    ns.settings=options
-    local command=name:upper()
-    _G["SLASH_"..command.."1"]="/"..name:lower()
-    SlashCmdList[command]=function(msg)
-        local lib,why=ns.LTTProvider(9,"NewSettingsWindow","VersionReport","NewAbout")
-        if not lib then print(name,why);return end
-        if msg=="diagnostics" then print(lib.VersionReport(ns.LibThatThatPins));return end
-        if not ns.window then
-            local about
-            local pages={{id="home",title=L.Home}}
+    return ns.form.Refresh(width)
+end
+
+local function open(msg)
+    local lib,why=ns.LTTProvider(17,"NewSettingsWindow","VersionReport","NewAbout","NewForm")
+    if not lib then reply(L.Unavailable.." · "..why);return end
+    if msg=="diagnostics" then reply(lib.VersionReport(ns.LibThatThatPins));return end
+    msg=msg:lower():match("^%s*(.-)%s*$")
+    msg=msg:match("^settings%s+(.+)$") or msg
+    if not ns.window then
+        local db,about=ns.db
+        local pages={{id="home",title=L.Home,render=home}}
+        do
             local provider,reason=ns.LTTProvider(16,"NewProfilesPage")
             if provider then
                 pages[#pages+1]=assert(provider.NewProfilesPage(ns.ProfileActions(db)))
             else
-                print(name,L.Profiles,reason)
+                pages[#pages+1]={id="profiles",title=L.Profiles}
+                reply(L.Profiles.." · "..reason)
             end
-            pages[#pages+1]={id="about",title=L.About,render=function(body,w)
-                if not about then
-                    about=assert(lib.NewAbout(body,w,ns.LibThatThatPins,{libraries=L.Libraries,
-                        active=L.Active,embedded=L.Embedded,missing=L.Missing,matching=L.Matching,
-                        newer=L.Newer,older=L.Older}))
-                end
-                about.Refresh()
-                return about.height
-            end}
-            ns.window=assert(lib.NewSettingsWindow({app=name,title=name,addonTitle=L.Addon,
-                scope=function()return db:GetCurrentProfile() end,pages=pages}))
         end
-        ns.window.Open("home")
+        pages[#pages+1]={id="about",title=L.About,render=function(body,w)
+            about=about or assert(lib.NewAbout(body,w,ns.LibThatThatPins,{libraries=L.Libraries,
+                active=L.Active,embedded=L.Embedded,missing=L.Missing,matching=L.Matching,
+                newer=L.Newer,older=L.Older}))
+            about.Refresh()
+            return about.height
+        end}
+        ns.window=assert(lib.NewSettingsWindow({app=name,title=name,addonTitle=L.Addon,native=true,
+            scope=function()return db:GetCurrentProfile() end,pages=pages}))
     end
+    ns.window.Open((msg=="profiles" or msg=="about") and msg or "home")
 end
 
-function addon:OnEnable()
-    if self.db.profile.greet then print(name,L["Hello!"]) end
+function ns.Start()
+    ns.WatchProfiles(true)
+    _G["SLASH_"..command.."1"]="/"..name:lower()
+    SlashCmdList[command]=open
+    if ns.db.profile.greet then reply(L["Hello!"]) end
+end
+
+function ns.Stop()
+    ns.WatchProfiles(false)
+    if ns.window then ns.window.Close() end
+    if SlashCmdList[command]==open then
+        SlashCmdList[command]=nil
+        _G["SLASH_"..command.."1"]=nil
+    end
+    if ns.CancelQuote then ns.CancelQuote() end
 end

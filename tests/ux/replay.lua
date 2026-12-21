@@ -117,10 +117,16 @@ if mode=="revised" then
         end
         return provider.Report("Wayfarer","training_declined",decline)
     end
+    local function unavailable(provider)
+        local ok,reason=answer(provider,true,false)
+        assert(not ok and reason:find("CheckThat Report",1,true) and not app.AutoSettle())
+        assert(purchases==0 and #host.history==1)
+    end
+    unavailable(nil)
+    unavailable({API_VERSION=1})
     answer(api,true,true)
-    local ok,reason=answer({},true,false)
-    assert(not ok and reason:find("CheckThat Report",1,true) and not app.AutoSettle())
-    assert(answer(api,true,false))
+    assert(not app.AutoSettle())
+    assert(answer(api,true,false)) -- late registration permits the first observed fact
     local verdict=app.AutoSettle()
     assert(verdict and verdict.verdict=="pass" and purchases==0 and #host.history==1)
     -- A missing harness never owns the simulated purchase endpoint.

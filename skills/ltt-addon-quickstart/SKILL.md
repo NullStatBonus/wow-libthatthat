@@ -7,12 +7,16 @@ description: Choose, audit or integrate LibThatThat (LTT) widgets for a new or e
 
 Match your response to the player task and the exact scope the user asked for. Keep recommendations and audits read-only. Stop after review when asked for a browser mockup. Never push, publish, deploy, merge, tag or open external issues unless the user explicitly asks.
 
-## Pick the right reference
+1. Read [the shared task guide](references/player-tasks.md). Use the full reviewed commit for new projects. Default to native startup, rendered pages and a native report on minor 17. Choose a different loader only for a known project requirement. Keep existing loaders when integrating. Honor a requested revision or a consumer's installed version. Distinguish current, proposed and unknown capabilities. Check actual source and public docs when available. Never infer availability from a mock, an issue or a version string alone.
+2. Audit before suggesting changes. For a new project capture task, trigger, scope, clients, data, effects and unknowns. For an existing one trace the command, event or launcher through actual wrappers, Ace registration and presentation, private access, duplicate controls, native behavior and fallbacks. Compare both manifests, packaged revision/hash and the active LibStub provider when observable. Cite files and symbols. Identify what to keep, remove or defer. Ask only about unknowns that change the choice.
+3. Choose the smallest supported composition. Distinguish public components, composition, addon logic, Blizzard behavior and reusable gaps. Preserve host decisions, profiles, saved data, transactions and protected actions. Require NewProfilesPage for profile management. Never render Profiles with Ace, a custom page or a legacy fallback. Never patch pooled widgets or add a dependency to imitate an available control.
+4. For a gap, inspect the requested source and [existing issues](https://github.com/NullStatBonus/wow-libthatthat/issues?q=is%3Aissue) including closed reports. If inaccessible, say what remains unverified. Give a safe fallback plus the smallest reproduction and pass condition. Draft an issue only if requested. Obtain separate authorization to publish it.
 
-- **Recommend a widget.** Read [Player tasks](references/player-tasks.md) for tested Lua recipes, minimum LibStub minors, dependencies, fallbacks and alternatives.
-- **Audit, upgrade or debug an existing addon.** Read [Offline integration guide](references/integration.md) for provider checks, TOC load order, the `NewProfilesPage` contract, failure modes and host ownership. Trace real source files and packaging before suggesting removals.
-- **Create a new addon from scratch.** Read [TrailKit walkthrough](references/first-addon.md) to generate, test and package a starter. Never run the starter generator over an existing project.
-- **Prototype a visual change.** Adapt the [interactive browser example](assets/review.html) with fictional data outside the shipping addon folder. Follow [Review before coding](references/first-addon.md#review-before-coding), list what is simulated and wait for explicit owner approval before editing visual Lua.
+## Pick the first working example
+
+For “remember a preference per profile”, use the [managed starter](references/first-addon.md#generate-an-approved-starter). For “show a temporary supply list”, use [the tracker](references/first-addon.md#temporary-tracker). Both include a working feature, both manifests and tests. Ask about player behavior when needed. Leave framework selection out of the default path. Existing hosts use the [migration notes](references/player-tasks.md#existing-addons-on-17).
+
+## Answer compactly
 
 ## Work from evidence
 

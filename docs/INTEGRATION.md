@@ -1,13 +1,28 @@
-# Add LTT to an existing addon
+# Integrate LibThatThat-1.0 minor 17
 
 [Choose a widget](README.md) · [Start a new addon](../skills/ltt-addon-quickstart/references/first-addon.md) · [Work with an agent](AGENT-GUIDE.md)
 
-Start with one small, visible change before touching your settings or saved data. This walkthrough embeds LibThatThat (LTT) **v1.0.16** and adds a working progress meter with **no Ace3 dependency**. You will know it works when `/lttmeter` displays **Checked 17 of 50** on a bar about one-third full and `/lttmeter hide` clears it.
+Start a new addon with [the generator](TOOLING.md). Minor 17 adds [rendered settings](SETTINGS.md#rendered-pages) and [native copy](BUTTONS.md#native-snapshots). Both run without a GUI framework. An existing host keeps its startup, events and store.
 
-## Before you edit Lua
+Use [NewProfilesPage](PROFILES.md) for one consistent settings page and confirmation flow across addons. Require minor 16 for this descriptor.
+
+The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. For this release use the [reviewed minor 17 pin](ADOPTION.md#reviewed-pins-and-rollback) and verify the packaged copy against its SHA256SUMS.
 
 1. **Trace the existing route.** [Audit the player task](ADOPTION.md#start-with-an-audit) so you know which code goes away and which saved data must stay untouched.
 2. **Approve a browser mockup for visual changes.** Download and open [Follow a scan](../skills/ltt-addon-quickstart/assets/review.html#scan) locally. Click **Start scan**, **Advance** and **Cancel**. Adapt the HTML with fictional data for your addon, review it with the owner and get explicit approval before writing visual Lua.
+
+## Choose the settings entry point
+
+| Existing host | Integration |
+| --- | --- |
+| Session-only tool or existing store | Use [direct fields](SETTINGS.md#direct-callbacks-without-ace) with the host's scope and write callbacks. No Ace modules required. |
+| New managed settings | Load LibStub, CallbackHandler and AceDB. Add [shared Profiles](PROFILES.md) next to the native pages. |
+| Registered options | Add AceConfigRegistry and the [named bindings](REGISTRY.md). Reuse the original handler and paths. Render the declared pages through `native=true`. |
+| Legacy AceConfigDialog | [Existing callers](SETTINGS.md#installation-and-lifetime) retain their previous dependencies during migration. Replace an entire ordinary page at a time. Keep Profiles exclusively in LTT. |
+
+For an AceDB host the minimum database setup after loading its saved variable is `local db=LibStub("AceDB-3.0"):New("TrailKitDB", {profile={greet=true}}, true)`. Supply the variable in each manifest. The [starter adapter](../samples/starter/ProfileActions.lua) shows profile ownership and [Main.lua](../samples/starter/Main.lua) shows window construction. Keep the same database name, defaults and keys during migration.
+
+Create one window per addon. Route [Game Settings and commands](LAUNCHERS.md) to that instance. Check for `NewFormPage`, `NewSettingsRegistry` and `NewSettingsLauncher` only where each is needed. A missing category API must leave the slash command available. Verify both clients, changed profiles, stale decisions, drafts and Retry before replacing a route.
 
 ## Package a copy
 

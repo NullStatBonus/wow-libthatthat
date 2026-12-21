@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibThatThat · Decisions and warnings</title>
+<link rel="stylesheet" href="decision.css">
+<body>
+<header class="mast">
+ <div class="flex"><svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path fill="#5ed7bb" d="M21 1 41 21 21 41 1 21z"/><path fill="#101d20" d="M21 6 36 21 21 36 6 21z"/><path fill="#ffdb91" d="M12 16h18l-3 4h-4v9l-4-3v-6h-4z"/></svg>
+ <div><b class="brand">LibThatThat</b><div class="muted">Foundation review</div></div></div>
+ <div class="right flex"><span class="pill">1.0.17 &nbsp; / &nbsp; M6</span><a href="index.html">M1 gallery</a><a href="style.html">M2 controls</a><a href="settings.html">M3 settings</a><a href="tracker.html">M4 trackers</a><a href="report.html">M5 reports</a></div>
+</header>
+<nav id="topics" aria-label="Fictional examples"></nav>
+<main>
+ <div class="intro"><div><div class="eyebrow" id="eyebrow"></div><h1 id="title"></h1><p id="brief"></p></div>
+ <button id="reset">↺ &nbsp; Reset all examples</button></div>
+ <div class="theatre">
+  <div id="variants" class="flex" role="group" aria-label="Third outcome layout">
+   <button data-design="a">A · Secondary action</button>
+   <button data-design="b">B · Separate follow-up</button>
+   <button data-design="c">C · Explicit choices</button>
+   <button data-design="compare" id="compare">Compare all</button>
+  </div>
+  <div class="tools flex">
+   <label>Width <select id="width"><option>580</option><option>340</option><option>940</option></select></label>
+   <label>Scale <select id="scale"><option>100%</option><option>75%</option><option>125%</option></select></label>
+   <label>Labels <select id="language"><option value="en">English</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="zh">中文</option></select></label>
+   <label>Scene <select id="scene"><option value="dusk">Dusk</option><option value="black">Black</option><option value="snow">Bright</option><option value="gray">Grayscale</option></select></label>
+   <label><input type="checkbox" id="short"> Short</label>
+   <label><input type="checkbox" id="clear"> 0% fill</label>
+   <label><input type="checkbox" id="long"> Long explanation</label>
+  </div>
+  <div class="tools flex" id="controls" role="group" aria-label="Simulate host events"></div>
+  <div id="stage"><div id="screen"></div></div>
+  <div id="activity" role="status"></div>
+ </div>
+ <aside>
+  <section><h2>What to try</h2><p id="check"></p><p id="boundary"></p></section>
+  <section><h2>Event trace</h2>
+   <div class="stats"><div><strong id="calls">0</strong>Sample calls</div><div><strong id="settled">0</strong>Settled</div><div><strong id="cues">0</strong>Sound cues</div><div><strong>0</strong>Live writes</div></div>
+   <p id="owner"></p><p id="focus"></p><ol id="log" reversed></ol>
+  </section>
+  <section><h2>Verification</h2>
+   <label>Client <select id="client"><option>WoW Forever</option><option>Classic Era</option></select></label>
+   <p id="context"></p><p>Fictional data in an offline browser. Both clients use the same examples. Native builds, fonts, bag layers, input and sound remain unverified.</p>
+  </section>
+ </aside>
+ <footer class="readme">
+  <div><h3>One decision</h3><p>Compare shows three views of the same request. Answer once in any view. Escape dismisses it. Changing tabs starts a fresh example. <a href="index.html">Replay the M1 merchant baseline</a>.</p></div>
+  <div><h3>What stays with the addon</h3><p>Each addon rechecks the target and owns every consequence. The game keeps protected controls. No purchase, reset, route, sound, data write or game command can run here.</p></div>
+  <div><h3>Review contract</h3><p><a href="../UX-CONTRACT.md">#50 · UX-1–5, 8 and 9</a> cover decisions, accurate amounts, protection, competing notices, samples and readability. Test native behavior separately on each client.</p></div>
+ </footer>
+</main>
+<script src="decision.js"></script>
+</body>
+</html>

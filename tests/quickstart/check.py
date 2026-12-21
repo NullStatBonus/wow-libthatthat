@@ -1,4 +1,4 @@
-"""Run the exact guide snippets inside a disposable Ace3 starter on both clients."""
+"""Run the exact guide snippets inside a generated native starter on both clients."""
 import os
 from pathlib import Path
 import re

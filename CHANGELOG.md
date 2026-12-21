@@ -1,5 +1,16 @@
 # Changelog
 
+## LibThatThat-1.0 minor 17 (1.0.17)
+
+- [Use compact settings, navigation, About and report actions](docs/LAYOUT.md). Show the page title once in narrow Settings. Verify layout coverage on both clients for each supported install path.
+- Fill the available height in native copy popups. [Multiline controls](docs/GALLERY-TEXT.md#fill-a-popup) accept the remaining space after surrounding rows. Preserve drafts, hints and actions on resize.
+- [Generate a working addon](docs/TOOLING.md) with native startup, AceAddon or Foundry. Managed starters use AceDB. Standalone trackers need no database.
+- Use one LTT settings window for registered options, multiselects, inline groups and confirmations. Keep profile changes and saved data in the addon.
+- Control text, icon, background and edge opacity independently. Keep focus and selection visible when controls fade.
+- [Build a compact tracker](docs/TRACKERS.md) with independent expand, jump and menu actions. Side buttons start borderless. Set `outline = true` to show their edges.
+- Keep the selected item and editable drafts through report resizing, drawer navigation and recovery. Reject stale clicks, competing decisions and expired permissions.
+- [Review the evidence](tasks/ux-foundation/qualification.md) and [audit each addon](docs/ADOPTION.md) before updating its pin. Pin this release by commit. No new tag.
+
 ## LibThatThat-1.0 minor 16 (1.0.16)
 
 - Add [NewProfilesPage](docs/PROFILES.md) with six fixed rows, narrow layout and one named confirmation for Switch, Reset, Copy or Delete. Only hosts write data.

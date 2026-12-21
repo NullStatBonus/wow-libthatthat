@@ -37,7 +37,12 @@ return function(lib, vendor, warning)
         assert(paint(targets, n, 0, 1))
         check(n == 0 and "b- e- a- t0 i1" or "b"..n.." b+ e"..n.." e+ a"..n.." a+ t0 i1")
     end
+    assert(paint(targets, 0, .5, 1, .25))
+    check("b- e0.25 e+ a- t0.5 i1")
+    assert(paint(targets, 1, 1, .25, 0))
+    check("b1 b+ e- a1 a+ t1 i0.25")
     for _, bad in ipairs({false, "1", -1, 1.1, math.huge, -math.huge, 0/0, {}}) do
+        assert(not paint(targets, 0, 1, 1, bad))
         assert(not paint(targets, bad, 1, 1))
         assert(not paint(targets, 1, bad, 1))
         assert(not paint(targets, 1, 1, bad))

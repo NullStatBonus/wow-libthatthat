@@ -31,10 +31,101 @@ ct.test("merchant accounts for 3 bundles, busy, decline, Escape and one observed
     ctx.eq(#ctx.sent(),0)
 end)
 
+ct.test("busy and failed requests settle without dismissing another owner",settings,function(ctx)
+    local ux=open(ctx,"Merchant")
+    local d=ux.dialog
+    local a,b=ux.Merchant(d),ux.Merchant(d)
+    assert(a.request())
+    assert(b.request())
+    ctx.eq(b.orders[1].state,"deferred")
+    b.invalidate()
+    ctx.eq(b.orders[1].state,"expired")
+    ctx.ok(d.frame:IsVisible(),"deferred owner dismissed another request")
+    ctx.click(d.confirm)
+    d.confirm:Click()
+    ctx.eq(a.submitted,1)
+    ctx.eq(a.spent,0)
+    a.receive(1,true)
+    ctx.eq(a.spent,500)
+    local rejected
+    local broken=ux.Merchant({Open=function(q) rejected=q;error("dialog unavailable") end})
+    assert(broken.request())
+    rejected.confirm()
+    ctx.eq(broken.submitted,0)
+    for _,order in ipairs(broken.orders) do ctx.eq(order.state,"expired") end
+end)
+
+ct.test("native ammo and reagent questions stay inert with or without a guard",settings,function(ctx)
+    local ux=open(ctx,"Merchant")
+    for _,guard in ipairs({false,true}) do
+        for _,item in ipairs({2515,17020}) do
+            -- Simulate only the native decision handoff. Never invoke a purchase.
+            local live
+            local owner={three=guard,Open=function(q)
+                if live then return nil,"busy" end
+                live=q
+                return true
+            end,Close=function()
+                if live then live.cancel();live=nil end
+            end}
+            local m=ux.Merchant(owner)
+            m.item=item
+            assert(m.request())
+            ctx.eq(live.always~=nil,guard)
+            local stale=live
+            owner.Close()
+            assert(m.next())
+            stale.confirm()
+            ctx.eq(m.orders[1].state,"declined")
+            ctx.eq(m.orders[2].state,"waiting")
+            m.invalidate()
+            stale.confirm()
+            ctx.eq(m.orders[2].state,"expired")
+            ctx.eq(m.submitted,0)
+            ctx.eq(m.exceptions,0)
+        end
+    end
+    ctx.eq(#ctx.sent(),0)
+end)
+
+ct.test("log, navigation and trainer approvals retain one target and one effect",settings,function(ctx)
+    local ux=open(ctx,"Merchant")
+    local d=ux.dialog
+    local entries={"example"}
+    local log=assert(ux.lib.NewLogger({addon="Example",entries=entries}))
+    local ui={confirmClear=function(yes,no)
+        return d.Open({title="Clear history?",summary="Only this log",label="Example",
+            reason="One entry",confirmTitle="Clear",confirm=yes,cancel=no})
+    end}
+    assert(log.HandleCommand("log clear",ui))
+    ctx.key(d.frame,"ESCAPE")
+    ctx.eq(#entries,1)
+    assert(log.HandleCommand("log clear",ui))
+    ctx.click(d.confirm)
+    ctx.eq(#entries,0)
+    for _,subject in ipairs({"Navigation to Ironforge","Frost Nova training"}) do
+        local current,calls,cancels=subject,0,0
+        local q={title=subject,summary="Simulation",label="Example",reason="Review",
+            confirmTitle="Continue",canConfirm=function()return current==subject,"Changed" end,
+            confirm=function() calls=calls+1 end,cancel=function() cancels=cancels+1 end}
+        assert(d.Open(q))
+        current=nil
+        d.confirm:Click()
+        ctx.eq(calls,0)
+        ctx.click(d.cancel)
+        ctx.eq(cancels,1)
+        current=subject
+        assert(d.Open(q))
+        ctx.click(d.confirm)
+        d.confirm:Click()
+        ctx.eq(calls,1)
+    end
+end)
+
 ct.test("revalidate before each purchase or lasting exception, even after A to B to A",settings,function(ctx)
     local ux=open(ctx,"Merchant")
     for _,action in ipairs({"confirm","always"}) do
-        for _,change in ipairs({"bundle","item","price","unknown","permission","scope","close","escape","allow"}) do
+        for _,change in ipairs({"bundle","item","price","merchant","stock","unknown","permission","scope","close","escape","allow"}) do
             local active
             local dialog={three=true,Open=function(q)
                 if active then return nil,"busy" end
@@ -48,6 +139,8 @@ ct.test("revalidate before each purchase or lasting exception, even after A to B
             if change=="bundle" then m.units=1
             elseif change=="item" then m.item=1
             elseif change=="price" then m.price=501
+            elseif change=="merchant" then m.merchant="New vendor"
+            elseif change=="stock" then m.stock=0
             elseif change=="unknown" then m.allowed=nil
             elseif change=="permission" then m.allowed=false
             elseif change=="scope" then m.scope="B";m.invalidate();m.scope="A"

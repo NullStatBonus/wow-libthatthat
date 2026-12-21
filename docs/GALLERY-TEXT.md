@@ -1,6 +1,26 @@
 # Inline history and editable paste
 
+On minor 17, [SetOpacity](BUTTONS.md#independent-opacity) independently controls the history panel, border, progress track and text. Editing and paste still follow their original contract.
+
 Use `lib.NewMultiline(parent, options)` on minor 15 or later. Feature-check the method when supporting older providers. Use `NewCopyWindow` for a separate, one-time export. The inline control never writes to chat or the clipboard.
+
+## Fill a popup
+
+Native `NewCopyWindow(nil, {native=true})` fills its text area automatically. A short report uses all the space above the hint and actions. A long report scrolls with the window.
+
+For a custom popup, the fourth argument to `NewWindow`'s render callback is the usable height after the window title, status and actions. Subtract any preceding rows and gaps once. Pass the remainder to the final field. This example assumes the host has already created and anchored the two controls.
+
+```lua
+local function render(body, width, view, available)
+    local used = selector.Refresh(width) + 12
+    local remaining = math.max(0, available - used)
+    return used + paste.Refresh(width, nil, remaining)
+end
+```
+
+`field.Refresh(width, disabledReason, remaining)` accepts a finite, nonnegative height in UI units. Unbounded history treats it as a minimum. Bounded history uses its own scrollbar. Paste reserves room for feedback and measured buttons, with a minimum 48-pixel editor. The outer window can scroll when space is tight. Omitting the height restores the configured size. Larger drafts stay intact when the window changes size.
+
+The initial private build of minor 17 ignores the third argument. Check the [exact build](ADOPTION.md#reviewed-pins-and-rollback) and [compare the five layouts](foundation/popup-fit.html).
 
 ## Live history
 

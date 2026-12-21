@@ -1,8 +1,6 @@
 # Standalone settings
 
-[Author handbook](README.md) · [Working starter](../samples/starter/Main.lua) · [Profiles layout and confirmations](PROFILES.md)
-
-`NewSettingsWindow` gives your addon a consistent, resizable settings shell while keeping native Blizzard frames intact. Players see your addon emblem, title, active profile scope, optional Undo and Guide buttons and a close button above a gold rule. The left rail groups pages with a stripe and arrow on the active page, and automatically collapses into a dropdown below 580 wide or 410 high. Drag empty chrome to move, drag the lower corner to resize, press Alt+Up/Down to switch pages and press Escape outside combat to close.
+Players see the addon emblem, title, active scope, optional Undo and Guide actions, and close button above a gold rule. The left rail groups pages. A stripe and arrow mark the current page. At less than 580 wide or 410 high, a dropdown replaces the rail. The selected page in the compact picker replaces the wide heading. Help stays above the scrolling body. Start custom pages with their content. [Choose a layout and test it](LAYOUT.md). Drag empty chrome to move, use the lower corner to resize, Alt+Up/Down to change pages and Escape outside combat to close. Keep native Blizzard surfaces intact.
 
 ## Navigation contract
 
@@ -24,9 +22,100 @@ Look at each page descriptor before you choose a migration path.
 
 For consistent visuals, supply a renderer for every ordinary page, including provider subpages. You can keep the registered settings and their callbacks. Check the game Settings launcher separately from the slash command. Both should lead to the same window.
 
+## Rendered pages
+
+On minor 17, pass `native=true` for pages that use LTT controls directly. This path never requests AceGUI, AceConfig or AceDBOptions. The [starter](../samples/starter/Main.lua) shows a working toggle, localized Home, standard Profiles and About.
+
+```lua
+local shell, why, pageID = lib.NewSettingsWindow({
+    native=true, app=name, title=L.Title, addonTitle=L.Addon,
+    pages={{id="home", title=L.Home, render=renderHome}},
+})
+if not shell then return nil, why, pageID end
+shell.Open("home")
+```
+
+`renderHome(body, width, window, height)` creates controls once per body, refreshes them and returns the measured content height. An unbound or legacy page returns `nil, "renderer", pageID` at construction. A failed render offers Retry. Localize failures through `recovery`. Register cleanup with `window.OnLeave(fn, key)`. During cleanup, reopening or navigating returns `nil, "busy"`. Use `window.Guard(fn)` for callbacks that could outlive the current page.
+
+Obtain the active provider and build [Profiles](PROFILES.md) and its window together. A descriptor created before a LibStub upgrade belongs to its earlier renderer. The new shell deliberately treats an unrecognized Profiles renderer as unavailable. Rebuild the descriptor from the active provider. Keep the current window if already mounted. AceDB manages the generated profiles. An addon with another existing store keeps its own writer.
+
+## Form pages
+
+Try `/lttforms` in the [review addon](../samples/SettingsCheck.lua). Check Bank in Wrap. Expand the second group and confirm Bank is checked there too. Turn Icon tint off and back on. The locations survive. Reopen the same window from Game Settings → AddOns → LTT Forms. With the registry included, try cancelling and accepting Reset practice. No profile or game data changes.
+
+Use `NewFormPage` for a measured page of [form fields](WIDGETS.md), headings, actions and sections. Use `render` for a custom layout like a browser or dashboard. Both live in the same window.
+
+### Direct callbacks without Ace
+
+Pass your existing data accessors. The first example needs only LibStub and LTT. `store` is the addon's existing settings object and `L` holds its translations.
+
+```lua
+local home = assert(lib.NewFormPage({
+    id="home", title=L.Home, scope=function() return store.current end,
+    items={
+        {kind="multi", title=L.Locations, help=L.LocationHelp,
+            choices={{id="bags", title=L.Bags}, {id="bank", title=L.Bank}},
+            disabled=function()
+                if not store.current.tint then return L.EnableTint end
+            end,
+            get=function(key) return store.current.marks[key] end,
+            set=function(key, on) store.current.marks[key]=on end},
+    },
+}))
+local window = assert(lib.NewSettingsWindow({
+    native=true, app=name, title=L.Title, pages={home},
+}))
+window.Open("home")
+```
+
+Wrap shows each choice directly. For a longer list add `layout="expand", choose=L.ChooseLocations` to the same field. Its summary shows selected labels while collapsed. Each choice can supply `disabledReason`. Keys identify choices through reorder and resize. The scope callback must return the same token until the active data changes. Call `window.Refresh()` on an external change. Never focus an editor or a choice just because a page opened.
+
+### Registered fields
+
+Keep the [original callbacks](REGISTRY.md). Specify the fields and order in LTT. A bound group displays its heading. Name child fields explicitly. A description participates in the same visibility checks as its control. This lets a provider show either its help or the reason it is unavailable. The host can place native fields and its own LTT compositions beside registered fields.
+
+```lua
+local page = assert(lib.NewFormPage({
+    app=app, registry=registry, id="plans", title=L.Plans,
+    scope=function() return db.profile end,
+    strings={disabled=L.Unavailable, empty=L.NoChoices,
+        stale=L.SelectionChanged, failed=L.ActionFailed},
+    items={
+        {bind={"plans", "provider"}},
+        {bind={"plans", "provider", "enabled"}, reason=L.NeedsProvider},
+        {bind={"plans", "provider", "help"}},
+        {bind={"plans", "remove"}, confirmTitle=L.Remove,
+            target=function() return plans[selectedID] end},
+    },
+}))
+```
+
+Use a stable token for the current data owner and a separate token for the selected record. Return nil for a missing target. Supply both for a confirmation. The registered `confirm` callback can return a localized question for the current record. A fixed question uses `confirm=true` and `confirmText`. LTT owns the single prompt. Host code must still authorize the operation at execution time. A changed record, revision, page or owner cancels the pending write. Use [NewProfilesPage](PROFILES.md) for every profile operation.
+
+The window can translate a missing-field report and offer Retry. Map the diagnostic to a known label. Keep raw errors out of player text.
+
+```lua
+local recovery = {
+    retry=L.Retry,
+    message=function(id, title, diagnostic)
+        if type(diagnostic)=="string" and diagnostic:find("plans.provider.enabled",1,true) then
+            return L.ProviderUnavailable
+        end
+        return L.PageUnavailable:format(title)
+    end,
+    report=function(id, phase, diagnostic)
+        recordFailure(id, phase, diagnostic)
+    end,
+}
+```
+
+Pass `recovery=recovery` to `NewSettingsWindow`. Repair the source, call `registry.Notify(app)` and let the player retry. A malformed binding fails the page before exposing any partial editing surface. An unrelated page still works. [Category launchers](LAUNCHERS.md) and host slash commands should open this same window.
+
 ## Installation and lifetime
 
-Follow [packaging](INTEGRATION.md#package-a-copy) to load LibStub 2 once, `LibThatThat-1.0.lua` and the generated `Versions.lua`. Before constructing settings, load `CallbackHandler-1.0`, `AceGUI-3.0` (including widgets) and `AceConfig-3.0` (including Registry and Dialog), plus `AceConsole` if you use `AceConfigCmd`. Load `AceDB-3.0` for named Ace profiles. The shared Profiles page does not require `AceDBOptions`. Keep Ace3 licenses beside the modules. Release CI tests Ace3 commit `ac3d1225037e0dc74e025a72342c0f7824aae147` (GUI 41, Registry 22, Dialog 93, DBOptions 17). Test any other Ace3 mix in both load orders. Panel, feature list and choice card helpers run on native frames without Ace3.
+**Compatibility reference for older callers only.** The five addon migrations use `native=true` and [registered fields](#registered-fields). Keep one LTT window on error. The example below documents the previous AceConfigDialog path for existing callers that omit `native=true`.
+
+Follow [packaging](INTEGRATION.md#package-a-copy). Load LibStub 2 once, LibThatThat and generated Versions.lua. Before constructing settings, load CallbackHandler-1.0, AceGUI-3.0 including widgets and AceConfig-3.0 including Registry and Dialog. Include AceConsole for AceConfigCmd when using the full bundle. For named Ace profiles load AceDB-3.0. The shared Profiles page does not require AceDBOptions. Keep Ace3 licenses with the addon. The tested Ace3 commit is `ac3d1225037e0dc74e025a72342c0f7824aae147` with GUI 41, Registry 22, Dialog 93 and DBOptions 17. Test any other embedded combination in both load orders. The panel, feature list and card helpers use native frames independently.
 
 Register your AceConfig tree once without an inline Ace Profiles group. Normalize launcher aliases to canonical page IDs, and save your original opener before routing slash commands or Blizzard launchers. Construct the settings window once after registration and database setup, then reuse that controller across opens. On construction failure, ordinary pages may fall back to `originalOpen`, while **Profiles is always excluded from fallback**. A failed render, unknown ID or `legacy = true` page closes the window and calls `fallback` once, so avoid adding a second fallback at the call site.
 
