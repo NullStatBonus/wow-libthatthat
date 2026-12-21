@@ -46,14 +46,16 @@ Formats consistent bracketed local chat replies (`[Addon] message`) while keepin
 ## `NewAbout(parent, width, pins, strings)`
 *Since minor 3 · feature floor diagnostics since minor 9*
 
-Expandable About panel (`width ≥ 180`) showing the embedded LibThatThat version and an expandable list of every loaded library's embedded revision vs. active LibStub minor. Call `Refresh()` after all addons load.
+The About panel (`width ≥ 180`) compares embedded and active versions for the libraries in `pins`. Call `Refresh()` after all addons load.
+
+With [the Settings update](https://github.com/NullStatBonus/wow-libthatthat/pull/97), add `heading`, `purpose`, `gettingStarted`, `guide`, `libraryHelp`, `library` and `status` to `strings` for a single-column summary with all versions visible. Omit `heading` to keep the expandable view.
 
 ---
 
 ## `LibraryVersions(pins)`
 *Since minor 3*
 
-Returns fresh diagnostic rows for each pin with `major`, `embedded`, `active`, `status` (`"matching"`, `"newer"`, `"older"`, `"missing"`), `embeddedRevision`, and `fileSha256`.
+Returns fresh diagnostic rows for each pin with `major`, `embedded`, `active`, `status` (`"matching"`, `"newer"`, `"older"`, `"missing"`), `revision`, `sha256` and `features`.
 
 ---
 
