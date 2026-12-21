@@ -1,6 +1,14 @@
 name: LTT verification
 
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ltt-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -15,21 +23,6 @@ jobs:
           persist-credentials: false
       - name: Install LuaJIT
         run: sudo apt-get update && sudo apt-get install -y luajit
-      - name: Check pins and independent consumer packages
-        run: |
-          sha256sum --check SHA256SUMS
-          make test-standard
-      - name: UX-9 · Keyboard, translation and short-screen tasks
-        run: |
-          npm install --prefix "$RUNNER_TEMP/ux" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/ux/browser.cjs
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/quickstart/browser.cjs
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/browser.cjs
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/style.cjs
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/settings.cjs
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/tracker.cjs
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/report.cjs
-          NODE_PATH="$RUNNER_TEMP/ux/node_modules" node tests/foundation/decision.cjs
       - name: Prepare pinned test dependencies
         run: |
           cd "$RUNNER_TEMP"
@@ -60,22 +53,21 @@ jobs:
           mkdir policy-tools
           tar -xzf conftest.tar.gz -C policy-tools conftest
           echo "$RUNNER_TEMP/policy-tools" >> "$GITHUB_PATH"
-      - name: Runtime and generated package guardrails
-        run: make check-policy check-startup
-      - name: LTT · Era and Forever
-        run: make test-ct
-      - name: Host startup, input, embedded versions and rollback · Era and Forever
+      - name: Unit, package, policy and two-client startup checks
+        run: make ci
+      - name: Prepare full verification
+        if: github.event_name == 'workflow_dispatch'
         run: |
+          npm install --prefix "$RUNNER_TEMP/ux" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          echo "NODE_PATH=$RUNNER_TEMP/ux/node_modules" >> "$GITHUB_ENV"
           runner="$RUNNER_TEMP/ct-test-plan/ct"
           "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare era --helper GameTooltipMixin.OnLoadGameTooltip
           "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare forever
-          export CT_UI_SOURCE_ERA="$runner/build/wus-classic_era"
-          export CT_UI_SOURCE_FOREVER="$runner/build/wus-forever"
-          make test-starter test-foundation test-ace
-          python3 -B tests/quickstart/check.py "$ACE_LIBS"
-          python3 tests/release_check.py --ace "$ACE_LIBS"
-      - name: Verify downstream packaging at this commit
-        run: python3 tools/embed.py build/embed --revision "$GITHUB_SHA"
+          echo "CT_UI_SOURCE_ERA=$runner/build/wus-classic_era" >> "$GITHUB_ENV"
+          echo "CT_UI_SOURCE_FOREVER=$runner/build/wus-forever" >> "$GITHUB_ENV"
+      - name: Browser, full simulation, startup and rollback
+        if: github.event_name == 'workflow_dispatch'
+        run: make test-full
       - name: Prepare disposable in-game review addon
         run: unzip -q build/LTTReleaseCheck.zip -d build/review-addon
       - name: Upload in-game review addon

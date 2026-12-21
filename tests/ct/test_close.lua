@@ -29,7 +29,7 @@ ct.test("Close action validates the host, callback and signed inset",function(ct
     ctx.eq(close:GetText(),"×")
     ctx.eq(close:GetWidth(),24)
     ctx.eq(close:GetHeight(),24)
-    ctx.capture("slate")
+    if ctx.capture then ctx.capture("slate") end
     local point,relative,anchor,x,y=close:GetPoint()
     ctx.eq(point,"TOPRIGHT")
     ctx.eq(relative,parent)

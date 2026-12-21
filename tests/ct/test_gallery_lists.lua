@@ -195,5 +195,5 @@ ct.test("Window review command wrapping and recycled row colors",function(ctx)
         ctx.click(b)
         ctx.eq(selected,b.boundRow.id)
     end
-    ctx.capture("Command syntax and alternating rows")
+    if ctx.capture then ctx.capture("Command syntax and alternating rows") end
 end)
