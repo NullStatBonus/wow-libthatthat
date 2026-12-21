@@ -22,6 +22,7 @@ ct.test("layout/heading settings show one page title across both navigation brea
         ctx.eq(hints,1)
         ctx.eq(win.id,"advanced")
         if win.picker and win.picker.frame:IsShown() then
+            ctx.ok(win.picker.buttons[1]:GetWidth()<=228)
             local text=win.picker.buttons[1].title
             ctx.eq(text:GetText(),"Advanced")
             assert(win.Select("home"))

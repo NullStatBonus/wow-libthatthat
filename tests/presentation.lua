@@ -26,7 +26,12 @@ function frame:SetTextColor() end
 function frame:SetAlpha(a) self.alpha=a end
 function frame:SetJustifyH() end
 function frame:SetWordWrap(v) self.wrap=v end
-function frame:SetText(v) self.text=v end
+function frame:SetText(v)
+    self.text=v
+    if self.fontString then self.fontString:SetText(v) end
+end
+function frame:GetStringWidth() return #self.text*7 end
+function frame:GetWidth() return self.width end
 function frame:GetStringHeight()
     assert(self.width > 0 and self.wrap)
     return math.ceil(#self.text*7/self.width)*14
@@ -196,6 +201,7 @@ return function(lib, ns, name)
     local action = {id="preview", title="Preview", run=function() count=count+1 end}
     assert(not lib.NewActions(root, 440, {action,action}))
     local actions = assert(lib.NewActions(root, 440, {action}))
+    assert(actions.buttons.preview.width<=112)
     actions.buttons.preview:Click()
     assert(count == 1)
     local screen = UIParent

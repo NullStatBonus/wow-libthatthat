@@ -2,6 +2,8 @@
 
 ## LibThatThat-1.0 minor 17 (1.0.17)
 
+- [Fit commands and dropdowns](docs/LAYOUT.md) in forms, registered Settings, windows, previews and diagnostics. Sound labels its volume channel, disables it for Silent and keeps playback errors clear of the next row.
+
 - [Icon-only commands](docs/BUTTONS.md#icon-only-commands) start without a background or border. Set `outline=true` to restore the styled face.
 - [Use compact settings, navigation, About and report actions](docs/LAYOUT.md). Show the page title once in narrow Settings. Verify layout coverage on both clients for each supported install path.
 - Fill the available height in native copy popups. [Multiline controls](docs/GALLERY-TEXT.md#fill-a-popup) accept the remaining space after surrounding rows. Preserve drafts, hints and actions on resize.

@@ -19,7 +19,11 @@ ct.test("layout/about-options About needs a localized copy title and callback to
     local lib=LibStub("LibThatThat-1.0")
     local p,s=parent(),labels()
     local plain=assert(lib.NewAbout(p,580,pins,s))
-    ctx.eq(plain.toggle:GetWidth(),580)
+    for _,w in ipairs({340,580,940}) do
+        assert(plain.Refresh(w))
+        ctx.ok(plain.toggle:GetWidth()<=228)
+        ctx.eq(plain.title:GetWidth(),w)
+    end
     ctx.eq(plain.copyControl,nil)
     ctx.ok(not lib.NewFeaturePage({}))
     s.copyTitle="Copy snapshot"

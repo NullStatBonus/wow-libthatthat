@@ -7,15 +7,18 @@ Use the available space for what the player reads or edits. Give commands enough
 | Player task | Use | Check on the assembled page |
 | --- | --- | --- |
 | Change page | `NewSettingsWindow` | The shell owns the heading. Below 580 wide or 410 high the selected page in the picker serves as the heading. Keep the description and real section labels. |
-| Change a short value | `NewFieldRow` with `compact=true` on `number`, `choice` or `money` | Fields share a right edge. The choice shows an arrow. Number, choice and money controls use up to 80, 228 and 228 units. Below 400 units of row width, place controls under the label. |
+| Change a short value | `NewFieldRow` with `choice`, or `compact=true` for `number` and `money` | Choices are compact by default, including registered selects. Fields share a right edge and stack below 400 units. Number, choice and money controls use up to 80, 228 and 228 units. |
 | Navigate a report | `NewList(parent,{navigation=true,selected=readPage,select=openPage})` | Render `{id,title,detail,tip}` rows. Fixed 51-unit rows with 4-unit gaps keep five destinations within 271 units. Full clipped text appears on hover or focus. Keep custom measurement, icons and extra columns on ordinary lists. |
 | View diagnostics | `NewFeaturePage({},pins,strings)` | Supply both `strings.copyTitle` and `strings.onCopy`. The disclosure shows library details. The action copies the host's approved snapshot. The renderer returns height and the copy control. `NewAbout` supports the same options and `Refresh(width)`. |
-| Run a command | `compactActions=true` on `NewWindow` or native `NewCopyWindow` | Keep buttons together at the right. Wrap when space is scarce. Keep full-row selection for real list entries. |
+| Run a command | `NewForm`, registered execute, `NewWindow` or native `NewCopyWindow` | Actions fit their labels by default. Groups align right and wrap. Use full-width rows for actual list entries. |
+| Audition a sound | `NewSoundPicker` | Name the cue and volume channel. Place Play beside the cue when it fits. Put visual examples with the appearance controls. |
 | Read or paste text | [Fill a popup](GALLERY-TEXT.md#fill-a-popup) | Subtract preceding content from available height. A short editor reaches the instructions. A long report has one scrolling region. Resizing preserves draft, focus and selection. |
 
 Compact field widths require at least 174 units for money or 64 for a short number or choice, plus 56 for a unit and 62 for reset when present. `Layout` returns `nil,"width"` for insufficient space. The ordinary field layout keeps its reserved slots. Avoid per-row resets unless a player task needs one.
 
 ## Turn a finding into a test
+
+Check the visible button, its click target and its open menu at 340, 580 and 940 units. A short command should stay near its text width plus padding. Keep ordinary dropdowns at or below 228 units. Keep extra space available to descriptions, inputs and content. The `command-fit`, `sound-fit` and `trigger-fit` cases enforce these defaults on each client.
 
 1. Capture the smallest failing interaction on Era and Forever before changing Lua. Save the selected route, data, window size, UI scale and expected result. Use synthetic values. Keep private images local.
 2. Test the actual controller. Resize in both directions. Check one below and at each applicable breakpoint, then repeat with a long translation, a blank value and populated data. Assert visible text, bounds, keyboard or click behavior and write count.
