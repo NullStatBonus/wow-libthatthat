@@ -21,7 +21,7 @@ Check capabilities before binding, as in [Vendor](../samples/Vendor.lua#L1) and 
 
 ## Copy windows
 
-Minor 14 adds [visible keyboard focus, disabled feedback, status tones and an optional primary footer action](BUTTONS.md#action-states). Minor 13 gives `NewCopyWindow` the [shared window and action appearance](BUTTONS.md). The original minor 2 calls still work. See the [retrofit guide](../RETROFIT.md) for the host adapter, version checks, fallback, single-release handoff and in-game tests. Surface and movement APIs are unchanged.
+Minor 14 adds [visible keyboard focus, disabled feedback, status tones and an optional primary footer action](BUTTONS.md#action-states). Minor 13 gives `NewCopyWindow` the [shared window and action appearance](BUTTONS.md). The original minor 2 calls still work. See the [retrofit guide](archive/RETROFIT.md) for the host adapter, version checks, fallback, single-release handoff and in-game tests. Surface and movement APIs are unchanged.
 
 ## Surface
 

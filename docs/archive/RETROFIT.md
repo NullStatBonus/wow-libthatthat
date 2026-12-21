@@ -6,7 +6,7 @@ The [KeepThat diagnostics trial](pilots/README.md) exercises both report entry p
 
 ## Adapter
 
-Embed the exact [pinned files](SHA256SUMS) following [the packaging contract](docs/REFERENCE.md#embed-contract). Load the host’s existing AceGUI Frame, MultiLineEditBox and EditBox widgets before showing a copy view. No second Ace stack is required. Look up the compatible table when opening a report so a later embed can supply the capability.
+Embed the exact [pinned files](SHA256SUMS) following [the packaging contract](README.md#embed-contract). Load the host’s existing AceGUI Frame, MultiLineEditBox and EditBox widgets before showing a copy view. No second Ace stack is required. Look up the compatible table when opening a report so a later embed can supply the capability.
 
 ```lua
 -- Host-local. originalShow is the existing display path, retained during the pilot.

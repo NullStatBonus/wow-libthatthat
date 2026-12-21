@@ -2,7 +2,7 @@
 
 [Try five interactive examples](../assets/review.html) · [Review a design and start an addon](first-addon.md) · [Full component guide](https://github.com/NullStatBonus/wow-libthatthat/blob/7972b4f810c4d2cb2d15b9388f729ea57778a6a2/docs/WIDGETS.md)
 
-Pick the player task below to see a working browser preview and a CI-tested Lua snippet you can copy directly into your addon. Download `review.html` and open it locally to try every control with fictional TrailKit data before launching the game. Each Lua snippet focuses on the shared LTT widget while your addon provides the surrounding frame, data and business rules.
+Download the HTML file and open it locally. Choose a task, try the controls, and read the notes next to the example. All data is fictional. No agent or game installation is required.
 
 **1.0.17 candidate** for Classic Era and WoW Forever. Use the same reviewed checkout for the generator, snippets and verification. This guide uses [`7972b4f810c4d2cb2d15b9388f729ea57778a6a2`](https://github.com/NullStatBonus/wow-libthatthat/blob/7972b4f810c4d2cb2d15b9388f729ea57778a6a2/LibThatThat-1.0.lua). Verify the installed method and active minor before using a newer option.
 
@@ -12,13 +12,13 @@ Write down the player's task, trigger, screen, client, data source and possible 
 
 | Player goal | Start here | What the addon decides |
 | --- | --- | --- |
-| [See low supplies and inspect one](#supplies) | `NewTracker` for a compact list with a selection callback | Low threshold, counts and what inspection opens |
+| [See low supplies and inspect one](#supplies) | `NewTracker` for a small list with a selection callback | Low threshold, counts and what inspection opens |
 | [Compare days and inspect a result](#days) | `NewChart` for the pattern and `NewDataTable` for exact values | Date boundaries, formatting and detail by ID |
-| [Copy diagnostics](#snapshot) | `NewCopyWindow` for a frozen report, or `NewMultiline` for live inline history | Redaction allowlist, retention and export |
+| [Copy diagnostics](#snapshot) | `NewCopyWindow` for a frozen report. `NewMultiline` for changing inline history | Redaction, retention and export |
 | [Edit settings and switch profiles](#settings) | `NewSettingsWindow` and the complete `NewProfilesPage` descriptor | AceDB or native store, locks, callbacks and registration |
-| [Follow a scan](#scan) | `NewProgress` with a text label while the total is unknown | Scan lifecycle, counts, cancellation and messages |
+| [Follow a scan](#scan) | `NewProgress` with text while the total is unknown | Scan lifecycle, counts, cancellation and messages |
 
-**Check the provider at use time.** The generated `ns.LTTProvider(minimum, ...)` verifies both the active LibStub minor and every named method. Older consumer helpers sometimes check only one method, so inspect the helper and verify every required method explicitly. Another addon can supply the active LibStub copy, and the first copy at the same minor wins, so compare SHA-256 hashes as well. When a capability is unavailable, explain why and keep safe existing paths for ordinary tasks. Profiles never falls back to another renderer. Never touch pooled controls, and preserve independent installs, Blizzard protected actions and host-owned transactions.
+**Check the provider at use time.** The generated `ns.LTTProvider(minimum, ...)` checks active LibStub minor and every named method. An older consumer helper may check just one method. Inspect its implementation and check every required method. A second addon can supply the active copy. The first copy at the same minor wins, so compare hashes as well. On failure route once to a safe existing path or explain why the feature is unavailable. Never touch a pooled control. Preserve independent installs, Blizzard protected actions and host-owned transactions.
 
 The floors below identify the first public capability. The examples require **17** for native settings and copy, **16** for Profiles and **15** for the other tasks. For an older pin check that revision's options, dependencies and interaction tests. After [browser approval](first-addon.md#review-before-coding), append the desired Lua block to the generated `Main.lua` unless instructed otherwise. The starter supplies `name`, `ns` and the locale table `L`. Use the addon’s visible content frame as `parent`. Construct once per parent, refresh on changes and hide with the parent. Handle `nil, reason` at the call site. Assertions below check fixed example inputs.
 
@@ -41,9 +41,7 @@ function ns.Supplies(parent, inspect)
 end
 ```
 
-**Try it and see it work.** Call `ns.Supplies(parent, function(id) print(id) end)`. Clicking **Linen cloth** prints `"linen"` once. Emptying `rows` and calling `list.Refresh()` displays **Stocked up**. Typing when the tracker is idle still goes straight to chat.
-
-**Adapt to your addon.** Replace `rows` with your filtered inventory using unique, nonempty string IDs (`tostring(itemID)` for numeric IDs) and localized labels, then call `list.Refresh()` when counts change. The preview icons represent optional host-formatted inline textures in `title`. Delete hand-built row buttons, scroll code and custom key handlers. Your addon still owns low thresholds and action checks. If `NewTracker` is unavailable, keep a read-only count or existing accessible list. Verify chat accepts typing before and after refresh, Escape and hide/show.
+Call `ns.Supplies(parent, function(id) print(id) end)`. Selecting Linen cloth sends `"linen"` once. Replace the fictional rows with your filtered inventory. Use unique, nonempty string IDs (convert numeric item IDs with `tostring`), localize labels, and call `list.Refresh()` after counts change. The illustrated icons stand in for optional host-formatted inline textures in the title. Remove hand-built buttons, scrolling and key handlers. The host decides what is low and rechecks actions. Without a safe tracker, keep a read-only count or the existing accessible list. Verify chat still accepts typing before and after refresh, Escape and hide/show.
 
 ## Days
 
@@ -72,9 +70,7 @@ function ns.Days(parent, inspect)
 end
 ```
 
-**Try it and see it work.** Call `ns.Days(parent, function(id) print(id) end)`. Clicking Tuesday's bar in the chart or Tuesday's row in the table both send `"tue"` to `inspect`.
-
-**Adapt to your addon.** Join numeric series values and localized strings under one shared row ID so both views stay synchronized. Delete custom bar-drawing and row-pooling code. Your addon decides how to represent gaps versus zeros and what detail opens on click. If only exact lookup matters or `NewChart` is missing, use a verified `NewDataTable` alone or keep a short text summary.
+Call `ns.Days(parent, function(id) print(id) end)`. Tuesday's bar and row both send `"tue"`. Replace custom plotting and row pooling. Join numeric observations and localized strings by ID. The host decides how to display gaps versus zero and opens the requested detail. If only precise lookup matters or the chart is missing, use a verified table alone. Otherwise retain a short text summary.
 
 ## Snapshot
 
@@ -114,7 +110,7 @@ else
 end
 ```
 
-**Try it and see it work.** Toggle a preference on **Home**, switch away to another profile and back, click **Reset Profile → Cancel**, then `/reload` and confirm your preference survived with zero writes on Cancel.
+Append the descriptor between optional Advanced and About in the Addon section. Keep Home first. Never render Profiles with Ace or a custom replacement. If unavailable, explain the missing feature and keep other pages working. On 16 supply `read` and `apply` to the same six-row component across addons. LTT alone confirms switch, reset, copy and delete. Call raw AceDB or host operations once, bypassing AceConfigDialog and old prompts. Toggle a preference, switch away and back, cancel Reset and verify persistence after reload.
 
 For a host that already describes its pages in AceConfig, use [the minor 17 bridge](#existing-addons-on-17). Preserve localized routes and the original writer. A failed page must never open the old settings window.
 
@@ -133,13 +129,11 @@ function ns.Scan(parent)
 end
 ```
 
-**Try it and see it work.** Call `local meter, why = ns.Scan(parent)` when a scan begins. Because the initial total is `nil`, LTT displays only **Finding items**. Once the total is known, call `meter.Update(L["Checked %d of %d"]:format(17, 50), 17, 50)` to show the clamped progress bar. Call `meter.Clear()` on cancel or dismissal, and call `Render` again before starting the next scan.
-
-**Adapt to your addon.** Delete custom bar painting while keeping scan scheduling, cancellation and localized counts in your addon. Never invent a fake percentage, and use a plain label for a synchronous single-step count. On minor **14** or a partial 15, feature-check `ns.LTTProvider(6, "NewStatus")` and use `lib.NewStatus(parent)` with `status.Render(240, "info", L.Scan, L["Finding items"])`, or update an existing native label.
+Call `local meter, why = ns.Scan(parent)` at scan start. On success use `meter.Update(L["Checked %d of %d"]:format(17, 50), 17, 50)`. A nil total shows only text. A known positive total adds a clamped track. Use `meter.Clear()` on cancellation or dismissal and `Render` to restart. Remove custom bar painting. Keep scan scheduling, cancellation and localized counts in the host. On **14** or a partial 15, feature-check `ns.LTTProvider(6, "NewStatus")` and use `lib.NewStatus(parent)` with `status.Render(240, "info", L.Scan, L["Finding items"])`, or update an existing native label. A synchronous count needs only its final label. Never invent a percentage.
 
 ## Other tasks
 
-Reuse an existing container before adding a new window. Each number below is the first LibStub minor that provides the named API. Check individual options against your pinned revision.
+Reuse an existing container first. The numbers below are the first minor with the named entry point. Check individual options at the requested revision.
 
 | If the player wants to… | Use the smallest fit | Keep in the addon |
 | --- | --- | --- |
