@@ -37,7 +37,7 @@ The table maps the entire library entry surface, including helpers with no frame
 | Surface | `ApplySurface`, `NewPanel` | Fill, edge, accent, text and icon. The four rim segments share one edge level. | Never fade a parent and its children twice. |
 | Placement | `CapturePosition`, `FitPosition`, `NewMove` | Parent-relative units and effective scale. No separate paint. | Restore original position on cancelled movement. |
 | Commands | `SetButtonStyle`, `NewActions` | Shared palette, one-unit edges, focus ring and 28-high action bar with 8-unit gaps. | Resolve style at creation. Remove borrowed decorations on release. |
-| Header | `NewCloseButton` | UIPanelCloseButton with native Close text. Default standalone inset 4. | Dismiss only the owned GameTooltip. Closing a window leaves the activity running. |
+| Header | `NewCloseButton` | Slate × with localized Close tooltip. Optional `closeStyle="blizzard"`. Default standalone inset 4. | Dismiss only the owned GameTooltip. Closing a window leaves the activity running. |
 | Windows | `NewWindow` | DIALOG, default 940 × 620, minimum 340 × 270, size grip 18, measured 24 or 30 action rows. | Stack in 32-level increments. Preserve other windows’ focus. |
 | Companion | `NewCompanionWindow` | HIGH, minimum request 320 × 120, fill .06/.08/.11, 12-unit side padding. | Recalculate against Blizzard host and siblings. Keep the pinned footer clear of scrolling rows. |
 | Copy | `NewCopyWindow` | Quick 440 × 200 on legacy Ace, 440 × 270 on native. Larger reports start at 640 × 460. | Clear snapshot, selection and hooks before reuse. Keep legacy Ace acquisition isolated. |

@@ -477,6 +477,10 @@ local function validText(s)
     return type(s) == "string" and s:find("%S") and not s:find("%z")
 end
 
+local function validCloseStyle(style)
+    return style==nil or style=="slate" or style=="blizzard"
+end
+
 local acquireCopyFrame, palettes, nativeCopy
 local function copyContent(kind,title,text,hint)
     if kind ~= "diagnostics" and kind ~= "export" and kind ~= "quick" then return nil,"kind" end
@@ -489,6 +493,8 @@ end
 -- No GUI lookup, report generation or fallback output at library load time.
 function lib.NewCopyWindow(gui,options)
     if options~=nil and type(options)~="table" then return nil,"options" end
+    local closeStyle=options and options.closeStyle
+    if not validCloseStyle(closeStyle) then return nil,"closeStyle" end
     local style=options and options.buttonStyle
     if style==nil then style="steel" end
     if not palettes[style] then return nil,"buttonStyle" end
@@ -496,7 +502,7 @@ function lib.NewCopyWindow(gui,options)
         if gui~=nil or (options.closed~=nil and type(options.closed)~="function") then return nil,"options" end
         if options.selectTitle~=nil and not validText(options.selectTitle) then return nil,"selectTitle" end
         if options.compactActions~=nil and type(options.compactActions)~="boolean" then return nil,"compactActions" end
-        return nativeCopy(style,options.closed,options.selectTitle,options.compactActions)
+        return nativeCopy(style,options.closed,options.selectTitle,options.compactActions,closeStyle)
     end
     if type(gui) ~= "table" or type(gui.Create) ~= "function" or type(gui.Release) ~= "function" then
         return nil, "AceGUI"
@@ -537,7 +543,7 @@ function lib.NewCopyWindow(gui,options)
 
     local function open(view, kind, title, text, hint)
         local quick = kind == "quick"
-        local frame = assert(acquireCopyFrame(gui), "Frame")
+        local frame = assert(acquireCopyFrame(gui,closeStyle), "Frame")
         view.frame = frame
         frame:SetTitle(title)
         frame:SetStatusText(hint)
@@ -1432,16 +1438,30 @@ local function companionButton(frame, title, width, x, y, run)
     return b
 end
 
-local function closeButton(frame, view, inset, watchParent)
-    local button = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+local function closeButton(frame, view, inset, style, watchParent)
+    local native = style=="blizzard"
+    local button = CreateFrame("Button", nil, frame, native and "UIPanelCloseButton" or nil)
+    local fill
+    if not native then
+        button:SetSize(24,24)
+        fill=color(button,.14,.16,.20,1)
+        for _,edge in ipairs(borderLines(button)) do edge:SetColorTexture(.59,.46,.29,1) end
+        local glyph=button:CreateFontString(nil,"OVERLAY","GameFontHighlightLarge")
+        glyph:SetPoint("CENTER")
+        glyph:SetTextColor(1,.95,.84)
+        button:SetFontString(glyph)
+        button:SetText("×")
+    end
     button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset, -inset)
     button:SetScript("OnClick", function() view.Close() end)
     button:HookScript("OnEnter", function(self)
+        if fill then fill:SetColorTexture(.46,.15,.16,1) end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(CLOSE)
         GameTooltip:Show()
     end)
     local function dismiss()
+        if fill then fill:SetColorTexture(.14,.16,.20,1) end
         if GameTooltip:IsOwned(button) then GameTooltip:Hide() end
     end
     button:HookScript("OnLeave", dismiss)
@@ -1454,8 +1474,9 @@ function lib.NewCloseButton(parent, options)
     if type(parent) ~= "table" or parent == UIParent or type(parent.GetFrameLevel) ~= "function"
         or type(parent.HookScript) ~= "function"
         or type(options) ~= "table" or type(options.onClose) ~= "function"
+        or not validCloseStyle(options.closeStyle)
         or (options.inset ~= nil and not finite(options.inset)) then return nil, "close" end
-    return closeButton(parent, {Close=options.onClose}, options.inset or 4, true)
+    return closeButton(parent, {Close=options.onClose}, options.inset or 4, options.closeStyle, true)
 end
 
 function lib.NewCompanionWindow(host, options)
@@ -1464,6 +1485,7 @@ function lib.NewCompanionWindow(host, options)
         or type(host.GetEffectiveScale) ~= "function" or type(options) ~= "table"
         or not validText(options.title) or not atLeast(options.width, 320)
         or not atLeast(options.height, 120) then return nil, "window" end
+    if not validCloseStyle(options.closeStyle) then return nil,"closeStyle" end
     if options.buttonStyle~=nil and not palettes[options.buttonStyle] then return nil,"buttonStyle" end
     local width, height = options.width, options.height
     local inner, y, bottom = width-24, 44, height-12
@@ -1519,7 +1541,7 @@ function lib.NewCompanionWindow(host, options)
         if not f:IsVisible() then return end
         view.Close()
         onClose()
-    end} or view, 4)
+    end} or view, 4, options.closeStyle)
     if settings then
         view.settings = companionButton(f, settings.title, 88, -38, 8, settings.run)
     end
@@ -2286,7 +2308,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         title:SetAlpha(alpha)
         scope:SetAlpha(alpha)
     end
-    view.close = closeButton(f, view, 11)
+    view.close = closeButton(f, view, 11, host.closeStyle)
     local actions = {}
     for _,key in ipairs({"undo","guide"}) do
         local a = host[key]
@@ -2749,6 +2771,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
 end
 
 function lib.NewSettingsWindow(host)
+    if type(host)=="table" and not validCloseStyle(host.closeStyle) then return nil,"closeStyle" end
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.app) or not validText(host.title)
         or not entriesValid(host.pages) then return nil,"settings" end
@@ -3385,7 +3408,7 @@ local function collectionInspector(owner,source)
         if focus and canFocus(owner.search) then owner.search:SetFocus() end
     end)
     function view.Close() f:Hide() end
-    view.close=closeButton(f,view,4)
+    view.close=closeButton(f,view,4,source.closeStyle)
     escapeFrame(f,view.Close)
     function view.Show(group,item,detail)
         if not f:IsShown() then
@@ -3454,6 +3477,7 @@ end
 function lib.NewCollectionBrowser(parent,source)
     if not parent or type(source)~="table" or type(source.groups)~="function"
         or type(source.detail)~="function" then return nil,"collection" end
+    if not validCloseStyle(source.closeStyle) then return nil,"closeStyle" end
     if source.searchDelay~=nil and not atLeast(source.searchDelay,0) then return nil,"searchDelay" end
     local categories=source.categories or {}
     if type(categories)~="table" then return nil,"categories" end
@@ -4929,8 +4953,7 @@ end
 
 -- Share the window chrome while letting Ace own the single scrolling editor.
 -- Register our own container, never patch Ace's Frame or pooled edit widgets.
-local copyType="LTT14Copy"
-local function copyContainer(gui)
+local function copyContainer(gui,copyType,closeStyle)
     local widget={type=copyType}
     local f,surface=windowFrame({width=640,height=460},widget)
     local content=CreateFrame("Frame",nil,f)
@@ -4942,7 +4965,7 @@ local function copyContainer(gui)
         if box and box.scrollFrame then scrollWheel(box.scrollFrame,delta) end
     end)
     function widget.Close() f:Hide() end
-    widget.close=closeButton(f,widget,4)
+    widget.close=closeButton(f,widget,4,closeStyle)
     local all=action(f,rawget(_G,"SELECT_ALL") or "Ctrl+A",function()
         local box=widget.children[1]
         if box then box:SetFocus();box:HighlightText() end
@@ -4994,12 +5017,13 @@ local function copyContainer(gui)
     return gui:RegisterAsContainer(widget)
 end
 
-acquireCopyFrame=function(gui)
+acquireCopyFrame=function(gui,closeStyle)
     -- Retain the original Create/Release contract for non-registering adapters.
     if not gui.RegisterWidgetType then return gui:Create("Frame") end
-    -- Version 1 pooled the older keyboard receiver across LibStub upgrades.
-    if (gui:GetWidgetVersion(copyType) or 0)<2 then
-        gui:RegisterWidgetType(copyType,function() return copyContainer(gui) end,2)
+    -- Ace pools frames by type. Never reuse a different author's close template.
+    local copyType=closeStyle=="blizzard" and "LTT14CopyBlizzard" or "LTT14Copy"
+    if (gui:GetWidgetVersion(copyType) or 0)<3 then
+        gui:RegisterWidgetType(copyType,function() return copyContainer(gui,copyType,closeStyle) end,3)
     end
     return gui:Create(copyType)
 end
@@ -5124,6 +5148,7 @@ function gallery.scopeClick(b,owner,key,field)
 end
 
 function lib.NewWindow(host)
+    if type(host)=="table" and not validCloseStyle(host.closeStyle) then return nil,"closeStyle" end
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.title) or type(host.render)~="function" then return nil,"window" end
     if host.actions and type(host.actions)~="table" then return nil,"actions" end
@@ -5151,7 +5176,7 @@ function lib.NewWindow(host)
     local status=label(f,"GameFontHighlightSmall","",0,0,100)
     view.scroll,view.body,view.status=scroll,body,status
     function view.Close() f:Hide() end
-    view.close=closeButton(f,view,4)
+    view.close=closeButton(f,view,4,host.closeStyle)
     local focused
     function view.BlurAction()
         if focused then dropFocus(view.buttons[focused],view.BlurAction); focused=nil end
@@ -5332,8 +5357,8 @@ end
 
 -- A snapshot leases one reusable LTT window per host. Closing removes the
 -- text from both the editor and its measurement region before notifying.
-nativeCopy=function(style,closed,selectTitle,compactActions)
-    local controller,host={}, {buttonStyle=style,compactActions=compactActions}
+nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
+    local controller,host={}, {buttonStyle=style,compactActions=compactActions,closeStyle=closeStyle}
     local window,field,content,hint,width,busy,active,failed
     local function read() return content or "" end
     function controller.IsOpen() return active~=nil end

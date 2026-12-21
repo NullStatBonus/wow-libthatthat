@@ -8,7 +8,7 @@ Supply a localized Home page with ID `home`. It always appears first. Feature pa
 
 Pass `addonTitle` for the localized Addon heading. Otherwise the library uses the group label on Profiles, About or Advanced in that priority order, then “Addon”. The sidebar, compact picker and keyboard navigation use the same order. Explicit deep links and reopening the last page still work. Host page tables stay unchanged.
 
-Settings and companion windows expose `view.close`, a native UIPanelCloseButton. Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
+Settings and companion windows expose `view.close`, the [shared Close button](CLOSE.md). Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
 
 ## Rendered pages
 

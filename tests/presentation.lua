@@ -4,7 +4,11 @@ local function create(kind, name, parent, template)
     assert(not name)
     return setmetatable({kind=kind, template=template, parent=parent, scripts={}, shown=true}, {__index=frame})
 end
-function frame:CreateTexture() return create("Texture", nil, self) end
+function frame:CreateTexture(_,layer)
+    local t=create("Texture",nil,self)
+    if layer=="BACKGROUND" then self.background=t end
+    return t
+end
 function frame:CreateFontString() return create("FontString", nil, self) end
 function frame:SetFontString(text) self.fontString=text end
 function frame:GetParent() return self.parent end
@@ -215,12 +219,16 @@ return function(lib, ns, name)
     invalid("background", 1.5)
     invalid("detailHeight", 240)
     invalid("settings", {})
+    invalid("closeStyle", "other")
     invalid("tabs", {})
     invalid("actions", {action,action})
     invalid("onPage", true)
     invalid("scrollStep", 32)
     local panel = assert(lib.NewCompanionWindow(host, options))
-    assert(panel.close.template=="UIPanelCloseButton")
+    assert(not panel.close.template and panel.close.text=="×")
+    local native=assert(lib.NewCompanionWindow(host,{title="Native",width=320,height=300,closeStyle="blizzard"}))
+    assert(native.close.template=="UIPanelCloseButton")
+    native.Close()
     local oldTip,oldClose = GameTooltip,CLOSE
     GameTooltip = {
         SetOwner=function(self,owner) self.owner=owner end,
@@ -233,11 +241,14 @@ return function(lib, ns, name)
         CLOSE=text
         panel.close.scripts.OnEnter(panel.close)
         assert(GameTooltip.shown and GameTooltip.text==text)
+        assert(panel.close.background.color[1]==.46)
         GameTooltip.owner=host
         panel.close.scripts.OnLeave(panel.close)
+        assert(panel.close.background.color[1]==.14)
         assert(GameTooltip.shown)
         panel.close.scripts.OnEnter(panel.close)
         panel.close.scripts.OnHide(panel.close)
+        assert(panel.close.background.color[1]==.14)
         assert(not GameTooltip.shown)
     end
     GameTooltip,CLOSE=oldTip,oldClose
