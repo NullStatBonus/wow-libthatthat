@@ -219,7 +219,6 @@ return function(lib, ns, name)
     local function invalid(key, bad)
         local old = options[key]
         options[key] = bad
-    invalid("closeStyle", "other")
         assert(not lib.NewCompanionWindow(host, options) and not next(host.scripts))
         options[key] = old
     end
@@ -231,6 +230,7 @@ return function(lib, ns, name)
     invalid("actions", {action,action})
     invalid("onPage", true)
     invalid("scrollStep", 32)
+    invalid("closeStyle", "other")
     local panel = assert(lib.NewCompanionWindow(host, options))
     assert(not panel.close.template and panel.close.text=="×")
     local native=assert(lib.NewCompanionWindow(host,{title="Native",width=320,height=300,closeStyle="blizzard"}))
@@ -241,18 +241,17 @@ return function(lib, ns, name)
         SetOwner=function(self,owner) self.owner=owner end,
         IsOwned=function(self,owner) return self.owner==owner end,
         SetText=function(self,text) self.text=text end,
-        assert(panel.close.background.color[1]==.46)
         Show=function(self) self.shown=true end,
         Hide=function(self) self.shown=false end,
-        assert(panel.close.background.color[1]==.14)
     }
     for _,text in ipairs({"Close","Schließen","閉じる"}) do
         CLOSE=text
-        assert(panel.close.background.color[1]==.14)
         panel.close.scripts.OnEnter(panel.close)
+        assert(panel.close.background.color[1]==.46)
         assert(GameTooltip.shown and GameTooltip.text==text)
         GameTooltip.owner=host
         panel.close.scripts.OnLeave(panel.close)
+        assert(panel.close.background.color[1]==.14)
         assert(GameTooltip.shown)
         panel.close.scripts.OnEnter(panel.close)
         panel.close.scripts.OnHide(panel.close)

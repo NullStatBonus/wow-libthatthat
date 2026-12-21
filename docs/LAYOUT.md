@@ -45,3 +45,11 @@ Check the visible button, its click target and its open menu at 340, 580 and 940
 `make test-ct` loads the library through both direct and XML installs. [CheckThat](../tests/checkthat.py) rejects failed or skipped runs. [Rego](../policy/layout.rego) compares the passing `layout/` case IDs per client with the reviewed set. A missing or duplicate case fails even when the total test count stays constant. [Negative controls](../policy/layout_test.rego) check malformed and incomplete evidence.
 
 Run `make check-policy` when changing the gate. Add a stable case ID to the reviewed set alongside its regression. Keep ordinary assertions in Lua. Only promote a screenshot warning to a blocking test after reproducing it with reliable geometry or interaction data. Consumer checkouts stay in the manual workflow. Live font rendering, tooltip layering and hardware actions remain owner checks.
+
+### Window and command controls
+
+Use `settings=true` on a `NewWindow` action to display a gear. Its localized title becomes the tooltip. Companion settings use the same gear automatically. See [Close](CLOSE.md) for the Blizzard option.
+
+Use `alternating=true` on a list or data table to stripe rows by their position in the full list. A selected row keeps its highlight. Use `emphasis="quiet"` on dropdowns in compact headers.
+
+For CLI help, call `NewCommandList(parent, {{"/example <name>", "Open a named plan."}})`. Anchor its frame and call `Refresh(width)` to get the height. Below 420 units descriptions move under commands. Set `showAudio=false` on a notification preview when a separate tab owns its sound controls.

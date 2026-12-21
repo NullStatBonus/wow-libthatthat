@@ -176,3 +176,24 @@ ct.test("row repaint never fires a custom hover script",function(ctx)
     ctx.eq(events,0)
     p:Hide()
 end)
+
+ct.test("Window review command wrapping and recycled row colors",function(ctx)
+    local lib,p,rows=fixture(40)
+    local commands=assert(lib.NewCommandList(p,{{"/ct <plan>","Start the selected plan."},{"/ct","Open Check That."}}))
+    commands.frame:SetPoint("TOPLEFT")
+    local wide=commands.Refresh(420)
+    ctx.ok(commands.Refresh(240)>wide)
+    ctx.eq(commands.Refresh(420),wide)
+    local selected
+    local t=assert(lib.NewDataTable(p,{alternating=true,columns={{id="title",title="Item"}},
+        select=function(id) selected=id end}))
+    t.frame:SetPoint("TOPLEFT",0,-90)
+    for i=0,3 do
+        assert(t.Render(rows,400,140,nil,i*28))
+        local b=t.buttons[1]
+        ctx.eq(b.odd,b.boundRow.id%2==1)
+        ctx.click(b)
+        ctx.eq(selected,b.boundRow.id)
+    end
+    ctx.capture("Command syntax and alternating rows")
+end)

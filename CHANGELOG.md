@@ -2,6 +2,8 @@
 
 ## LibThatThat-1.0 minor 17 (1.0.17)
 
+- Use a [shared Close button](docs/CLOSE.md) with an optional Blizzard style. Settings actions use a gear.
+- Fit CLI help to narrow windows and offer alternating row colors, compact dropdowns and separate sound controls.
 - Add [tabbed settings and direct provider pages](docs/SETTINGS.md#related-views-on-one-page). Opt into [framed previews, collection tabs, inline actions and row separators](docs/LAYOUT.md#optional-presentation-controls).
 - Measure unbroken imports and exports across wrapped lines. Keep compact window actions clear of the content and reject covered or stale card clicks.
 
