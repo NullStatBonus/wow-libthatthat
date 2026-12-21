@@ -1,6 +1,6 @@
 # Recipe: Interactive Checklists, Diagnostics & Logs
 
-> **Proven in *CheckThat*** · [Interactive Tracker Showcase](https://nullstatbonus.github.io/wow-libthatthat/foundation/tracker.html) · [Chat & Log Preview](https://nullstatbonus.github.io/wow-libthatthat/chat-preview.html) · [Sample Code](../../samples/TrackerCheck.lua)
+> **Proven in *CheckThat*** · [Run Live in Playground](https://nullstatbonus.github.io/wow-libthatthat/playground/index.html#diagnostics) · [Sample Code](../../samples/TrackerCheck.lua)
 
 Use this pattern when your addon manages structured step lists (test plans, attunement/quest checklists, raid prep), records structured local debug logs with `/log` slash commands, and lets players copy sanitized diagnostics or inspect library versions.
 
