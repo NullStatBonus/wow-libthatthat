@@ -6609,6 +6609,7 @@ local function selectionControl(parent,o)
     function v.Refresh(w)
         w=w or width or o.width or 160
         if not atLeast(w,24) then return nil,"width" end
+        if kind=="icon" then w=math.min(w,o.width or 32) end
         width=w
         if (menu or grouped) and not entriesValid(o.choices) then return nil,"choices" end
         local previous=scope

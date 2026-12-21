@@ -45,7 +45,7 @@ local settings = assert(lib.NewControl(toolbar, {
 settings.frame:SetPoint("RIGHT")
 ```
 
-The glyph is 20 units square. The button keeps its full hit area, 28 units high and at least 24 wide. Set `outline=true` when creating the control to restore the styled button face and focus ring. A bare icon follows the icon channel of `SetOpacity`. Fill and edge values cannot add a background or border to it. A labeled `kind="button"` with an icon retains its normal styling.
+The glyph is 20 units square. The default hit area is 32 by 28. Pass `width` at creation to choose another width of at least 24 units. A later refresh can shrink the target to fit available space. Set `outline=true` to restore the styled button face and focus ring. A bare icon follows the icon channel of `SetOpacity`. Fill and edge values cannot add a background or border to it. A labeled `kind="button"` with an icon retains its normal styling.
 
 ## Secondary actions
 
