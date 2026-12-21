@@ -33,9 +33,10 @@ header {
 }
 .header-inner {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  height: 76px;
+  min-height: 76px; flex-wrap: wrap; padding-block: 16px;
 }
 .brand {
+  flex-wrap: wrap;
   display: flex; align-items: center; gap: 11px;
   font: bold 24px/1 var(--serif); letter-spacing: -.035em;
 }
@@ -43,7 +44,7 @@ header {
 .brand .sep { color: var(--gold-line); font-weight: 400; }
 .brand .sub { color: var(--gold); font-size: 20px; }
 
-nav { display: flex; align-items: center; gap: clamp(16px, 2.6vw, 38px); font-size: 15px; font-weight: 600; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(16px, 2.6vw, 38px); font-size: 15px; font-weight: 600; }
 nav a { padding-block: 8px; }
 nav a:hover, nav [aria-current] { color: var(--gold); }
 nav .gh {
