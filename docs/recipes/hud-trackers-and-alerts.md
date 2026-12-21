@@ -1,6 +1,6 @@
 # Recipe: Compact HUD Tracker & Smart Alerts
 
-> **Proven in *Closest Vendor*** · [Run Live in Playground](https://nullstatbonus.github.io/wow-libthatthat/playground/index.html#tracker) · [Sample Code](../../samples/Vendor.lua)
+> **Proven in *Closest Vendor*** · [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/#trackers) · [Sample Code](../../samples/Vendor.lua)
 
 Use this pattern when your addon displays an always-visible HUD (low supplies, nearest vendors, objectives) with explicit `Move`/`Done`/`Cancel` repositioning, 0% backdrop transparency, sound/channel selection, and safe alert previews.
 

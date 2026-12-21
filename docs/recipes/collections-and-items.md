@@ -1,6 +1,6 @@
 # Recipe: Collection Browser, Bag Overlays & Tooltips
 
-> **Proven in *KeepThat*** · [Run Live in Playground](https://nullstatbonus.github.io/wow-libthatthat/playground/index.html#collections) · [Collections Reference](../reference/lists-and-collections.md)
+> **Proven in *KeepThat*** · [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/#collections) · [Collections Reference](../reference/lists-and-collections.md)
 
 Use this pattern when players browse categorized items (crafting materials, collectibles, reagents), toggle per-item rules across multiple groups, see visual marks on bag slots, inspect details in `GameTooltip`, and receive non-intrusive loot toasts.
 

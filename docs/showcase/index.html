@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b101b">
+  <title>LibThatThat — Capabilities Showcase · NullStatBonus</title>
+  <meta name="description" content="A cohesive, zero-lock-in UX framework for World of Warcraft addons on Classic Era and WoW Forever.">
+  <link rel="stylesheet" href="showcase.css">
+</head>
+<body>
+  <header>
+    <div class="wrap header-inner">
+      <a class="brand" href="https://nullstatbonus.github.io/">
+        <svg width="26" height="26" viewBox="0 0 42 42" aria-hidden="true">
+          <path fill="#ffcf80" d="M21 1 41 21 21 41 1 21z"/>
+          <path fill="#0b101b" d="M21 6 36 21 21 36 6 21z"/>
+          <path fill="#ffcf80" d="M12 16h18l-3 4h-4v9l-4-3v-6h-4z"/>
+        </svg>
+        <span>NullStatBonus</span>
+        <span class="sep">/</span>
+        <span class="sub">LibThatThat</span>
+      </a>
+      <nav aria-label="Site navigation">
+        <a href="https://nullstatbonus.github.io/#players">Addons</a>
+        <a href="https://nullstatbonus.github.io/#authors">For authors</a>
+        <a href="index.html" aria-current="page">Showcase</a>
+        <a href="https://nullstatbonus.github.io/feedback.html">Feedback</a>
+        <a class="gh" target="_blank" rel="noopener" href="https://github.com/NullStatBonus">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow"><span class="rule"></span>LibThatThat-1.0 · Classic Era &amp; WoW Forever</p>
+        <h1>Cohesive addon UX.<br><em>Zero lock-in.</em></h1>
+        <p class="intro">
+          One embeddable Lua library providing settings windows, shared Profiles, charts, sortable tables,
+          docked companion panels, collection browsers, compact HUD trackers, and high-stakes confirmations.
+          Every screenshot below is rendered directly by <strong>LibThatThat-1.0.lua</strong>.
+        </p>
+        <div class="pills">
+          <a class="pill" href="#settings">Settings &amp; Profiles</a>
+          <a class="pill" href="#charts">Charts &amp; Tables</a>
+          <a class="pill" href="#companion">Companion Docking</a>
+          <a class="pill" href="#collections">Collection Browser</a>
+          <a class="pill" href="#trackers">Compact Trackers</a>
+          <a class="pill" href="#alerts">Confirmations &amp; Alerts</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="capabilities-heading">
+      <h2 class="section-head" id="capabilities-heading">
+        <span class="rule"></span>Rendered Capabilities<span class="rule"></span>
+      </h2>
+
+      <div class="grid">
+        <article class="card" id="settings">
+          <div class="copy">
+            <span class="label">Native · Zero Ace3 Required</span>
+            <h3>Settings, Forms &amp; Profiles</h3>
+            <p>
+              Responsive two-column settings shell that collapses to a compact dropdown on narrow screens.
+              Includes exact gold/silver/copper inputs, multi-select groups, a standardized six-row Profiles
+              manager, and embedded-vs-active library diagnostics.
+            </p>
+            <div class="apis">
+              <code>NewSettingsWindow</code>
+              <code>NewFormPage</code>
+              <code>NewProfilesPage</code>
+              <code>NewAbout</code>
+            </div>
+          </div>
+          <a class="shot" href="images/settings.png" target="_blank" rel="noopener">
+            <img src="images/settings.png" alt="LibThatThat Settings window with navigation rail, General form, exact money inputs, and multi-select checkboxes">
+          </a>
+        </article>
+
+        <article class="card charts" id="charts">
+          <div class="copy">
+            <span class="label">Analytics &amp; Drill-Down</span>
+            <h3>Charts, KPI Cards &amp; Tables</h3>
+            <p>
+              Native bar, line, and sparkline charts with explicit missing-data gaps, selectable summary cards,
+              sortable multi-column tables, and slide-over detail drawers that preserve scroll position and filters.
+            </p>
+            <div class="apis">
+              <code>NewChart</code>
+              <code>NewSummaryCard</code>
+              <code>NewDataTable</code>
+              <code>NewDrawer</code>
+            </div>
+          </div>
+          <a class="shot" href="images/charts.png" target="_blank" rel="noopener">
+            <img src="images/charts.png" alt="LibThatThat Finance Report with sparkline summary cards, grouped bar chart, and primary/secondary footer actions">
+          </a>
+        </article>
+
+        <article class="card companion" id="companion">
+          <div class="copy">
+            <span class="label">Blizzard Frame Attachment</span>
+            <h3>Companion Docking</h3>
+            <p>
+              Dock tabbed, scrollable review panels cleanly beside <code>MerchantFrame</code> or other Blizzard windows.
+              Automatically caps height, keeps detail/status/actions pinned outside the scroll region, and coordinates
+              side-by-side placement with other LTT addons.
+            </p>
+            <div class="apis">
+              <code>NewCompanionWindow</code>
+              <code>NewActions</code>
+              <code>NewCloseButton</code>
+            </div>
+          </div>
+          <a class="shot" href="images/companion.png" target="_blank" rel="noopener">
+            <img src="images/companion.png" alt="LibThatThat Companion Window docked beside a MerchantFrame with tabs, list rows, detail pane, and footer actions">
+          </a>
+        </article>
+
+        <article class="card collections" id="collections">
+          <div class="copy">
+            <span class="label">Three Views · One Data Source</span>
+            <h3>Collection Browser</h3>
+            <p>
+              Power Tree, Ledger, and Gallery views from a single data provider with live search, category filters,
+              shortage sorting, movable detail inspection, and shared item marks across multiple groups.
+            </p>
+            <div class="apis">
+              <code>NewCollectionBrowser</code>
+              <code>NewCollectionPage</code>
+              <code>NewIconOverlay</code>
+              <code>ItemTooltips</code>
+            </div>
+          </div>
+          <a class="shot" href="images/collections.png" target="_blank" rel="noopener">
+            <img src="images/collections.png" alt="LibThatThat Collection Browser showing Tree, Ledger, and Gallery tabs, search bar, grouped items, and category marks">
+          </a>
+        </article>
+
+        <article class="card trackers" id="trackers">
+          <div class="copy">
+            <span class="label">Always-On HUDs &amp; Checklists</span>
+            <h3>Compact HUD Trackers</h3>
+            <p>
+              Row-recycled trackers with independent Jump, Expand, and More/Picker actions, optional auto-fit sizing,
+              and zero idle keyboard capture so chat typing is never blocked.
+            </p>
+            <div class="apis">
+              <code>NewTracker</code>
+              <code>NewActionMenu</code>
+              <code>NewMove</code>
+              <code>ApplySurface</code>
+            </div>
+          </div>
+          <a class="shot" href="images/trackers.png" target="_blank" rel="noopener">
+            <img src="images/trackers.png" alt="LibThatThat Compact HUD Tracker with expandable rows, trailing counts, and secondary action buttons">
+          </a>
+        </article>
+
+        <article class="card alerts" id="alerts">
+          <div class="copy">
+            <span class="label">Safety &amp; Communication</span>
+            <h3>Confirmations, Alerts &amp; Copy</h3>
+            <p>
+              Single-slot high-stakes confirmation dialogs with pinned totals, non-color severity banners,
+              sound and channel pickers, timed toast stacks, structured local logging, and zero-AceGUI copy windows.
+            </p>
+            <div class="apis">
+              <code>NewConfirmation</code>
+              <code>NewStatus</code>
+              <code>NewSoundPicker</code>
+              <code>NewToastStack</code>
+              <code>NewCopyWindow</code>
+            </div>
+          </div>
+          <a class="shot" href="images/alerts.png" target="_blank" rel="noopener">
+            <img src="images/alerts.png" alt="LibThatThat Safety Guards and Alerts panel with warning status banner, sound and channel picker, toast stack, and confirmation trigger">
+          </a>
+        </article>
+      </div>
+
+      <div class="highlights">
+        <div class="hi">
+          <h3>Deep Customization</h3>
+          <p>Choose Raised Steel, Gold Outline, or Burnished Gold button palettes, primary/secondary hierarchy, disclosure icon sets, and 4-channel opacity down to 0% transparent HUDs.</p>
+        </div>
+        <div class="hi">
+          <h3>Host Owns Everything</h3>
+          <p>Your addon keeps 100% ownership of SavedVariables, localization, gameplay rules, timers, and protected actions. Works native or with AceDB, AceConfigRegistry, or Foundry.</p>
+        </div>
+        <div class="hi">
+          <h3>One-File Embed</h3>
+          <p>Ships as a single MIT-licensed Lua file via LibStub with strict minor-version compatibility and zero background event loops or Blizzard frame reskinning.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>NullStatBonus · LibThatThat-1.0 (MIT)</span>
+      <span><a href="https://nullstatbonus.github.io/">All Addons</a> · <a href="https://nullstatbonus.github.io/feedback.html">Feedback</a> · <a target="_blank" rel="noopener" href="https://github.com/NullStatBonus">GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>
