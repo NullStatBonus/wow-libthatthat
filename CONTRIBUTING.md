@@ -4,7 +4,9 @@ For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) t
 
 ## Local workflow
 
-Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs without addon checkouts. Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. Run `make test` with CheckThat CLI 1.5.0 installed for the additional offline client gate. Never report a skipped gate as passing. No game account, player data or network is required by these suites.
+Run [focused checks](docs/LAYOUT.md#choose-focused-checks) locally and leave full suites to CI. Skip browser testing for flows that pass offline with HIGH confidence on both clients.
+
+Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs without addon checkouts. Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.5.0 installed. Never report a skipped gate as passing. No game account, player data or network is required by these suites.
 
 - [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
 - [Host examples](samples/) and [packager](tools/embed.py) form the consumption path. [Tests](tests/) cover behavior and isolated direct/XML installs. [Policy](policy/) checks independently observed behavior. Keep negative mutations independent of implementation expectations.
@@ -14,7 +16,7 @@ Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs witho
 
 1. Preserve dot calls, returned values and active controllers. For a compatible runtime change, freeze the last shipped Lua as a test fixture and raise the integer minor. Use a new major for a breaking API. Update the builder, version assertions, policy and changelog together.
 2. Review source diffs before refreshing pins with `shasum -a 256 vendor/LibStub.lua LibThatThat-1.0.lua LICENSE > SHA256SUMS`. Preserve third-party headers. Never update pins to silence a failure.
-3. Run `make verify` and the additional offline gate when available. Exercise [real AceGUI](RETROFIT.md#verification) if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
+3. Check CI results for `make verify` and the offline client gate. Exercise [real AceGUI](RETROFIT.md#verification) if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
 4. Include the OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results. Do not commit generated packages, credentials, local skills or player reports.
 
 For `make test-ace`, run `python3 tools/ui_source.py --prepare era` and `python3 tools/ui_source.py --prepare forever` from the pinned CheckThat checkout. Export both printed CT_UI_SOURCE paths. AceGUI and AceConfigDialog create game tooltips at load time. The pinned UI source provides the Era tooltip initializer. The offline suite requires both providers and keeps strict checks enabled. No UI source enters addon packages.

@@ -22,6 +22,12 @@ Compact field widths require at least 174 units for money or 64 for a short numb
 3. In the addon, repeat the flow through its real entry point. Check that the page body does not repeat the shell title. A shared field test cannot tell when a host uses a full-page feature card for one command. Include open, cancel and return.
 4. Review raw before and after images. Label placeholder art and missing fonts. Missing native art, approximate font metrics and unverified focus require separate evidence. Keep intentional full-width rows and style choices in visual review. Review an interactive HTML comparison before changing a visual baseline.
 
+## Choose focused checks
+
+Run only the affected flows locally with `ct test <Addon> --tests tests/ct --name "<flow>" --client both --confidence`. Leave full suites to CI. Record the confidence per flow and client.
+
+When both clients pass with HIGH confidence, skip browser testing for that flow. For lower or missing confidence, identify what the simulator could not establish. Use a focused browser check for visible layout or interaction gaps. Reserve real client behavior for playtesting. A browser cannot certify protected actions, real fonts or native focus. Keep the [approval step for a new visual design](ADOPTION.md#browser-approval-before-addon-implementation) separate from verification.
+
 ## What blocks merging
 
 `make test-ct` loads the library through both direct and XML installs. [CheckThat](../tests/checkthat.py) rejects failed or skipped runs. [Rego](../policy/layout.rego) compares the passing `layout/` case IDs per client with the reviewed set. A missing or duplicate case fails even when the total test count stays constant. [Negative controls](../policy/layout_test.rego) check malformed and incomplete evidence.
