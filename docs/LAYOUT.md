@@ -16,6 +16,15 @@ Use the available space for what the player reads or edits. Give commands enough
 
 Compact field widths require at least 174 units for money or 64 for a short number or choice, plus 56 for a unit and 62 for reset when present. `Layout` returns `nil,"width"` for insufficient space. The ordinary field layout keeps its reserved slots. Avoid per-row resets unless a player task needs one.
 
+## Optional presentation controls
+
+- Set `tabStyle="underline"` on a collection source to switch between Tree, Ledger and Gallery. Supply localized mode names as usual. Selection and search stay with the collection.
+- Supply `previewTitle` to `NewAppearanceEditor` or `NewNotificationPreview` for a framed example. Measure custom content using the inner width passed to the preview. For notifications, `previewWidth` sets the unscaled sample width (minimum 120). Scale and available space determine the displayed width.
+- Set `indent` in UI units and `separator=true` on a tracker item, or `rowSeparator=true` on a data table. Indentation moves the row background and its controls together.
+- Use `NewInlineActions(parent,{saveTitle=...,cancelTitle=...,save=...,cancel=...})` next to a draft. Anchor its 56 × 28 frame beside the field. Supply localized tooltips. Text fields accept an optional `enter()` callback that replaces built-in commit and blur. The host decides when to commit.
+- Pass `{action=true}` as the sixth argument to `NewChoiceCards` with `multiple=false` for immediate actions. The highlighted option remains actionable. Recheck permission in the host callback.
+- `NewWindow` accepts `minHeight` from 120. A wrapping footer can raise that minimum. `NewPanel` returns a surface as its second result. Call `surface.SetEdgeColor(r,g,b)` with values from zero to one to change the border independently of opacity.
+
 ## Test the capability
 
 Test the requested rendering, available space, activation, accessibility and state isolation. A library case can ask for an underlined tab and verify that exactly one tab is active. Which sections belong in a menu, which colors mean success, and which players use a particular route are addon decisions. Keep those assertions in the consuming project.

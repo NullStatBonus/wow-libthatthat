@@ -47,6 +47,7 @@ function frame:GetTop() return self.top end
 function frame:GetEffectiveScale() return self.scale end
 function frame:SetScript(key,fn) self.scripts[key]=fn end
 function frame:SetEnabled(v) self.enabled=v end
+function frame:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function frame:IsEnabled() return self.enabled~=false end
 function frame:SetShown(state) self.shown=state end
 function frame:Hide() self:SetShown(false) end

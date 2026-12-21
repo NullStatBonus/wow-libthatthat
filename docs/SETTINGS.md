@@ -49,6 +49,22 @@ shell.Open("home")
 
 Obtain the active provider and build [Profiles](PROFILES.md) and its window together. A descriptor created before a LibStub upgrade belongs to its earlier renderer. The new shell deliberately treats an unrecognized Profiles renderer as unavailable. Rebuild the descriptor from the active provider. Keep the current window if already mounted. AceDB manages the generated profiles. An addon with another existing store keeps its own writer.
 
+## Related views on one page
+
+Use `NewTabbedPage` when the player stays on one settings page and changes the controls beneath the heading. Each child supplies an ID, title and render function. Existing form pages work as children.
+
+```lua
+local display = assert(lib.NewTabbedPage({
+    id = "display", title = "Display",
+    tabs = {warningsPage, soundPage},
+    scope = currentProfile,
+}))
+```
+
+Pass `display` in the window's `pages`. The first tab opens by default. To support deep links, supply both `get()` and `set(id)`. Store the chosen ID in the addon and refresh the window after a change. A tab switch scrolls to the top and runs the previous child's `OnLeave` callbacks. Use the child's `Guard` for delayed work. Profiles stays a separate `NewProfilesPage`.
+
+For independent providers, `lib.IntegrationPages(title, providers, {direct=true})` returns one page per provider under the group heading. Each keeps its `integrations/<id>` route. Map any old overview link to a provider in the addon. Show status and availability inside each page. Omit the option to retain the overview.
+
 ## Form pages
 
 Try `/lttforms` in the [review addon](../samples/SettingsCheck.lua). Check Bank in Wrap. Expand the second group and confirm Bank is checked there too. Turn Icon tint off and back on. The locations survive. Reopen the same window from Game Settings → AddOns → LTT Forms. With the registry included, try cancelling and accepting Reset practice. No profile or game data changes.

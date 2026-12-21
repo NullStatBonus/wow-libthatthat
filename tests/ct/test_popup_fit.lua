@@ -1,5 +1,20 @@
 local ct=...
 
+-- Encoded imports and exports may contain no spaces or explicit line breaks.
+local encoded=string.rep("Ab1c+/dE",480).."END"
+local function checkWrap(ctx,field,scroll)
+    ctx.ok(field.edit:IsMultiLine())
+    ctx.eq(field.edit:GetText(),encoded)
+    local limit=math.floor(scroll:GetVerticalScrollRange())
+    ctx.ok(limit>0 and limit+scroll:GetHeight()>=field.edit:GetHeight()+4)
+    local wheel=assert(scroll:GetScript("OnMouseWheel"))
+    wheel(scroll,-1000)
+    ctx.eq(scroll:GetVerticalScroll(),limit)
+    wheel(scroll,1000)
+    ctx.eq(scroll:GetVerticalScroll(),0)
+    ctx.eq(field.edit:GetText(),encoded)
+end
+
 ct.test("layout/copy-fill native copy fills the viewport and keeps one scroller when text grows",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     local window,field
@@ -32,6 +47,13 @@ ct.test("layout/copy-fill native copy fills the viewport and keeps one scroller 
     assert(copy.Show("diagnostics","Log",string.rep("Line\n",120),"Copy the visible events"))
     ctx.ok(window.body:GetHeight()>window.scroll:GetHeight())
     ctx.ok(not field.scroll)
+    assert(copy.Show("export","Results",encoded,"Copy the results"))
+    checkWrap(ctx,field,window.scroll)
+    local wide=field.edit:GetHeight()
+    window.frame:SetWidth(340)
+    window.Refresh()
+    checkWrap(ctx,field,window.scroll)
+    ctx.ok(field.edit:GetHeight()>wide)
     window.scroll:SetVerticalScroll(32)
     assert(copy.Show("quick","Command","/help","Press Enter"))
     filled()
@@ -49,9 +71,15 @@ ct.test("layout/history-fill multiline uses the available height without changin
     local natural=h.Refresh(300)
     ctx.eq(h.Refresh(300,nil,230),230)
     ctx.eq(h.Refresh(300),natural)
-    local b=assert(lib.NewMultiline(parent,{mode="history",height=92,get=function()return "Short" end}))
+    local value=encoded
+    local b=assert(lib.NewMultiline(parent,{mode="history",height=92,get=function()return value end}))
+    b.Refresh(340)
+    checkWrap(ctx,b,b.scroll)
+    b.scroll:SetVerticalScroll(32)
+    value="Short"
     ctx.eq(b.Refresh(300,nil,200),200)
     ctx.eq(b.Refresh(300),92)
+    ctx.eq(b.scroll:GetVerticalScroll(),0)
     for _,bad in ipairs({-1,"200",false,math.huge,0/0}) do
         local value,why=b.Refresh(300,nil,bad)
         ctx.eq(value,nil)
@@ -94,6 +122,10 @@ ct.test("layout/paste-fill paste fills remaining room after feedback and actions
     ctx.eq(input.scroll:GetHeight(),before+70)
     ctx.eq(input.Draft(),draft)
     ctx.eq(commits,0)
+    assert(input.SetDraft(encoded))
+    checkWrap(ctx,input,input.scroll)
+    ctx.eq(input.Draft(),encoded)
+    assert(input.SetDraft(draft))
     input.Refresh(340,nil,1)
     ctx.eq(input.scroll:GetHeight(),48)
     input.Refresh(340)

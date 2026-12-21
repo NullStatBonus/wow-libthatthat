@@ -2,6 +2,9 @@
 
 ## LibThatThat-1.0 minor 17 (1.0.17)
 
+- Add [tabbed settings and direct provider pages](docs/SETTINGS.md#related-views-on-one-page). Opt into [framed previews, collection tabs, inline actions and row separators](docs/LAYOUT.md#optional-presentation-controls).
+- Measure unbroken imports and exports across wrapped lines. Keep compact window actions clear of the content and reject covered or stale card clicks.
+
 - [Choose page order, section headings, action flow and maximum form width](docs/SETTINGS.md#form-presentation) per window. Opt into personal profile labels without altering saved keys.
 - [Show segmented progress](docs/GALLERY.md#compact-progress), quiet commands, outcome accents and underlined tabs. Trackers can use plain disclosure marks and host-controlled dragging.
 - [Fit commands and dropdowns](docs/LAYOUT.md) in forms, registered Settings, windows, previews and diagnostics. Sound labels its volume channel, disables it for Silent and keeps playback errors clear of the next row.
