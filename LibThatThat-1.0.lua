@@ -663,9 +663,6 @@ end
 -- Keep focus independent of hover, selection and the button's palette.
 -- Allocate only on first keyboard use. The dark keyline also works on gold.
 local function ring(b,shown)
-    if shown and not b.focusRing and b.bareIcon then
-        b.focusRing={iconLine(b,"OVERLAY",20,true)}
-    end
     if shown and not b.focusRing then
         b.focusRing={}
         for inset=0,1 do
@@ -706,6 +703,7 @@ local function takeFocus(b,release)
         b:HookScript("OnEvent",function(_,event)
             if event=="PLAYER_REGEN_DISABLED" then lost() end
         end)
+        if b.bareIcon then b.focusRing={iconLine(b,"OVERLAY",20,true)} end
     end
     b:RegisterEvent("PLAYER_REGEN_DISABLED")
     ring(b,true)
