@@ -4,7 +4,7 @@
 
 **1.0.17** · [Documentation Hub](docs/index.md) · [Interactive Browser Showcase](docs/foundation/index.html) · [5-Minute Quickstart](docs/guide/getting-started.md) · [Customization Guide](docs/guide/customization.md) · [API Reference](docs/index.md#api-reference)
 
-LibThatThat (`LTT`) gives addon authors **61 composable UI primitives**—settings windows, forms, shared Profiles, docked merchant companions, compact HUD trackers, Tree/Ledger/Gallery collection browsers, charts, sortable tables, drawers, high-stakes confirmations, toast queues, tooltip sections, bag overlays, structured logging, tutorials, and native copy windows—in **one embeddable Lua file** via LibStub.
+LibThatThat (`LTT`) gives addon authors **65 public exports**—settings windows, forms, shared Profiles, docked merchant companions, compact HUD trackers, Tree/Ledger/Gallery collection browsers, charts, sortable tables, drawers, high-stakes confirmations, toast queues, tooltip sections, bag overlays, structured logging, tutorials, and native copy windows—in **one embeddable Lua file** via LibStub.
 
 - **Zero framework lock-in**: Runs 100% natively (`native = true`, no Ace3/AceGUI/AceConfig required), or bridges cleanly into existing **AceDB**, **AceConfigRegistry**, or **Foundry** addons without rewriting your storage or callbacks.
 - **You own everything that matters**: Your addon owns its data, SavedVariables, localization, gameplay rules, timers, and protected/secure actions. LTT renders into your frames and handles layout, focus, Escape, scrolling, and safe state machines.

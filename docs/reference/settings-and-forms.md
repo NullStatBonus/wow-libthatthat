@@ -94,3 +94,13 @@ Returns a profile options table for legacy callers that still inspect AceDB opti
 Exact integer currency helpers (no floating-point drift, no silent carry/clamping):
 - `MoneyParts(18025)` → `1, 80, 25`
 - `MoneyCopper(1, 42, 25)` → `14225` (validates whole digits, `0–99` for silver/copper, max `9007199254740991`; returns `nil, failingPart` on invalid input).
+
+---
+
+## Settings helpers
+
+- `NewTabbedPage(options)` keeps related views on one page. Give each entry in `options.tabs` an `id`, a `title` and a `render` function.
+- `NewCommandList(parent, entries)` displays pairs of command text and help text. Call `Refresh(width)` to measure the list. Below 420 units, help moves under each command.
+- `NewSectionHeading(parent)` creates a heading with a separator. Call `Render(width, text, false)` to omit the line.
+- `NewInlineActions(parent, options)` places Save and Cancel beside an editor. Supply localized `saveTitle` and `cancelTitle` hints and the `save` and `cancel` callbacks.
+- `ProfileDisplayName(key, character, names)` returns a display label without changing the stored key. Pass the current character key and the table of saved profiles so ambiguous names keep their original labels.

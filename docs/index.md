@@ -30,7 +30,7 @@ End-to-end patterns extracted from five real-world addons:
 
 ## API Reference
 
-All **61 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grouped by UX domain with inline `since minor N` floors:
+All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grouped by UX domain with inline `since minor N` floors:
 
 | Reference | Covers |
 | --- | --- |
