@@ -32,13 +32,14 @@ with TemporaryDirectory(dir=dest.parent) as tmp:
                "Notices.lua", "Scopes.lua", "Placement.lua", "Practice.lua", "ImportCheck.lua", "StyleCheck.lua",
                "SettingsCheck.lua", "TrackerCheck.lua", "CardCheck.lua",
                "FinanceCheck.lua", "ReportCheck.lua", "BoundaryCheck.lua",
-               "BagCheck.lua", "NoticeCheck.lua", "RecoveryCheck.lua", "DecisionCheck.lua"]
+               "BagCheck.lua", "NoticeCheck.lua", "RecoveryCheck.lua", "DecisionCheck.lua",
+               "ColorCheck.lua"]
     for sample in samples:
         copyfile(Path("samples") / sample, folder / sample)
     for client, interface in clients.items():
         (folder / f"{folder.name}_{client}.toc").write_text("\n".join([
             f"## Interface: {interface}", "## Title: LibThatThat release check",
-            "## Version: 1.0.17", *entries, *samples, ""]))
+            "## Version: 1.0.18", *entries, *samples, ""]))
     if ace:
         (folder / VERSIONS).write_bytes(bundle(libs)[VERSIONS])
     archive = Path(tmp) / dest.name

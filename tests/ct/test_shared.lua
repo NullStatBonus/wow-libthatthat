@@ -76,11 +76,11 @@ ct.test("native color defers writes, isolates owners and discards invalid replie
     a.frame:Hide()
     ctx.eq(writes,1)
     p:Show()
-    ctx.eq(lib.PickColor(value,error),false)
+    ctx.eq(lib.PickColor(value,error),nil)
     ctx.eq(p:IsShown(),true)
     p:Hide()
     p.SetupColorPickerAndShow=error
-    ctx.eq(lib.PickColor(value,error),false)
+    ctx.eq(lib.PickColor(value,error),nil)
 end)
 
 ct.test("sound pack return, silent state, muted channel, stale scope and failed Play",function(ctx)

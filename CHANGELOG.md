@@ -1,131 +1,161 @@
 # Changelog
 
-## LibThatThat-1.0 minor 17 (1.0.17)
+## 1.0.18 (minor 18)
 
-- Keep keyboard-focused navigation tooltips visible when a row refreshes.
-- Use a [shared Close button](docs/CLOSE.md) with an optional Blizzard style. Settings actions use a gear.
-- Fit CLI help to narrow windows and offer alternating row colors, compact dropdowns and separate sound controls.
-- Add [tabbed settings and direct provider pages](docs/SETTINGS.md#related-views-on-one-page). Opt into [framed previews, collection tabs, inline actions and row separators](docs/LAYOUT.md#optional-presentation-controls).
-- Measure unbroken imports and exports across wrapped lines. Keep compact window actions clear of the content and reject covered or stale card clicks.
+- New: **Backdrop color (`rgb`)** works on `NewDrawer`, `NewCompanionWindow`, native `NewCopyWindow`, `NewMultiline`, `NewConfirmation`, and `NewActionMenu`. Ace `NewCopyWindow` rejects `rgb`.
+- New: **Popup color (`popupRgb`)** tints menus and confirmations inside `NewWindow`, `NewSettingsWindow`, `NewControl`, `NewFieldRow`, and form items. Window `rgb` alone leaves popups unchanged.
+- Changed: **Invalid color and background options** return `nil` and a reason with no frame. `NewWindow`, `NewSettingsWindow`, and `NewCollectionBrowser` threw errors before.
+- Changed: **`PickColor`** returns `nil` and a reason when it fails. It returned `false` and a reason before.
+- Changed: **`NewConfirmation`** lets addons omit `reason` when they provide `summary`. Without `reason`, it hides the status line while Confirm stays active.
+- Fixed: **Form confirmations** hide failure text while a registered action stays valid. Before, they showed "Unavailable" even for a valid action.
+- Fixed: **Form confirmations** center on the settings window instead of the scrolling form. Short pages cut off the confirmation before.
+- Fixed: **`NewSettingsRegistry`** keeps addon settings working after a library upgrade. Before, addon settings did not open after a newer library copy loaded.
 
-- [Choose page order, section headings, action flow and maximum form width](docs/SETTINGS.md#form-presentation) per window. Opt into personal profile labels without altering saved keys.
-- [Show segmented progress](docs/GALLERY.md#compact-progress), quiet commands, outcome accents and underlined tabs. Trackers can use plain disclosure marks and host-controlled dragging.
-- [Fit commands and dropdowns](docs/LAYOUT.md) in forms, registered Settings, windows, previews and diagnostics. Sound labels its volume channel, disables it for Silent and keeps playback errors clear of the next row.
+## 1.0.17 (minor 17)
 
-- [Icon-only commands](docs/BUTTONS.md#icon-only-commands) start without a background or border. Set `outline=true` to restore the styled face.
-- [Use compact settings, navigation, About and report actions](docs/LAYOUT.md). Show the page title once in narrow Settings. Verify layout coverage on both clients for each supported install path.
-- Fill the available height in native copy popups. [Multiline controls](docs/GALLERY-TEXT.md#fill-a-popup) accept the remaining space after surrounding rows. Preserve drafts, hints and actions on resize.
-- [Generate a working addon](docs/TOOLING.md) with native startup, AceAddon or Foundry. Managed starters use AceDB. Standalone trackers need no database.
-- Use one LTT settings window for registered options, multiselects, inline groups and confirmations. Keep profile changes and saved data in the addon.
-- Control text, icon, background and edge opacity independently. Keep focus and selection visible when controls fade.
-- [Build a compact tracker](docs/TRACKERS.md) with independent expand, jump and menu actions. Side buttons start borderless. Set `outline = true` to show their edges.
-- Keep the selected item and editable drafts through report resizing, drawer navigation and recovery. Reject stale clicks, competing decisions and expired permissions.
-- Review the evidence and [audit each addon](docs/ADOPTION.md) before updating its pin. Pin this release by its v1.0.17 tag or full commit.
+- New: **[Shared Close button](docs/CLOSE.md)** gives windows one close control with an optional Blizzard style.
+- New: **Settings pages** add [tabbed settings and direct provider pages](docs/SETTINGS.md#related-views-on-one-page).
+- New: **Presentation options** add [framed previews, collection tabs, inline actions, and row separators](docs/LAYOUT.md#optional-presentation-controls).
+- New: **Form layout** lets windows [choose page order, section headings, action flow, and maximum form width](docs/SETTINGS.md#form-presentation).
+- New: **Personal profile labels** show character names without changing saved profile keys.
+- New: **Compact visuals** add [segmented progress](docs/GALLERY.md#compact-progress), quiet commands, outcome accents, and underlined tabs.
+- New: **Command lists** fit CLI help into narrow windows.
+- New: **Lists and tables** offer alternating row colors.
+- New: **Form controls** offer compact dropdowns and separate sound controls.
+- New: **Native settings** draw registered options, multiselects, inline groups, and confirmations in one window. Addons keep ownership of profiles and saved data.
+- New: **Surface opacity** controls text, icon, background, and edge opacity separately. Focus and selection stay visible when controls fade.
+- New: **[Compact trackers](docs/TRACKERS.md)** support separate expand, jump, and menu actions, plain disclosure marks, and host-controlled dragging. Side buttons start borderless unless an addon sets `outline = true`.
+- New: **Starter tooling** lets authors [generate a working addon](docs/TOOLING.md) with native startup, AceAddon, or Foundry. Managed starters use AceDB.
+- New: **Standalone tracker starters** need no database.
+- Changed: **[Addon adoption guide](docs/ADOPTION.md)** helps authors audit an addon before an upgrade.
+- Changed: **Navigation tooltips** stay visible when a keyboard-focused row refreshes.
+- Changed: **Settings actions** display a gear icon.
+- Changed: **Import and export boxes** measure unbroken text across wrapped lines.
+- Changed: **Compact window actions** stay clear of window content.
+- Changed: **Choice cards** reject covered or stale clicks.
+- Changed: **Commands and dropdowns** [fit cleanly](docs/LAYOUT.md) in forms, registered Settings, windows, previews, and diagnostics.
+- Changed: **Sound pickers** label the volume channel and disable it for Silent. Playback errors stay clear of the next row.
+- Changed: **[Icon-only commands](docs/BUTTONS.md#icon-only-commands)** start with no background or border. Addons set `outline = true` to show the styled face.
+- Changed: **Compact layouts** tighten [settings, navigation, About, and report actions](docs/LAYOUT.md). Narrow Settings windows show the page title once.
+- Changed: **Native copy popups** fill the available height.
+- Changed: **[Multiline controls](docs/GALLERY-TEXT.md#fill-a-popup)** take the remaining height after surrounding rows. They keep drafts, hints, and actions on resize.
+- Changed: **Reports and drawers** keep the selected item and drafts during resize, drawer navigation, and recovery.
+- Changed: **Interactive controls** reject stale clicks, competing decisions, and expired permissions.
 
-## LibThatThat-1.0 minor 16 (1.0.16)
+## 1.0.16 (minor 16)
 
-- Add [NewProfilesPage](docs/PROFILES.md) with six fixed rows, narrow layout and one named confirmation for Switch, Reset, Copy or Delete. Only hosts write data.
-- Recheck context and deletion eligibility before approval. Clear pending actions and keyboard focus on leave.
-- Demonstrate direct AceDB dispatch in the starter. Reserve Profiles routes for the shared renderer. Old host descriptors show an unavailable notice until migrated. Keep other registered options intact. Extend rollback and both load orders through minor 15.
-- Isolate release CI from addon repositories. Keep real consumer checks in a separate manual workflow.
+- New: **[`NewProfilesPage`](docs/PROFILES.md)** adds a shared Profiles page with six fixed rows and a narrow layout. Only addons write profile data.
+- New: **Profiles confirmations** ask once for Switch, Reset, Copy, or Delete and recheck eligibility before approval. The page clears pending actions and keyboard focus when players leave.
+- New: **Starter sample** shows direct AceDB profile dispatch.
+- Changed: **Profiles routes** reserve the shared renderer while other registered options stay intact. Old descriptors show an unavailable notice until authors migrate them.
 
-## LibThatThat-1.0 minor 15 (1.0.15)
+## 1.0.15 (minor 15)
 
-- Keep idle trackers from capturing keyboard input. Only an explicit row focus installs a key handler. Leaving focus removes it.
-- Update individual visible rows, sort table columns and preserve the reading position in a list with variable row heights.
-- Keep grouped filter menus open, accept eligible item drops and defer expensive searches until typing pauses.
-- Fit windows to a changed display and link to settings with search, highlight and a return path.
-- Show selectable history, bounded paste previews and compact progress in existing windows. The addon owns validation, data, cursor actions and commits.
-- Try [all eleven examples](docs/GALLERY.md) with `/lttcheck15`. Existing defaults and required runtime dependencies are unchanged.
+- New: **Lists and tables** update single visible rows and sort table columns.
+- New: **Variable-height lists** (`NewList`) keep the reading position when rows refresh.
+- New: **Grouped filter menus** stay open after a choice.
+- New: **Item inputs** accept eligible item drops.
+- New: **Search boxes** wait until typing pauses before they run a search.
+- New: **Window positioning** (`CapturePosition`, `FitPosition`) fits windows when the display size changes.
+- New: **Settings links** support search, target highlighting, and a return path.
+- New: **Window widgets** (`NewMultiline`, `NewProgress`) add selectable history, bounded paste previews, and compact progress bars. Addons keep ownership of data, validation, cursor actions, and commits.
+- New: **[Gallery examples](docs/GALLERY.md)** let authors try all eleven examples with `/lttcheck15`.
+- Changed: **Idle trackers** do not capture keyboard input. Only explicit row focus adds a key handler until focus leaves.
 
-## LibThatThat-1.0 minor 14 (1.0.14)
+## 1.0.14 (minor 14)
 
-- Distinguish keyboard focus, selection and hover. Keep disabled labels opaque on shared commands and restore borrowed Ace styles on release.
-- Add deliberate keyboard navigation and one optional `primary=true` action to [window footers](docs/BUTTONS.md#action-states). Keep Raised Steel as the default. Reserve more space for long translated words.
-- Pair localized status text with separate blue, orange, rose and green stripes. Preserve all earlier signatures and host ownership of actions.
+- New: **[Window footers](docs/BUTTONS.md#action-states)** add keyboard navigation and one optional `primary = true` action.
+- New: **Status messages** pair localized text with blue, orange, rose, and green stripes.
+- Changed: **Interactive controls** show separate visual states for keyboard focus, selection, and hover.
+- Changed: **Shared buttons** keep disabled labels readable and restore borrowed Ace styles on release.
+- Changed: **Window footer buttons** reserve more width for long translated words. Raised Steel stays the default style.
 
-## LibThatThat-1.0 minor 13 (1.0.13)
+## 1.0.13 (minor 13)
 
-- Make [Raised Steel](docs/BUTTONS.md) the default for action buttons. Add Gold Outline and Burnished Gold as host choices.
-- Give diagnostics, exports and quick copy a shared window with independent snapshots and pooled Ace editors (#69).
-- Keep Settings, Log and copy previews together with their controls on overlap, drag and refocus. Stop covered controls receiving clicks, wheel input or Escape (#71).
-- Wrap narrow window actions, use shared compact Settings navigation and restore Ace command appearance when releasing a page.
+- New: **Button styles** (`SetButtonStyle`) add Gold Outline and Burnished Gold choices.
+- New: **Copy windows** (`NewCopyWindow`) share one window with separate snapshots and pooled Ace editors. They support diagnostics, exports, and quick copy.
+- Changed: **Action buttons** use [Raised Steel](docs/BUTTONS.md) as the default style.
+- Changed: **Layered windows** keep Settings, Log, and copy previews with their controls during overlap, drag, and refocus. Covered controls ignore clicks, wheel input, and Escape.
+- Changed: **Narrow windows** wrap footer actions to fit the window width.
+- Changed: **Settings windows** use shared compact navigation.
+- Changed: **Ace settings pages** restore Ace button styles when a page closes.
 
-## LibThatThat-1.0 minor 12 (1.0.12 candidate)
+## 1.0.12 (minor 12)
 
-- Add [NewLogger](docs/LOGGING.md) for local timestamped history, TRACE through FATAL, debug gates, bounded storage and shared log commands. Try `/lttchat log` for six synthetic examples.
-- Keep every chat title bracketed, with an optional per-addon RGB color or inherited color.
-- Add [FormatChatLine](docs/COMMUNICATIONS.md#local-chat-api) for localized titles, literal text and explicit trusted links. Invalid content returns a reason and no line.
-- Try four local examples with `/lttchat` in the disposable review addon. Consumer commands and logs are unchanged.
+- New: **[`NewLogger`](docs/LOGGING.md)** adds local timestamped logs with TRACE through FATAL levels and bounded storage. It also adds debug gates and shared log commands.
+- New: **[`FormatChatLine`](docs/COMMUNICATIONS.md#local-chat-api)** formats localized titles, literal text, and explicit trusted links. Invalid input returns `nil` and a reason.
+- New: **Chat titles** show brackets with an optional per-addon RGB color or inherited color.
+- New: **Chat and log examples** run with `/lttchat` and `/lttchat log` in the review addon.
 
-## LibThatThat-1.0 minor 11 (1.0.11)
+## 1.0.11 (minor 11)
 
-- Choose a tint parent, drawing layer and sublevel independently of borders and badges.
-- Opt into shared Shift refresh on supported item tooltips. Existing registrations survive live upgrades.
-- See [examples and native acceptance](docs/ITEM-PARITY.md).
+- New: **Icon overlays** (`NewIconOverlay`) let addons set a tint parent, layer, and sublevel apart from borders and badges. See [item overlay examples](docs/ITEM-PARITY.md).
+- New: **Item tooltips** (`ItemTooltips`) support opt-in Shift refresh on supported tooltips. Existing tooltip registrations survive live library upgrades.
 
-## LibThatThat-1.0 minor 10 (1.0.10)
+## 1.0.10 (minor 10)
 
-- Recover failed settings pages in place and compose responsive forms.
-- Opt into native RGB selection and reuse the preview sound selector.
-- Style two-line toasts and optionally queue, animate and expire them.
-- Attach independent decorations and ordered tooltip sections.
-- See [examples and compatibility notes](docs/SHARED.md).
+- New: **Settings recovery** recovers failed settings pages in place.
+- New: **Responsive forms** (`NewForm`) compose ordered fields, headings, and actions in custom pages. See [shared examples](docs/SHARED.md).
+- New: **Color and sound pickers** add native RGB selection (`PickColor`) and a reusable preview sound picker (`NewSoundPicker`).
+- New: **Toasts** (`NewToastStack`, `NewToastQueue`) support two-line styling, queueing, animation, and expiration.
+- New: **Item displays** add independent icon decorations and ordered tooltip sections (`NewTooltipSections`).
 
-## LibThatThat-1.0 minor 9 (1.0.9)
+## 1.0.9 (minor 9)
 
-- Show built-in coin icons on money fields. Opt into independent gold, silver and copper arrows.
-- Support exact range entry, currency focus, button sizing and disabled reasons.
-- Nested lists pass the wheel to the enclosing window at either limit. Drawers keep input inside.
-- Compact trackers support wrapped rows and separate secondary actions.
-- Report embedded and active libraries and check required methods at use time.
-- Generate independent Ace3 addons and verify both client inventories and archives with [developer tools](docs/TOOLING.md).
+- New: **Money fields** show built-in coin icons and optional gold, silver, and copper arrows.
+- New: **Form controls** add exact range entry, currency focus, button sizing, and disabled reasons.
+- New: **Compact trackers** support wrapped rows and separate secondary actions.
+- New: **Version diagnostics** (`LibraryVersions`, `VersionReport`) report embedded and active libraries and check required methods at use time.
+- New: **[Developer tools](docs/TOOLING.md)** generate standalone Ace3 addons and check client inventories and archives.
+- Changed: **Nested lists** pass wheel scroll to the outer window at top and bottom limits. Drawers keep input inside.
 
-## LibThatThat-1.0 minor 8 (1.0.8)
+## 1.0.8 (minor 8)
 
-- Scope picker callbacks to the active edit and restore rejected slider values.
-- Keep confirmation actions visible, draw dropdown arrows without font glyphs, hide unused scrollbars and recover failed drawer opens.
-- Configure appearance fields independently and reuse resolved display styles in notification previews.
-- Exercise CheckThat on both clients in CI and provide a disposable in-game review addon.
+- New: **Appearance editors** configure each appearance field separately.
+- New: **Notification previews** reuse resolved display styles.
+- Changed: **Color pickers** scope callbacks to the active edit.
+- Changed: **Sliders** restore the previous value when an addon rejects a change.
+- Changed: **Confirmations** keep action buttons visible.
+- Changed: **Dropdowns** draw arrow indicators without font glyphs.
+- Changed: **Scroll areas** hide unused scrollbars.
+- Changed: **Drawers** recover cleanly when an open call fails.
 
-## LibThatThat-1.0 minor 7 (1.0.7)
+## 1.0.7 (minor 7)
 
-- Add standalone controls, scroll areas, scrollbars, grouped bars, line charts, passive sparklines, summary cards, tables and parent-scoped drawers.
-- Share field validation with settings. Clamp and scroll action menus outside nested content.
-- Include a synthetic Finance gallery in the development sample and preserve older embed fallback.
+- New: **Standalone UI widgets** add `NewControl`, `NewScrollArea`, `NewScrollbar`, `NewSummaryCard`, `NewDataTable`, and `NewDrawer`.
+- New: **Charts** (`NewChart`) add grouped bars, line charts, and passive sparklines.
+- Changed: **Field validation** shares the same rules across standalone fields and settings.
+- Changed: **Action menus** (`NewActionMenu`) clamp to the screen and scroll outside nested content.
 
-## LibThatThat-1.0 minor 6 (1.0.6)
+## 1.0.6 (minor 6)
 
-- Align ordinary registered and custom settings controls, with wrapped labels, help, reserved unit and reset slots and a stacked layout below 400 pixels of usable content.
+- New: **Native fields and windows** add `NewFieldRow` with three money boxes, `NewAppearanceEditor`, `IntegrationPages`, `NewTracker`, and `NewWindow`.
+- New: **Alerts and menus** add `NewConfirmation`, `NewStatus`, `NewNotificationPreview`, `NewItemCue`, and `NewActionMenu`.
+- New: **Collection views** (`NewCollectionBrowser`, `NewCollectionPage`) add Tree, Ledger, and Gallery modes with separate marks and shared inspection. Tree opens by default. Addons can save explicit mode changes.
+- Changed: **Settings rows** align registered and custom controls with wrapped labels, help text, and unit and reset slots. Narrow rows under 400 pixels stack vertically.
+- Changed: **Close buttons** on settings and companion windows use a localized native button (`view.close`) that runs controller cleanup.
+- Changed: **Settings navigation** puts Home first, feature pages next, and Advanced, Profiles, and About last. Standalone windows require Home, omit unavailable pages, and keep direct links.
 
-- Add native settings fields with three independent money boxes, an appearance editor, integration pages, a filtered tracker, standalone windows, confirmations, status messages, notification previews, item cues and action menus.
-- Add NewCollectionBrowser and NewCollectionPage with Tree, Ledger and Gallery, independent marks and shared inspection. Tree is the default. Hosts may persist explicit mode changes.
-- Use a localized native close button for settings and companion windows. Both expose view.close and call the controller for cleanup.
-- Put Home first and end with Advanced (if needed), Profiles and About. Keep other feature pages in their original order. Standalone hosts must supply a home page. Preserve direct links and omit unavailable pages.
+## 1.0.5 (minor 5)
 
-## LibThatThat-1.0 minor 5 (1.0.5)
+- New: **Standalone settings** (`NewSettingsWindow`) add grouped navigation, a compact picker, scoped rows, custom pages, and `AceDBOptions` support.
+- New: **Shared UI helpers** add dark panels (`NewPanel`), choice cards (`NewChoiceCards`), feature pages (`NewFeaturePage`), and expandable diagnostics.
 
-- Add optional standalone Ace3 settings with grouped navigation, compact picker, scoped row layout, host-rendered pages and AceDBOptions support.
-- Share dark panels, responsive single or independent choice cards, feature links and expandable diagnostics across addon windows.
-- Retain all minor 4 APIs and scrolling. No consumer settings migration. Native review on both clients remains open.
+## Minor 4
 
-## LibThatThat-1.0 minor 4
+- New: **Companion windows** (`NewCompanionWindow`) dock to Blizzard windows with auto-side choice, overflow switching, tabs, pagination, status, and actions. They cap at host and screen height while tabs, details, and actions stay fixed.
+- New: **Companion scrolling** adds `scrollStep` and `SetContentHeight` to scroll rows and keep the scroll position.
+- New: **Tutorials** (`NewTutorial`) add anchored tooltips, target outlines, host-confirmed actions, progress, navigation, and replay.
 
-- Cap new companion windows at host and screen height. Resize the list while keeping tabs, details and actions fixed.
-- Add optional scrollStep and SetContentHeight for row scrolling and offset preservation. Test the merchant example with 17 stacks and up to five visible rows.
-- Add NewCompanionWindow for shared Blizzard window docking, automatic side selection, overflow switching, optional tabs, scrolling, pagination, details, status and actions. Include a merchant example with a walkthrough.
-- Add NewTutorial with anchored tooltips, target outlines, host-confirmed actions, progress, navigation and replay. Include three offline SellThat walkthroughs.
+## Minor 3
 
-## LibThatThat-1.0 minor 3
-
-- Add native settings navigation, descriptive choices, action buttons, reusable toast stacks and an expandable About view.
-- Distinguish per-addon embedded pins from active LibStub registrations. Generate package metadata and include the MIT notice.
-- Preserve existing calls and controllers. Consumers using new helpers require minor 3. No database migration.
+- New: **Native settings helpers** add `NewSettings`, `NewChoices`, `NewActions`, `NewToastStack`, and an expandable `NewAbout` view.
+- New: **Package metadata** separates per-addon embedded pins from active `LibStub` versions and includes the MIT license notice.
 
 ## Minor 2
 
-Added AceGUI copy windows. The [original source](https://github.com/NullStatBonus/wow-libthatthat/commit/1d40b1062bf4e596c8d2d24c25d1b7e1af0042b6) remains a compatibility fixture.
+- New: **Copy windows** (`NewCopyWindow`) add reusable AceGUI copy windows.
 
 ## Minor 1
 
-Introduced independent surface opacity and transactional movement.
+- New: **Surface opacity and movement** (`ApplySurface`, `NewMove`) add separate surface opacity and confirm-or-cancel frame movement.

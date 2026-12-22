@@ -77,7 +77,7 @@ Creates a fixed-height multi-column table with sticky headers, optional totals f
 
 Mounts a three-mode browser (**Tree**, **Ledger**, **Gallery**) with search, category filters, cross-group item marks, and a movable inspector.
 
-- **Options (`source`)** (unknown keys are ignored; `Layout(w, h)` throws `"collection bounds"` if `w < 200` or `h < 1`, and bad `rgb`/`background` throws at construction):
+- **Options (`source`)** (unknown keys are ignored; `Layout(w, h)` throws `"collection bounds"` if `w < 200` or `h < 1`):
   - `groups` (`function()`, required): Returns array of `{id, title, skill?, expanded?, items?, actions?}` (`actions`: `{id, label, disabledReason?}[]`).
   - `detail` (`function(group, item)`, required): Returns `{description?, sections? = {{title?, rows = {string | {label, value}}}}, actions? = {{id, label, disabledReason?}}}`.
   - `children` (`function(group)`, default `nil`): Lazy item loader overriding `group.items`. Item fields: `{id, itemID?, title, icon?, description?, required?, owned?, remaining?, shortage?}`.
@@ -91,9 +91,11 @@ Mounts a three-mode browser (**Tree**, **Ledger**, **Gallery**) with search, cat
   - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style for the floating Gallery/Inspect window.
   - `searchDelay` (`number`, default `0`, `>= 0`): Debounce delay in seconds for the search box.
   - `tabStyle` (`"underline"` | `nil`, default `nil`): Pass `"underline"` to render mode switcher as underline tabs instead of buttons.
-  - `rgb` (`{r, g, b}`, default `{0.058, 0.061, 0.07}`), `background` (`number`, `0..1`), `strings` (`table` of localized labels: `search`, `clear`, `back`, `inspect`, `choose`, `owned`, `required`, `remaining`, `details`, `empty`, `all`, `none`, `columns`, `tree`, `ledger`, `gallery`).
+  - `rgb` (`{r, g, b}`, default `{0.058, 0.061, 0.07}`): Panel backdrop color (`0..1`). An invalid `rgb` returns `nil, "rgb"` and creates no frame.
+  - `background` (`number`, `0..1`): Backdrop opacity. An invalid `background` returns `nil, "background"` and creates no frame.
+  - `strings` (`table` of localized labels: `search`, `clear`, `back`, `inspect`, `choose`, `owned`, `required`, `remaining`, `details`, `empty`, `all`, `none`, `columns`, `tree`, `ledger`, `gallery`).
 - **Returns & controller**: `{frame, scroll, detail, search, mode, query, expanded, folded, modes, modeTabs?, buttons, filter, group, selected, sorted, inspector?, Layout(width, height), Refresh(), Close(), SetMode(mode), SetQuery(text), Filter(index), SetGroup(id), Sort(), Select(groupID, itemID), Back(), Inspect(), Suspend(), Mark(item, cat, group), ToggleMark(catID), Run(action, group, item), CancelSearch()?, FlushSearch()?}`.
-- **Common reasons**: `collection`, `closeStyle`, `searchDelay`, `tabStyle`, `categories`, `category`, `marks`, plus bad callback key names (`getMode`, `setMode`, `children`, `run`, `matches`).
+- **Common reasons**: `collection`, `closeStyle`, `searchDelay`, `tabStyle`, `rgb`, `background`, `categories`, `category`, `marks`, plus bad callback key names (`getMode`, `setMode`, `children`, `run`, `matches`).
 
 ---
 

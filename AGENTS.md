@@ -13,3 +13,8 @@ Use the [layout guide](docs/LAYOUT.md#choose-focused-checks) for changes to play
 - `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
 - **Only after implementation and focused checks are complete**, commit the finished candidate and run `make verify-release` locally before merge. This runs CI checks and the full suite, including `make integration`. Keep logs and the exact commit. A failure blocks merge.
 - Immediately before merge, require `make verify-status` on the clean PR head, green required GitHub checks and any required owner playtest approval. A different commit or dirty tree invalidates the result. Return to focused tests during fixes, then repeat full verification once work is complete. For coordinated changes verify each affected repository.
+
+## Changelog
+
+- Order `CHANGELOG.md` entries by `New:`, `Changed:`, `Fixed:`, and `Removed:`. Bold the main item. For each fix, say what players or addon authors saw before. Write one short line per entry in ASD-STE100 Simplified Technical English. Use active voice, simple tenses, common words, one fact per sentence, and at most 20 words per sentence. Describe what players and addon authors see. Put signatures, option lists and implementation details in the `docs/` guides and the skill reference.
+- Head each release `## X.Y.Z` and add `(minor N)` for the LibStub minor.

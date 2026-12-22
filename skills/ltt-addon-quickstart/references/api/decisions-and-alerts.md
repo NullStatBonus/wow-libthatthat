@@ -4,16 +4,19 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 
 ---
 
-## `NewConfirmation(parent)`
-*Since minor 6 · cross-addon single-slot lock, pinned `total` & `reasonFirst` since minor 17*
+## `NewConfirmation(parent, options)`
+*Since minor 6 · cross-addon single-slot lock, pinned `total` & `reasonFirst` since minor 17 · `options.rgb` & optional `reason` since minor 18*
 
 Creates a modal high-stakes confirmation dialog sharing the single-question slot across all LTT addons, highlighting Cancel and re-checking eligibility before confirm.
 
-- **Arguments**: `parent` (required frame).
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `parent` (required frame).
+  - `options` (`table`, optional, since minor 18):
+    - `rgb` (`{r, g, b}`, default inherits nearest owner's `popupRgb`, else `{0.055, 0.059, 0.067}`): Backdrop color (`0..1`). Wins over any ancestor `popupRgb`. Read when the confirmation is created. Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
 - **Request fields (`Open(request)`)** (unknown keys are ignored; errors inside `confirm()` propagate after hide):
   - `title` (`string`, required): Dialog title.
-  - `label` (`string`, required): Severity prefix shown in the inline status banner.
-  - `reason` (`string`, required): Warning/consequence explanation shown in the status banner.
+  - `label` (`string`, required): Prefix shown in the status line whenever that line is visible. Still required when `reason` is omitted.
+  - `reason` (`string`, optional when `summary` is given, since minor 18): Warning text shown in the status line. With no `reason`, the status line stays hidden while Confirm is available. Required when `summary` is omitted (`reasonFirst = true`).
   - `confirmTitle` (`string`, required): Confirm button label.
   - `confirm` (`function()`, required): Runs once after re-checking `canConfirm` on click.
   - `summary` (`string`, required unless `reasonFirst = true`): Detailed description text.
@@ -21,9 +24,9 @@ Creates a modal high-stakes confirmation dialog sharing the single-question slot
   - `total` (`string`, default `nil`): Optional pinned summary/cost line above the footer buttons.
   - `cancelTitle` (`string`, default `CANCEL`): Cancel button label.
   - `cancel` (`function()`, default `nil`): Called if dismissed via Cancel, Escape, `Close()`, or hide.
-  - `canConfirm` (`function()`, default always ready): Returns `true` or `false, localizedReason` (turns banner to error tone and disables Confirm).
+  - `canConfirm` (`function()`, default always ready): Returns `true` or `false, why`. When `false, why`, the status line shows `label · why` in error tone and Confirm is disabled.
 - **Returns & controller**: `{frame, status, scroll, total, cancel, confirm, Open(request), Refresh(), Close()}`.
-- **Common reasons**: `parent`, `busy`, `hidden`, `request`, `size`, `cancelled`, `failed`, plus invalid request field names (`reasonFirst`, `title`, `summary`, `label`, `reason`, `confirmTitle`, `total`, `cancelTitle`).
+- **Common reasons**: `parent`, `options`, `rgb`, `busy`, `hidden`, `request`, `size`, `cancelled`, `failed`, plus invalid request field names (`reasonFirst`, `title`, `summary`, `label`, `reason`, `confirmTitle`, `total`, `cancelTitle`).
 
 ---
 
@@ -109,16 +112,19 @@ Creates an alert settings panel combining a live `NewToastStack` sample preview,
 
 ---
 
-## `NewActionMenu(parent)`
-*Since minor 6 · `keepOpen` since minor 15 · `SetOpacity` since minor 17*
+## `NewActionMenu(parent, options)`
+*Since minor 6 · `keepOpen` since minor 15 · `SetOpacity` since minor 17 · `options.rgb` since minor 18*
 
 Creates a screen-clamped, scrollable popup menu mounted on `UIParent` (`FULLSCREEN_DIALOG` strata) with arrow-key, Enter/Space, and Escape navigation outside combat.
 
-- **Arguments**: `parent` (required frame; hiding `parent` closes the menu).
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `parent` (required frame; hiding `parent` closes the menu).
+  - `options` (`table`, optional, since minor 18):
+    - `rgb` (`{r, g, b}`, default inherits nearest owner's `popupRgb`, else `{0.055, 0.059, 0.067}`): Backdrop color (`0..1`). Wins over any ancestor `popupRgb`. Read when the menu is created. Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
 - **Open arguments (`Open(anchor, entries, callback, width?, keepOpen?, restore?)`)**:
   - `anchor` (visible frame), `entries` (nonempty array of `{id, title, section?, mark? ("radio" | "check"), checked? (boolean | function(id)), disabledReason? (string | boolean | function(id))}`), `callback` (`function(id)`), `width` (`number >= 1`, clamped to `[160, screenWidth - 12]`, default `220`), `keepOpen` (`boolean`, keeps menu open and re-renders after click), `restore` (`function()`, called on Escape).
 - **Returns & controller**: `{frame, buttons, scroll, Open(...), Close(), SetOpacity(background, text, icon, edge)}`.
-- **Common reasons**: `parent`, `hidden`, `restore`, `menu`, `section`, `opacity`.
+- **Common reasons**: `parent`, `options`, `rgb`, `hidden`, `restore`, `menu`, `section`, `opacity`.
 
 ---
 

@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 17)
+local lib = stub:NewLibrary("LibThatThat-1.0", 18)
 if not lib then return end
 
 local function invoke(fn, ...)
@@ -482,6 +482,7 @@ local function validCloseStyle(style)
 end
 
 local acquireCopyFrame, palettes, nativeCopy
+local gallery={}
 local function copyContent(kind,title,text,hint)
     if kind ~= "diagnostics" and kind ~= "export" and kind ~= "quick" then return nil,"kind" end
     if not validText(title) or not validText(hint)
@@ -498,12 +499,14 @@ function lib.NewCopyWindow(gui,options)
     local style=options and options.buttonStyle
     if style==nil then style="steel" end
     if not palettes[style] then return nil,"buttonStyle" end
+    if options and options.rgb~=nil and not gallery.rgb(options.rgb) then return nil,"rgb" end
     if options and options.native==true then
         if gui~=nil or (options.closed~=nil and type(options.closed)~="function") then return nil,"options" end
         if options.selectTitle~=nil and not validText(options.selectTitle) then return nil,"selectTitle" end
         if options.compactActions~=nil and type(options.compactActions)~="boolean" then return nil,"compactActions" end
-        return nativeCopy(style,options.closed,options.selectTitle,options.compactActions,closeStyle)
+        return nativeCopy(style,options.closed,options.selectTitle,options.compactActions,closeStyle,options.rgb)
     end
+    if options and options.rgb~=nil then return nil,"rgb" end
     if type(gui) ~= "table" or type(gui.Create) ~= "function" or type(gui.Release) ~= "function" then
         return nil, "AceGUI"
     end
@@ -1118,7 +1121,26 @@ function lib.VersionReport(pins)
     return table.concat(lines, "\n")
 end
 
-local gallery={formRoots=setmetatable({},{__mode="k"})}
+-- Popups follow the nearest owner that names a color. Everything else keeps its default.
+gallery.formRoots=setmetatable({},{__mode="k"})
+gallery.popups=setmetatable({},{__mode="k"})
+gallery.rgb=rgb
+function gallery.colors(o)
+    if o.rgb~=nil and not rgb(o.rgb) then return "rgb" end
+    if o.popupRgb~=nil and not rgb(o.popupRgb) then return "popupRgb" end
+end
+function gallery.popup(parent,options)
+    if options~=nil and type(options)~="table" then return nil,"options" end
+    if options and options.rgb~=nil then
+        if not rgb(options.rgb) then return nil,"rgb" end
+        return options.rgb
+    end
+    local owner=parent
+    while owner do
+        if gallery.popups[owner] then return gallery.popups[owner] end
+        owner=owner.GetParent and owner:GetParent()
+    end
+end
 
 function gallery.validLayout(o)
     return o==nil or type(o)=="table"
@@ -1628,6 +1650,7 @@ function lib.NewCompanionWindow(host, options)
         return nil, "scrollStep"
     end
     if options.background ~= nil and not level(options.background) then return nil, "background" end
+    if options.rgb~=nil and not rgb(options.rgb) then return nil,"rgb" end
     if settings ~= nil and (type(settings) ~= "table" or not validText(settings.title)
         or type(settings.run) ~= "function") then return nil, "settings" end
     if onClose ~= nil and type(onClose) ~= "function" then return nil, "onClose" end
@@ -1660,7 +1683,8 @@ function lib.NewCompanionWindow(host, options)
     f:SetFrameStrata("HIGH")
     f:EnableMouse(true)
     local view = {frame=f, width=width, height=height}
-    local bg = color(f, .06, .08, .11, 1)
+    local tint=options.rgb or {.06,.08,.11}
+    local bg = color(f, tint[1], tint[2], tint[3], 1)
     local edge = stripe(f)
     function view.SetBackground(alpha)
         return lib.ApplySurface({fill=bg, accent=edge}, alpha, 1, 1)
@@ -2445,6 +2469,7 @@ local function windowFrame(host,view,minimum)
     assert(f,surface)
     view.frame,view.surface = f,surface
     roots[f]=host.buttonStyle
+    gallery.popups[f]=host.popupRgb
     windowRoot(f)
     f:SetResizable(true)
     f:SetResizeBounds(340,minimum)
@@ -2995,6 +3020,8 @@ function lib.NewSettingsWindow(host)
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.app) or not validText(host.title)
         or not entriesValid(host.pages) then return nil,"settings" end
+    local tint=gallery.colors(host)
+    if tint then return nil,tint end
     if host.pageOrder~=nil and host.pageOrder~="given" then return nil,"pageOrder" end
     if host.personalProfiles~=nil and type(host.personalProfiles)~="boolean" then return nil,"personalProfiles" end
     if not gallery.validLayout(host.formLayout) then return nil,"formLayout" end
@@ -3251,6 +3278,13 @@ do
         return d
     end
 
+    -- Claims live in the copy that made them. After an upgrade, only that copy can
+    -- vouch for a released owner. Keep its lease so two copies never share an app.
+    local previous=lib.NewSettingsRegistry
+    local function inherit(app,source)
+        local owner=previous and previous()
+        return owner and owner.Register(app,source) and {source=source,lease=owner} or nil
+    end
     function lib.NewSettingsRegistry()
         local ace=stub:GetLibrary("AceConfigRegistry-3.0",true)
         for _,method in ipairs({"GetOptionsTable","RegisterOptionsTable","NotifyChange","RegisterCallback","UnregisterCallback"}) do
@@ -3289,6 +3323,10 @@ do
             local getter=ace:GetOptionsTable(app)
             local claim=claims[getter]
             if getter then
+                if not claim then
+                    claim=inherit(app,source)
+                    claims[getter]=claim
+                end
                 if not claim or not rawequal(claim.source,source) then return nil,"conflict" end
                 if claim.active then
                     if apps[app] and apps[app].getter==getter then return true end
@@ -3715,6 +3753,8 @@ function lib.NewCollectionBrowser(parent,source)
     if not validCloseStyle(source.closeStyle) then return nil,"closeStyle" end
     if source.searchDelay~=nil and not atLeast(source.searchDelay,0) then return nil,"searchDelay" end
     if source.tabStyle~=nil and source.tabStyle~="underline" then return nil,"tabStyle" end
+    if source.rgb~=nil and not rgb(source.rgb) then return nil,"rgb" end
+    if source.background~=nil and not level(source.background) then return nil,"background" end
     local categories=source.categories or {}
     if type(categories)~="table" then return nil,"categories" end
     for _,cat in ipairs(categories) do
@@ -4444,10 +4484,12 @@ function gallery.value(value,id)
     return value
 end
 
-function lib.NewActionMenu(parent)
+function lib.NewActionMenu(parent,options)
     if not parent then return nil,"parent" end
+    local tint,why=gallery.popup(parent,options)
+    if why then return nil,why end
     -- Keep popups outside nested scroll clips. Dismiss with the owning control.
-    local f,surface=lib.NewPanel(UIParent)
+    local f,surface=lib.NewPanel(UIParent,tint)
     if parent~=UIParent then parent:HookScript("OnHide",function() f:Hide() end) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:Hide()
@@ -4611,9 +4653,9 @@ end
 function lib.PickColor(original,accept,preview)
     local p=_G.ColorPickerFrame
     if not rgb(original) or type(accept)~="function" or not p or not p.GetColorRGB
-        or not (p.SetupColorPickerAndShow or p.SetColorRGB) then return false,"picker" end
+        or not (p.SetupColorPickerAndShow or p.SetColorRGB) then return nil,"picker" end
     if lib.cancelColor then lib.cancelColor() end
-    if p:IsShown() then return false,"busy" end
+    if p:IsShown() then return nil,"busy" end
     local before={original[1],original[2],original[3]}
     local focus=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
     if focus then focus:ClearFocus() end
@@ -4659,7 +4701,7 @@ function lib.PickColor(original,accept,preview)
         end
         ready=true
     end)
-    if not ok then cancel(); return false,why end
+    if not ok then cancel(); return nil,why end
     return true,cancel
 end
 
@@ -4719,8 +4761,10 @@ local function field(parent,o,inline)
     end
     if kind=="color" and o.pick~=true and type(o.pick)~="function" then return nil,"picker" end
     if o.buttonStyle~=nil and not palettes[o.buttonStyle] then return nil,"buttonStyle" end
+    if o.popupRgb~=nil and not rgb(o.popupRgb) then return nil,"popupRgb" end
     local f=CreateFrame("Frame",nil,parent)
     roots[f]=o.buttonStyle
+    gallery.popups[f]=o.popupRgb
     local view={frame=f,inputs={}}
     local controls=CreateFrame("Frame",nil,f)
     local title=label(f,"GameFontHighlight",o.title,0,6,100)
@@ -5567,6 +5611,8 @@ function lib.NewWindow(host)
     if type(host)=="table" and not validCloseStyle(host.closeStyle) then return nil,"closeStyle" end
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.title) or type(host.render)~="function" then return nil,"window" end
+    local tint=gallery.colors(host)
+    if tint then return nil,tint end
     if host.actions and type(host.actions)~="table" then return nil,"actions" end
     if host.compactActions~=nil and type(host.compactActions)~="boolean" then return nil,"compactActions" end
     local primary
@@ -5792,8 +5838,8 @@ end
 
 -- A snapshot leases one reusable LTT window per host. Closing removes the
 -- text from both the editor and its measurement region before notifying.
-nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
-    local controller,host={}, {buttonStyle=style,compactActions=compactActions,closeStyle=closeStyle}
+nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle,tint)
+    local controller,host={}, {buttonStyle=style,compactActions=compactActions,closeStyle=closeStyle,rgb=tint}
     local window,field,content,hint,width,busy,active,failed
     local function read() return content or "" end
     function controller.IsOpen() return active~=nil end
@@ -5812,7 +5858,7 @@ nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
     function host.status() return hint or "" end
     function host.render(body,w,_,available)
         if not field then
-            field=assert(lib.NewMultiline(body,{mode="history",get=read}))
+            field=assert(lib.NewMultiline(body,{mode="history",get=read,rgb=tint}))
             field.frame:SetPoint("TOPLEFT")
         end
         width=w
@@ -5875,9 +5921,11 @@ nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
     return controller
 end
 
-function lib.NewConfirmation(parent)
+function lib.NewConfirmation(parent,options)
     if not parent then return nil,"parent" end
-    local f=lib.NewPanel(parent)
+    local tint,why=gallery.popup(parent,options)
+    if why then return nil,why end
+    local f=lib.NewPanel(parent,tint)
     f:Hide()
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetToplevel(true)
@@ -5921,7 +5969,9 @@ function lib.NewConfirmation(parent)
         if r.reasonFirst~=nil and type(r.reasonFirst)~="boolean" then return "reasonFirst" end
         for _,field in ipairs({"title","summary","label","reason","confirmTitle","total","cancelTitle"}) do
             local value=r[field]
-            if not ((field=="total" or field=="cancelTitle" or (field=="summary" and r.reasonFirst)) and value==nil)
+            local optional=field=="total" or field=="cancelTitle" or (field=="summary" and r.reasonFirst)
+                or (field=="reason" and r.summary~=nil)
+            if not (optional and value==nil)
                 and not validText(value) then return field end
             if ticket and ticket[field]~=value then ticket.id={};ticket[field]=value end
         end
@@ -5959,22 +6009,25 @@ function lib.NewConfirmation(parent)
             title:SetWidth(width)
             title:SetText(r.title)
             local y=title:GetStringHeight()+12
+            local text=why or r.reason
+            status.frame:SetShown(text~=nil)
             local function message()
                 status.frame:ClearAllPoints()
                 status.frame:SetPoint("TOPLEFT",0,-y)
-                y=y+status.Render(width,ready==true and "warning" or "error",r.label,why or r.reason)
+                y=y+status.Render(width,ready==true and "warning" or "error",r.label,text)
             end
-            if r.reasonFirst then message() end
+            local lead=r.reasonFirst and text
+            if lead then message() end
             detail:SetShown(r.summary~=nil)
             if r.summary then
-                if r.reasonFirst then y=y+12 end
+                if lead then y=y+12 end
                 detail:ClearAllPoints()
                 detail:SetPoint("TOPLEFT",0,-y)
                 detail:SetWidth(width)
                 detail:SetText(r.summary)
                 y=y+detail:GetStringHeight()
             end
-            if not r.reasonFirst then y=y+12; message() end
+            if text and not lead then y=y+12; message() end
             return y
         end
         local extent=measure(w)
@@ -7056,6 +7109,7 @@ local function selectionControl(parent,o)
     local bareIcon=quiet or tabs or (kind=="icon" and not o.outline)
     local f=CreateFrame("Frame",nil,parent)
     roots[f]=o.buttonStyle
+    gallery.popups[f]=o.popupRgb
     local v={frame=f,buttons={}}
     local width,scope,focused,caption,buttonHeight,blocked
     if kind=="button" then
@@ -7294,6 +7348,7 @@ end
 function lib.NewControl(parent,o)
     if not parent or type(o)~="table" then return nil,"control" end
     if o.buttonStyle~=nil and not palettes[o.buttonStyle] then return nil,"buttonStyle" end
+    if o.popupRgb~=nil and not rgb(o.popupRgb) then return nil,"popupRgb" end
     local fields={text=true,number=true,money=true,check=true,range=true,color=true,stepper=true,search=true}
     local build=fields[o.kind] and entryControl or selectionControl
     local v,why=build(parent,o)
@@ -8116,7 +8171,8 @@ function lib.NewDrawer(parent,o)
     if (o.sideWidth~=nil and not atLeast(o.sideWidth,200))
         or (o.minListWidth~=nil and not atLeast(o.minListWidth,100))
         or (o.minHeight~=nil and not atLeast(o.minHeight,100)) then return nil,"size" end
-    local f=lib.NewPanel(parent)
+    if o.rgb~=nil and not rgb(o.rgb) then return nil,"rgb" end
+    local f=lib.NewPanel(parent,o.rgb)
     f:Hide()
     if o.sideWidth then f:SetPoint("TOPRIGHT") else f:SetAllPoints(parent) end
     f:SetFrameLevel(parent:GetFrameLevel()+20)
@@ -8922,11 +8978,12 @@ do
         for _,key in ipairs({"nextField","escape","cancel","disabled","textAlpha"}) do
             if o[key]~=nil and type(o[key])~="function" then return nil,key end
         end
+        if o.rgb~=nil and not rgb(o.rgb) then return nil,"rgb" end
         local height=o.height or (paste and 112)
         if height and not atLeast(height,48) then return nil,"height" end
         local initialHeight,available=height
         local f=CreateFrame("Frame",nil,parent)
-        local panel,surface=lib.NewPanel(f)
+        local panel,surface=lib.NewPanel(f,o.rgb)
         panel:SetPoint("TOPLEFT")
         local scroll,body
         if height then scroll,body=viewport(panel) end
@@ -9662,11 +9719,15 @@ do
                 and (not item.target or target~=nil and rawequal(item.target(),target))
         end
         local function ready()
-            if not current() then return false end
-            local ok,value=entry.Read("hidden")
-            if not ok or value then return false end
-            ok,value=entry.Read("disabled")
-            return ok and not value and current()
+            local stale=strings.stale or "Selection changed. Try again."
+            if not current() then return false,stale end
+            for _,key in ipairs({"hidden","disabled"}) do
+                local ok,value=entry.Read(key)
+                if not ok then return false,stale end
+                if value then return false,item.reason or strings.disabled or "This action is no longer available." end
+            end
+            if not current() then return false,stale end
+            return true
         end
         local function run()
             if ready() then
@@ -9689,9 +9750,10 @@ do
         if not validText(question) then return state.fail("confirmText") end
         if not ready() then return state.fail("stale") end
         local form=state.form
-        form.prompt=form.prompt or assert(lib.NewConfirmation(form.frame))
+        -- The form scrolls and would clip the question. The window does not.
+        form.prompt=form.prompt or assert(lib.NewConfirmation(state.window.frame))
         return form.prompt.Open({title=item.title,summary=question,confirmTitle=item.confirmTitle or item.title,
-            label=strings.unavailable or "Unavailable",reason=strings.stale or "Selection changed. Try again.",
+            label=strings.unavailable or "Unavailable",
             canConfirm=ready,confirm=run})
     end
 
@@ -9841,6 +9903,7 @@ do
                 end
                 pages[body]=state
             end
+            state.window=window
             window.OnLeave(state.leave)
             local owner=host.scope and host.scope()
             for _,item in ipairs(state.items) do

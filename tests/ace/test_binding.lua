@@ -335,3 +335,60 @@ ct.test("direct settings actions reject owner changes before a delayed refresh",
     button:Click()
     ctx.eq(writes,0)
 end)
+
+ct.test("#78 a registered action explains a block only while it is blocked",function(ctx)
+    local cases={
+        {app="AskDefault",stale="Unavailable · Selection changed. Try again.",
+            off="Unavailable · This action is no longer available."},
+        {app="AskTranslated",strings={unavailable="Nicht verfügbar",stale="Auswahl geändert.",disabled="Gesperrt."},
+            stale="Nicht verfügbar · Auswahl geändert.",off="Nicht verfügbar · Gesperrt."},
+        {app="AskReason",reason="Wait for the scan.",stale="Unavailable · Selection changed. Try again.",
+            off="Unavailable · Wait for the scan."},
+    }
+    for _,case in ipairs(cases) do
+        local target,owner,disabled,writes="Bank alt","One",false,0
+        local opts={scope=function()return owner end,strings=case.strings}
+        local w,b=setup(case.app,{type="group",name="Plans",args={remove={type="execute",name="Remove plan",
+            confirm=true,confirmText="Delete the plan?",disabled=function()return disabled end,
+            func=function()writes=writes+1 end}}},
+            {{bind={"remove"},target=function()return target end,reason=case.reason}},opts)
+        assert(w.form,opts.error)
+        local function ask()
+            ctx.click(w.form.rows[1].buttons[1])
+            local p=assert(w.form.prompt)
+            ctx.ok(p.frame:IsVisible() and p.confirm:IsEnabled())
+            ctx.eq(p.status.frame:IsShown(),false,"no failure text while valid")
+            return p
+        end
+        local function blocked(p,text)
+            p.Refresh()
+            ctx.ok(p.status.frame:IsVisible() and not p.confirm:IsEnabled())
+            local found
+            for _,region in ipairs({p.status.frame:GetRegions()}) do
+                if region.GetText and region:GetText()==text then found=true end
+            end
+            ctx.ok(found,text)
+            p.confirm:Click()
+        end
+        local p=ask()
+        -- A scrolling ancestor would clip the title and consequence.
+        local parent=p.frame:GetParent()
+        while parent do
+            ctx.ok(parent:GetObjectType()~="ScrollFrame","outside the scroll area")
+            parent=parent:GetParent()
+        end
+        target="Other"; blocked(p,case.stale); target="Bank alt"
+        owner="Two"; blocked(p,case.stale); owner="One"
+        disabled=true; blocked(p,case.off); disabled=false
+        p.Refresh()
+        ctx.eq(p.status.frame:IsShown(),false,"text clears when valid again")
+        ctx.click(p.cancel)
+        ctx.eq(writes,0)
+        p=ask()
+        ctx.click(p.confirm)
+        p.confirm:Click()
+        ctx.eq(writes,1)
+        w.Close()
+        b.Release()
+    end
+end)
