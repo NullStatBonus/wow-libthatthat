@@ -245,7 +245,8 @@ ns.entries={
         assert(own.Register(name,"shift",1,function(_,held)
             draws=draws+1
             note(held and "R" or "r")
-            if held then down=down+1 else up=up+1 end
+            -- The game can rebuild a new tooltip by itself, so an open tooltip only counts once Shift is down.
+            if held then down=down+1 elseif down>0 then up=up+1 end
             return {heading=held and "Shift is down" or "Hold Shift, then let go"}
         end))
         local function draw()

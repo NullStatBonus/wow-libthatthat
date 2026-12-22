@@ -117,6 +117,26 @@ ct.test("pair/plan a new run drops what the last one left waiting",function(ctx)
     ctx.ok(table.concat(ctx.reports(),"\n"):find("following.look=ok",1,true),"the new run cannot start a case")
 end)
 
+-- A live Era client rebuilt the tooltip 8 ms after it opened, long before Shift.
+ct.test("pair/plan the Shift check counts only redraws after Shift goes down",function(ctx)
+    local function play(early,late)
+        ctx.run("start",{plan="Shift",addon="LTTPrior"})
+        LTTPrior.entries.shift()
+        ctx.advance(1)
+        if early then LTTPriorTooltip:SetHyperlink("item:6948") end
+        ctx.modifier("shift",true);ctx.advance(1)
+        ctx.modifier("shift",false)
+        if late then LTTPriorTooltip:SetHyperlink("item:6948") end
+        ctx.advance(1)
+        local found
+        for _,line in ipairs(ctx.reports()) do found=line:match("shift%.draws=(.*)$") or found end
+        ctx.run("end",{addon="LTTPrior"})
+        return found
+    end
+    ctx.eq(play(true),"1 down, 1 up","the game rebuilt the tooltip before Shift")
+    ctx.eq(play(false,true),"1 down, 2 up","an extra redraw after Shift still fails")
+end)
+
 -- The build carries one planted bug. Its check must fail, and for the right reason.
 ct.test("pair/fault the planted bug fails its check",function(ctx)
     local key,text=ctx.ns.fault,ctx.ns.symptom
