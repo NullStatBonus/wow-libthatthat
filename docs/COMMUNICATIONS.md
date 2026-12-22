@@ -34,7 +34,7 @@ reply(L["Selected 20 × "], {link = itemLink})
 
 ## Run locally
 
-Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits must both be present. For review commits outside the default branch, fetch the corresponding PR refs in the audit table.
+Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits must both be present. For review commits outside the default branch, fetch the corresponding PR refs before running locally.
 
 | Sibling folder | Git commit | Role |
 | --- | --- | --- |

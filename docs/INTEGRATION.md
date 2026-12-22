@@ -18,7 +18,7 @@ See [shared presentation](SHARED.md) for minor 10 capabilities, lifecycle and fa
 
 See [starter and packaging](TOOLING.md) for a complete project. Generated Versions.lua exposes `local lib, minorOrReason = ns.LTTProvider(9, "NewControl")`. Check at use time. Failure returns nil and `missing`, `older` or the missing method name. Disable only the affected feature. For diagnostics, add `features={{id="exact",method="NewFieldRow",minimum=9,title="Exact editing"}}` to the LTT pin in memory before passing pins to NewAbout and VersionReport. Localize titles. Source and SHA describe the embedded copy. Active provenance remains unknown.
 
-Use one reviewed pin and ship one complete change per addon. The preview shows the requested product experience. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
+Use one reviewed pin and ship one complete change per addon. The shared library implements presentation primitives. Each addon session supplies its domain-specific pages, content and actions.
 
 ## Choose the settings entry point
 
@@ -93,7 +93,7 @@ The icon argument is a texture ID or path. Resolve item icons in the host. Build
 | `LibraryVersions(pins)` | Fresh rows with major, embedded, active, status, embedded revision and file sha256. Status is matching, newer, older or missing. Never derive a loaded commit from a minor. |
 | `VersionReport(pins)` | Generate multiline diagnostic text with embedded SHA-256, known source revision, active minor and comparison status. |
 | `NewAbout(parent, width, pins, strings)` | Width ≥180. First pin stays visible. Toggle shows module minors and known source revision. Refresh() queries LibStub again. Use the page scope for addon version. |
-| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [items, surface and move](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) and copy contract. |
+| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [items, surface and move](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) and [diagnostics, copy and logging](../skills/ltt-addon-quickstart/references/api/diagnostics-and-comms.md). |
 
 Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented inputs normally return nil and a reason. Native frame failures and host callback errors may throw. Surface failures can leave partial updates. Redraw from the authoritative profile. Apply the user's existing opacity and display preferences before defaults. Show alternative vendor arrows, Shift explanations and trade decisions in host code.
 
@@ -140,7 +140,7 @@ Minor 4 adds `NewTutorial(parent, width, steps, strings, onStep, onClose)`. Crea
 - Next is visible by default. Call `Advance(id)` to let the highlighted control advance the same step. Set `action=true` only for steps that require a confirmed host action and hide Next. Wrong IDs, repeated confirmations and inactive calls return false.
 - Optional `onStep(id, index)` runs before anchoring, including on Back. Restore the host page there or call Skip if the target is unavailable. Optional `onClose(completed, id)` runs after detaching. The host decides whether to remember completion.
 
-[SellThat adapter](../samples/SellThatTutorial.lua) uses Report.lua’s Today cards in order (1 Sell Your Bags, 2 Buy to Vendor, 3 Buy to Resell). Load after LibStub and the library. Create a guide with `local guide = ns.NewReportTutorial(reportFrame, v, i)` once the report is built. Start from the selected card’s visible page with `if guide then guide.Start() end`. Next opens the report through TodayReview. To also support Review as a shortcut, in that card’s existing Review callback, call `v:TodayReview(page, card.itemID)` first, then `if guide and v.page == page then guide.Advance("review") end`. Keep one guide active per report. The adapter points at the existing Profit header. The offline mockups add a practice exercise there.
+[SellThat adapter](../samples/SellThatTutorial.lua) uses Report.lua’s Today cards in order (1 Sell Your Bags, 2 Buy to Vendor, 3 Buy to Resell). Load after LibStub and the library. Create a guide with `local guide = ns.NewReportTutorial(reportFrame, v, i)` once the report is built. Start from the selected card’s visible page with `if guide then guide.Start() end`. Next opens the report through TodayReview. To also support Review as a shortcut, in that card’s existing Review callback, call `v:TodayReview(page, card.itemID)` first, then `if guide and v.page == page then guide.Advance("review") end`. Keep one guide active per report. The adapter points at the existing Profit header.
 
 ## About and diagnostics
 
@@ -153,7 +153,7 @@ Keep LibThatThat visible without a command. The expanded list must include every
 ## Release checklist
 
 - [ ] Link the initial audit. Match each finding to the shipped change, a retained exception or an open gap with a safe fallback. Record offline and native results separately for both clients.
-- [ ] Review the addon issue, OpenSpec change, approved scenes and current profile behavior. Include all required settings, notifications, positioning, About and diagnostics in the same release.
+- [ ] Review the addon issue, OpenSpec change, approved mockups and current profile behavior. Include all required settings, notifications, positioning, About and diagnostics in the same release.
 - [ ] Package independently on both clients. Test both mixed-version orders, disabled peers and reload. Compare embedded metadata with actual files, then open About and export diagnostics after a later upgrade.
 - [ ] Exercise long translations, small UI scales, keyboard and mouse, profile changes, combat, stale callbacks, canceled and confirmed moves, notification expiry and clipboard fidelity. Check for taint and unexpected writes.
 - [ ] Run native regression tests, offline fixtures and independent Conftest holdouts. Report screenshots, measured overhead and outstanding live checks. Preserve data and settings through rollback.

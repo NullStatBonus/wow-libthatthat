@@ -42,8 +42,11 @@ with TemporaryDirectory() as temp:
     main = addon / "Main.lua"
     source = main.read_text()
     assert indent(profiles, " " * 12) in source
-    main.write_text("\n".join((source, supplies, days, report, scan, "")))
-    copyfile(HERE / "test_tasks.lua", tests / "test_tasks.lua")
+    recipes = re.findall(r"```lua\n(.*?)\n```", (installed / "references/recipes.md").read_text(), re.S)
+    assert len(recipes) == 5
+    main.write_text("\n".join((source, supplies, days, report, scan, *recipes, "")))
+    for test in ("test_tasks.lua", "test_recipes.lua"):
+        copyfile(HERE / test, tests / test)
     check(*command)
     review = project / "review.zip"
     check(*verify, "--package", review)

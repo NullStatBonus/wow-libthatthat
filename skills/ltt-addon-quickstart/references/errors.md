@@ -1,0 +1,293 @@
+# Error Reasons Reference
+
+LibThatThat functions return `nil, reason` on failure (except `PickColor`, which returns `false, reason`). Wrap constructors in `assert(...)` only for fixed, hard-coded inputs. Treat runtime reasons such as `busy`, `stale`, `combat`, `hidden`, `disabled`, `locked`, `unavailable`, `cancelled`, and `pending` as normal control-flow outcomes and handle them at the call site.
+
+Some dynamic validations also return an invalid option or field key name directly (for example, `NewLogger` callback keys, `NewMove` callback keys, `NewAbout`/`NewTutorial` missing string keys, `NewConfirmation` invalid request field names, `NewTracker.Refresh` row errors, or `ApplySurface` role names). The tables below cover every literal reason string returned by `LibThatThat-1.0.lua`.
+
+---
+
+## Loading & dependencies
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `LibStub 2 required` | `LibThatThat-1.0.lua` loaded without a valid `LibStub` minor `>= 2`. | Load `Libs/LibStub/LibStub.lua` before `LibThatThat-1.0.lua` in both `.toc` files. |
+| `Ace3` | Non-native `NewSettingsWindow` could not find `AceGUI-3.0`, `AceConfigRegistry-3.0`, and `AceConfigDialog-3.0` with required methods. | Pass `native = true` with rendered pages, or load those three Ace3 libraries before opening settings. |
+| `AceConfigRegistry-3.0` | `NewSettingsRegistry` could not find `AceConfigRegistry-3.0` with all required methods. | Load `AceConfigRegistry-3.0` before calling `NewSettingsRegistry`, or use direct `NewFormPage` items. |
+| `AceDBOptions-3.0` | `ProfileOptions` could not find `AceDBOptions-3.0` or `db:GetProfiles`. | Use `NewProfilesPage` instead, or pass a valid AceDB object with `AceDBOptions-3.0` loaded. |
+| `AceGUI` | Legacy `NewCopyWindow(gui)` received a `gui` without `Create` and `Release`. | Pass `nil, {native = true}` on minor 17, or pass the loaded `AceGUI-3.0` table. |
+| `NewProfilesPage required` | `NewSettingsWindow` tried to route a `profiles` page/path through legacy fallback. | Mount the descriptor from `NewProfilesPage(host)` for Profiles. |
+
+---
+
+## Runtime state & lifecycle
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `busy` | Re-entrant or overlapping operation: `NewLogger` called from inside `onChange`/`onError`/`setDebug`; `NewMove.Begin` during transition; `NewCopyWindow` Show/Close while busy or a decision dialog is open; `NewSettingsWindow` Close/Select/Open while leaving a page; `NewSettingsLauncher` while publishing/activating; `NewSettingsRegistry` Resolve/CommitIf re-entrancy; `NewWindow({decision = true})` or `NewConfirmation` while another decision is open; `NewDrawer.Open` while already open; `NewMultiline.Cancel` during commit. | Defer or ignore re-entrant calls; wait for the active decision, drawer, or callback to finish. |
+| `stale` | State changed before commit: `NewLogger` entries table replaced or `confirmClear` token superseded; `NewSettingsRegistry` revision, tree, option descriptor, or `CommitIf` guard changed. | Re-read current state or re-resolve the binding and ask the player to confirm again. |
+| `combat` | `InCombatLockdown()` is active during `NewSettingsLauncher` publish/Activate or `NewIconOverlay` attach/Update on a protected frame. | Defer launcher or protected overlay work until `PLAYER_REGEN_ENABLED`. |
+| `hidden` | Target or parent is not visible: `NewSettingsWindow.Reveal` (missing scroll/widget or unmounted/hidden frame); `NewSettingsRegistry` commit on hidden option; `NewActionMenu.Open` while opacity text is `0`; `NewWindow({decision = true}).Open` or `NewConfirmation.Open` while parent is hidden. | Show the parent/target before opening or revealing, or skip the action while hidden. |
+| `disabled` | Action or option is disabled: `NewSettingsWindow.Reveal` on a disabled Ace widget; `NewSettingsRegistry` commit on an option whose `disabled` (or post-validate `hidden`/`disabled`) is truthy. | Respect the disabled state and refresh UI before retrying. |
+| `locked` | `NewMove` checked `host.locked()` and it did not return `false`. | Unlock the frame before calling `move.Begin()` or `move.Done()`. |
+| `inactive` | `NewMove.Done` or `Cancel` was called while busy, inactive, or with a stale session token. | Pass the active token returned by `Begin()` once per session. |
+| `pending` | `NewSettingsLauncher` tried to close Blizzard's `SettingsPanel`, but it remained shown (for example, unsaved Blizzard prompt). | Let the player dismiss Blizzard's Game Settings panel, then activate again. |
+| `cancelled` | `NewConfirmation.Refresh` noticed the dialog was closed or replaced while `canConfirm` ran. | Treat the confirmation as cancelled and do not proceed. |
+| `closed` | Native `NewCopyWindow.SelectAll` called while closed, or `closed` callback threw during `Close()`. | Call `SelectAll` only while `IsOpen()` is true, and fix errors in the `closed` callback. |
+| `released` | `NewSettingsRegistry` method called after `Release()`, or `NewIconOverlay.Update` called after `Release()`. | Do not reuse a released controller; create a new one if needed. |
+| `failed` | `NewWindow({decision = true})` `Refresh`/`Open` caught a render error, or `NewConfirmation` layout/refresh failed. | Inspect the render or `canConfirm` callback for thrown errors and keep a safe fallback. |
+| `rejected` | Host callback returned `false` in `invoke` (`NewMove`, `NewLogger.HandleCommand`) or `NewSettingsRegistry` `set`/`func` returned `false`. | Surface or log the host rejection; do not assume the change persisted. |
+| `unavailable` | `NewSettingsLauncher` lacked Blizzard `Settings` registration APIs, entered combat, lost its active view, or targeted an invisible/unknown key. | Keep the addon's slash command working as the fallback opener. |
+| `unsupported` | `NewSettingsRegistry` encountered a `tristate` field or unsupported option type; `NewTooltipSections.Attach` found neither `TooltipDataProcessor` nor `OnTooltipSetItem`. | Use supported option types (no tristate) and attach only to tooltips supporting item hooks. |
+| `owner` | `NewMove` checked `host.owner()` and received `nil`, `false`, or a token different from the session's starting owner. | Return a stable non-nil/non-false owner token while a move session is active. |
+
+---
+
+## Common frames, layout, focus & styling
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `parent` | Missing or invalid `parent`/`root` frame in `SetButtonStyle` (rejects `UIParent` or missing `GetParent`), `NewActionMenu`, `NewProgress`, `NewStatus`, `NewConfirmation`, `NewScrollArea`, or `NewSectionHeading`. | Pass a valid addon frame (never `nil`, and never `UIParent` for `SetButtonStyle`). |
+| `size` | Dimension or opacity out of bounds: `NewProgress.Render`/`RenderSegments`, `NewConfirmation` viewport too small, `NewControl.Resize` (`< 24x16`), `NewScrollArea.Refresh` (`< 48x48`), `NewScrollbar.Refresh` (`h < 32`), `NewChart.Render` (`< 6x6` or bad opacity), `NewDataTable.Render` (`w < 100`, `h < 2*rowHeight+48`, sortable column `< 26`), `NewList.Render` (`w < 100`, `h < 24`), `NewDrawer` (`sideWidth < 200`, `minListWidth < 100`, `minHeight < 100`). | Pass dimensions and offsets meeting the component's documented minimums. |
+| `width` | Width below minimum: `NewToastStack.SetWidth` (`< 120`), `NewAbout.Refresh` (`< 180`), `NewFieldRow.Layout` compact width too small, `NewNotificationPreview.Refresh`, `NewControl.Refresh` (below kind minimum), `NewCommandList.Refresh` (`< 40`), `NewForm.Refresh` (`< 120`), `NewSoundPicker.Refresh` (`< 64`), `NewMultiline.Refresh` (`< 120`). | Provide at least the minimum width for that component. |
+| `height` | Height invalid or too small: `NewCompanionWindow` content area `< 48`, `NewDataTable` `rowHeight < 18`, `NewList` `measure` returned `< 16` or non-finite, `NewDrawer.Refresh` `render` returned `< 0`, `NewMultiline` `height < 48` or negative `availableHeight`. | Increase window/row height or return a finite height `>=` the minimum from `measure`/`render`. |
+| `bounds` | `CapturePosition` or `FitPosition` received an invalid anchor point, missing/equal frames, or invalid/non-positive scale/dimensions. | Pass distinct laid-out frames with positive effective scale and a valid anchor point name. |
+| `position` | `CapturePosition` got non-finite screen coordinates, or `FitPosition` received a non-table `saved` or non-finite `saved.x`/`saved.y`. | Ensure frames are anchored before capturing and `saved` contains finite `x` and `y`. |
+| `focus` | Target cannot take focus (hidden, covered by a modal, in combat, disabled, keyboard focus elsewhere, or invalid index/ID) in `NewFieldRow.Focus`, `NewWindow.FocusAction`, `NewTracker.Focus`/`FocusSearch`, `NewControl.Focus`, `NewDataTable`/`NewList.Focus`, or `NewMultiline.Focus`/`SelectAll`. | Check visibility, enabled state, and combat before calling `Focus`; ignore when blocked. |
+| `surface` | `ApplySurface` received a non-table `targets` or an opacity outside `0..1`. | Pass a targets table and numbers in `[0, 1]` for `background`, `text`, `icon`, and optional `edge`. |
+| `opacity` | `SetOpacity` received channel values outside `0..1`. | Pass numbers in `[0, 1]` for `background`, `text`, `icon`, and optional `edge`, or call with no arguments to reset. |
+| `panel` | `NewPanel` received missing `parent` or `rgb` not a 3-number `{r, g, b}` table in `0..1`. | Pass a valid `parent` and omit `rgb` or supply `{r, g, b}` with each value in `[0, 1]`. |
+| `color` | `FormatChatLine` `color` not `false` or 6-digit hex; `NewPanel` `SetEdgeColor` channel outside `0..1`; `NewChart` series `color` not valid `{r, g, b}` in `0..1`. | Use 6 hex digits (or `false`) for chat lines, and `{r, g, b}` values in `[0, 1]` for panels and charts. |
+| `buttonStyle` | Unrecognized `buttonStyle` in `NewCopyWindow`, `SetButtonStyle`, `NewCompanionWindow`, `NewSettingsWindow`, `NewFieldRow`, `NewWindow`, or `NewControl`. | Use `"steel"`, `"outline"`, `"gold"`, or `nil`. |
+| `closeStyle` | Unrecognized `closeStyle` in `NewCopyWindow`, `NewCompanionWindow`, `NewSettingsWindow`, `NewCollectionBrowser`, or `NewWindow`. | Use `"slate"`, `"blizzard"`, or `nil`. |
+| `close` | `NewCloseButton` received invalid `parent` (or `UIParent`), missing `onClose` function, bad `closeStyle`, or non-finite `inset`; or `NewTracker.Anchor` got a non-function `close` callback. | Pass a valid non-`UIParent` frame and function `onClose`/`close`. |
+| `background` | `NewCompanionWindow` `options.background` is not a number in `0..1`. | Omit `background` (defaults to `0.96`) or pass a number in `[0, 1]`. |
+| `outline` | `NewTracker` `options.outline` or `SetOutline` argument is not a boolean, or `NewControl` set `outline` on a non-`"icon"` kind or non-boolean value. | Pass a boolean, and only use `outline` on `NewTracker` or `NewControl({kind = "icon"})`. |
+| `emphasis` | `NewWindow` action combined `emphasis` with `primary` or used a value other than `"secondary"`; `NewControl` used an unsupported `emphasis` for that `kind`. | Use `"secondary"` on non-primary buttons/dropdowns/multi, `"quiet"` on button/dropdown, or `"plain"` on button. |
+| `accent` | `NewControl` set `accent` on a kind other than `"button"` or passed an invalid `{r, g, b}` table. | Only pass `accent = {r, g, b}` (`0..1`) on `kind = "button"`. |
+| `style` | `FormatChatLine` title table contained forbidden `style` key; `NewToastStack.Render` or `NewNotificationPreview.Refresh` received a non-table `style`, bad `scale` (`< 0.001` or `width/scale < 60`), or invalid color/tint `{r, g, b}`. | Remove `style` from `FormatChatLine`, and pass a valid style table with positive `scale` and `0..1` colors. |
+
+---
+
+## Windows, companions, drawers & pages
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `window` | `NewCompanionWindow` got invalid `host`, `options`, `title`, `width < 320`, `height < 120`, or non-boolean `scroll`/`status`; `NewWindow` got non-table `host`, blank `title`, or non-function `render`. | Provide valid host/options tables, nonempty `title`, valid dimensions, and a `render` function. |
+| `decision` | `NewWindow` `host.decision` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `minHeight` | `NewWindow` `host.minHeight` is not a number `>= 120`. | Omit `minHeight` (defaults to `270`) or pass a number `>= 120`. |
+| `compactActions` | `NewCopyWindow` or `NewWindow` `compactActions` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `action` | `NewActions` / `NewCompanionWindow` action entry failed `{id, title, run}` validation; `NewWindow` action entry lacked nonempty `title` or function `run`. | Give every action a nonempty `title`, function `run`, and unique `id` where required. |
+| `actions` | `NewLogger.HandleCommand` received non-table `actions`; `NewActions`/`NewCompanionWindow` lacked `parent`, non-empty `actions`, or width `>= 96 * #actions - 8`; `NewWindow`/`NewNotificationPreview` got non-table or invalid `actions`; `NewInlineActions` lacked valid `parent`, `saveTitle`, `cancelTitle`, `save`, or `cancel`. | Pass a valid `actions` table with enough width and all required fields/callbacks. |
+| `primary` | `NewWindow` action had non-boolean `primary` or more than one action set `primary = true`. | Set `primary = true` on at most one footer action. |
+| `header` | `NewCompanionWindow` `headerHeight < 1`, or `NewDataTable.FocusHeader` called with an unknown/non-sortable column ID. | Pass `headerHeight >= 1`, and call `FocusHeader` only with a `sortable = true` column ID. |
+| `detail` | `NewCompanionWindow` `detailHeight < 1`. | Omit `detailHeight` or pass a number `>= 1`. |
+| `scrollStep` | `NewCompanionWindow` set `scrollStep` without `scroll = true` or with value `< 1`. | Set `scroll = true` and `scrollStep >= 1`. |
+| `onClose` | `NewCompanionWindow` `options.onClose` is neither `nil` nor a function. | Pass a function or omit `onClose`. |
+| `drawer` | `NewDrawer` lacked valid `parent`, `options`, nonempty `back`, or function `render`; `Open` got blank `title`, `nil` `id`, or hidden `parent`. | Pass valid constructor options and open only with non-nil `id`, nonempty `title`, and visible `parent`. |
+| `back` | `NewSettingsWindow.Back()` called when no `Reveal` return callback is stacked. | Call `Back()` only after a `Reveal(..., restore)` call. |
+| `tabs` | `NewCompanionWindow` `tabs` invalid, too narrow for `96 * #tabs - 8`, or missing `onTab`; `NewTabbedPage` got invalid `id`/`title`/`tabs`, `"profiles"` ID, non-function `scope`, or only one of `get`/`set`. | Provide valid unique tabs, enough width, `onTab` (companion), and paired `get`/`set` (tabbed page). |
+| `tab` | `NewTabbedPage` tab entry lacked a `render` function or used a `"profiles"` ID/path. | Give every tab a `render` function and never route `"profiles"` through a tab. |
+| `tabStyle` | `NewCollectionBrowser` or `NewControl` set `tabStyle` to a value other than `"underline"` (or on a non-`"tabs"` control). | Use `tabStyle = "underline"` only on `NewCollectionBrowser` or `NewControl({kind = "tabs"})`. |
+| `providers` | `IntegrationPages` received blank `title`, non-table `providers`, invalid provider entries (`id`, `title`, `description`), or `options` without boolean `direct`. | Pass nonempty `title`, valid provider entries, and optional `{direct = boolean}`. |
+| `heading` | `NewSectionHeading.Render` got `width < 24` or blank `text`. | Pass `width >= 24` and a nonempty string `text`. |
+| `commands` | `NewCommandList` lacked `parent` or received non-table `entries`. | Pass a valid `parent` frame and an array of `{command, help}` pairs. |
+| `command` | A `NewCommandList` entry was not a table with two nonempty strings `{v[1], v[2]}`. | Ensure every entry is `{commandText, helpText}` with nonempty strings. |
+
+---
+
+## Settings window, launchers & profiles
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `settings` | `NewSettings` lacked valid `parent`, `width >= 400`, or valid `pages` with `scope`; `NewCompanionWindow` `settings` lacked `{title, run}`; `NewSettingsWindow` lacked valid `host`, `app`, `title`, or `pages`; `NewWindow` action had non-boolean `settings` or combined `settings = true` with `primary`/`emphasis`. | Supply valid required fields and do not combine `settings = true` with `primary` or `emphasis`. |
+| `page` | `NewSettings.Select` got unknown page ID; `NewCompanionWindow` `onPage` not a function; `NewSettingsWindow` `NewSearch` restore failed to reopen origin page; `NewFormPage` got invalid `host`, `id`, `"profiles"` ID, `title`, empty/non-table `items`, or non-function `scope`. | Use valid registered page IDs and required `NewFormPage` fields (and never use `"profiles"` as a form page ID). |
+| `pageOrder` | `NewSettings` `order` or `NewSettingsWindow` `pageOrder` was neither `nil` nor `"given"`. | Pass `"given"` or omit the option. |
+| `home` | Default page ordering in `NewSettingsWindow` or `NewSettingsLauncher` did not include a page with `id = "home"` (first in launcher). | Add a `home` page first, or set `pageOrder = "given"`. |
+| `addonTitle` | `NewSettingsWindow` resolved `addonTitle` (or Addon group label) to an invalid/blank string. | Pass a nonempty `addonTitle` string or omit it to use `"Addon"`. |
+| `fallback` | `NewSettingsWindow` `host.fallback` is neither `nil` nor a function. | Pass a function or omit `fallback`. |
+| `native` | `NewSettingsWindow` `host.native` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `recovery` | `NewSettingsWindow` `host.recovery` is not a table or has invalid `message` (function), `retry` (nonempty string), or `report` (function). | Pass a valid `recovery` table or omit it. |
+| `render` | A `NewSettingsWindow` page set `page.render` to a non-function. | Pass a `function(body, width, view, height)` or omit `render` in non-native mode. |
+| `renderer` | Native `NewSettingsWindow` (`native = true`) received a page without `render` or with `legacy = true` (returns `nil, "renderer", page.id`). | Give every page a `render` function and remove `legacy = true` in native mode. |
+| `personalProfiles` | `NewSettingsWindow` `host.personalProfiles` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `profiles` | `NewSettingsRegistry` tried to resolve a `"profiles"` group/key; `ProfileDisplayName` received non-table `names`; `NewProfilesPage` lacked `host` with functions `read` and `apply`. | Manage Profiles exclusively via `NewProfilesPage({read = ..., apply = ...})` and pass a table or `nil` for `names`. |
+| `name` | `ProfileDisplayName` received a blank or non-string `key`. | Pass a nonempty profile key string. |
+| `targets` | A `NewSettingsWindow` page set `targets` on a `legacy` page or passed invalid target entries (`id`, `title`). | Only attach valid `targets` arrays to non-legacy pages. |
+| `target` | `NewSettingsWindow` target definition had invalid `aliases`/`resolve`/`disabled`/`expand`/`path`, or `Reveal` got unknown page/target or missing `resolve`; `NewIconOverlay` received invalid `target` or drawing `parent`. | Provide valid `target` fields (including `resolve` on rendered pages) and a valid frame/region with `GetParent` for overlays. |
+| `alias` | A `NewSettingsWindow` target's `aliases` array contained a blank or non-string entry. | Use nonempty strings for all `aliases`. |
+| `search` | `NewSettingsWindow.NewSearch` received non-table `options` or non-function `options.unavailable`. | Pass a table (or `nil`) with an optional function `unavailable`. |
+| `launcher` | `NewSettingsLauncher` lacked a valid `window` (`Open`, `HasPage`) or `options` (`app`, `title`, `action`, optional function `open`). | Pass a `NewSettingsWindow` controller and valid `app`, `title`, and `action` strings. |
+| `categories` | `NewSettingsLauncher` `categories` failed entry validation or contained non-dense/extra keys; `NewCollectionBrowser` `source.categories` is not a table. | Pass a dense array of valid category tables. |
+| `category` | `NewSettingsLauncher` category had invalid `key`/`action`, duplicate `key`, or `id` not in `window.HasPage` (returns `nil, "category", page.id`); `NewCollectionBrowser` category lacked valid `id`, `label`, or `rgb`. | Match category `id`s to existing window pages with unique keys, and supply `{id, label, rgb}` for collection categories. |
+| `publish` | `NewSettingsLauncher` failed while registering Blizzard Game Settings categories, or a previous publish threw after registering the root category. | Fall back to slash commands; do not retry after a partial publish. |
+| `conflict` | `NewSettingsLauncher` re-registered `app` with a different window or category list; `NewSettingsRegistry` found another owner/getter already registered for `app`. | Reuse the exact same window/categories or options source, or use a distinct app name. |
+| `unregistered app` | Non-native `NewSettingsWindow` had a non-rendered, non-legacy page whose `host.app` was not registered in `AceConfigRegistry-3.0`. | Register `host.app` before calling `NewSettingsWindow`, or use `native = true` with rendered pages. |
+
+---
+
+## Settings registry & AceConfig binding
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `app` | `NewSettingsRegistry` received a blank or non-string `app` name. | Pass a nonempty app name string. |
+| `unregistered` | `NewSettingsRegistry` method targeted an `app` not registered through this registry (or `RegisterOptionsTable` left no getter). | Call `registry.Register(app, source)` first. |
+| `options` | `NewCopyWindow` received non-table `options` (or non-nil `gui` / non-function `closed` in native mode); `NewSettingsRegistry` received invalid `source` or getter failed/returned a non-group table; `NewIconOverlay` received non-table `options`. | Pass a valid options table (and in native `NewCopyWindow`, pass `nil` for `gui`); return a `type = "group"` table from AceConfig getters. |
+| `callback` | `NewSettingsRegistry.Subscribe` got a non-function `callback`, or `CommitIf` caught an error thrown by the AceConfig callback. | Pass a function to `Subscribe` and fix exceptions inside AceConfig `get`/`set`/`func`/`validate` handlers. |
+| `path` | Invalid key path in `NewSettingsWindow` (`page.path` / `target.path`), `NewSettingsRegistry.Resolve` (empty, non-dense, control chars, or non-group intermediate), `NewTabbedPage` (`tab.path`), or `NewFormPage` (`item.bind`). | Use a nonempty dense array of plain nonempty strings pointing through `"group"` nodes. |
+| `ambiguous` | `NewSettingsRegistry.Resolve` found the same path key in more than one `option.plugins` table. | Disambiguate plugin option keys so each path key matches at most one plugin. |
+| `missing` | `NewSettingsRegistry.Resolve` reached a missing/non-table node along `path`. | Verify every key in `path` exists in the current options tree. |
+| `confirm` | `NewSettingsRegistry.Resolve` encountered a non-execute field option with `confirm` set (only `execute` options support `confirm`). | Remove `confirm` from non-execute AceConfig fields or handle confirmation in the host. |
+| `handler` | `NewSettingsRegistry.Resolve` found a string method name (e.g., `get = "MyGetter"`) that does not resolve to a function on `option.handler`. | Set `handler` on the group/option and ensure the named method is a function. |
+| `get` | `NewSettingsRegistry.Resolve` found a field option without a function `get`. | Define a `get` function (or valid handler method) on the option or parent group. |
+| `set` | `NewSettingsRegistry.Resolve` found a field option without a function `set`. | Define a `set` function (or valid handler method) on the option or parent group. |
+| `func` | `NewSettingsRegistry.Resolve` found an `execute` option without a function `func`. | Define a `func` function (or valid handler method) on the execute option. |
+| `member` | `NewSettingsRegistry` `binding.Read` requested a non-readable key, or `Commit`/`CommitIf` requested a key other than `"set"`/`"func"` (or missing on the descriptor). | Read only supported AceConfig attributes and commit `"set"` for fields or `"func"` for execute options. |
+| `choice` | `NewSettingsRegistry` commit for `select`/`multiselect` passed a key absent from `values` (or `values` was not a table). | Commit only keys present in the current `values` table. |
+| `value` | `NewSettingsRegistry` commit received a value failing type or range checks (`boolean` for toggle/multiselect, `string` for input, in-bounds number for range, `0..1` channels for color). | Convert and validate values to the option's expected Lua type and bounds before committing. |
+| `validate` | `NewSettingsRegistry` commit failed `option.pattern` or `option.validate` returned `false`/`nil`. | Fix the input or return a localized reason string from `option.validate`. |
+| `registry` | `NewFormPage` had a `bind` item without valid `host.app` and `host.registry` (`Resolve` and `Subscribe` functions; returns `nil, "registry", i`). | Pass `app` and a `NewSettingsRegistry()` controller on `host`. |
+
+---
+
+## Forms, fields, controls & money
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `form` | `NewForm` lacked `parent` or received non-table `items`. | Pass a valid `parent` frame and an `items` array. |
+| `formLayout` | `NewSettingsWindow` `host.formLayout` or `NewForm` `options` had invalid `headings` (not `"rule"`), `actions` (not `"flow"`), or `maxWidth` (`< 120`). | Omit invalid keys or use `headings = "rule"`, `actions = "flow"`, and `maxWidth >= 120`. |
+| `field` | `NewFieldRow` (or entry `NewControl`) lacked valid `parent`, `options`, `get`/`set`, or (for `NewFieldRow`) nonempty `title`. | Pass `parent`, `get`, `set`, and nonempty `title` (on `NewFieldRow`). |
+| `fieldKey` | `NewForm` or `NewFormPage` had a blank, duplicate, or disallowed `fieldKey` (cannot be set on `actions`, `heading`, or `description` items). | Give editable/custom items unique nonempty `fieldKey` strings. |
+| `layout` | `NewSettingsWindow.Reveal` could not compute fallback scroll offset because a child lacked `TOPLEFT` anchoring to its parent; `NewFormPage` item had `layout` other than `"wrap"` or `"expand"` (returns `nil, "layout", i`). | Anchor custom scroll children with `TOPLEFT` and use `layout = "wrap"` or `"expand"`. |
+| `item` | Invalid item entry: `NewToastStack.Render`/`NewToastQueue.Push` bad toast item; `NewItemCue.Bind` bad `{id, title, badge, actions?}`; `NewFormPage` non-table entry in `items` (returns `nil, "item", i`). | Pass valid item tables matching the component's required fields. |
+| `multi` | `NewFormPage` direct `kind = "multi"` item lacked valid `choices`, nonempty `title`, or `get`/`set` functions (returns `nil, "multi", i`). | Supply `title`, nonempty `choices`, `get`, and `set` on direct multi-select items. |
+| `binding` | `NewControl` (non-command selection kind) or `NewScrollbar` lacked valid `parent`/`get`/`set`; `NewFormPage` `bind` item used a `"profiles"` path, non-function `target`, or conflicted with `create`/`actions`/`get`/`set`/`heading`/`description`/`scope` (returns `nil, "binding", i`). | Provide `get` and `set` for bound controls, and remove direct-mode keys from `NewFormPage` `bind` items. |
+| `control` | `NewControl` lacked `parent` or received non-table `options`. | Pass a valid `parent` frame and `options` table. |
+| `kind` | Invalid `kind` in `NewCopyWindow.Show` (must be `"diagnostics"`, `"export"`, or `"quick"`), `NewFieldRow`, `NewControl`, or `NewChart` (`"bars"`, `"line"`, `"spark"`). | Pass one of the documented `kind` strings for that API. |
+| `choices` | Missing or invalid `choices`/`entries` array (must be nonempty with unique `id` and nonempty `title`, plus `description` for `NewChoices`) in `NewChoices`, `NewFieldRow`, or `NewControl`. | Pass a nonempty dense array of entries with unique nonempty `id` and `title`. |
+| `cards` | `NewChoiceCards` got invalid `options` (`action` not boolean, or `action = true` with `multiple`), missing `parent`/`read`/`choose`, or bad `entries`; `NewSettingsWindow` `page.cards` failed `{id, title, description}` validation. | Pass valid `{id, title, description}` cards and do not combine `multiple = true` with `options.action = true`. |
+| `compact` | `NewFieldRow` (or entry `NewControl`) `options.compact` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `escape` | `NewFieldRow` (or entry `NewControl`) `options.escape` is neither `nil` nor a function. | Pass a function or omit `escape`. |
+| `enter` | `NewFieldRow` (or entry `NewControl`) `options.enter` is not a function or was passed on a `kind` other than `nil`/`"text"`. | Only pass a function `enter` on text fields. |
+| `range` | `NewFieldRow` (or entry `NewControl`) `kind = "range"` lacked numeric `min`/`max` with `max > min` or `step >= 0.000001`; `ChartLayout` produced a non-finite `high - low` span. | Ensure `min < max`, `step >= 0.000001`, and finite chart values whose span does not overflow. |
+| `picker` | `NewFieldRow` (or entry `NewControl`) `kind = "color"` lacked `pick = true` or a `pick` function. | Pass `pick = true` (native `PickColor`) or a custom `function(rgb, accept)`. |
+| `align` | `NewControl` set `align` on a non-trigger kind or to a value other than `"left"`, `"right"`, or `"center"`. | Only pass `"left"`, `"right"`, or `"center"` on `button`, `dropdown`, or `multi`. |
+| `indicator` | `NewControl` set `indicator` on a non-trigger kind or to a non-boolean value. | Only pass a boolean `indicator` on `button`, `dropdown`, or `multi`. |
+| `minWidth` | `NewControl` `options.minWidth` is not a number `>= 24`. | Omit `minWidth` (defaults to `94`) or pass a number `>= 24`. |
+| `run` | `NewControl` command kind (`"button"`, `"icon"`, `"row"`) lacked a function `options.run`. | Provide a `run` callback function. |
+| `icon` | `NewControl({kind = "icon"})` omitted `options.icon`. | Pass a texture path or file ID in `options.icon`. |
+| `title` | `FormatChatLine` received an invalid `title` (blank, control chars, or brackets); `NewControl.SetText` got blank text; `NewList.Render` row had non-string `title`. | Pass a nonempty string (and no control chars or `[`/`]` for `FormatChatLine`). |
+| `step` | `NewTutorial` step lacked valid unique `id`, `target` with `GetPoint`, valid `side`, nonempty `title`/`text`, or boolean `action`; `NewControl({kind = "stepper"})` had `step < 0.000001`. | Fix the invalid tutorial step fields or pass `step >= 0.000001` on steppers. |
+| `amount` | `MoneyParts` received a value that is not a whole integer in `[0, 9007199254740991]`. | Pass an exact nonnegative integer copper count. |
+| `gold` | `MoneyCopper` received invalid `gold` (not a whole integer `>= 0`) or the combined copper total exceeded `9007199254740991`. | Pass a whole nonnegative gold integer that keeps total copper within exact integer bounds. |
+| `silver` | `MoneyCopper` received `silver` outside integers `0..99`. | Pass an integer from `0` to `99`. |
+| `copper` | `MoneyCopper` received `copper` outside integers `0..99`. | Pass an integer from `0` to `99`. |
+
+---
+
+## Lists, tables, trackers & collections
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `tracker` | `NewTracker` lacked `parent`, table `options`, or function `options.items`. | Pass a valid `parent` frame and `options` with an `items` function. |
+| `expandIcon` | `NewTracker` `options.expandIcon` was not `"plain"`, `"box"`, `"chevron"`, `"folder"`, or `nil`. | Use one of the four supported icon styles or omit it (defaults to `"box"`). |
+| `drag` | `NewTracker` provided only one of `onDragStart` and `onDragStop`. | Provide both `onDragStart` and `onDragStop` functions, or omit both. |
+| `fit` | `NewTracker` `options.fit` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `row` | `NewTracker` had `rowHeight < 16` or non-function `secondary`; `NewList.Render` had invalid built-in/navigation row fields (blank `title`, bad `detail`/`extra`/`trailing`/`icon`/`tip`, or disallowed `icon`/`extra`/`trailing` in `navigation = true`). | Use `rowHeight >= 16`, function `secondary`, and valid row fields for the chosen list mode. |
+| `searchDelay` | `NewCollectionBrowser`, `NewTracker`, or search `NewControl` received a negative or non-numeric `searchDelay`. | Pass a number `>= 0` (seconds) or omit `searchDelay`. |
+| `list` | `NewList` lacked valid `parent`/`options`, had non-function `measure`, set `bind` without `measure` (or non-function `bind`), or combined `navigation = true` with `measure` (or non-boolean `navigation`). | Pair `bind` with `measure`, and do not combine `navigation = true` with `measure`. |
+| `data` | `NewDataTable.Render` or `NewList.Render` received non-table `data` (or non-table `total` in `NewDataTable`). | Pass a table array for `data` and a table (or `nil`) for `total`. |
+| `id` | `Invalidate` received an invalid row ID; `NewDataTable.Render`/`NewList.Render` found a row with missing, invalid, or duplicate `id`; `NewList.Reveal` did not find `id` in the rendered list. | Give every row a unique nonempty string or finite number `id`, and reveal only rendered IDs. |
+| `alternating` | `NewDataTable` or `NewList` `options.alternating` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `columns` | `NewDataTable` lacked `parent`, table `options`, or nonempty valid `options.columns` (`id`, `title`). | Pass a nonempty `columns` array with unique `id` and nonempty `title`. |
+| `rowSeparator` | `NewDataTable` `options.rowSeparator` is neither `nil` nor boolean. | Pass `true`, `false`, or `nil`. |
+| `weight` | A `NewDataTable` column had `weight < 0.01` (or non-numeric). | Omit `weight` (defaults to `1`) or pass a number `>= 0.01`. |
+| `sort` | `NewDataTable` had a `sortable = true` column without both `sort` and `sorted` functions, or `sorted()` returned an unknown/non-sortable column ID or direction other than `"asc"`/`"desc"`. | Supply both `sort` and `sorted`, and return `nil, nil` or a sortable column ID with `"asc"` or `"desc"`. |
+| `collection` | `NewCollectionBrowser` lacked valid `parent`, table `source`, function `groups`, or function `detail`. | Pass `parent` and a `source` table with `groups` and `detail` functions. |
+| `marks` | `NewCollectionBrowser` had `#categories > 0` without both `getMark` and `setMark` functions. | Provide both `getMark` and `setMark` when `categories` is nonempty. |
+| `itemDrop` | `NewItemCue` or search `NewControl` `options.itemDrop` lacked `eligible` and `accept` functions, or had invalid `cursor` (function) or `label` (nonempty string). | Supply `{eligible = fn, accept = fn}` with optional function `cursor` and nonempty `label`. |
+
+---
+
+## Charts, cards, progress & status
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `chart` | `ChartLayout` got `width < 1`, `height < 1`, or invalid `rows`/`series`; `NewChart` lacked valid `parent`, `options`, or nonempty `series`. | Pass valid positive dimensions, nonempty `series`, and rows with unique IDs and numeric `values`. |
+| `series` | `SampleSeries` got `limit < 4` (or non-integer) or invalid `rows`/`key`; `NewSummaryCard` failed to create its embedded sparkline (invalid `id`, `title`, or `color`). | Pass integer `limit >= 4` and valid series/card `id`, `title`, and `color`. |
+| `time` | `SampleSeries` or `ChartLayout` found `time` set on only some rows, non-increasing timestamps (`rows[i].time <= rows[i-1].time`), or overflowed X coordinate math. | Supply strictly increasing finite `time` values on either all rows or none. |
+| `guides` | `ChartLayout` (or `NewChart.Render`) received a non-table `guides` argument. | Pass a table `{reference?, zone?, color?}` or `nil`. |
+| `selected` | `NewChart` `options.selected` is neither `nil` nor a function. | Pass a function returning the selected row ID, or omit `selected`. |
+| `inspectGap` | `NewChart` `options.inspectGap` is neither `nil` nor a function. | Pass a `function(id, row)` or omit `inspectGap`. |
+| `card` | `NewSummaryCard` lacked valid `parent`, table `options`, or function `options.select`. | Pass `parent` and `options` with a `select` function. |
+| `summary` | `NewSummaryCard.Render` received `width < 120` or blank `text`. | Pass `width >= 120` and nonempty primary `text`. |
+| `progress` | `NewProgress.Update` (or `Render`) called before `Render` set a width, or received blank `text`, non-finite `current`, or non-finite `total`. | Call `Render` first and pass nonempty `text` with finite numbers (or `nil` for `total`). |
+| `segments` | `NewProgress.RenderSegments` got blank `text`, empty/non-table `segments`, `#segments * 3 > width`, invalid segment `{base, parts, tip?}`, invalid part `{fraction, color}`, or part fractions summing `> 1`. | Pass nonempty `segments` fitting `width`, valid RGB colors, and part fractions in `0..1` summing `<= 1`. |
+| `status` | `NewStatus.Render` got unknown `kind` (not `"info"`, `"warning"`, `"error"`, `"success"`), blank `prefix`/`text`, or `caption` without function `callback`. | Use a valid tone, nonempty strings, and pass `callback` whenever `caption` is set. |
+
+---
+
+## Decisions, alerts, menus & tutorials
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `request` | `NewConfirmation.Open` received non-table `request`, missing `confirm` function, or non-function `cancel`/`canConfirm`. | Pass a request table with function `confirm` and optional functions `cancel` and `canConfirm`. |
+| `queue` | `NewToastQueue` failed underlying `NewToastStack` creation or received invalid `options` (`duration < 0.01`, negative/non-integer `limit`, or negative `fade`/`glide`). | Pass valid stack arguments, `duration >= 0.01`, integer `limit >= 0`, and nonnegative `fade`/`glide`. |
+| `stack` | `NewToastStack` lacked `parent`, `width >= 120`, or integer `capacity >= 1`; `Render` got non-table `items`, `#items > capacity`, or opacities outside `0..1`. | Respect capacity/width bounds and pass opacities in `[0, 1]`. |
+| `sound` | `NewSoundPicker` lacked valid `parent`/`get`/`set`, function `play`, optional function `reflow`, or valid `channels` entries. | Pass `parent`, `get`, `set`, `play`, and valid optional `reflow`/`channels`. |
+| `notifications` | `NewNotificationPreview` lacked valid `parent`/`get`/`set`, valid `samples` (toast items), valid `sounds`, function `play`/`preview`, or valid optional `showAudio`, `previewWidth >= 120`, `previewTitle`, `reflow`, `channels`, or `appearance`. | Verify all required options and that every sample satisfies toast item rules. |
+| `menu` | `NewActionMenu.Open` got missing/hidden `anchor`, invalid `entries`, non-function `callback`, `width < 1`, or non-boolean `keepOpen`. | Open against a visible `anchor` with nonempty `{id, title}` entries and a callback function. |
+| `section` | A `NewActionMenu` entry set `item.section` to a blank or non-string value. | Pass a nonempty string for `section` or omit it. |
+| `restore` | `NewActionMenu.Open` received a non-function `restore` argument. | Pass a function or omit `restore`. |
+| `tutorial` | `NewTutorial` lacked `parent`, `width >= 300`, nonempty `steps`, table `strings`, or optional functions `onStep`/`onClose`. | Supply valid `parent`, `width >= 300`, nonempty `steps`, `strings`, and optional callbacks. |
+| `appearance` | `NewAppearanceEditor` lacked valid `parent`/`get`/`set`, valid `previewTitle`/`fields`/`preview`, `pick` (when `fields.color ~= false`), or `resetPosition` (function or `false`). | Pass required callbacks, `pick` (or `fields.color = false`), and `resetPosition` (or `false`). |
+
+---
+
+## Items, overlays & tooltips
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `cue` | `NewItemCue` lacked `parent` or received non-table `options`. | Pass a valid `parent` frame and `options` table. |
+| `decoration` | `NewItemCue.Bind` (with `overlay`) lacked valid `icon` or valid `overlay` decoration; `NewIconOverlay.Update` received an invalid decoration table (`color`, `opacity`, `blend`, `badge`). | Provide valid `color = {r, g, b}`, `opacity` in `0..1`, optional `blend` (`"BLEND"`/`"ADD"`/`"MOD"`), nonempty `badge`, and `icon` on `NewItemCue`. |
+| `layer` | `NewIconOverlay` received invalid `tintLayer` (not `"BACKGROUND"`, `"BORDER"`, `"ARTWORK"`, `"OVERLAY"`) or `tintSublevel` (not an integer in `-8..7`). | Use a valid draw layer and integer sublevel from `-8` to `7`. |
+| `provider` | `NewTooltipSections.Register` received blank `owner`/`id`, non-function `provide`, or non-finite `priority`. | Pass nonempty `owner` and `id`, finite numeric `priority`, and function `provide`. |
+| `tooltip` | `NewTooltipSections.Attach` got a `tip` without `HookScript`, or `ItemTooltips.AttachWithShift` got a `tip` without `IsShown`. | Pass a valid tooltip frame such as `GameTooltip` or a comparison tooltip. |
+| `redraw` | `ItemTooltips.AttachWithShift` received a non-function `redraw` argument. | Pass a function or omit `redraw`. |
+
+---
+
+## Diagnostics, copy, multiline, chat & logging
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `about` | `NewAbout` lacked `parent`, `width >= 180`, table `strings`, or valid `pins`. | Pass valid `parent`, `width >= 180`, valid `pins`, and a `strings` table. |
+| `copy` | `NewAbout` or `NewFeaturePage` set only one of `strings.copyTitle` and `strings.onCopy`, or passed invalid values for them (or set them without `pins`). | Provide both nonempty `copyTitle` and function `onCopy` together with `pins`, or omit both. |
+| `pins` | `LibraryVersions` (or `VersionReport`) received a non-table or empty `pins` array. | Pass a nonempty array of pin tables. |
+| `pin` | A `LibraryVersions` pin lacked unique whitespace-free `major`, integer `minor >= 0`, valid 40-hex `revision`, or valid 64-hex `sha256`. | Fix the malformed pin entry in `Versions.lua`. |
+| `features` | `LibraryVersions` `pin.features` was not a table; `NewFeaturePage` `entries` was invalid (empty is only allowed with compact About+Copy). | Pass a table for `pin.features` and valid `{id, title, description}` entries for `NewFeaturePage`. |
+| `feature` | A `LibraryVersions` feature lacked unique `id` matching `^[%w_-]+$`, nonempty `method`, or `minimum >= 0`. | Fix the feature descriptor fields in the pin table. |
+| `selectTitle` | Native `NewCopyWindow` received a blank or non-string `options.selectTitle`. | Pass a nonempty string or omit `selectTitle`. |
+| `content` | `NewCopyWindow.Show` got blank `title`/`hint`, non-string or NUL-containing `text`, or line breaks (`\r`/`\n`) in `kind = "quick"`. | Pass nonempty `title`/`hint`, NUL-free `text`, and use `"diagnostics"`/`"export"` for multi-line text. |
+| `multiline` | `NewMultiline` lacked `parent` or received non-table `options`. | Pass a valid `parent` frame and `options` table. |
+| `history` | `NewMultiline` (not `mode = "paste"`) did not set `mode = "history"` with a function `get`. | Pass `mode = "history"` and a `get` function. |
+| `paste` | `NewMultiline({mode = "paste"})` lacked integer `maxBytes >= 1`, functions `validate`/`commit`, or nonempty strings `submitTitle`, `cancelTitle`, `limitReason`, `invalidReason`. | Provide all required paste-mode options. |
+| `alpha` | `NewMultiline.Refresh` got a `textAlpha()` value outside `0..1`. | Return a number in `[0, 1]` from `textAlpha()`. |
+| `text` | `FormatChatLine` got a non-string/non-link argument or control characters in text; `NewMultiline.Refresh` (history) or `SetDraft` (paste) got non-string/NUL text or text rejected by the EditBox. | Pass clean strings without control characters (chat) or NUL bytes (multiline). |
+| `invalid` | `NewMultiline.Submit` called while busy, validating, hidden, covered, or with a draft that failed `validate()`. | Submit only when the editor is visible and the current draft passes `validate()`. |
+| `commit` | `NewMultiline.Submit` failed because `options.commit(draft)` threw or returned `false`. | Fix the error in `commit` or let the player revise the draft. |
+| `link` | `FormatChatLine` `{link = ...}` was not a valid control-char-free WoW hyperlink (`|Htype:data|h[label]|h`, optional `|cAARRGGBB...|r`). | Pass a genuine WoW hyperlink string inside `{link = ...}`. |
+| `empty` | `FormatChatLine` had no visible non-whitespace text or links after `title`. | Include at least one visible string or link argument. |
+| `addon` | `NewLogger` lacked table `host` or had invalid `host.addon` (blank, control chars, `[`, `]`, or `|`). | Pass a plain nonempty addon name without brackets, pipes, or control characters. |
+| `entries` | `NewLogger` lacked table/function `host.entries`, or `host.entries()` did not return a table during `Entries`/`Count`/`Lines`/`update`/`SetDebug`. | Provide a mutable table or a getter that always returns one. |
+| `entry` | `NewLogger.Lines` encountered an entry that was neither a string nor a table with string `msg`. | Store only logger-produced entries in `host.entries`. |
+| `level` | `NewLogger` constructor, `SetLevel`, or `Log` received an unrecognized level (or `"OFF"` on a write). | Use `"TRACE"`, `"DEBUG"`, `"INFO"`, `"WARN"`, `"ERROR"`, `"FATAL"`, or `"OFF"` (for threshold only). |
+| `limit` | `NewLogger` `host.limit`, `Lines(n)`, `GetLimit`, or `SetLimit(n)` received a non-integer or `< 1` value (or `SetLimit` called when `host.limit` is a function). | Pass an integer `>= 1` (or `0`/`nil` to `Lines` for all), and do not call `SetLimit` with a function-backed limit. |
+| `debug` | `NewLogger` set `host.setDebug` without a function `host.debug` (or `host.debug` was neither boolean nor function). | Pair `setDebug` with a `debug` getter function. |
+| `setDebug` | `NewLogger.SetDebug` got a non-boolean, was called on a function-bound `debug` without `setDebug`, or `host.setDebug` threw / did not update `host.debug()`. | Pass a boolean and ensure `host.setDebug(on)` updates the value returned by `host.debug()`. |
+| `area` | `NewLogger` write received a blank `area` or one containing control chars, `[`, `]`, or `|`. | Pass a plain nonempty area label. |
+| `message` | `NewLogger` write received a non-string, blank, or control-character-containing message. | Pass a single-line nonempty message string without control characters. |
+| `timestamp` | `NewLogger` `host.timestamp()` did not return a valid `"HH:MM:SS"` string (`00:00:00`–`23:59:59`). | Return `"HH:MM:SS"` in 24-hour format or omit `timestamp`. |
+| `clock` | `NewLogger` `host.clock()` did not return a finite nonnegative number. | Return a finite number `>= 0` (e.g., `GetTime` or `time`). |
+| `usage` | `NewLogger.HandleCommand` received a non-string, control chars, or a command other than `"log"`, `"log clear"`, `"debug on"`, `"debug off"`. | Pass only supported subcommands or print your addon's slash usage on `"usage"`. |
+| `show` | `NewLogger.HandleCommand("log", actions)` lacked a function `actions.show`. | Supply `actions.show = function(log) ... end`. |
+| `confirmClear` | `NewLogger.HandleCommand("log clear", actions)` lacked a function `actions.confirmClear`. | Supply `actions.confirmClear = function(confirm, cancel) ... end`. |

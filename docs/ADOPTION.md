@@ -4,9 +4,9 @@
 
 Each addon ships independently. The acceptance test starts with what a player sees after opening Settings. Embedding a new file or decorating a few existing widgets leaves the adoption incomplete.
 
-**Next integration round follows the LTT merge.** Use the readiness plan. After the library ships, audit and update or create one integration issue per project, then migrate KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat. All addon-owned presentation uses LTT. Include startup, errors, missing-dependency states, attached windows, alternate entry points and secondary actions. Prove those paths without Ace-rendered controls, host-built replacements or child-frame patches. Record native or protected boundaries and the exact reason with a test. The host retains eligibility, storage, commands and transactions. Each addon remains independently releasable.
+**Next integration round follows the LTT merge.** After the library ships, audit and update or create one integration issue per project, then migrate KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat. All addon-owned presentation uses LTT. Include startup, errors, missing-dependency states, attached windows, alternate entry points and secondary actions. Prove those paths without Ace-rendered controls, host-built replacements or child-frame patches. Record native or protected boundaries and the exact reason with a test. The host retains eligibility, storage, commands and transactions. Each addon remains independently releasable.
 
-**Startup choices.** Three supported backends share one LTT presentation. Preserve each existing addon's working storage, data ownership and lifecycle by default. Adoption never requires a database migration or backend selection in each screen. See the starter and qualification results.
+**Startup choices.** Three supported backends share one LTT presentation. Preserve each existing addon's working storage, data ownership and lifecycle by default. Adoption never requires a database migration or backend selection in each screen. See [startup and migration](TOOLING.md#startup-and-migration-reference).
 
 ## Start with an audit
 

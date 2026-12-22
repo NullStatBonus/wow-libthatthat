@@ -1,65 +1,131 @@
 # API Reference: Diagnostics, Copy & Logging
 
-All constructors use **dot calls** and return `controller` or `nil, reason`.
+All constructors use dot calls and return `controller` or `nil, reason`. See [errors.md](../errors.md) for every reason string.
 
 ---
 
 ## `NewCopyWindow(gui, options)`
 *Since minor 2 · shared style since minor 13 · action states since minor 14 · `native = true` since minor 17*
 
-Read-only text export window with Select All and Escape dismissal.
+Creates a reusable read-only copy/export window with Select All and Escape dismissal.
 
-- **Native mode (recommended, minor 17)**: Pass `nil` for `gui` and `{native = true, selectTitle = L.SelectAll, closed = onClosed}`—requires **zero AceGUI**.
-- **Legacy AceGUI mode**: Pass your loaded `AceGUI-3.0` table as `gui` and optional `{buttonStyle = ...}`.
-- **Methods**: `Show(kind, title, text, hint)` (`kind = "quick"` for compact, `"diagnostics"` or `"export"` for larger), `Close()`, `IsOpen()`.
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `gui` (`nil` when `options.native == true`, or `AceGUI-3.0` table with `Create` and `Release` in legacy mode).
+  - `options` (`table`, default `nil`):
+    - `native` (`boolean`, default `false`): When `true`, uses LTT's native `NewWindow` + `NewMultiline` without AceGUI (`gui` must be `nil`).
+    - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Button palette.
+    - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style.
+    - `selectTitle` (`string`, default `nil`, native mode only): Adds a footer Select All button with this localized caption.
+    - `compactActions` (`boolean`, default `nil` / `NewWindow` default `true`, native mode only): Forwarded to `NewWindow`.
+    - `closed` (`function()`, default `nil`, native mode only): Called after the window closes and clears text.
+- **Returns & controller**:
+  - Both modes: `Show(kind, title, text, hint)` (`kind` is `"quick"` for single-line/no `\r`/`\n`, `"diagnostics"`, or `"export"`), `Close()`.
+  - Native mode also exposes `IsOpen()` and `SelectAll()`.
+- **Common reasons**: `options`, `closeStyle`, `buttonStyle`, `selectTitle`, `compactActions`, `AceGUI`, `busy`, `kind`, `content`, `closed`.
 
 ---
 
 ## `NewMultiline(parent, options)`
 *Since minor 15 · `SetOpacity` since minor 17*
 
-Inline multi-line text control for live history viewing (`mode = "history"`, read-only selectable log) or editable paste/import previews (`mode = "paste"`, validate before commit).
+Creates an inline multi-line text control for either read-only selectable live history (`mode = "history"`) or validated paste/import input (`mode = "paste"`).
 
-- **Options**: `mode = "history" | "paste"`, `get()`, optional `set()`, `validate()`, `textAlpha`.
-- **Methods**: `Refresh(width)`, `SetOpacity(fill, text, icon, edge)`.
+- **Options (`options`)** (unknown keys are ignored):
+  - `mode` (`"history"` | `"paste"`, required): Operating mode.
+  - `get` (`function()`, required for `"history"`): Returns string without NUL bytes.
+  - `maxBytes` (`number`, integer `>= 1`, required for `"paste"`): Maximum accepted byte length.
+  - `validate` (`function(draft)`, required for `"paste"`): Returns `valid (boolean), previewText (nonempty string)`.
+  - `commit` (`function(draft)`, required for `"paste"`): Commits a valid draft; returning `false` rejects with `"commit"`.
+  - `submitTitle` (`string`, required for `"paste"`): Submit button caption.
+  - `cancelTitle` (`string`, required for `"paste"`): Cancel button caption.
+  - `limitReason` (`string`, required for `"paste"`): Preview message when `#draft > maxBytes`.
+  - `invalidReason` (`string`, required for `"paste"`): Fallback preview message when validation or commit fails.
+  - `height` (`number`, `>= 48`, default `nil` for `"history"`, `112` for `"paste"`): Fixed viewport height with scrollbar; omit in `"history"` to expand to full text height.
+  - `textAlpha` (`function()`, default `nil`): Returns text opacity in `0..1` (used unless overridden by `SetOpacity`).
+  - `disabled` (`function()`, default `nil`): Disables editing/focus when truthy.
+  - `nextField` (`function(step)`, default `nil`): Called on Tab (`1`) or Shift+Tab (`-1`).
+  - `escape` (`function()`, default `nil`): Called on Escape (after `Cancel()` in paste mode).
+  - `cancel` (`function()`, default `nil`): Called after `Cancel()` clears the draft in paste mode.
+- **Returns & controller**:
+  - Common: `{frame, edit, scroll?, Refresh(width, disabledReason?, availableHeight?), Focus(), SelectAll()}` (`Refresh` requires `width >= 120` and returns total height).
+  - History mode adds `SetOpacity(background, text, icon, edge)`.
+  - Paste mode adds `preview`, `previewScroll`, `cancel`, `submit`, `Draft()`, `SetDraft(value)`, `Cancel()`, `Submit()`.
+- **Common reasons**: `multiline`, `history`, `paste`, `height`, `width`, `alpha`, `text`, `focus`, `busy`, `invalid`, `commit`, plus bad callback key names (`nextField`, `escape`, `cancel`, `disabled`, `textAlpha`).
 
 ---
 
 ## `NewLogger(host)`
 *Since minor 12*
 
-Structured per-addon local logger (`HH:MM:SS [Addon] [LEVEL] [Area] message`) with retention cap, debug gate, and built-in slash command handler.
+Creates a structured local logger (`HH:MM:SS [Addon] [LEVEL] [Area] message`) with retention trimming, optional host debug binding, and `/log` / `/debug` command handling.
 
-- **Host options**: `addon`, `entries` (dense array or getter), optional `debug()`, `setDebug(on)`, `recording()`, `limit` (default `300`), `clock` (`GetTime` or `time`), `timestamp()`, `level`, `onError(area, msg, level)`, `onChange(action)`.
-- **Writer methods**: `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `Log(level, area, text, ...)`, `Add(text, ...)`, `Record(area, text, ...)`, `Failure(area, text, ...)`.
-- **Query & control methods**: `IsEnabled(level)`, `GetLevel()`, `SetLevel(level)`, `SetDebug(bool)`, `Entries()`, `Count()`, `Lines(n)`, `GetLimit()`, `SetLimit(n)`, `Trim()`, `Clear()`, `HandleCommand(input, {show, confirmClear})` (handles `log`, `log clear`, `debug on`, `debug off`).
+- **Options (`host`)** (unknown keys are ignored):
+  - `addon` (`string`, required): Addon label (no control chars, `[`, `]`, or `|`).
+  - `entries` (`table` | `function()`, required): Mutable array (or getter returning it) storing string lines or `{t, msg}` records.
+  - `level` (`"TRACE"` | `"DEBUG"` | `"INFO"` | `"WARN"` | `"ERROR"` | `"FATAL"` | `"OFF"`, case-insensitive, default `"DEBUG"` if `debug` is given else `"INFO"`): Initial minimum level.
+  - `limit` (`number` | `function()`, default `300`, integer `>= 1`): Maximum retained entries. Passing a function disables `SetLimit`.
+  - `debug` (`boolean` | `function()`, default `nil`): Debug switch (function binds `GetLevel`/`SetDebug` to host state; required as function when `setDebug` is set).
+  - `setDebug` (`function(on)`, default `nil`): Persists debug toggle for `SetDebug` and `HandleCommand("debug on/off")`.
+  - `recording` (`boolean` | `function()`, default `true`): When `false`, writes skip appending and return `false, "disabled"` (after `onError` for `ERROR`/`FATAL`).
+  - `clock` (`function()`, default `nil`): Returns nonnegative finite timestamp; when set, entries are stored as `{t = timestamp, msg = line}`.
+  - `timestamp` (`function()`, default `date("%H:%M:%S")`): Returns `"HH:MM:SS"` (`00:00:00`–`23:59:59`).
+  - `onError` (`function(area, text, level)`, default `nil`): Called on `ERROR` and `FATAL` logs.
+  - `onChange` (`function(action)`, default `nil`): Called after `"append"`, `"trim"`, or `"clear"`.
+- **Returns & controller**:
+  - Writers: `Log(level, area, text, ...)`, `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `Add(text, ...)` (alias for `Debug("Log", ...)`), `Record` (`Info`), `Failure` (`Error`).
+  - Queries & controls: `Entries()`, `Count()`, `Lines(n?)`, `GetLevel()`, `SetLevel(value)`, `IsEnabled(value?)`, `GetLimit()`, `SetLimit(n)`, `Trim()`, `Clear()`, `SetDebug(on)`, `HandleCommand(input, actions)` (`actions`: `{show(log), confirmClear(confirm, cancel)}`; handles `"log"`, `"log clear"`, `"debug on"`, `"debug off"`).
+- **Common reasons**: `addon`, `entries`, `limit`, `clock`, `timestamp`, `onChange`, `onError`, `setDebug`, `recording`, `debug`, `level`, `entry`, `busy`, `stale`, `area`, `message`, `usage`, `actions`, `show`, `confirmClear`, `rejected`, `callback`.
 
 ---
 
 ## `FormatChatLine(title, ...)`
 *Since minor 12*
 
-Formats consistent bracketed local chat replies (`[Addon] message`) while keeping literal text safe and allowing explicit trusted game links.
+Formats a bracketed local chat line (`[Addon] message`), escaping literal `|` in text while permitting explicit `{link = ...}` game links.
+
+- **Arguments**:
+  - `title`: Nonempty string without control chars or `[`/`]`, or `{title = string, color = "rrggbb" | false}` (default color `"8ee6c2"`; passing `style` returns `nil, "style"`).
+  - `...`: One or more strings (no control chars; `|` escaped to `||`) or `{link = "|Htype:data|h[label]|h"}` (optional `|cAARRGGBB...|r` wrapper). Must contain at least one visible non-whitespace character or link.
+- **Returns**: Formatted string or `nil, reason`.
+- **Common reasons**: `style`, `color`, `title`, `text`, `link`, `empty`.
 
 ---
 
 ## `NewAbout(parent, width, pins, strings)`
-*Since minor 3 · feature floor diagnostics since minor 9*
+*Since minor 3 · feature floor diagnostics since minor 9 · single-column summary since minor 17*
 
-The About panel (`width ≥ 180`) compares embedded and active versions for the libraries in `pins`. Call `Refresh()` after all addons load.
+Renders an About and library version comparison panel (`width >= 180`) using `LibraryVersions(pins)`.
 
-With [the Settings update](https://github.com/NullStatBonus/wow-libthatthat/pull/97), add `heading`, `purpose`, `gettingStarted`, `guide`, `libraryHelp`, `library` and `status` to `strings` for a single-column summary with all versions visible. Omit `heading` to keep the expandable view.
+- **Arguments & `strings`** (unknown keys in `strings` are ignored):
+  - `parent` (required frame), `width` (`number >= 180`), `pins` (valid `LibraryVersions` array).
+  - `strings` (`table`, required):
+    - Always required: `libraries`, `embedded`, `active`, `missing`, `older`, `newer`, `matching`.
+    - Optional copy button (must pass both or neither): `copyTitle` (`string`), `onCopy` (`function()`).
+    - Expandable mode (`heading == nil`): Optional `available` (default `"Available"`), `unavailable` (default `"Unavailable"`). Shows first pin on top and toggles remaining pins, revisions, and features.
+    - Summary mode (`heading ~= nil`): Renders a single-column About summary with all library rows visible; also requires `heading`, `purpose`, `gettingStarted`, `guide`, `libraryHelp`, `library`, `status`.
+- **Returns & controller**:
+  - Expandable mode: `{title, detail, toggle, copyControl?, height, Refresh(width?)}`.
+  - Summary mode: `{form, cells, copyControl?, height, Refresh(width?)}`.
+- **Common reasons**: `about`, `copy`, `width`, plus missing `strings` key names (`libraries`, `embedded`, `active`, `missing`, `older`, `newer`, `matching`, `heading`, `purpose`, `gettingStarted`, `guide`, `libraryHelp`, `library`, `status`) and `LibraryVersions` reasons.
 
 ---
 
 ## `LibraryVersions(pins)`
-*Since minor 3*
+*Since minor 3 · `features` since minor 9*
 
-Returns fresh diagnostic rows for each pin with `major`, `embedded`, `active`, `status` (`"matching"`, `"newer"`, `"older"`, `"missing"`), `revision`, `sha256` and `features`.
+Compares embedded library pins against live LibStub (and `Foundry_1_0` API levels) and reports status and feature availability.
+
+- **Arguments**: `pins` (`table[]`, required, nonempty): Each pin has `major` (unique nonempty string without whitespace), `minor` (integer `>= 0`), optional `revision` (40 hex chars), optional `sha256` (64 hex chars), optional `features` (`{id (unique [%w_-]+), method, minimum? (>= 0), title?}[]`).
+- **Returns**: Dense array of `{major, embedded, active?, status ("matching" | "newer" | "older" | "missing"), revision?, sha256?, features = {{id, title, available}}}` or `nil, reason`.
+- **Common reasons**: `pins`, `pin`, `features`, `feature`.
 
 ---
 
 ## `VersionReport(pins)`
 *Since minor 3*
 
-Generates a multi-line plain-text diagnostic block (embedded SHA-256, known source revision, active LibStub minor, and comparison status) ready to append to redacted support exports in `NewCopyWindow`.
+Builds a newline-separated plain-text diagnostic report from `LibraryVersions(pins)` suitable for `NewCopyWindow` exports.
+
+- **Arguments**: `pins` (same format as `LibraryVersions`).
+- **Returns**: Plain-text string or `nil, reason`.
+- **Common reasons**: `pins`, `pin`, `features`, `feature`.

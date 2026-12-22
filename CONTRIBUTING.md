@@ -17,7 +17,7 @@ Never report a skipped gate as passing. No game account, player data, or network
 
 - [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
 - [Host examples](samples/) and [packager](tools/embed.py) form the consumption path. [Tests](tests/) cover behavior and isolated direct/XML installs. [Policy](policy/) checks independently observed behavior. Keep negative mutations independent of implementation expectations.
-- [OpenSpec](openspec/changes/) contains decisions and acceptance checks. Historical research, review choices and visual preview explain the constraints. Pilot is optional and requires a sibling checkout.
+- [OpenSpec](openspec/changes/) contains decisions and acceptance checks.
 - Use LF line endings to preserve file hashes.
 - Do not commit generated packages, credentials, local skills or player reports.
 

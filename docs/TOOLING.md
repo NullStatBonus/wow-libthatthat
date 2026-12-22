@@ -68,7 +68,7 @@ python3 "$LTT/tools/inventory.py" "$ADDON" --verify "$ZIP"
 2. **Clean packaging.** Writes one top-level addon folder inside the ZIP. Keep `tests/`, `tools/`, `.agents/` and browser mockups outside `ADDON` so they never ship to players.
 3. **Archive verification.** Compares the ZIP against `ADDON` for paths, filename case and exact bytes. Re-run `--verify` **after** any downstream packager. To check an archive you already built, skip `--package` and point `ZIP` at that file.
 
-For an addon with CheckThat tests, run `"$CT" test "$ADDON" --tests /absolute/path/to/tests --client both --strict --ui-source` ([set up CheckThat](../skills/ltt-addon-quickstart/references/first-addon.md#test-both-clients) if needed). Always test your addon **alone** on both native clients to verify upgrades, `/reload`, focus, Escape and saved preferences before testing alongside other addons. [Release CI and optional manual checks](VERIFICATION.md#release-candidate-checks) are tracked separately.
+For an addon with CheckThat tests, run `"$CT" test "$ADDON" --tests /absolute/path/to/tests --client both --strict --ui-source` ([set up CheckThat](../skills/ltt-addon-quickstart/references/first-addon.md#generate-an-approved-starter) if needed). Always test your addon **alone** on both native clients to verify upgrades, `/reload`, focus, Escape and saved preferences before testing alongside other addons. [Release CI and optional manual checks](VERIFICATION.md#release-candidate-checks) are tracked separately.
 
 ## Troubleshooting
 
@@ -101,7 +101,7 @@ node tests/quickstart/browser.cjs
 1. Verify the tag, full Git revision, runtime SHA-256 hash, feature floors and dependency pins, then update the author walkthroughs and installed skill together.
 2. Re-run the three verification commands above, open the guides and compare each mockup image against the live example. Recapture changed visuals with fictional data only.
 3. Validate the skill, install a fresh copy and run the [audit exercise](AGENT-GUIDE.md#audit-an-existing-addon). With Codex skill-creator and PyYAML installed, run `python3 "$CODEX_HOME/skills/.system/skill-creator/scripts/quick_validate.py" skills/ltt-addon-quickstart`.
-4. Record exactly what you tested, keeping the versioned reference and [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) separate from host rollouts.
+4. Record exactly what you tested, keeping [the reference docs](index.md) and [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) separate from host rollouts.
 
 <details>
 <summary>Historical setup times and previous trials</summary>
@@ -133,6 +133,6 @@ Two pitfalls surfaced. Old provider helpers may check only one method, and a par
 
 ### Independent human walkthrough pending
 
-Start in an empty workspace with the five [issue prompts](https://github.com/NullStatBonus/wow-libthatthat/issues/81), the README and prerequisites. Use no agent. Record time to first decision and to the first passing starter run, excluding dependency downloads. For each prompt record the chosen API, owner, fallback and observable result. Audit LegacyStock, then compare with the task guide and the agent findings. Record any disagreements and confusing steps. Run the approved example on both native clients separately. No recommendation requires changing the workspace.
+Start in an empty workspace with the five [issue prompts](https://github.com/NullStatBonus/wow-libthatthat/issues/81), [the README](../README.md) and prerequisites. Use no agent. Record time to first decision and to the first passing starter run, excluding dependency downloads. For each prompt record the chosen API, owner, fallback and observable result. Audit LegacyStock, then compare with the task guide and the agent findings. Record any disagreements and confusing steps. Run the approved example on both native clients separately. No recommendation requires changing the workspace.
 
 </details>

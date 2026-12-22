@@ -11,6 +11,9 @@ Welcome to **LibThatThat-1.0** (`minor 17`), an embeddable UX framework for Worl
 - **[Customization Guide](guide/customization.md)** — Button styles, primary/secondary emphasis, 4-channel independent opacity, disclosure icons, scale, responsive layouts, localization, and custom form widgets.
 - **[Capabilities Showcase](https://nullstatbonus.github.io/ltt/)** — Rendered previews of settings, charts, companion docking, collections, trackers, and alerts.
 - **[Task-to-API Quick Map](../skills/ltt-addon-quickstart/references/player-tasks.md)** — Match five common player goals directly to copyable Lua.
+- **[Copyable Lua Recipes](../skills/ltt-addon-quickstart/references/recipes.md)** — Five self-contained functions for native settings, purchase confirmations, custom form widgets, trackers, and themed panels.
+- **[Styling & Composition Limits](../skills/ltt-addon-quickstart/references/styling.md)** — Element-by-element styling support, current limits, and host-painted frame composition.
+- **[Error Reasons & Handling](../skills/ltt-addon-quickstart/references/errors.md)** — Reference for `nil, reason` returns and safe fallback handling.
 
 ---
 
@@ -51,4 +54,3 @@ All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grou
 - **[Visual Roles & Keyboard Review](VISUAL-ROLES.md)** & **[Layout Checks](LAYOUT.md)** — Accessibility, contrast, and responsive layout verification
 - **[Contributing & Verification](../CONTRIBUTING.md)** — Test gates, CI workflows, and release candidate commands
 - **[Support & Compatibility](../SUPPORT.md)** & **[Security Policy](../SECURITY.md)** — Where to ask, version rules, and private vulnerability reporting
-- **Archive** — Historical design research, minor-1 evidence, and retrofit notes
