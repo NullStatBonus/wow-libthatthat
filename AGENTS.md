@@ -6,6 +6,7 @@ Use the [layout guide](docs/LAYOUT.md#choose-focused-checks) for changes to play
 - Once focused offline tests pass, prepare the exact candidate for in-game review immediately. For an authorized install, back up the affected addon folders, preserve saved variables, install on both clients and verify the files against the candidate. Do not wait for CI to finish or a PR to merge. Start CI in parallel.
 - Tell the owner which versions to test, the short in-game checks and where the backups are. Distinguish installed builds from live results. Report any CI failure affecting the candidate.
 - Keep player-facing PRs open until the owner approves the tested build and CI is green. Recheck changes that affect playtesting before asking for approval again. Do not tag or release without authorization.
+- Before each release, run `make pair` and install both addons from `build/LTTPair.zip` on both clients. Import `build/ltt-pair.ct` in CheckThat and run the plan. An offline pass does not replace this live run. Remove both addons after the run.
 
 ## Compatibility contract
 
@@ -14,7 +15,7 @@ Many addons embed LTT. LibStub gives every new lookup the highest minor, but UI 
 1. **Only add.** Never remove, rename or reorder a public function, argument, option, return value, controller member or failure reason. Never change a default look or behavior. Make new behavior opt-in.
 2. **Share live state.** State that coordinates more than one controller starts as `lib.name=lib.name or {}`. This includes windows, popups, focus, open questions, inherited styles and claims. Never reset it. Only add fields, and keep every field readable by older copies. State owned by one controller stays local to it.
 3. **Accept unknown options.** Never reject or throw on an option LTT does not know. Development tools may report it.
-4. **Prove it live.** Run `make test-compat` for every change to `LibThatThat-1.0.lua`. When you add shared state, add a check to `tests/mixed/test_mixed.lua` that uses it from both copies.
+4. **Prove it live.** Run `make test-compat` for every change to `LibThatThat-1.0.lua`. When you add shared state, add a check to `tests/mixed/test_mixed.lua` that uses it from both copies. For every upgrade bug, add a case in `tests/pair/Cases.lua`, a planted bug in `tests/pair/faults.json` and entries in `plans/ltt-pair.yaml`. `tests/test_pair.py` fails if you miss one.
 5. **Put breaks in 2.0.** A change that cannot meet these rules belongs in `LibThatThat-2.0`, which loads beside 1.0. Ask the owner first.
 
 The gates read older builds from `main`, so a release is protected as soon as it merges. When one fails, fix the library. Do not raise `BASELINE` or `FLOOR`, loosen a comparison, or add a name to `PRIVATE`, `ADOPTS` or `gaps` to make it pass. Minor 19 shares all of that state, so `PRIVATE` is empty and must stay empty. If a gate itself is wrong, stop and show the owner.

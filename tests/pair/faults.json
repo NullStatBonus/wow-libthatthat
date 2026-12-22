@@ -1,0 +1,87 @@
+{
+  "upgrade": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};LTTPair.older.Close()",
+    "symptom": "the older window closed"
+  },
+  "older.click": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};LTTPair.olderButton:Disable()",
+    "symptom": "no result"
+  },
+  "candidate.lifecycle": {
+    "find": "function view.Close() f:Hide() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
+    "change": "function view.Close() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
+    "symptom": "did not close"
+  },
+  "candidate.confirm": {
+    "find": "if down and down~=ticket.id then return end\n            local reviewed",
+    "change": "if down~=ticket.id then return end\n            local reviewed",
+    "symptom": "confirm ran 0 times"
+  },
+  "candidate.look": {
+    "find": "    title:SetTextColor(unpack(cream))\n    surface.text=title",
+    "change": "    title:SetTextColor(1,0,0)\n    surface.text=title",
+    "symptom": "became"
+  },
+  "candidate.options": {
+    "find": "if type(host)~=\"table\" or not validText(host.title) or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
+    "change": "if type(host)~=\"table\" or not validText(host.title) or host.lttUnknownOption or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
+    "symptom": "window"
+  },
+  "following.windows": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows={}",
+    "symptom": "levels above"
+  },
+  "following.focus": {
+    "find": "lib.focus=lib.focus or {}",
+    "change": "lib.focus={}",
+    "symptom": "two controls look focused"
+  },
+  "following.question": {
+    "find": "lib.layers=lib.layers or {}",
+    "change": "lib.layers={}",
+    "symptom": "two questions opened"
+  },
+  "following.style": {
+    "find": "lib.buttonStyles=lib.buttonStyles or weak()",
+    "change": "lib.buttonStyles=weak()",
+    "symptom": "the button style was lost"
+  },
+  "following.formLayout": {
+    "find": "lib.formLayouts=lib.formLayouts or weak()",
+    "change": "lib.formLayouts=weak()",
+    "symptom": "the form layout was lost"
+  },
+  "following.launcher": {
+    "find": "lib.launchers=lib.launchers or {}",
+    "change": "lib.launchers={}",
+    "symptom": "two Game Settings entries"
+  },
+  "following.profiles": {
+    "find": "lib.profileRenderers=lib.profileRenderers or weak()",
+    "change": "lib.profileRenderers=weak()",
+    "symptom": "the Profiles page did not draw"
+  },
+  "following.lateHide": {
+    "find": "        f:Show()\n        raiseWindow(f)\n        if decision then return true end\n",
+    "change": "        f:Show()\n        raiseWindow(f)\n        C_Timer.After(0,function() f:Hide() end)\n        if decision then return true end\n",
+    "symptom": "closed by itself"
+  },
+  "following.stale": {
+    "find": "if not lib then return end\n",
+    "change": "if not lib then lib=stub:GetLibrary(\"LibThatThat-1.0\") end\n",
+    "symptom": "was replaced"
+  },
+  "escape.first": {
+    "find": "lib.layers=lib.layers or {}",
+    "change": "lib.layers={}",
+    "symptom": "window"
+  },
+  "shift.draws": {
+    "find": "        if down==state.down then return end\n        state.down=down",
+    "change": "        if true then return end\n        state.down=down",
+    "symptom": "0"
+  }
+}

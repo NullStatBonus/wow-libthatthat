@@ -44,6 +44,12 @@ test-starter:
 test-compat:
 	cd tests && python3 -B -m unittest test_compat test_design
 	CT="$(CT)" python3 -B tests/mixed.py
+	CT="$(CT)" python3 -B tests/pair.py
+
+# Two addons and a plan that check an upgrade in game. Run them before each release.
+.PHONY: pair
+pair:
+	CT="$(CT)" python3 -B tests/pair.py --install
 
 .PHONY: check-startup test-foundation
 check-startup:

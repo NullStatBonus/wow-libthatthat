@@ -80,6 +80,19 @@ Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract 
 
 For an optional local consumer check, run `make test-consumers` with sibling clones of `wow-keepthat`, `wow-sellthat`, `wow-closest-vendor`, `wow-dontdothat`, and `wow-checkthat` at the [pinned commits](docs/COMMUNICATIONS.md#run-locally).
 
+### Upgrade pair
+
+`LTTPairOld` embeds the last released library and opens UI with it. `LTTPairNew` loads on demand with this tree. It then loads this tree again at a higher minor to represent the next release.
+
+Run `make test-compat` or `python3 tests/pair.py` for the offline check. It tests every released build from minor 18 and each planted bug. Run `make pair` to build `build/LTTPair.zip` and `build/ltt-pair.ct` for live in-game runs.
+
+To add a case:
+
+1. Add `case(id, from, run)` in `tests/pair/Cases.lua`. Set `from` to the first minor that promises the behavior.
+2. Add a planted bug in `tests/pair/faults.json`. Use `following.<case>` when the bug needs two copies at minor 19 or later. Otherwise, use `candidate.<case>`.
+3. Add the case calls and assertions to both stages in `plans/ltt-pair.yaml`.
+4. Match the `version` value in `plans/ltt-pair.yaml` to the library minor in `LibThatThat-1.0.lua`. `tests/test_pair.py` fails when any piece is missing or out of sync.
+
 ### Development and final verification
 
 During development select one behavior, for example `make test-fast FOCUS="visible row updates"`. Use the smallest relevant command for non-simulator work. `make ci` checks standard units, pins, policies, package integrity and a two-client startup scenario from the extracted review ZIP.
