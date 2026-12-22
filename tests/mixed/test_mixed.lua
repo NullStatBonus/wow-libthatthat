@@ -2,9 +2,10 @@
 local ct=...
 
 -- Copies before minor 19 keep this state to themselves, and always will. From 19
--- on there are no gaps, so minor 19 cannot ship until it shares all of these.
+-- on there are no gaps.
 local floor=19
-local gaps={windows=true,focus=true,confirmation=true,style=true}
+local gaps={windows=true,focus=true,confirmation=true,style=true,escape=true,popupRgb=true,
+    formLayout=true,launcher=true,profiles=true}
 
 local function shared(gap,ctx,check)
     if ctx.ns.oldMinor>=floor or not gaps[gap] then return check() end
@@ -89,6 +90,123 @@ ct.test("mixed/style a parent keeps its button style",function(ctx)
         assert(first.SetButtonStyle(parent,"gold"))
         assert(button(second,parent).buttons[1].buttonStyle=="gold")
     end)
+end)
+
+ct.test("mixed/escape a popup from the other copy closes first",function(ctx)
+    both(ctx,"escape",function(first,second)
+        local a=window(first,"A")
+        local b,ask=question(second,a.frame,function() end)
+        a.Open()
+        assert(b.Open(ask))
+        ctx.key(a.frame,"ESCAPE")
+        local kept=a.frame:IsVisible() and b.frame:IsVisible()
+        ctx.key(b.frame,"ESCAPE")
+        local popped=a.frame:IsVisible() and not b.frame:IsVisible()
+        ctx.key(a.frame,"ESCAPE")
+        local closed=not a.frame:IsVisible()
+        b.Close(); a.Close()
+        assert(kept and popped and closed)
+    end)
+end)
+
+ct.test("mixed/popupRgb a window tints popups from the other copy",function(ctx)
+    both(ctx,"popupRgb",function(first,second)
+        local a=assert(first.NewWindow({title="A",render=render,popupRgb={0,.5,0}}))
+        local create,seen=CreateFrame,false
+        CreateFrame=function(...)
+            local f=create(...)
+            local texture=f.CreateTexture
+            f.CreateTexture=function(...)
+                local t=texture(...)
+                hooksecurefunc(t,"SetColorTexture",function(_,r,g,b)
+                    seen=seen or r==0 and g==.5 and b==0
+                end)
+                return t
+            end
+            return f
+        end
+        local ok,err=pcall(second.NewActionMenu,a.frame)
+        CreateFrame=create
+        assert(ok,err)
+        assert(seen)
+    end)
+end)
+
+ct.test("mixed/formLayout a window keeps its form layout",function(ctx)
+    both(ctx,"formLayout",function(first,second)
+        local form
+        local a=assert(first.NewSettingsWindow({native=true,app="Layout",title="Layout",formLayout={headings="rule"},
+            pages={{id="home",title="Home",render=function(body,width)
+                form=form or assert(second.NewForm(body,{{heading="Commands"}}))
+                return form.Refresh(width)
+            end}}}))
+        assert(a.Open())
+        local ruled=form.rows[1].rule
+        a.Close()
+        assert(ruled)
+    end)
+end)
+
+ct.test("mixed/launcher one Game Settings entry for each app",function(ctx)
+    local saved=rawget(_G,"Settings")
+    local added=0
+    _G.Settings={RegisterCanvasLayoutCategory=function(frame) return {frame=frame} end,
+        RegisterAddOnCategory=function() added=added+1 end}
+    local app=0
+    local ok,err=pcall(both,ctx,"launcher",function(first,second)
+        app,added=app+1,0
+        local options={app="Launcher"..app,title="Launcher",action="Open"}
+        local function settings(lib)
+            return assert(lib.NewSettingsWindow({native=true,app=options.app,title="Launcher",
+                pages={{id="home",title="Home",render=render}}}))
+        end
+        local a,b=settings(first),settings(second)
+        local launch=assert(first.NewSettingsLauncher(a,options))
+        local taken,why=second.NewSettingsLauncher(b,options)
+        launch.Release()
+        local again=second.NewSettingsLauncher(b,options)
+        assert(not taken and why=="conflict" and again and added==1)
+    end)
+    _G.Settings=saved
+    assert(ok,err)
+end)
+
+ct.test("mixed/profiles the other copy draws a shared Profiles page",function(ctx)
+    both(ctx,"profiles",function(first,second)
+        local data={active="Default",owner="Mixed",character="Aster",names={"Default"},deletable={}}
+        local page=assert(first.NewProfilesPage({read=function() return data end,apply=function() end}))
+        local a=assert(second.NewSettingsWindow({native=true,app="Mixed",title="Mixed",
+            pages={{id="home",title="Home",render=render},page}}))
+        assert(a.Open("profiles"))
+        local drawn=a.profiles
+        a.Close()
+        assert(drawn)
+    end)
+end)
+
+-- Minor 18 already hands its claims to a newer copy, so this has no gap.
+ct.test("mixed/claims one owner for each settings app",function(ctx)
+    local ace,trees={},{}
+    function ace:GetOptionsTable(app) return trees[app] end
+    function ace:RegisterOptionsTable(app,source) trees[app]=function() return source end end
+    function ace.RegisterCallback() end
+    function ace.UnregisterCallback() end
+    function ace:NotifyChange() end
+    LibStub.libs["AceConfigRegistry-3.0"],LibStub.minors["AceConfigRegistry-3.0"]=ace,1
+    local app=0
+    local ok,err=pcall(both,ctx,"claims",function(first,second)
+        app=app+1
+        local name,tree="Claim"..app,{type="group",name="Claim",args={}}
+        local a,b=assert(first.NewSettingsRegistry()),assert(second.NewSettingsRegistry())
+        assert(a.Register(name,tree))
+        local taken,why=b.Register(name,tree)
+        assert(not taken and why=="conflict")
+        a.Release()
+        assert(b.Register(name,tree))
+        b.Release()
+    end)
+    LibStub.libs["AceConfigRegistry-3.0"],LibStub.minors["AceConfigRegistry-3.0"]=nil,nil
+    assert(ok,err)
 end)
 
 ct.test("mixed/options unknown options never block a call",function(ctx)
