@@ -108,10 +108,18 @@ case("look",18,function(old,upgrade)
         v.Close()
         return lines
     end
-    local before,after=draw(old),draw(upgrade())
+    -- Draw both now. The client can apply its interface scale between loading and login.
+    local newer=upgrade()
+    local before,after=draw(old),draw(newer)
     assert(#before>30,"only "..#before.." pieces")
     for i=1,math.max(#before,#after) do
-        assert(before[i]==after[i],tostring(before[i]).." became "..tostring(after[i]))
+        local a,b=before[i] or "nothing",after[i] or "nothing"
+        if a~=b then
+            local at=1
+            while a:byte(at)==b:byte(at) do at=at+1 end
+            at=a:sub(1,at-1):find("%S*$") -- start at the value that differs
+            error(("piece %d: %s became %s"):format(i,a:sub(at,at+30),b:sub(at,at+30)),0)
+        end
     end
 end)
 
