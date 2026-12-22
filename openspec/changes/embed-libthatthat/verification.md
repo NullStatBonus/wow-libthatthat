@@ -20,4 +20,4 @@ Paths below start at the project root. Library ranges refer to LibThatThat-1.0.l
 
 The implementation extends the callback design with direct role objects for ordinary Hide, Show and SetAlpha operations. Both paths use the same role order and avoid traversal. Existing controllers never consult a replacement implementation during completion. Sample hosts retain the table and resolve new operations through it. No runtime consumer dependency or shared state beyond LibStub registration.
 
-Offline gates passed with make test and strict change validation. No critical issues, warnings or suggestions for this scope. Ready for archive. [Evidence and remaining client checks](../../../EVIDENCE.md) distinguish fixture results from future adoption work.
+Offline gates passed with make test and strict change validation. No critical issues, warnings or suggestions for this scope. Ready for archive. [Evidence and remaining client checks](../../../docs/archive/EVIDENCE.md) distinguish fixture results from future adoption work.

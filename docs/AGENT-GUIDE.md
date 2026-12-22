@@ -15,7 +15,7 @@ mkdir -p .agents/skills
 test ! -e "$DEST" && test ! -L "$DEST" && cp -R "$LTT_DOCS/skills/ltt-addon-quickstart" "$DEST"
 ```
 
-Copy the entire `ltt-addon-quickstart` directory so the agent has [SKILL.md](../skills/ltt-addon-quickstart/SKILL.md), the Lua recipes, the offline browser examples and the [offline integration reference](../skills/ltt-addon-quickstart/references/integration.md). If `.agents/skills/ltt-addon-quickstart` already exists, diff the old copy before replacing it.
+Copy the entire `ltt-addon-quickstart` directory so the agent has [SKILL.md](../skills/ltt-addon-quickstart/SKILL.md), the Lua recipes and the offline browser examples. If `.agents/skills/ltt-addon-quickstart` already exists, diff the old copy before replacing it.
 
 Start a fresh agent session in your addon repository. If your tool does not auto-discover `.agents/skills`, point the agent directly at `.agents/skills/ltt-addon-quickstart/SKILL.md` and the reference file for your task.
 

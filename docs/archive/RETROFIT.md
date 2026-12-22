@@ -2,11 +2,11 @@
 
 Keep each addon’s slash commands, translation, data filtering, recording, retention, confirmation and fallback. Replace only the final display step. One local controller per host is enough when reports replace each other. Use separate controllers for views that must coexist.
 
-The [KeepThat diagnostics trial](pilots/README.md) exercises both report entry points in a private build.
+The [KeepThat diagnostics trial](../../pilots/README.md) exercises both report entry points in a private build.
 
 ## Adapter
 
-Embed the exact [pinned files](SHA256SUMS) following [the packaging contract](README.md#embed-contract). Load the host’s existing AceGUI Frame, MultiLineEditBox and EditBox widgets before showing a copy view. No second Ace stack is required. Look up the compatible table when opening a report so a later embed can supply the capability.
+Embed the exact [pinned files](../../SHA256SUMS) following [the packaging contract](../../README.md#embed-contract). Load the host’s existing AceGUI Frame, MultiLineEditBox and EditBox widgets before showing a copy view. No second Ace stack is required. Look up the compatible table when opening a report so a later embed can supply the capability.
 
 ```lua
 -- Host-local. originalShow is the existing display path, retained during the pilot.
@@ -30,7 +30,7 @@ end
 showText("diagnostics", title, report, L["Press Ctrl+A to select everything, then Ctrl+C to copy."])
 ```
 
-With minor 13, [the copy shell](docs/BUTTONS.md) matches the host window. Optional `NewCopyWindow(gui, {buttonStyle="outline"})` sets the presentation for one controller. Omit the option for Raised Steel. Only the host chooses the snapshot and what to redact.
+With minor 13, [the copy shell](../BUTTONS.md) matches the host window. Optional `NewCopyWindow(gui, {buttonStyle="outline"})` sets the presentation for one controller. Omit the option for Raised Steel. Only the host chooses the snapshot and what to redact.
 
 `NewCopyWindow(gui)` returns a controller or nil and a reason. Use dot calls. `Show(kind, title, text, hint)` and `Close()` return true or nil and a reason. The host owns the controller and supplies plain strings, including localized title and keyboard instructions. Do not put links or custom markup in the title or hint. No automatic chat, file, network or clipboard output. Only pass text the player should see and copy.
 
@@ -48,7 +48,7 @@ Construction fails with `AceGUI` for a missing adapter. Show rejects `kind` or `
 
 ## One release per addon
 
-Ship the complete [integration checklist](docs/INTEGRATION.md#release-checklist) together. The historical diagnostics trial is useful for testing copy behavior only. CheckThat adoption stays deferred.
+Ship the complete [integration checklist](../INTEGRATION.md#release-checklist) together. The historical diagnostics trial is useful for testing copy behavior only. CheckThat adoption stays deferred.
 
 | Order | Host | Copy integration | Preserve |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Compare copied text byte for byte before adding the version block. Preserve stru
 
 ## Settings direction
 
-Use SellThat’s neutral page title, visible scope, black and charcoal panels, gold section labels and leading selection edge. Keep settings trees and controls native to their host. Large selectable buttons earn space where players compare meaningful outcomes, such as price history versus profit targets or a compact toast versus a wide warning. Give each a name, a clear effect, and a visible selected state. Keep ordinary checkboxes, sliders, small actions and dropdowns compact. The [browser preview](preview.html) illustrates this direction. Settings rendering remains outside the library.
+Use SellThat’s neutral page title, visible scope, black and charcoal panels, gold section labels and leading selection edge. Keep settings trees and controls native to their host. Large selectable buttons earn space where players compare meaningful outcomes, such as price history versus profit targets or a compact toast versus a wide warning. Give each a name, a clear effect, and a visible selected state. Keep ordinary checkboxes, sliders, small actions and dropdowns compact. The [browser preview](../../preview.html) illustrates this direction. Settings rendering remains outside the library.
 
 ## Verification
 

@@ -35,7 +35,7 @@ Create one window per addon. Route [Game Settings and commands](LAUNCHERS.md) to
 
 ## Package a copy
 
-Use Git and Python 3.9+ at build time. A player needs only the resulting addon. Choose a reviewed 40-character SHA from the private repository and save it in the consumer build configuration. Do not resolve a moving branch during packaging.
+Use Git and Python 3.9+ at build time. A player needs only the resulting addon. Choose a reviewed 40-character SHA from this repository and save it in the consumer build configuration. Do not resolve a moving branch during packaging.
 
 ```sh
 git clone https://github.com/NullStatBonus/wow-libthatthat.git
@@ -46,7 +46,7 @@ python3 tools/embed.py build/embed --revision "$PIN" --ace /path/to/host/Libs
 
 Omit `--ace` for a host without Ace3. Point it at the exact module tree you ship and load. The builder reads nested Ace*-3.0.lua declarations, including AceConfig submodules. It rejects unrecognized declarations and duplicates. A partially loaded upstream Ace distribution will overstate the inventory. Stage only loaded modules. Check versions against the packaged manifests.
 
-The builder checks HEAD and source bytes against the requested revision and [checksums](../SHA256SUMS), then writes into a new directory. Review the tool in a clean checkout. Record the tag when available, full commit, checksums and license in the addon repository. Keep credentials outside the package. Check in the verified output if downstream builds lack private repository access.
+The builder checks HEAD and source bytes against the requested revision and [checksums](../SHA256SUMS), then writes into a new directory. Review the tool in a clean checkout. Record the tag when available, full commit, checksums and license in the addon repository. Keep credentials outside the package. Check in the verified output if downstream builds run offline.
 
 Merge the generated Libs tree into the addon staging tree. Compare an existing LibStub with the pinned copy before reusing it. Include the MIT file beside the library. Load the following scripts once per addon in both the Vanilla and Camelot manifests, before host initialization. Keep existing Ace modules in dependency order and load AceGUI widgets before opening copy windows.
 

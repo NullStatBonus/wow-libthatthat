@@ -1,6 +1,37 @@
 # Getting Started with LibThatThat
 
-You can adopt LibThatThat in two ways: **generate a fresh addon** in one command, or **embed it into an existing addon** while keeping your current startup, SavedVariables, and framework (Native, Ace3, or Foundry).
+> [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/) · [Documentation Hub](../index.md) · [Agent Skill](../../skills/ltt-addon-quickstart/SKILL.md)
+
+You can adopt LibThatThat in three ways: **install the `ltt-addon-quickstart` agent skill** if you build with an AI coding assistant, **generate a fresh addon** in one command, or **embed it into an existing addon** while keeping your current startup, SavedVariables, and framework (Native, Ace3, or Foundry).
+
+---
+
+## Optional: Install the `ltt-addon-quickstart` Agent Skill
+
+If you use Codex, Claude Code, Gemini, or Antigravity, install the [ltt-addon-quickstart](../../skills/ltt-addon-quickstart/SKILL.md) skill in your **addon repository root** (never inside the player-shipped addon folder). It gives your agent exact minor-17 APIs, ownership rules, and copyable Lua recipes—defaulting to read-only recommendations until you approve edits.
+
+**Option 1 — Install with the Skills CLI:**
+
+```sh
+npx skills add NullStatBonus/wow-libthatthat --skill ltt-addon-quickstart
+```
+
+**Option 2 — Copy from a local clone:**
+
+```sh
+mkdir -p .agents/skills
+cp -R /absolute/path/to/wow-libthatthat/skills/ltt-addon-quickstart \
+  .agents/skills/ltt-addon-quickstart
+```
+
+Start a fresh agent session in your addon repo and try a read-only prompt (invoke `$ltt-addon-quickstart`, or point your agent at `.agents/skills/ltt-addon-quickstart/SKILL.md`):
+
+```text
+$ltt-addon-quickstart Show low supplies on screen and let me inspect one without blocking chat. Advice only.
+$ltt-addon-quickstart Audit our Settings and Profiles entry points against LTT minor 17. Cite exact files and symbols. No edits.
+```
+
+See [Working with an Agent](../AGENT-GUIDE.md) for full audit workflows.
 
 ---
 
