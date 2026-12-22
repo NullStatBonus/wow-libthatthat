@@ -212,6 +212,9 @@ ns.entries={
         ns.tip=tip
         local tips=LTTLatest.copy.ItemTooltips
         local draws,down,up=0,0,0
+        -- Who redrew, and when: keys, the library's redraw requests, and each render, in ms.
+        local trace,began={},GetTime()
+        local function note(what) trace[#trace+1]=("%s%d"):format(what,(GetTime()-began)*1000) end
         local keys=ns.keys or CreateFrame("Frame")
         ns.keys=keys
         local drops={}
@@ -226,10 +229,12 @@ ns.entries={
         drops[1]=assert(own.Attach(tip))
         assert(own.Register(name,"shift",1,function(_,held)
             draws=draws+1
+            note(held and "R" or "r")
             if held then down=down+1 else up=up+1 end
             return {heading=held and "Shift is down" or "Hold Shift, then let go"}
         end))
         local function draw()
+            note("ask")
             tip:SetOwner(UIParent,"ANCHOR_NONE")
             tip:SetPoint("CENTER",0,80)
             tip:SetHyperlink("item:6948")
@@ -252,12 +257,15 @@ ns.entries={
             end
             -- The library can redraw before or after this frame hears the key, so never reset the counts.
             down,up=0,0
+            note("ready")
             local pressed
             keys:SetScript("OnEvent",function(_,_,key,state)
                 if key~="LSHIFT" and key~="RSHIFT" then return end
+                note(state==1 and "DOWN" or "UP")
                 if state==1 then pressed=true
                 elseif pressed then
                     C_Timer.After(.3,function()
+                        report("shift.trace",table.concat(trace," "))
                         report("shift.draws",("%d down, %d up"):format(down,up))
                         clear()
                     end)
