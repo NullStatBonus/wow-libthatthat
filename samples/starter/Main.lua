@@ -21,6 +21,7 @@ end
 
 local function home(body,width)
     if not ns.form then
+        ---@type LibThatThat
         local lib=assert(ns.LTTProvider(17,"NewForm"))
         local db=ns.db
         local function available() return db==ns.db and db.sv==_G[name.."DB"] end
@@ -35,6 +36,7 @@ local function home(body,width)
 end
 
 local function open(msg)
+    ---@type LibThatThat?, string
     local lib,why=ns.LTTProvider(17,"NewSettingsWindow","VersionReport","NewAbout","NewForm")
     if not lib then reply(L.Unavailable.." · "..why);return end
     if msg=="diagnostics" then reply(lib.VersionReport(ns.LibThatThatPins));return end

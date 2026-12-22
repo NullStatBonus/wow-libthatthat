@@ -2,10 +2,15 @@
 local ct=...
 
 -- Copies before minor 19 keep this state to themselves, and always will. From 19
--- on there are no gaps, so minor 19 cannot ship until it shares all of these.
+-- on there are no gaps.
 local floor=19
-local gaps={windows=true,focus=true,confirmation=true,style=true}
+local gaps={windows=true,focus=true,confirmation=true,style=true,escape=true,popupRgb=true,
+    formLayout=true,launcher=true,profiles=true,live=true,shift=true}
 
+local function upgrade(ctx)
+    if not ctx.ns.newer then ctx.ns.loadNewer() end
+    return ctx.ns.newer
+end
 local function shared(gap,ctx,check)
     if ctx.ns.oldMinor>=floor or not gaps[gap] then return check() end
     ctx.ok(not pcall(check),gap.." works across copies. Remove it from gaps")
@@ -28,11 +33,13 @@ local function question(lib,parent,done)
 end
 -- Run each check inside one copy first, so a gap can only mean a failed handoff.
 local function both(ctx,gap,check)
+    upgrade(ctx)
     check(ctx.ns.newer,ctx.ns.newer)
     shared(gap,ctx,function() check(ctx.ns.old,ctx.ns.newer) end)
 end
 
 ct.test("mixed/versions both copies are live",function(ctx)
+    upgrade(ctx)
     local lib,minor=LibStub("LibThatThat-1.0")
     ctx.eq(minor,ctx.ns.newMinor)
     ctx.ok(ctx.ns.oldMinor<ctx.ns.newMinor)
@@ -42,6 +49,7 @@ end)
 ct.test("mixed/controllers older UI keeps working",function(ctx)
     local old=window(ctx.ns.old,"Old")
     old.Open()
+    upgrade(ctx)
     ctx.ok(old.frame:IsVisible())
     old.Close()
     ctx.ok(not old.frame:IsVisible())
@@ -50,6 +58,95 @@ ct.test("mixed/controllers older UI keeps working",function(ctx)
     assert(dialog.Open(request))
     ctx.click(dialog.confirm)
     ctx.eq(runs,1)
+end)
+
+-- Loading a newer copy must not reset anything that older UI already uses.
+ct.test("mixed/live an upgrade keeps open UI",function(ctx)
+    local old=ctx.ns.old
+    local a=window(old,"A")
+    a.Open()
+    local styled=CreateFrame("Frame",nil,UIParent)
+    assert(old.SetButtonStyle(styled,"gold"))
+    local held=button(old)
+    assert(held.Focus())
+    local dialog,ask=question(old,UIParent,function() end)
+    local newer=upgrade(ctx)
+    shared("live",ctx,function()
+        assert(button(newer,styled).buttons[1].buttonStyle=="gold")
+        local b=window(newer,"B")
+        b.Open()
+        assert(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
+        assert(not ringed(held))
+        b.Close()
+        assert(dialog.Open(ask))
+        local late,again=question(newer,UIParent,function() end)
+        local ok,why=late.Open(again)
+        late.Close()
+        assert(not ok and why=="busy")
+    end)
+    dialog.Close()
+    a.Close()
+    ctx.ok(not a.frame:IsVisible() and not dialog.frame:IsVisible())
+end)
+
+ct.test("mixed/shift one redraw for each Shift press",function(ctx)
+    TooltipDataProcessor=nil
+    local tips=ctx.ns.old.ItemTooltips
+    local redraws=0
+    local tip={hooks={}}
+    function tip:HasScript() return true end
+    function tip:HookScript(key,fn) self.hooks[key]=fn end
+    function tip:IsShown() return true end
+    function tip:GetItem() return "Bar","item:12360" end
+    function tip:AddLine() end
+    local function redraw() redraws=redraws+1 end
+    tips.Register("Mixed","shift",1,function() return {heading="A"} end)
+    local first=assert(tips.AttachWithShift(tip,redraw))
+    tip.hooks.OnTooltipSetItem()
+    upgrade(ctx)
+    ctx.eq(LibStub("LibThatThat-1.0").ItemTooltips,tips)
+    local second=assert(tips.AttachWithShift(tip,redraw))
+    local down=false
+    IsShiftKeyDown=function() return down end
+    local function press(state)
+        down=state
+        ctx.fire("MODIFIER_STATE_CHANGED","LSHIFT",state and 1 or 0)
+        tip.hooks.OnTooltipCleared()
+        tip.hooks.OnTooltipSetItem() -- the item data answers after the redraw request
+    end
+    shared("shift",ctx,function()
+        press(true)
+        assert(redraws==1,redraws)
+        first()
+        press(false)
+        assert(redraws==2,redraws)
+    end)
+    first();second()
+    redraws=0
+    press(not down)
+    ctx.eq(redraws,0)
+end)
+
+ct.test("mixed/shift a redraw that detaches itself does not skip the next one",function(ctx)
+    TooltipDataProcessor=nil
+    upgrade(ctx)
+    local tips=LibStub("LibThatThat-1.0").ItemTooltips
+    local tip={hooks={}}
+    function tip:HasScript() return true end
+    function tip:HookScript(key,fn) self.hooks[key]=fn end
+    function tip:IsShown() return true end
+    function tip:GetItem() return "Bar","item:12360" end
+    function tip:AddLine() end
+    tips.Register("Mixed","detach",1,function() return {heading="A"} end)
+    local first,second
+    local calls=0
+    first=assert(tips.AttachWithShift(tip,function() first(); return false end))
+    second=assert(tips.AttachWithShift(tip,function() calls=calls+1 end))
+    tip.hooks.OnTooltipSetItem()
+    ctx.modifier("shift",true)
+    ctx.eq(calls,1)
+    ctx.modifier("shift",false)
+    second()
 end)
 
 ct.test("mixed/windows share one stacking order",function(ctx)
@@ -91,8 +188,128 @@ ct.test("mixed/style a parent keeps its button style",function(ctx)
     end)
 end)
 
+ct.test("mixed/escape a popup from the other copy closes first",function(ctx)
+    both(ctx,"escape",function(first,second)
+        local a=window(first,"A")
+        local b,ask=question(second,a.frame,function() end)
+        a.Open()
+        assert(b.Open(ask))
+        ctx.key(a.frame,"ESCAPE")
+        local kept=a.frame:IsVisible() and b.frame:IsVisible()
+        ctx.key(b.frame,"ESCAPE")
+        local popped=a.frame:IsVisible() and not b.frame:IsVisible()
+        ctx.key(a.frame,"ESCAPE")
+        local closed=not a.frame:IsVisible()
+        b.Close(); a.Close()
+        assert(kept and popped and closed)
+    end)
+end)
+
+ct.test("mixed/popupRgb a window tints popups from the other copy",function(ctx)
+    both(ctx,"popupRgb",function(first,second)
+        local a=assert(first.NewWindow({title="A",render=render,popupRgb={0,.5,0}}))
+        local create,seen=CreateFrame,false
+        CreateFrame=function(...)
+            local f=create(...)
+            local texture=f.CreateTexture
+            f.CreateTexture=function(...)
+                local t=texture(...)
+                hooksecurefunc(t,"SetColorTexture",function(_,r,g,b)
+                    seen=seen or r==0 and g==.5 and b==0
+                end)
+                return t
+            end
+            return f
+        end
+        local ok,err=pcall(second.NewActionMenu,a.frame)
+        CreateFrame=create
+        assert(ok,err)
+        assert(seen)
+    end)
+end)
+
+ct.test("mixed/formLayout a window keeps its form layout",function(ctx)
+    both(ctx,"formLayout",function(first,second)
+        local form
+        local a=assert(first.NewSettingsWindow({native=true,app="Layout",title="Layout",formLayout={headings="rule"},
+            pages={{id="home",title="Home",render=function(body,width)
+                form=form or assert(second.NewForm(body,{{heading="Commands"}}))
+                return form.Refresh(width)
+            end}}}))
+        assert(a.Open())
+        local ruled=form.rows[1].rule
+        a.Close()
+        assert(ruled)
+    end)
+end)
+
+ct.test("mixed/launcher one Game Settings entry for each app",function(ctx)
+    local saved=rawget(_G,"Settings")
+    local added=0
+    _G.Settings={RegisterCanvasLayoutCategory=function(frame) return {frame=frame} end,
+        RegisterAddOnCategory=function() added=added+1 end}
+    local app=0
+    local ok,err=pcall(both,ctx,"launcher",function(first,second)
+        app,added=app+1,0
+        local options={app="Launcher"..app,title="Launcher",action="Open"}
+        local function settings(lib)
+            return assert(lib.NewSettingsWindow({native=true,app=options.app,title="Launcher",
+                pages={{id="home",title="Home",render=render}}}))
+        end
+        local a,b=settings(first),settings(second)
+        local launch=assert(first.NewSettingsLauncher(a,options))
+        local taken,why=second.NewSettingsLauncher(b,options)
+        launch.Release()
+        local again=second.NewSettingsLauncher(b,options)
+        assert(not taken and why=="conflict" and again and added==1)
+    end)
+    _G.Settings=saved
+    assert(ok,err)
+end)
+
+ct.test("mixed/profiles the other copy draws a shared Profiles page",function(ctx)
+    both(ctx,"profiles",function(first,second)
+        local data={active="Default",owner="Mixed",character="Aster",names={"Default"},deletable={}}
+        local page=assert(first.NewProfilesPage({read=function() return data end,apply=function() end}))
+        local a=assert(second.NewSettingsWindow({native=true,app="Mixed",title="Mixed",
+            pages={{id="home",title="Home",render=render},page}}))
+        assert(a.Open("profiles"))
+        local drawn=a.profiles
+        a.Close()
+        assert(drawn)
+    end)
+end)
+
+-- Minor 18 already hands its claims to a newer copy, so this has no gap.
+ct.test("mixed/claims one owner for each settings app",function(ctx)
+    local ace,trees={},{}
+    function ace:GetOptionsTable(app) return trees[app] end
+    function ace:RegisterOptionsTable(app,source) trees[app]=function() return source end end
+    local callbacks=0
+    function ace.RegisterCallback() callbacks=callbacks+1 end
+    function ace.UnregisterCallback() callbacks=callbacks-1 end
+    function ace:NotifyChange() end
+    LibStub.libs["AceConfigRegistry-3.0"],LibStub.minors["AceConfigRegistry-3.0"]=ace,1
+    local app=0
+    local ok,err=pcall(both,ctx,"claims",function(first,second)
+        app=app+1
+        local name,tree="Claim"..app,{type="group",name="Claim",args={}}
+        local a,b=assert(first.NewSettingsRegistry()),assert(second.NewSettingsRegistry())
+        assert(a.Register(name,tree))
+        local taken,why=b.Register(name,tree)
+        assert(not taken and why=="conflict")
+        a.Release()
+        assert(b.Register(name,tree))
+        assert(callbacks==1 or ctx.ns.oldMinor<floor)
+        b.Release()
+        assert(callbacks==0 or ctx.ns.oldMinor<floor)
+    end)
+    LibStub.libs["AceConfigRegistry-3.0"],LibStub.minors["AceConfigRegistry-3.0"]=nil,nil
+    assert(ok,err)
+end)
+
 ct.test("mixed/options unknown options never block a call",function(ctx)
-    local lib=ctx.ns.newer
+    local lib=upgrade(ctx)
     local extra={lttUnknownOption=true}
     local function with(options)
         for k,v in pairs(extra) do options[k]=v end
@@ -147,7 +364,7 @@ ct.test("mixed/look defaults match the older copy",function(ctx)
         table.sort(result)
         return result
     end
-    local before,after=paint(ctx.ns.old),paint(ctx.ns.newer)
+    local before,after=paint(ctx.ns.old),paint(upgrade(ctx))
     ctx.ok(#before>50,"too few paint calls: "..#before)
     ctx.eq(table.concat(after,"\n"),table.concat(before,"\n"))
 end)

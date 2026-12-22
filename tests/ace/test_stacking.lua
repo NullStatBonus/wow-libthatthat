@@ -20,7 +20,7 @@ ct.test("Settings, Log and pooled previews own the whole overlap",function(ctx)
     local shells={}
     gui.Create=function(self,kind,...)
         local widget=create(self,kind,...)
-        if kind=="LTT14Copy" then shells[#shells+1]=widget end
+        if kind=="LTT19Copy" then shells[#shells+1]=widget end
         return widget
     end
     local st=assert(lib.NewCopyWindow(gui))

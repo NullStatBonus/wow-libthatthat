@@ -147,7 +147,11 @@ def create(args):
             raise ValueError("Project identity, ownership or dependency pins changed")
         (project / "starter.json").write_text(json.dumps(record, indent=2) + "\n")
         (project / "tests").mkdir()
-        for test in (["tracker"] if tracker else ["settings"] + (["events"] if events else [])):
+        copyfile(SOURCE / "ltt_options.lua", project / "tests/ltt_options.lua")
+        # Editors read these annotations from the project. The addon never loads them.
+        copyfile(SOURCE / "LibThatThat.types.lua", project / "LibThatThat.types.lua")
+        for test in (["tracker", "tracker_options"] if tracker else
+                     ["settings", "options"] + (["events"] if events else [])):
             source = (SOURCE / f"test_{test}.lua").read_text().replace("__ADDON__", name)
             (project / f"tests/test_{test}.lua").write_text(source)
         package(addon, project / f"{name}.zip")

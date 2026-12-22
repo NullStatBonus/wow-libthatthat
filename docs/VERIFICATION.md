@@ -7,10 +7,11 @@ Building an addon? Start with the [TrailKit walkthrough](../skills/ltt-addon-qui
 | Target | Evidence |
 |---|---|
 | `make test-standard` | LuaJIT contracts, frozen minors 1–16, compatible synthetic revisions and pinned sample installs |
-| `make test-ace ACE_LIBS="$ACE_LIBS"` | Real Ace3 settings, profile persistence and minor 8 through 16 → 17 → original rollback across both clients |
+| `make test-ace ACE_LIBS="$ACE_LIBS"` | Real Ace3 settings, profile persistence and minor 8 through 18 → 19 → original rollback across both clients |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
+| `make pair` | Offline upgrade-pair and planted-bug checks on both clients, plus `build/LTTPair.zip` and `build/ltt-pair.ct` for live runs |
 
 [CheckThat cases](../tests/ct/test_embeds.lua) cover missing runtime CheckThat, reload, hidden surfaces, late text, stale clicks, combat, text edits and release. The copy test uses a small widget adapter over a fake-client EditBox. CheckThat dispatches key-down and key-up only, so the test invokes the installed Escape script directly. The optional real AceGUI check exercises widget pooling separately. No in-game plan, player logs or CheckThat addon install are needed.
 

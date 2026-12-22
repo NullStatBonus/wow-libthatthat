@@ -15,13 +15,9 @@ FLOOR = 19  # From this minor on, copies share all live state.
 API = str((SKILL / "api").relative_to(ROOT))
 # Reaches the older copy's registry, so an upgrade can ask it about live claims.
 ADOPTS = {"previous"}
-# State that a newer copy cannot see. It must be gone at FLOOR. Only remove names.
+# State that a newer copy cannot see. Empty since FLOOR, and must stay empty.
 # New shared state starts as lib.name=lib.name or {}.
-PRIVATE = {
-    "aceFaces", "claims", "focusTarget", "gallery.formRoots", "gallery.popups",
-    "gallery.question", "launchers", "popups", "profiles.renderers", "releaseFocus", "roots",
-    "windowClicks", "windows",
-}
+PRIVATE = set()
 WALK = r"""
 local env=setmetatable({},{__index=_G}); env._G=env
 setfenv(assert(loadfile("vendor/LibStub.lua")),env)()
@@ -171,9 +167,9 @@ class CompatibilityTests(unittest.TestCase):
         anchor = "function lib.FormatChatLine("
         added = SOURCE.replace(anchor, "local hidden={}\nfunction lib.Probe() return hidden end\n" + anchor)
         self.assertIn("hidden", private_state(added) - PRIVATE)
-        moved = SOURCE.replace("local windows,windowClicks={}",
-                               "lib.windows=lib.windows or {}\nlocal windows,windowClicks=lib.windows")
-        self.assertNotIn("windows", private_state(moved))
+        shared = "local windows,layers=lib.windows,lib.layers"
+        self.assertIn(shared, SOURCE)
+        self.assertIn("windows", private_state(SOURCE.replace(shared, "local windows,layers={},lib.layers")))
         self.assertEqual(replaced_state("lib.windows={}"), ["windows"])
         self.assertEqual(replaced_state("lib.windows=lib.windows or {}"), [])
 

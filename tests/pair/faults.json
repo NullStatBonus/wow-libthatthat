@@ -1,0 +1,157 @@
+{
+  "upgrading.window": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.older then LTTPrior.older.Close() end",
+    "symptom": "the older window closed"
+  },
+  "upgrading.windows/emptied": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};for i=#lib.windows,1,-1 do lib.windows[i]=nil end",
+    "symptom": "levels above"
+  },
+  "upgrading.question/cleared": {
+    "find": "lib.layers=lib.layers or {}",
+    "change": "lib.layers=lib.layers or {};lib.layers.question=nil",
+    "symptom": "two questions opened"
+  },
+  "upgrading.focus": {
+    "find": "lib.focus=lib.focus or {}",
+    "change": "lib.focus={}",
+    "symptom": "two controls look focused"
+  },
+  "older.click": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.older then LTTPrior.older.button:SetScript(\"OnClick\",nil) end",
+    "symptom": "no result"
+  },
+  "upgrading.lifecycle": {
+    "find": "function view.Close() f:Hide() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
+    "change": "function view.Close() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
+    "symptom": "did not close"
+  },
+  "following.press": {
+    "find": "if down and down~=ticket.id then return end\n            local reviewed",
+    "change": "local reviewed",
+    "symptom": "a held click approved"
+  },
+  "upgrading.look": {
+    "find": "    title:SetTextColor(unpack(cream))\n    surface.text=title",
+    "change": "    title:SetTextColor(1,0,0)\n    surface.text=title",
+    "symptom": "became"
+  },
+  "following.options": {
+    "find": "if type(host)~=\"table\" or not validText(host.title) or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
+    "change": "if type(host)~=\"table\" or not validText(host.title) or host.lttUnknownOption or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
+    "symptom": "window"
+  },
+  "following.windows": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows={}",
+    "symptom": "levels above"
+  },
+  "following.focus": {
+    "find": "lib.focus=lib.focus or {}",
+    "change": "lib.focus={}",
+    "symptom": "two controls look focused"
+  },
+  "following.question": {
+    "find": "lib.layers=lib.layers or {}",
+    "change": "lib.layers={}",
+    "symptom": "two questions opened"
+  },
+  "following.style": {
+    "find": "lib.buttonStyles=lib.buttonStyles or weak()",
+    "change": "lib.buttonStyles=weak()",
+    "symptom": "the button style was lost"
+  },
+  "following.formLayout": {
+    "find": "lib.formLayouts=lib.formLayouts or weak()",
+    "change": "lib.formLayouts=weak()",
+    "symptom": "the form layout was lost"
+  },
+  "following.launcher": {
+    "find": "lib.launchers=lib.launchers or {}",
+    "change": "lib.launchers={}",
+    "symptom": "two Game Settings entries"
+  },
+  "following.profiles": {
+    "find": "lib.profileRenderers=lib.profileRenderers or weak()",
+    "change": "lib.profileRenderers=weak()",
+    "symptom": "the Profiles page did not draw"
+  },
+  "following.lateHide": {
+    "find": "        f:Show()\n        raiseWindow(f)\n        if decision then return true end\n",
+    "change": "        f:Show()\n        raiseWindow(f)\n        C_Timer.After(0,function() f:Hide() end)\n        if decision then return true end\n",
+    "symptom": "closed by itself"
+  },
+  "following.stale": {
+    "find": "if not lib then return end\n",
+    "change": "if not lib then lib=stub:GetLibrary(\"LibThatThat-1.0\") end\n",
+    "symptom": "was replaced"
+  },
+  "following.stale/emptied": {
+    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 19)\nif not lib then return end\n",
+    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 19)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
+    "symptom": "levels above"
+  },
+  "front.click": {
+    "find": "if owner then raiseWindow(owner) end",
+    "change": "",
+    "symptom": "the window stayed behind"
+  },
+  "escape.order": {
+    "find": "lib.layers=lib.layers or {}",
+    "change": "lib.layers={}",
+    "symptom": "the window closed first"
+  },
+  "shift.draws": {
+    "find": "        if down==state.down then return end\n        state.down=down",
+    "change": "        if true then return end\n        state.down=down",
+    "symptom": "0 down, 0 up"
+  },
+  "upgrading.draft": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.draft then LTTPrior.draft:SetText(\"\") end",
+    "symptom": "the draft was lost"
+  },
+  "following.lifecycle/not-loaded": {
+    "find": "if not lib then return end\n",
+    "change": "if not lib or LTTLatest then return end\n",
+    "symptom": "the newer copy did not load"
+  },
+  "following.options/raises": {
+    "find": "if not lib then return end\n",
+    "change": "if not lib then return end\nif LTTLatest then error(\"loader broke\",0) end\n",
+    "symptom": "loader broke"
+  },
+  "following.lateMenu": {
+    "find": "if not parent:IsVisible() then f:Hide() end end)",
+    "change": "if not parent:IsVisible() then f:Hide() end end)\n        hooksecurefunc(f,\"Show\",function() C_Timer.After(0,function() f:Hide() end) end)",
+    "symptom": "the menu closed by itself"
+  },
+  "shift.draws/reset": {
+    "find": "lib.tooltipShift=lib.tooltipShift or {watched={}}",
+    "change": "lib.tooltipShift={watched={}}",
+    "symptom": "do not share Shift state"
+  },
+  "following.profiles/partial": {
+    "find": "function lib.NewProfilesPage(",
+    "change": "if LTTLatest then return end\nfunction lib.NewProfilesPage(",
+    "symptom": "the newer copy did not load New"
+  },
+  "following.lateMenu/cleared": {
+    "find": "    local render\n    local function selectItem(i)",
+    "change": "    hooksecurefunc(f,\"Show\",function() C_Timer.After(0,function() items=nil end) end)\n    local render\n    local function selectItem(i)",
+    "symptom": "the menu entry did nothing"
+  },
+  "shift.draws/silent": {
+    "find": "        if tip.IsForbidden and tip:IsForbidden() then return end\n        if not tip:IsShown()",
+    "change": "        if tip:GetName()==\"LTTPriorTooltip\" then return end\n        if not tip:IsShown()",
+    "symptom": "0 down, 0 up"
+  },
+  "upgrading.look/part": {
+    "find": "captions[i]:SetTextColor(unpack(({{1,.8,.35}",
+    "change": "captions[i]:SetTextColor(unpack(({{1,0,0}",
+    "symptom": "became"
+  }
+}

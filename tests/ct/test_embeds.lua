@@ -3,7 +3,7 @@ local major = "LibThatThat-1.0"
 
 ct.test("standalone host embeds the pinned library without CheckThat", {checkThat="missing"}, function(ctx)
     local lib, minor = LibStub:GetLibrary(major)
-    ctx.eq(minor, 18, "minor")
+    ctx.eq(minor, 19, "minor")
     ctx.ok(ctx.ns.bind and ctx.ns.paint, "consumer loaded")
     ctx.ok(type(lib.NewCopyWindow)=="function", "copy capability")
     ctx.ok(not lib.NewCopyWindow(nil), "missing GUI stays a host decision")

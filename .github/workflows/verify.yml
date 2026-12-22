@@ -35,6 +35,9 @@ jobs:
           python3 -m venv "$runner/.venv"
           "$runner/.venv/bin/pip" install -r "$runner/requirements.txt"
           echo "CT=$runner/tools/ct" >> "$GITHUB_ENV"
+          # The upgrade pair shows a real item tooltip on Era.
+          "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare era --helper GameTooltipMixin.OnLoadGameTooltip
+          echo "CT_UI_SOURCE_ERA=$runner/build/wus-classic_era" >> "$GITHUB_ENV"
           ace=ac3d1225037e0dc74e025a72342c0f7824aae147
           curl -fsSL --retry 3 "https://codeload.github.com/WoWUIDev/Ace3/tar.gz/$ace" -o ace3.tar.gz
           echo 'b7e14bfe7c73c6b3f38af285d7916905c8298f3779012c8430180e770c2968d1  ace3.tar.gz' | sha256sum -c -
@@ -62,9 +65,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/ux" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           echo "NODE_PATH=$RUNNER_TEMP/ux/node_modules" >> "$GITHUB_ENV"
           runner="$RUNNER_TEMP/ct-test-plan/ct"
-          "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare era --helper GameTooltipMixin.OnLoadGameTooltip
           "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare forever
-          echo "CT_UI_SOURCE_ERA=$runner/build/wus-classic_era" >> "$GITHUB_ENV"
           echo "CT_UI_SOURCE_FOREVER=$runner/build/wus-forever" >> "$GITHUB_ENV"
       - name: Browser, full simulation, startup and rollback
         if: github.event_name == 'workflow_dispatch'

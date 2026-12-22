@@ -70,6 +70,27 @@ python3 "$LTT/tools/inventory.py" "$ADDON" --verify "$ZIP"
 
 For an addon with CheckThat tests, run `"$CT" test "$ADDON" --tests /absolute/path/to/tests --client both --strict --ui-source` ([set up CheckThat](../skills/ltt-addon-quickstart/references/first-addon.md#generate-an-approved-starter) if needed). Always test your addon **alone** on both native clients to verify upgrades, `/reload`, focus, Escape and saved preferences before testing alongside other addons. [Release CI and optional manual checks](VERIFICATION.md#release-candidate-checks) are tracked separately.
 
+## Catch mistyped options
+
+LTT ignores unknown options in game and never rejects them. To catch typos during development, each generated starter project includes:
+
+- `tests/ltt_options.lua` — a development-only checker that reports unknown options, for example `NewWindow: unknown option "heigth", did you mean "height"?`
+- `tests/test_options.lua` (or `tests/test_tracker_options.lua` with `--tracker`) — a starter test that watches LTT while opening each screen
+- `LibThatThat.types.lua` — Lua Language Server editor annotations read from the project root
+
+The checker also covers form rows, pages, tabs, and footer actions. It does not check fields inside other tables, such as `choices`.
+
+Keep `ltt_options.lua`, the option tests, and `LibThatThat.types.lua` outside the addon folder so they never enter the player ZIP.
+
+In an existing project, copy `samples/starter/ltt_options.lua` into your `tests/` folder. Call `watch` before opening each screen, then assert the returned list is empty. Only options passed after `watch()` runs are checked. Pass a second table to allow your own extra fields:
+
+```lua
+local watch = require("ltt_options").watch
+local unknown = watch(LibStub("LibThatThat-1.0"), {myField = true})
+-- Open each screen here so its LTT calls run after watch().
+assert(#unknown == 0, table.concat(unknown, "\n"))
+```
+
 ## Troubleshooting
 
 | Symptom | What to check and fix |

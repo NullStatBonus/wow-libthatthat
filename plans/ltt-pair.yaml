@@ -1,0 +1,219 @@
+ct: 1
+kind: plan
+purpose: foundation
+addon: LTTPrior
+title: LibThatThat upgrade pair
+preamble: |-
+  Run this before each LibThatThat release, once on each client. Play any character out of combat.
+  Install LTTPrior and !LTTLatest from the same build.
+  Remove LTTPrior after the run. Keep !LTTLatest to test your other addons with this build.
+handoff: Type |cff99ccff/reload|r so the game saves the run. Then remove LTTPrior.
+logs:
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  loaded:
+    text: LTTPrior is loaded
+    probe: addon-loaded
+    name: LTTPrior
+sections:
+- id: login
+  title: Upgrade at login
+  requires: [loaded]
+  steps:
+  - id: pair.build
+    title: Check the installed builds
+    action: { kind: manual, text: Wait for the card to check both addons. }
+    expect: The card records the result by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 15
+    call: { addon: LTTPrior, entry: build }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: version, op: ge, value: 19, label: The test build is minor 19 or newer }
+    - { kind: fact, source: facts, addon: LTTPrior, key: entry.build, op: eq, value: ok, label: Both addons come from one build and are live }
+  - id: pair.login
+    title: UI that was open when the newer library loaded
+    action: { kind: manual, text: Wait for the card to read the login results. }
+    expect: The card records the results by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 30
+    suite:
+    - { addon: LTTPrior, entry: login, args: [window] }
+    - { addon: LTTPrior, entry: login, args: [lifecycle] }
+    - { addon: LTTPrior, entry: login, args: [look] }
+    - { addon: LTTPrior, entry: login, args: [options] }
+    - { addon: LTTPrior, entry: login, args: [draft] }
+    - { addon: LTTPrior, entry: login, args: [windows] }
+    - { addon: LTTPrior, entry: login, args: [style] }
+    - { addon: LTTPrior, entry: login, args: [formLayout] }
+    - { addon: LTTPrior, entry: login, args: [launcher] }
+    - { addon: LTTPrior, entry: login, args: [profiles] }
+    - { addon: LTTPrior, entry: login, args: [stale] }
+    - { addon: LTTPrior, entry: login, args: [lateHide] }
+    - { addon: LTTPrior, entry: login, args: [lateMenu] }
+    - { addon: LTTPrior, entry: login, args: [focus] }
+    - { addon: LTTPrior, entry: login, args: [press] }
+    - { addon: LTTPrior, entry: login, args: [question] }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.window, op: eq, value: ok, label: The older window stayed open }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.lifecycle, op: eq, value: ok, label: Login lifecycle }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.look, op: eq, value: ok, label: Login look }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.options, op: eq, value: ok, label: Login options }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.draft, op: eq, value: ok, label: Login draft }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.windows, op: in, value: [ok, before 19], label: Login windows }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.style, op: in, value: [ok, before 19], label: Login style }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.formLayout, op: in, value: [ok, before 19], label: Login formLayout }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.launcher, op: in, value: [ok, before 19], label: Login launcher }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.profiles, op: in, value: [ok, before 19], label: Login profiles }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.stale, op: in, value: [ok, before 19], label: Login stale }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.lateHide, op: in, value: [ok, before 19], label: Login lateHide }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.lateMenu, op: in, value: [ok, before 19], label: Login lateMenu }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.focus, op: in, value: [ok, before 19], label: Login focus }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.press, op: eq, value: ok, label: Login press }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.question, op: in, value: [ok, before 19], label: Login question }
+  - id: pair.older
+    title: Use the older addon after the upgrade
+    action: { kind: wait-event, text: Click the button named Click me in the Older addon window. }
+    expect: The card records the click by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 120
+    call: { addon: LTTPrior, entry: older }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: entry.older, op: eq, value: ok, label: The older window opened again }
+    - { kind: fact, source: facts, addon: LTTPrior, key: older.click, op: eq, value: ok, label: The older button still works }
+- id: following
+  title: Upgrade to a later release
+  requires: [loaded]
+  steps:
+  - id: pair.following
+    title: Every known upgrade case
+    action: { kind: manual, text: Wait while windows open and close. }
+    expect: The windows close and the card records the results by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 120
+    suite:
+    - { addon: LTTPrior, entry: following, args: [lifecycle] }
+    - { addon: LTTPrior, entry: following, args: [look] }
+    - { addon: LTTPrior, entry: following, args: [options] }
+    - { addon: LTTPrior, entry: following, args: [draft] }
+    - { addon: LTTPrior, entry: following, args: [windows] }
+    - { addon: LTTPrior, entry: following, args: [style] }
+    - { addon: LTTPrior, entry: following, args: [formLayout] }
+    - { addon: LTTPrior, entry: following, args: [launcher] }
+    - { addon: LTTPrior, entry: following, args: [profiles] }
+    - { addon: LTTPrior, entry: following, args: [stale] }
+    - { addon: LTTPrior, entry: following, args: [lateHide] }
+    - { addon: LTTPrior, entry: following, args: [lateMenu] }
+    - { addon: LTTPrior, entry: following, args: [focus] }
+    - { addon: LTTPrior, entry: following, args: [press] }
+    - { addon: LTTPrior, entry: following, args: [question] }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.lifecycle, op: eq, value: ok, label: Later lifecycle }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.look, op: eq, value: ok, label: Later look }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.options, op: eq, value: ok, label: Later options }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.draft, op: eq, value: ok, label: Later draft }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.windows, op: eq, value: ok, label: Later windows }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.style, op: eq, value: ok, label: Later style }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.formLayout, op: eq, value: ok, label: Later formLayout }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.launcher, op: eq, value: ok, label: Later launcher }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.profiles, op: eq, value: ok, label: Later profiles }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.stale, op: eq, value: ok, label: Later stale }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.lateHide, op: eq, value: ok, label: Later lateHide }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.lateMenu, op: eq, value: ok, label: Later lateMenu }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.focus, op: eq, value: ok, label: Later focus }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.press, op: eq, value: ok, label: Later press }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.question, op: eq, value: ok, label: Later question }
+- id: input
+  title: Real mouse and keys
+  requires: [loaded]
+  steps:
+  - id: pair.front
+    title: Bring the back window to the front
+    action: { kind: wait-event, text: Click the button named Click me in the Back window. }
+    expect: The Back window moves in front of the Front window. The card records the result by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 120
+    call: { addon: LTTPrior, entry: front }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: entry.front, op: eq, value: ok, label: Both windows opened }
+    - { kind: fact, source: facts, addon: LTTPrior, key: front.click, op: eq, value: ok, label: The clicked window came to the front }
+  - id: pair.escape
+    title: Close a question, then its window
+    action:
+      kind: wait-event
+      text:
+      - Press Escape once to close the question.
+      - Press Escape again to close the window.
+    expect: The question closes first. The card records the result by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 120
+    call: { addon: LTTPrior, entry: escape }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: entry.escape, op: eq, value: ok, label: The question opened }
+    - { kind: fact, source: facts, addon: LTTPrior, key: escape.order, op: eq, value: ok, label: Each Escape press closed one thing }
+  - id: pair.shift
+    title: Hold Shift on an item tooltip
+    action:
+      kind: wait-event
+      text:
+      - Find the item tooltip above the center of the screen.
+      - Hold Shift for one second, then let go.
+    expect: The tooltip text changes while you hold Shift. The card records the result by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 120
+    call: { addon: LTTPrior, entry: shift }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: entry.shift, op: eq, value: ok, label: The tooltip opened }
+    - { kind: fact, source: facts, addon: LTTPrior, key: shift.draws, op: eq, value: '1 down, 1 up', label: One redraw for each Shift change }
+- id: look
+  title: Same look
+  requires: [loaded]
+  steps:
+  - id: pair.look
+    title: Compare both windows
+    action: { kind: manual, text: Compare the Last release window with the Release candidate window beside it. }
+    expect: Both windows have the same colors, fonts, spacing and buttons. Press |cffffd100Pass|r.
+    verify: [player, assertions]
+    notes: The look case compares sizes, positions, text and colors. Only a player can judge what the client draws.
+    call: { addon: LTTPrior, entry: side }
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: entry.side, op: eq, value: ok, label: Both windows opened }
+- id: finish
+  title: Clean finish
+  requires: [loaded]
+  steps:
+  - id: pair.reload
+    title: Start again
+    action: { kind: reload, text: Press Run to reload the game. }
+    expect: The card returns and advances by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 60
+    reload: after_action
+    assertions:
+    - { kind: fact, source: facts, addon: LTTPrior, key: fresh, op: eq, value: ok, label: The test build is live again after a reload }
+  - id: pair.errors
+    title: Confirm no Lua errors occurred
+    action: { kind: manual, text: Wait a few seconds for the final error check. }
+    expect: No Lua error window appeared during this run. The card records the result by itself.
+    verify: [assertions]
+    auto: true
+    timeout: 15
+    assertions:
+    - { kind: log, source: errors, contains: '', absent: true, scope: run, label: No Lua errors recorded during the run }

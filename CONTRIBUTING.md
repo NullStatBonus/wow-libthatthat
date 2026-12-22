@@ -24,7 +24,7 @@ Never report a skipped gate as passing. No game account, player data, or network
 ### Compatibility and PR rules
 
 1. Preserve dot calls, returned values and active controllers. For a compatible runtime change, freeze the last shipped Lua as a test fixture and raise the integer minor. Every change to `LibThatThat-1.0.lua` that merges to `main` needs a higher integer minor than every earlier build on `main`, even a small fix, because LibStub keeps the first copy at an equal minor. One raise per PR is enough, and `tests/test_minor.py` enforces this in `make test-standard` from `v1.0.17` onward. It needs the full history of `main`, so a shallow clone must run `git fetch --unshallow origin main`. Use a new major for a breaking API. Update the builder, version assertions, policy and changelog together.
-   Follow the [compatibility contract](AGENTS.md#compatibility-contract). `make test-compat` compares this tree with every build on `main` since minor 18 and runs older and newer copies together.
+   Follow the [compatibility contract](AGENTS.md#compatibility-contract). `make test-compat` compares this tree with every build on `main` since minor 18 and runs older and newer copies together. After changing the API reference in `skills/ltt-addon-quickstart/references/api`, run `python3 tools/api.py` to regenerate the option checker and editor annotations (`tests/test_api.py` fails when they drift).
 2. Review source diffs before refreshing pins with `shasum -a 256 vendor/LibStub.lua LibThatThat-1.0.lua LICENSE > SHA256SUMS`. Preserve third-party headers. Never update pins to silence a failure.
 3. Check CI results for `make verify` and the offline client gate. Exercise real AceGUI if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
 4. Include any OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results.
@@ -56,7 +56,7 @@ Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` 
 | Target | Evidence |
 | --- | --- |
 | `make test-standard` | LuaJIT contracts, frozen minors through 16, compatible synthetic revisions, pinned sample installs and doc integrity checks |
-| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8 through 16 → 17 → original rollback across both clients |
+| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence, and minor 8 through 18 → 19 → original rollback across both clients. Two library copies also share one pooled Ace button and return it to Ace unchanged (`tests/ace_mixed`). |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Conftest checks [layout coverage](docs/LAYOUT.md) per client. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
@@ -79,6 +79,22 @@ Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract 
 - `/lttchat` and `/lttchat log` — Bracketed local chat titles and six synthetic timestamped log lines
 
 For an optional local consumer check, run `make test-consumers` with sibling clones of `wow-keepthat`, `wow-sellthat`, `wow-closest-vendor`, `wow-dontdothat`, and `wow-checkthat` at the [pinned commits](docs/COMMUNICATIONS.md#run-locally).
+
+### Upgrade pair
+
+`!LTTLatest` carries the library build under development and loads before other addons. Install it alone to test other addons with this build. At login, it prints the live build in chat. It also warns you if another addon loaded a newer copy.
+
+`LTTPrior` brings the last released library and the upgrade cases. It loads just before `!LTTLatest`, so each login upgrades the library under open UI. It also loads this tree again at a higher minor to stand for the next release.
+
+Run `make test-compat` or `python3 tests/pair.py` for the offline check. It tests every released build from minor 18, each planted bug, and `!LTTLatest` alone. Run `make pair` to build `build/LTTPair.zip` and `build/ltt-pair.ct` for live in-game runs.
+
+To add a case:
+
+1. Add `case(id, from, run)` in `tests/pair/Cases.lua`. Set `from` to the first minor that promises the behavior.
+2. In `run`, use the older copy, `upgrade()`, and `wait()`. Build the UI before `upgrade()`.
+3. Add a planted bug in `tests/pair/faults.json` under `upgrading.<case>` or `following.<case>`. Add `/name` for a second bug.
+4. In `plans/ltt-pair.yaml`, add a `login` entry and a `following` entry. Add assertions for `upgrading.<case>` and `following.<case>`.
+5. Match the `version` value in `plans/ltt-pair.yaml` to the minor in `LibThatThat-1.0.lua`. `tests/test_pair.py` fails if anything is missing.
 
 ### Development and final verification
 

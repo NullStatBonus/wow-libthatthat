@@ -31,7 +31,7 @@ ct.test("#87 an older shared copy widget cannot retain its combat handler",funct
     assert(copy.Show("quick","Example","abc","Ctrl+C"))
     ctx.combat(false)
     assert(copy.Close())
-    ctx.ok(gui:GetWidgetVersion("LTT14Copy")>1)
+    ctx.ok(gui:GetWidgetVersion("LTT19Copy"))
     p:Hide()
 end)
 
