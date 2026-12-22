@@ -54,3 +54,41 @@ ct.test("themed panel recipe keeps the host look and a working button", function
     control.buttons[1]:Click()
     ctx.eq(ctx.ns.RecipeThemedPanel(content(), {}), nil)
 end)
+
+local theme = {panel={.05,.13,.09}, accent={.45,.95,.7}, font="Fonts\\MORPHEUS.TTF"}
+
+ct.test("themed confirmation accepts once and never swaps an open question", function(ctx)
+    local first, second = 0, 0
+    local function one() first = first + 1 end
+    local function two() second = second + 1 end
+    local window = assert(ctx.ns.RecipeThemedConfirm(theme, "Clear it?", one))
+    local again, why = ctx.ns.RecipeThemedConfirm(theme, "Other?", two)
+    ctx.eq(again, nil)
+    ctx.eq(why, "busy")
+    ctx.click(window.buttons[2])
+    ctx.eq(first, 1)
+    ctx.eq(second, 0)
+    ctx.ok(not window.frame:IsShown())
+    assert(ctx.ns.RecipeThemedConfirm(theme, "Again?", two))
+    ctx.click(window.buttons[1])
+    ctx.eq(second, 0)
+    ctx.ok(not window.frame:IsShown())
+    -- Another addon's open question must block this one.
+    local other = assert(ctx.ns.RecipeConfirm(12345, one))
+    again, why = ctx.ns.RecipeThemedConfirm(theme, "Blocked?", two)
+    ctx.eq(again, nil)
+    ctx.eq(why, "busy")
+    other.Close()
+    ctx.eq(ctx.ns.RecipeThemedConfirm(theme, nil, two), nil)
+    ctx.eq(ctx.ns.RecipeThemedConfirm({}, "Theme?", two), nil)
+end)
+
+ct.test("themed copy window shows the latest text", function(ctx)
+    local window = assert(ctx.ns.RecipeThemedCopy(theme, "first"))
+    ctx.eq(ctx.ns.recipeCopyHistory.edit:GetText(), "first")
+    ctx.eq(ctx.ns.RecipeThemedCopy(theme, "second"), window)
+    ctx.eq(ctx.ns.recipeCopyHistory.edit:GetText(), "second")
+    ctx.click(window.buttons[2])
+    ctx.ok(not window.frame:IsShown())
+    ctx.eq(ctx.ns.RecipeThemedCopy(theme, nil), nil)
+end)

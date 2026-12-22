@@ -10,7 +10,7 @@ SOURCE = (ROOT / "LibThatThat-1.0.lua").read_text()
 # These arguments hold author options. Others are frames, data rows or controllers.
 OPTIONS = {"o", "options", "host", "source", "strings"}
 NAMES = {"o": "options", "goldAmount": "gold", "w": "width", "h": "height"}
-REASON = re.compile(r'return\s+nil\s*,\s*"([^"\n]+)"')
+REASON = re.compile(r'return\s+(?:nil|false)\s*,\s*"([^"\n]+)"')
 DOCS = [ROOT / "README.md", *(p for p in sorted((ROOT / "docs").rglob("*.md"))), *sorted(SKILL.rglob("*.md"))]
 
 

@@ -17,8 +17,8 @@ Creates a row-recycled tracker for HUDs, pickers, and checklists that installs n
   - `match` (`function(item, query)`, default substring match on `title .. " " .. detail`): Custom search predicate.
   - `onQuery` (`function(query, visibleSelectedID)`, default `nil`): Called when the query commits.
   - `empty` (`string`, default `"No matches"`): Text shown when zero rows match.
-  - `selected` (`function()`, default `nil`): Returns the active row ID on `Refresh`.
-  - `select` (`function(id)`, default `nil`): Called when a row is clicked.
+  - `selected` (`function()`, default `nil`): Read on `Refresh` to set `view.selected`. Clicking a row always sets `view.selected` and shows the gold stripe, even when `selected` is omitted. To keep no selection, pass `selected = function() return nil end` and call `Refresh()` after the click.
+  - `select` (`function(id)`, default `nil`): Called when a row is clicked, after `view.selected` updates and the rows repaint.
   - `run` (`function(id)`, default `nil`): Adds a bottom-right action button enabled for the selected visible row.
   - `actionTitle` (`string`, default `"Open"`): Caption for the `run` action button.
   - `expand` (`function(id)`, default `nil`): Enables per-row left expand/collapse buttons and calls `expand(id)` on click.

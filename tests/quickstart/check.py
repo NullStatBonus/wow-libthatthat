@@ -43,7 +43,7 @@ with TemporaryDirectory() as temp:
     source = main.read_text()
     assert indent(profiles, " " * 12) in source
     recipes = re.findall(r"```lua\n(.*?)\n```", (installed / "references/recipes.md").read_text(), re.S)
-    assert len(recipes) == 5
+    assert len(recipes) == 7
     main.write_text("\n".join((source, supplies, days, report, scan, *recipes, "")))
     for test in ("test_tasks.lua", "test_recipes.lua"):
         copyfile(HERE / test, tests / test)
