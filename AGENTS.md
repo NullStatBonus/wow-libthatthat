@@ -31,7 +31,7 @@ The gates cannot see everything. They do not cover every default look or option 
 - **Name new paint.** Give every new color, font or texture a role in the same change. Reuse a role when the meaning is the same. Do not add a second value for the same meaning.
 - **Name by meaning.** Use `element.part.state`, such as `table.row.selected`. Never name a role after its color. Button roles are the one exception. They can use `gold`, `steel` and `outline` because those match the public `buttonStyle` values.
 - **Keep the defaults.** The values are today's look. An addon that sets no theme must see no change.
-- **Freeze at minor 19.** The owner approves the names, then `status` becomes `frozen`. After that, roles, groups and values are permanent. Only add.
+- **Frozen at minor 19.** The contract status is `frozen`. Roles, groups and values are permanent from minor 19. We can only add.
 - **Keep themes optional and scoped.** A theme belongs to one addon or window. It never changes another addon, and an unknown role in a theme is ignored.
 
 `make test-compat` fails on paint without a role. It cannot tell when an existing value gains a second meaning in the same widget family, and it does not track every offset. Check those by hand.
