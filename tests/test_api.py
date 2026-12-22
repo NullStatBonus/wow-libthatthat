@@ -13,20 +13,33 @@ from test_contract import exports
 CHECK = r"""
 package.path="samples/starter/?.lua;"..package.path
 local watch=require("ltt_options").watch
-local calls=0
+local caller=""
+function debugstack() return caller end
 local lib={}
-function lib.NewWindow(o) calls=calls+1;return o,nil end
+function lib.NewWindow(o) return o,nil end
 function lib.NewForm(_,items) return items end
 function lib.NewControl() lib.NewFieldRow(nil,{internalOnly=1});error("inner") end
 function lib.NewFieldRow() return nil,"kind" end
+function lib.NewSettingsWindow() return nil,nil end
+function lib.NewLogger(o) return o end
 local found=watch(lib,{mine=true})
-assert(lib.NewWindow({title="A",heigth=900,mine=1}).heigth==900 and calls==1)
-lib.NewWindow({heigth=1})
-lib.NewForm({},{{title="A",get=1,disable=true},{title="B"}})
+
+-- A call keeps its arguments, results and errors.
+assert(lib.NewWindow({title="A",heigth=900,mine=1}).heigth==900)
+assert(select("#",lib.NewSettingsWindow({}))==2)
 local ok,why=pcall(lib.NewControl,{},{kind="button",zzzzzz=1})
 assert(not ok and why:find("inner"))
-assert(select("#",lib.NewFieldRow({},{}))==2)
+assert(lib.NewLogger(setmetatable({addon="A"},{__index=function() error("probed") end})))
+
+lib.NewWindow({heigth=1,close=print,actions={{title="Save",disable=true}}})
+lib.NewForm({},{{title="A",get=1,disable=true},{actions={{title="Go",rum=1}}}},nil,{heading="rule"})
+lib.NewSettingsWindow({formLayout={maxWitdh=1},pages={{id="home",tilte="Home"}}})
+-- LTT passes its own fields to its own functions.
+caller="Interface/AddOns/A/Libs/LibThatThat-1.0/LibThatThat-1.0.lua:1: in function"
+lib.NewForm({},{{hidden=1,blocked=1}})
+caller="Interface/AddOns/A/Main.lua:1: in function"
 assert(#watch(lib,19)==0)
+table.sort(found)
 print(table.concat(found,"\n"))
 """
 
@@ -41,14 +54,28 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(annotated, set(exports()))
         self.assertEqual(run(["luajit", "-bl", str(api.TYPES)], capture_output=True).returncode, 0)
 
+    def test_annotations_describe_the_right_table(self):
+        ref = api.Reference()
+        self.assertEqual(list(ref.options("NewConfirmation")), ["rgb"])
+        self.assertNotIn("close", ref.options("NewWindow"))
+        self.assertLessEqual({"Open", "Close", "Select", "Reveal", "frame"}, set(ref.members("NewSettingsWindow")))
+        self.assertNotIn("fill", ref.members("NewSettingsWindow"))
+        self.assertIn("---@field title string string, required", api.TYPES.read_text())
+
     def test_typos_are_reported_and_never_rejected(self):
         result = run(["luajit", "-e", CHECK], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), [
+        self.assertEqual(result.stdout.splitlines(), sorted([
             'NewWindow: unknown option "heigth", did you mean "height"?',
-            'NewForm row 1: unknown option "disable", did you mean "disabled"?',
+            'NewWindow: unknown option "close", did you mean "closed"?',
+            'NewWindow actions 1: unknown option "disable", did you mean "disabled"?',
             'NewControl: unknown option "zzzzzz"',
-        ])
+            'NewForm: unknown option "heading", did you mean "headings"?',
+            'NewForm items 1: unknown option "disable", did you mean "disabled"?',
+            'NewForm items 2 actions 1: unknown option "rum", did you mean "run"?',
+            'NewSettingsWindow formLayout: unknown option "maxWitdh", did you mean "maxWidth"?',
+            'NewSettingsWindow pages 1: unknown option "tilte", did you mean "title"?',
+        ]))
 
 
 if __name__ == "__main__":

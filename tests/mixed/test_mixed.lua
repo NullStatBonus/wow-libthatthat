@@ -5,8 +5,12 @@ local ct=...
 -- on there are no gaps.
 local floor=19
 local gaps={windows=true,focus=true,confirmation=true,style=true,escape=true,popupRgb=true,
-    formLayout=true,launcher=true,profiles=true}
+    formLayout=true,launcher=true,profiles=true,live=true,shift=true}
 
+local function upgrade(ctx)
+    if not ctx.ns.newer then ctx.ns.loadNewer() end
+    return ctx.ns.newer
+end
 local function shared(gap,ctx,check)
     if ctx.ns.oldMinor>=floor or not gaps[gap] then return check() end
     ctx.ok(not pcall(check),gap.." works across copies. Remove it from gaps")
@@ -29,11 +33,13 @@ local function question(lib,parent,done)
 end
 -- Run each check inside one copy first, so a gap can only mean a failed handoff.
 local function both(ctx,gap,check)
+    upgrade(ctx)
     check(ctx.ns.newer,ctx.ns.newer)
     shared(gap,ctx,function() check(ctx.ns.old,ctx.ns.newer) end)
 end
 
 ct.test("mixed/versions both copies are live",function(ctx)
+    upgrade(ctx)
     local lib,minor=LibStub("LibThatThat-1.0")
     ctx.eq(minor,ctx.ns.newMinor)
     ctx.ok(ctx.ns.oldMinor<ctx.ns.newMinor)
@@ -43,6 +49,7 @@ end)
 ct.test("mixed/controllers older UI keeps working",function(ctx)
     local old=window(ctx.ns.old,"Old")
     old.Open()
+    upgrade(ctx)
     ctx.ok(old.frame:IsVisible())
     old.Close()
     ctx.ok(not old.frame:IsVisible())
@@ -51,6 +58,73 @@ ct.test("mixed/controllers older UI keeps working",function(ctx)
     assert(dialog.Open(request))
     ctx.click(dialog.confirm)
     ctx.eq(runs,1)
+end)
+
+-- Loading a newer copy must not reset anything that older UI already uses.
+ct.test("mixed/live an upgrade keeps open UI",function(ctx)
+    local old=ctx.ns.old
+    local a=window(old,"A")
+    a.Open()
+    local styled=CreateFrame("Frame",nil,UIParent)
+    assert(old.SetButtonStyle(styled,"gold"))
+    local held=button(old)
+    assert(held.Focus())
+    local dialog,ask=question(old,UIParent,function() end)
+    local newer=upgrade(ctx)
+    shared("live",ctx,function()
+        assert(button(newer,styled).buttons[1].buttonStyle=="gold")
+        local b=window(newer,"B")
+        b.Open()
+        assert(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
+        assert(not ringed(held))
+        b.Close()
+        assert(dialog.Open(ask))
+        local late,again=question(newer,UIParent,function() end)
+        local ok,why=late.Open(again)
+        late.Close()
+        assert(not ok and why=="busy")
+    end)
+    dialog.Close()
+    a.Close()
+    ctx.ok(not a.frame:IsVisible() and not dialog.frame:IsVisible())
+end)
+
+ct.test("mixed/shift one redraw for each Shift press",function(ctx)
+    TooltipDataProcessor=nil
+    local tips=ctx.ns.old.ItemTooltips
+    local redraws=0
+    local tip={hooks={}}
+    function tip:HasScript() return true end
+    function tip:HookScript(key,fn) self.hooks[key]=fn end
+    function tip:IsShown() return true end
+    function tip:GetItem() return "Bar","item:12360" end
+    function tip:AddLine() end
+    local function redraw() redraws=redraws+1 end
+    tips.Register("Mixed","shift",1,function() return {heading="A"} end)
+    local first=assert(tips.AttachWithShift(tip,redraw))
+    tip.hooks.OnTooltipSetItem()
+    upgrade(ctx)
+    ctx.eq(LibStub("LibThatThat-1.0").ItemTooltips,tips)
+    local second=assert(tips.AttachWithShift(tip,redraw))
+    local down=false
+    IsShiftKeyDown=function() return down end
+    local function press(state)
+        down=state
+        ctx.fire("MODIFIER_STATE_CHANGED","LSHIFT",state and 1 or 0)
+        tip.hooks.OnTooltipCleared()
+        tip.hooks.OnTooltipSetItem() -- the item data answers after the redraw request
+    end
+    shared("shift",ctx,function()
+        press(true)
+        assert(redraws==1,redraws)
+        first()
+        press(false)
+        assert(redraws==2,redraws)
+    end)
+    first();second()
+    redraws=0
+    press(not down)
+    ctx.eq(redraws,0)
 end)
 
 ct.test("mixed/windows share one stacking order",function(ctx)
@@ -189,8 +263,9 @@ ct.test("mixed/claims one owner for each settings app",function(ctx)
     local ace,trees={},{}
     function ace:GetOptionsTable(app) return trees[app] end
     function ace:RegisterOptionsTable(app,source) trees[app]=function() return source end end
-    function ace.RegisterCallback() end
-    function ace.UnregisterCallback() end
+    local callbacks=0
+    function ace.RegisterCallback() callbacks=callbacks+1 end
+    function ace.UnregisterCallback() callbacks=callbacks-1 end
     function ace:NotifyChange() end
     LibStub.libs["AceConfigRegistry-3.0"],LibStub.minors["AceConfigRegistry-3.0"]=ace,1
     local app=0
@@ -203,14 +278,16 @@ ct.test("mixed/claims one owner for each settings app",function(ctx)
         assert(not taken and why=="conflict")
         a.Release()
         assert(b.Register(name,tree))
+        assert(callbacks==1 or ctx.ns.oldMinor<floor)
         b.Release()
+        assert(callbacks==0 or ctx.ns.oldMinor<floor)
     end)
     LibStub.libs["AceConfigRegistry-3.0"],LibStub.minors["AceConfigRegistry-3.0"]=nil,nil
     assert(ok,err)
 end)
 
 ct.test("mixed/options unknown options never block a call",function(ctx)
-    local lib=ctx.ns.newer
+    local lib=upgrade(ctx)
     local extra={lttUnknownOption=true}
     local function with(options)
         for k,v in pairs(extra) do options[k]=v end
@@ -265,7 +342,7 @@ ct.test("mixed/look defaults match the older copy",function(ctx)
         table.sort(result)
         return result
     end
-    local before,after=paint(ctx.ns.old),paint(ctx.ns.newer)
+    local before,after=paint(ctx.ns.old),paint(upgrade(ctx))
     ctx.ok(#before>50,"too few paint calls: "..#before)
     ctx.eq(table.concat(after,"\n"),table.concat(before,"\n"))
 end)

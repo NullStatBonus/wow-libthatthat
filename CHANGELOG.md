@@ -2,11 +2,11 @@
 
 ## 1.0.19 (minor 19)
 
-- New: **[Starter option checker](docs/TOOLING.md#catch-mistyped-options)** reports mistyped options in offline tests. The checker stays out of the addon package.
+- New: **[Starter option checker](docs/TOOLING.md#catch-mistyped-options)** reports mistyped options, form rows, pages, tabs, and footer actions in offline tests. It suggests the nearest name. The checker stays out of the addon package.
 - New: **[Editor annotations](docs/TOOLING.md#catch-mistyped-options)** give starter projects Lua Language Server hints. The annotations file stays out of the addon package.
-- Changed: **[Embedded library copies](docs/guide/architecture.md#shared-live-state)** share windows, focus, popups, styles, launchers, claims, and Profiles from minor 19 on. Copies at minor 18 or earlier keep separate state until their addons update.
-- Changed: **`NewForm`** names the row number and label when a field row fails. Before, it threw only the bare reason.
-- Fixed: **Copy and tool windows** stay open when they first open from another window's `closed` callback. In CheckThat simulation, a late hide event closed the new window.
+- Changed: **[Embedded library copies](docs/guide/architecture.md#shared-live-state)** share windows, focus, popups, styles, launchers, claims, Profiles, and Shift tooltips from minor 19 on. Before, addons with different copies could show two focus outlines, open two questions at once, and stack windows wrongly. Two copies could also redraw one item tooltip twice for one Shift press. Copies at minor 18 or earlier keep separate state until their addons update.
+- Changed: **`NewForm`** names the row number and label when it rejects a row or row code throws an error. Before, it threw only the bare reason.
+- Fixed: **Settings, copy, and tool windows, confirmations, and menus** stay open when they first open from another window's `closed` callback. In CheckThat simulation, a late hide event closed the new window or popup.
 
 ## 1.0.18 (minor 18)
 

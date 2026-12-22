@@ -1,4 +1,4 @@
-"""Load each older build with live UI, then this tree, on both simulated clients.
+"""Build live UI on each older build, then load this tree under it, on both simulated clients.
 
 Older builds come from main, so a release joins this matrix as soon as it ships.
 """
@@ -29,6 +29,12 @@ def raised(source):
                           b'NewLibrary("LibThatThat-1.0", %d)' % (number + 1))
 
 
+def deferred(source):
+    """Load this tree when a test asks for it, so older UI is already live."""
+    return (b"local _,ns=...\nfunction ns.loadNewer()\nlocal function load(...)\n" + raised(source)
+            + b"\nend\nload()\n" + (KEEP % ("newer", "new")).split("\n", 1)[1].encode() + b"end\n")
+
+
 current = Path(LUA).read_bytes()
 older = {f"{commit[:12]} minor {minor(data)}": data
          for commit, data in published().items() if minor(data) >= FLOOR}
@@ -42,13 +48,12 @@ for name, data in older.items():
         addon.mkdir()
         copyfile("vendor/LibStub.lua", addon / "LibStub.lua")
         (addon / "Old.lua").write_bytes(data)
-        (addon / "New.lua").write_bytes(raised(current))
+        (addon / "New.lua").write_bytes(deferred(current))
         (addon / "KeepOld.lua").write_text(KEEP % ("old", "old"))
-        (addon / "KeepNew.lua").write_text(KEEP % ("newer", "new"))
         for flavor, interface in clients.items():
             (addon / f"MixedFixture_{flavor}.toc").write_text("\n".join([
                 f"## Interface: {interface}", "## Title: MixedFixture",
-                "LibStub.lua", "Old.lua", "KeepOld.lua", "New.lua", "KeepNew.lua", ""]))
+                "LibStub.lua", "Old.lua", "KeepOld.lua", "New.lua", ""]))
         print(f"{name} -> this tree", flush=True)
         run([os.environ.get("CT", "ct"), "test", str(addon), "--tests", "tests/mixed",
              "--client", "both", "--strict"], check=True)

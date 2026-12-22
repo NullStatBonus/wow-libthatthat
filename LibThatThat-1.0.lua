@@ -20,6 +20,9 @@ lib.launchers=lib.launchers or {} -- [app]=published Game Settings entry
 lib.settingsClaims=lib.settingsClaims or weak() -- [getter]={source,active,lease}
 lib.profileRenderers=lib.profileRenderers or weak() -- [render]=true for a shared Profiles page
 lib.aceFaces=lib.aceFaces or weak() -- [button]=face lent to an Ace button
+lib.tooltipShift=lib.tooltipShift or {watched={}} -- watched[tip]={{redraw}}, down=last Shift state, events=frame
+-- The registry of a copy before minor 19, if one loaded first. It can vouch for its own claims.
+if lib.legacyRegistry==nil then lib.legacyRegistry=lib.NewSettingsRegistry or false end
 local roots,popupColors,formLayouts,focusState=lib.buttonStyles,lib.popupColors,lib.formLayouts,lib.focus
 local windows,layers=lib.windows,lib.layers
 
@@ -2102,10 +2105,10 @@ function lib.NewFeaturePage(entries, pins, strings)
     end
 end
 
--- Separate the registrations from a previously loaded minor 5 pane.
--- Older live panes keep their registered layout until released.
-local paneType = "LibThatThatSettingsPaneV4"
-local rows = "LibThatThatRowsV4"
+-- Ace pools widgets by type and keeps the first factory. Panes from before
+-- minor 19 use private state, so never reuse their registrations.
+local paneType = "LibThatThatSettingsPaneV5"
+local rows = "LibThatThatRowsV5"
 
 -- Ace still owns the click, validation and confirmation. Lease only the
 -- appearance of execute buttons while their enclosing LTT pane is active.
@@ -2637,6 +2640,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if picker then picker.Clear() end
     end
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         if f:IsShown() then f:Hide() end -- parent disappeared while the root was shown
         forgetWindow(f)
         cleanup()
@@ -3291,9 +3295,8 @@ do
 
     -- Before minor 19, claims lived in the copy that made them, and only that copy
     -- can vouch for a released owner. Keep its lease so two copies never share an app.
-    local previous=lib.NewSettingsRegistry
     local function inherit(app,source)
-        local owner=previous and previous()
+        local owner=lib.legacyRegistry and lib.legacyRegistry()
         return owner and owner.Register(app,source) and {source=source,lease=owner} or nil
     end
     function lib.NewSettingsRegistry()
@@ -4525,6 +4528,7 @@ function lib.NewActionMenu(parent,options)
         if GameTooltip:IsOwned(b) then GameTooltip:Hide() end
     end
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         popLayer(f)
         clearItem()
         items,choose,current,resume=nil,nil,nil,nil
@@ -5407,6 +5411,7 @@ local function copyContainer(gui,copyType,closeStyle)
         hint:SetText("")
     end
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         forgetWindow(f)
         f:StopMovingOrSizing()
         widget:Fire("OnClose")
@@ -5419,9 +5424,10 @@ acquireCopyFrame=function(gui,closeStyle)
     -- Retain the original Create/Release contract for non-registering adapters.
     if not gui.RegisterWidgetType then return gui:Create("Frame") end
     -- Ace pools frames by type. Never reuse a different author's close template.
-    local copyType=closeStyle=="blizzard" and "LTT14CopyBlizzard" or "LTT14Copy"
-    if (gui:GetWidgetVersion(copyType) or 0)<3 then
-        gui:RegisterWidgetType(copyType,function() return copyContainer(gui,copyType,closeStyle) end,3)
+    -- Copies before minor 19 pooled LTT14Copy frames that use private state.
+    local copyType=closeStyle=="blizzard" and "LTT19CopyBlizzard" or "LTT19Copy"
+    if not gui:GetWidgetVersion(copyType) then
+        gui:RegisterWidgetType(copyType,function() return copyContainer(gui,copyType,closeStyle) end,1)
     end
     return gui:Create(copyType)
 end
@@ -5963,6 +5969,7 @@ function lib.NewConfirmation(parent,options)
         if pending and (event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED") then view.Refresh() end
     end)
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         popLayer(f)
         ring(view.cancel,false)
         view.cancel:SetScript("OnClick",nil)
@@ -8418,10 +8425,11 @@ function lib.NewForm(parent,items,changed,options)
             for k,v in pairs(item) do opts[k]=v end
             opts.nextField=function(step) advance(i,step) end
             opts.reflow=function() if item.reflow then item.reflow() end; reflow() end
-            local why
-            row,why=lib.NewFieldRow(f,opts)
-            if not row then
-                error(("NewForm row %d (%s): %s"):format(i,tostring(item.title or item.fieldKey or "untitled"),why),0)
+            local ok,why
+            ok,row,why=pcall(lib.NewFieldRow,f,opts)
+            if not ok or not row then
+                error(("NewForm row %d (%s): %s"):format(i,tostring(item.title or item.fieldKey or "untitled"),
+                    tostring(ok and why or row)),0)
             end
             row.measure=function(w)
                 if item.bind then
@@ -8915,12 +8923,12 @@ lib.ItemTooltips=lib.ItemTooltips or lib.NewTooltipSections()
 
 -- Extend the live registry in place, including providers and hooks from minor 10.
 do
-    local watched={}
-    local events,shift
+    local state=lib.tooltipShift
+    local watched=state.watched
     local function refresh(tip,requests)
         local hook=lib.tooltipHooks[tip]
         -- A native redraw of the main tooltip can already have rebuilt its comparisons.
-        if not hook or not hook.item or requests.busy or hook.shift==shift then return end
+        if not hook or not hook.item or requests.busy or hook.shift==state.down then return end
         if tip.IsForbidden and tip:IsForbidden() then return end
         if not tip:IsShown() or (tip.IsVisible and not tip:IsVisible()) then return end
         local item=hook.item
@@ -8931,7 +8939,7 @@ do
             end
             if tip.UpdateTooltip then return tip:UpdateTooltip() end
             for _,request in ipairs(requests) do
-                if request.redraw and request.redraw(tip,item,shift)~=false then return end
+                if request.redraw and request.redraw(tip,item,state.down)~=false then return end
             end
         end
         -- Native clears invalidate hook.item before the next item post-call.
@@ -8943,8 +8951,8 @@ do
     local function modifier(_,_,key)
         if key~="LSHIFT" and key~="RSHIFT" then return end
         local down=not not IsShiftKeyDown()
-        if down==shift then return end
-        shift=down
+        if down==state.down then return end
+        state.down=down
         local primary=_G.GameTooltip
         if watched[primary] then pcall(refresh,primary,watched[primary]) end
         for tip,requests in pairs(watched) do
@@ -8956,13 +8964,13 @@ do
         if not tip or not tip.IsShown then return nil,"tooltip" end
         local detach,why=lib.ItemTooltips.Attach(tip)
         if not detach then return nil,why end
-        if not events then
-            events=CreateFrame("Frame")
-            events:SetScript("OnEvent",modifier)
+        if not state.events then
+            state.events=CreateFrame("Frame")
+            state.events:SetScript("OnEvent",modifier)
         end
         if not next(watched) then
-            shift=not not IsShiftKeyDown()
-            events:RegisterEvent("MODIFIER_STATE_CHANGED")
+            state.down=not not IsShiftKeyDown()
+            state.events:RegisterEvent("MODIFIER_STATE_CHANGED")
         end
         local requests=watched[tip] or {}
         watched[tip]=requests
@@ -8976,7 +8984,7 @@ do
                 if entry==token then table.remove(requests,i); break end
             end
             if #requests==0 then watched[tip]=nil end
-            if not next(watched) then events:UnregisterEvent("MODIFIER_STATE_CHANGED") end
+            if not next(watched) then state.events:UnregisterEvent("MODIFIER_STATE_CHANGED") end
         end
     end
 end

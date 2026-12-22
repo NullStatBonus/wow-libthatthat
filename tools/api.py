@@ -9,57 +9,129 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-from test_compat import documented
 from test_contract import OPTIONS, exports, sections
 
 CHECKER = ROOT / "samples/starter/ltt_options.lua"
 TYPES = ROOT / "samples/starter/LibThatThat.types.lua"
 OPTION_ARGS = OPTIONS - {"o"}
 # These accept every option of another constructor. Their reference says so in prose.
-ALSO = {
-    "NewControl": ["NewFieldRow"], "NewForm": ["NewFieldRow"], "NewFormPage": ["NewForm", "NewFieldRow"],
-    "NewSettingsWindow": ["NewWindow"], "NewFeaturePage": ["NewAbout"],
-    "NewCollectionPage": ["NewCollectionBrowser"],
-}
-# A form page hands its own rows to NewForm.
-HANDED = {"NewForm": ["NewFormPage"]}
+ALSO = {"NewControl": ["NewFieldRow"], "NewFeaturePage": ["NewAbout"],
+        "NewCollectionPage": ["NewCollectionBrowser"]}
+# Rows in these lists take the options of another constructor.
+ROWS = {("NewForm", "items"): ["NewFieldRow"], ("NewFormPage", "items"): ["NewForm.items", "NewFieldRow"]}
+# Only check nested tables that LTT owns. Other tables can carry the addon's own fields.
+NESTED = {"actions", "formLayout", "items", "pages", "recovery", "settings", "tabs"}
 BASIC = {"string", "number", "boolean", "table", "function", "nil"}
-# Words that describe values. An option never has one of these names.
-VALUES = BASIC | {"true", "false", "or", "is", "if", "on", "at", "b", "g", "r"}
+VALUES = BASIC | {"true", "false"}
+WORD = r"[A-Za-z]\w*"
 
 
-def fields(body):
-    """Yield each option as name, details. The details may hold nested parentheses."""
-    before = body.partition("- **Returns")[0]
-    for match in re.finditer(r"`([a-z]\w*)` \(", before):
-        depth, end = 1, match.end()
-        while depth and end < len(before):
-            depth += {"(": 1, ")": -1}.get(before[end], 0)
+def bullets(body):
+    """Split a section into its top-level bullets: label, text."""
+    for part in re.split(r"(?m)^- (?=\*\*)", body)[1:]:
+        label, _, rest = part[2:].partition("**")
+        yield label, rest.split("\n---")[0]
+
+
+def pick(body, word):
+    return "\n".join(rest for label, rest in bullets(body) if word in label.lower())
+
+
+def spans(text):
+    return re.findall(r"`([^`]+)`", text)
+
+
+def split(text):
+    """Split on commas that are not inside brackets or quotes."""
+    parts, depth, part, quoted = [], 0, "", False
+    for char in text:
+        quoted ^= char == '"'
+        if not quoted:
+            depth += (char in "({[") - (char in ")}]")
+            if char == "," and depth == 0:
+                parts.append(part)
+                part = ""
+                continue
+        part += char
+    return [p.strip() for p in [*parts, part] if p.strip()]
+
+
+def fields(text):
+    """List each option as name: details. The details may hold nested parentheses."""
+    found = {}
+    for match in re.finditer(r"`([a-z]\w*)`", text):
+        rest = text[match.end():]
+        if not rest.startswith(" ("):
+            if match[1] not in VALUES:
+                found.setdefault(match[1], "")
+            continue
+        depth, end = 1, 2
+        while depth and end < len(rest):
+            depth += (rest[end] == "(") - (rest[end] == ")")
             end += 1
-        yield match[1], before[match.end():end - 1]
+        found[match[1]] = rest[2:end - 1]
+    return found
+
+
+def outer(text, stop=""):
+    """Drop parenthesized prose, and optionally stop at a character outside it."""
+    out, depth, code = "", 0, False
+    for char in text:
+        code ^= char == "`"
+        depth += char == "(" and not code
+        if depth == 0:
+            if stop and char == stop and not code:
+                break
+            out += char
+        depth -= char == ")" and depth > 0 and not code
+    return out
+
+
+def entries(text, args):
+    """List each option as name: details, whole line. A line names its options before its colon."""
+    found, items, parent = {}, [], ""
+    for indent, item in re.findall(r"(?ms)^( +)- (.*?)(?=^ +- |\Z)", text):
+        # Lines below an option describe it. Lines below the options argument are the options.
+        if len(indent) > 2 and parent not in OPTION_ARGS.intersection(args):
+            items[-1] += item
+            continue
+        items.append(item)
+        if len(indent) == 2:
+            parent = item[1:].partition("`")[0]
+    for item in items:
+        names = set(spans(outer(item, ":" if item.startswith("`") else "")))
+        for name, details in fields(item).items():
+            if name in names:
+                found[name] = (details, item)
+    return found
+
+
+def shape(text):
+    """List the field names inside documented {a, b?, c = {...}} shapes, at any depth."""
+    found = set()
+    for code in spans(text):
+        found.update(re.findall(r"[{,]\s*(" + WORD + r")(?=\??\s*[,}=(])", code))
+    return found
 
 
 def lua_type(details):
     """Read the leading backticked types, such as `string` | `number`."""
     found = []
-    for part in re.match(r"(?:`[^`]+`(?: \| )?)*", details)[0].split("`")[1::2]:
-        name = part.removesuffix("[]")
-        if name in BASIC:
+    for part in spans(re.match(r"(?:`[^`]+`(?: \| )?)*", details)[0]):
+        if part.removesuffix("[]") in BASIC or re.fullmatch(r'"[^"]*"', part):
             found.append(part)
         elif part.startswith("function("):
-            args = [a.strip(" ?.") for a in part[9:part.rindex(")")].split(",")]
-            found.append("fun(" + ", ".join(f"{a}: any" for a in args if re.fullmatch(r"[a-zA-Z]\w*", a)) + "): any"
-                         if all(re.fullmatch(r"[a-zA-Z]\w*", a) for a in args if a) else "function")
-        elif re.fullmatch(r'"[^"]*"', part):
-            found.append(part)
+            args = [a.strip(" ?.") for a in split(part[9:part.rindex(")")])]
+            plain = all(re.fullmatch(WORD, a) for a in args)
+            found.append("(fun(" + ", ".join(f"{a}: any" for a in args) + "): any)" if plain else "function")
         elif part in ("true", "false"):
             found.append("boolean")
         elif part.startswith("{"):
             found.append("table")
-    return "|".join(f"({t})" if t.startswith("fun(") else t for t in dict.fromkeys(found)) or "any"
+    return "|".join(dict.fromkeys(found)) or "any"
 
 
-def text(details):
+def line(details):
     return re.sub(r"\s+", " ", details.replace("`", "")).strip()
 
 
@@ -67,37 +139,61 @@ class Reference:
     def __init__(self):
         self.source, self.pages = exports(), sections()
 
-    def names(self, name):
-        """List every option-like word in a section. Too many is safe. A typo is still not a word."""
-        found = set()
-        for each in [name, *ALSO.get(name, []), *HANDED.get(name, [])]:
-            for code in re.findall(r"`([^`]+)`", self.pages[each][1]):
-                found.update(re.findall(r"\b[a-z]\w*", code))
-            found |= self.source[each][1]
-        return found - VALUES
+    def entries(self, name):
+        body = self.pages[name][1]
+        return entries(pick(body, "options") or pick(body, "arguments"), self.source[name][0])
+
+    def options(self, name):
+        """List what the constructor reads. Request fields and return values are separate."""
+        args, read, _, _ = self.source[name]
+        found = {k: v for k, (v, _) in self.entries(name).items() if k not in args}
+        for key in read:
+            found.setdefault(key, "")
+        for each in ALSO.get(name, []):
+            for key, details in self.options(each).items():
+                found.setdefault(key, details.replace("required", "sometimes required"))
+        return dict(sorted(found.items()))
+
+    def nested(self, name):
+        """Map each nested table that LTT reads to its field names."""
+        found = {}
+        for key, (_, item) in self.entries(name).items():
+            if key in NESTED:
+                # A page or item list also names its fields in prose, as `name` or `name()`.
+                names = shape(item) | (set(re.findall(r"`([a-z]\w*)(?:\([^`]*\))?`", item)) - {key}
+                                       if key in ("items", "pages") else set())
+                for each in ROWS.get((name, key), []):
+                    other, _, inner = each.partition(".")
+                    names |= set(self.nested(other)[inner]) if inner else set(self.options(other))
+                if names - VALUES:
+                    found[key] = sorted(names - VALUES)
+        return found
 
     def checked(self):
         for name, (args, _, _, _) in sorted(self.source.items()):
             # Beside options, a host or source is a frame.
             wanted = {"options"} if "options" in args else OPTION_ARGS
-            at = [i for i, a in enumerate(args, 1) if a in wanted or (name == "NewForm" and a == "items")]
+            at = next((i for i, a in enumerate(args, 1) if a in wanted), None)
             if at:
                 yield name, at
 
-    def options(self, name):
-        args = self.source[name][0]
-        found = {k: v for k, v in fields(self.pages[name][1]) if k not in args}
-        for each in ALSO.get(name, []):
-            for key, details in fields(self.pages[each][1]):
-                found.setdefault(key, details.replace("required", "sometimes required"))
-        for key in self.source[name][1]:
-            found.setdefault(key, "")
+    def members(self, name):
+        """List controller fields and methods from the Returns bullet."""
+        text = pick(self.pages[name][1], "returns")
+        found = {}
+        for code in spans(outer(text)):
+            for part in split(code[1:-1]) if code.startswith("{") else [code]:
+                match = re.match(r"(" + WORD + r")(\(.*\))?\??$", part)
+                if match and match[1] not in VALUES | {"view"}:
+                    found[match[1]] = found.get(match[1]) or bool(match[2])
         return dict(sorted(found.items()))
 
 
 def checker(ref):
-    rows = [f'    {name}={{{",".join(map(str, at))},names="{" ".join(sorted(ref.names(name)))}"}},'
-            for name, at in ref.checked()]
+    rows = []
+    for name, at in ref.checked():
+        nested = "".join(f'{key}="{" ".join(names)}",' for key, names in ref.nested(name).items())
+        rows.append(f'    {name}={{at={at},names="{" ".join(ref.options(name))}",nested={{{nested}}}}},')
     return "\n".join(["local known={", *rows, "}"])
 
 
@@ -107,28 +203,26 @@ def types(ref):
     for name in checked:
         out.append(f"---@class LibThatThat.{name}.Options")
         for key, details in ref.options(name).items():
-            needed = bool(re.search(r"\brequired\b(?! (?:when|for|on|with|if|unless))", details)) and "sometimes" not in details
-            out.append(f"---@field {key}{'' if needed else '?'} {lua_type(details)} {text(details)}".rstrip())
+            needed = re.search(r"\brequired\b(?! (?:when|for|on|with|if|unless))", details) and "sometimes" not in details
+            out.append(f"---@field {key}{'' if needed else '?'} {lua_type(details)} {line(details)}".rstrip())
         out.append("")
     lib = []
     for name, (args, _, _, _) in sorted(ref.source.items()):
         body = ref.pages[name][1]
         summary = next((l for l in body.splitlines() if l and l[0] not in "*-|`"), "")
-        _, members = documented(body)
-        controller = "controller**" in body and members
-        if controller:
+        controller = any("returns" in label.lower() and "controller" in label for label, _ in bullets(body))
+        members = ref.members(name) if controller else {}
+        if members:
             out.append(f"---@class LibThatThat.{name}.Controller")
             out.append("---@field [string] any")
-            out += [f"---@field {m} {'function' if m[0].isupper() else 'any'}" for m in sorted(members)]
+            out += [f"---@field {m} {'function' if call else 'any'}" for m, call in members.items()]
             out.append("")
-        lib.append(f"---{text(summary)}")
-        for i, arg in enumerate(args):
-            kind = f"LibThatThat.{name}.Options" if i + 1 in checked.get(name, ()) and arg != "items" else "any"
-            lib.append("---@param ..." + " any" if arg == "..." else f"---@param {arg}{'?' if i else ''} {kind}")
-        if controller:
-            lib += [f"---@return LibThatThat.{name}.Controller? controller", "---@return string? reason"]
-        else:
-            lib.append("---@return any ...")
+        lib.append(f"---{line(summary)}")
+        for i, arg in enumerate(args, 1):
+            kind = f"LibThatThat.{name}.Options" if checked.get(name) == i else "any"
+            lib.append("---@param ... any" if arg == "..." else f"---@param {arg}{'?' if i > 1 else ''} {kind}")
+        lib += ([f"---@return LibThatThat.{name}.Controller? controller", "---@return string? reason"]
+                if members else ["---@return any ..."])
         lib += [f"function LibThatThat.{name}({', '.join(args)}) end", ""]
     return "\n".join([*out, "---@class LibThatThat", "local LibThatThat={}", "", *lib])
 

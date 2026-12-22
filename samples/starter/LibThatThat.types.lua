@@ -5,20 +5,27 @@
 ---@field direct? boolean boolean, required if options is passed, default false
 
 ---@class LibThatThat.NewAbout.Options
+---@field active? any
 ---@field available? any default "Available"
 ---@field copyTitle? string string
+---@field embedded? any
+---@field gettingStarted? any
+---@field guide? any
 ---@field heading? any
+---@field libraries? any
+---@field library? any
+---@field libraryHelp? any
+---@field matching? any
+---@field missing? any
+---@field newer? any
+---@field older? any
 ---@field onCopy? (fun(): any) function()
+---@field purpose? any
+---@field status? any
 ---@field unavailable? any default "Unavailable"
 
 ---@class LibThatThat.NewActionMenu.Options
----@field anchor? any visible frame
----@field callback? (fun(id: any): any) function(id)
----@field entries? any nonempty array of {id, title, section?, mark? ("radio" | "check"), checked? (boolean | function(id)), disabledReason? (string | boolean | function(id))}
----@field keepOpen? boolean boolean, keeps menu open and re-renders after click
----@field restore? (fun(): any) function(), called on Escape
 ---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
----@field width? any number >= 1, clamped to [160, screenWidth - 12], default 220
 
 ---@class LibThatThat.NewAppearanceEditor.Options
 ---@field fields? table table, default {}
@@ -119,18 +126,7 @@
 ---@field width number number, required, >= 320
 
 ---@class LibThatThat.NewConfirmation.Options
----@field canConfirm? (fun(): any) function(), default always ready
----@field cancel? (fun(): any) function(), default nil
----@field cancelTitle? string string, default CANCEL
----@field confirm (fun(): any) function(), required
----@field confirmTitle string string, required
----@field label string string, required
----@field reason? string string, optional when summary is given, since minor 18
----@field reasonFirst? boolean boolean, default false
 ---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
----@field summary? string string, required unless reasonFirst = true
----@field title string string, required
----@field total? string string, default nil
 
 ---@class LibThatThat.NewControl.Options
 ---@field accent? table {r, g, b} on "button"
@@ -145,7 +141,7 @@
 ---@field escape? (fun(): any) function(), default nil
 ---@field exact? boolean boolean, adds numeric edit box to "range"
 ---@field format? (fun(labels: any): any) function(labels) on dropdown/multi
----@field get? (fun(): any) function(), sometimes required
+---@field get? any
 ---@field help? string string, default nil
 ---@field icon? string|number string | number, required for "icon"
 ---@field id? any passed to run(id)
@@ -157,6 +153,7 @@
 ---@field kind string string, required
 ---@field live? boolean boolean, "search" default true
 ---@field max? any both sometimes required for "range" with max > min
+---@field min? any
 ---@field minWidth? any number >= 24, default 94
 ---@field nextField? (fun(step: any): any) function(step)
 ---@field outline? boolean boolean, "icon" only, default false
@@ -195,7 +192,6 @@
 ---@field columns table[] table[], required
 ---@field disabled? (fun(): any) function(), default nil
 ---@field empty? string string, default ""
----@field id? any finite number or nonempty string
 ---@field rowHeight? number number, default 28, >= 18
 ---@field rowSeparator? boolean boolean, default false
 ---@field select? (fun(id: any, row: any): any) function(id, row), default nil
@@ -213,14 +209,24 @@
 ---@field sideWidth? number number, default nil, >= 200
 
 ---@class LibThatThat.NewFeaturePage.Options
+---@field active? any
 ---@field available? any default "Available"
 ---@field copyTitle? string string
+---@field embedded? any
+---@field gettingStarted? any
+---@field guide? any
+---@field heading? any
+---@field libraries? any
+---@field library? any
+---@field libraryHelp? any
+---@field matching? any
+---@field missing? any
+---@field newer? any
+---@field older? any
 ---@field onCopy? (fun(): any) function()
----@field parent? any sometimes required frame
----@field pins? any valid LibraryVersions array
----@field strings? table table, sometimes required
+---@field purpose? any
+---@field status? any
 ---@field unavailable? any default "Unavailable"
----@field width? any number >= 180
 
 ---@class LibThatThat.NewFieldRow.Options
 ---@field arrows? boolean boolean, adds up/down coin steppers
@@ -238,6 +244,7 @@
 ---@field invalid? string string
 ---@field kind? "text"|"number"|"money"|"range"|"check"|"choice"|"color" "text" | "number" | "money" | "range" | "check" | "choice" | "color", default "text"
 ---@field max? any both required for "range" with max > min
+---@field min? any
 ---@field nextField? (fun(step: any): any) function(step)
 ---@field pick? boolean true for PickColor or function(rgb, accept)
 ---@field popupRgb? table {r, g, b}, default nil, since minor 18
@@ -255,83 +262,20 @@
 
 ---@class LibThatThat.NewForm.Options
 ---@field actions? "flow"|nil "flow" | nil, default nil
----@field arrows? boolean boolean, adds up/down coin steppers
----@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold"
----@field choices? table {id, title, disabledReason?}[], sometimes required for "choice"
----@field compact? boolean boolean, default true for "choice", false otherwise
----@field disabled? (fun(): any) function(), returns reason string or boolean
----@field enter? (fun(): any) function(), default nil, allowed only for kind == nil or "text"
----@field escape? (fun(): any) function(), default nil
----@field exact? boolean boolean, adds numeric edit box to "range"
----@field get? (fun(): any) function(), sometimes required
 ---@field headings? "rule"|nil "rule" | nil, default nil
----@field help? string string, default nil
----@field indicator? boolean boolean, default true on compact choice
----@field integer? boolean boolean, "number" only
----@field invalid? string string
----@field kind? "text"|"number"|"money"|"range"|"check"|"choice"|"color" "text" | "number" | "money" | "range" | "check" | "choice" | "color", default "text"
----@field max? any both sometimes required for "range" with max > min
 ---@field maxWidth? number number >= 120 | nil, default nil
----@field nextField? (fun(step: any): any) function(step)
----@field pick? boolean true for PickColor or function(rgb, accept)
----@field popupRgb? table {r, g, b}, default nil, since minor 18
----@field previewColor? (fun(rgb: any, done: any): any) function(rgb, done) with pick = true
----@field reflow? (fun(): any) function()
----@field reset? (fun(): any) function() returning ok, reason
----@field scope? (fun(): any) function()
----@field set? (fun(value: any): any) function(value), sometimes required
----@field step? any default 1, >= 0.000001
----@field strings? table {gold, silver, copper, invalidGold, invalidCoins, reset, invalid, unavailable}
----@field title? string string, sometimes required
----@field unit? string string
----@field validate? (fun(value: any): any) function(value) returning ok, reason
----@field visible? (fun(): any) function()
 
 ---@class LibThatThat.NewFormPage.Options
----@field actions? "flow"|nil "flow" | nil, default nil
 ---@field app? string string, required when any item uses bind
----@field arrows? boolean boolean, adds up/down coin steppers
----@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold"
----@field changed? (fun(height: any): any) function(height), default nil
----@field choices? table {id, title, disabledReason?}[], sometimes required for "choice"
----@field compact? boolean boolean, default true for "choice", false otherwise
----@field confirm? any confirm = true + confirmText, or a confirm function
----@field disabled? (fun(): any) function(), returns reason string or boolean
----@field enter? (fun(): any) function(), default nil, allowed only for kind == nil or "text"
----@field escape? (fun(): any) function(), default nil
----@field exact? boolean boolean, adds numeric edit box to "range"
----@field fieldKey? string string, disallowed on actions/heading/description
----@field get? (fun(): any) function(), sometimes required
 ---@field group? string string, default nil
----@field headings? "rule"|nil "rule" | nil, default nil
----@field help? string string, default nil
 ---@field id string string, required
----@field indicator? boolean boolean, default true on compact choice
----@field integer? boolean boolean, "number" only
----@field invalid? string string
 ---@field items table[] table[], required, nonempty
----@field kind? "text"|"number"|"money"|"range"|"check"|"choice"|"color" "text" | "number" | "money" | "range" | "check" | "choice" | "color", default "text"
----@field max? any both sometimes required for "range" with max > min
----@field maxWidth? number number >= 120 | nil, default nil
----@field nextField? (fun(step: any): any) function(step)
 ---@field onError? (fun(reason: any): any) function(reason), default nil
----@field options? table table, default inherits enclosing NewSettingsWindow.formLayout or {}
----@field parent? any sometimes required frame
----@field pick? boolean true for PickColor or function(rgb, accept)
----@field popupRgb? table {r, g, b}, default nil, since minor 18
----@field previewColor? (fun(rgb: any, done: any): any) function(rgb, done) with pick = true
----@field reflow? (fun(): any) function()
 ---@field registry? table table, required when any item uses bind
----@field reset? (fun(): any) function() returning ok, reason
 ---@field scope? (fun(): any) function(), default nil
----@field set? (fun(value: any): any) function(value), sometimes required
----@field step? any default 1, >= 0.000001
 ---@field strings? table table, default {}
 ---@field targets? table[] table[], default nil
 ---@field title string string, required
----@field unit? string string
----@field validate? (fun(value: any): any) function(value) returning ok, reason
----@field visible? (fun(): any) function()
 
 ---@class LibThatThat.NewIconOverlay.Options
 ---@field parent? any frame, default target if it has CreateTexture, else target:GetParent()
@@ -436,39 +380,26 @@
 ---@field title string string, required
 
 ---@class LibThatThat.NewSettingsWindow.Options
----@field actions? table[] table[], default nil
 ---@field addonTitle? string string, default from profiles/about/advanced .group or "Addon"
 ---@field app string string, required
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field cards? table {id, title, description}[], replaces Ace toggle rows with choice cards
 ---@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
----@field closed? (fun(view: any): any) function(view), default nil
----@field compactActions? boolean boolean, default true
----@field decision? boolean boolean, default false
 ---@field fallback? (fun(id: any, reason: any): any) function(id, reason), default nil
 ---@field formLayout? table table, default {}
----@field group? string string
 ---@field guide? table table, default nil
 ---@field height? number number, default 620
----@field help? string string
 ---@field icon? string|number string | number, default coin icon
----@field legacy? boolean boolean, delegates via fallback
----@field minHeight? number number, default 270, must be >= 120
 ---@field native? boolean boolean, default false
 ---@field pageOrder? "given"|nil "given" | nil, default nil
 ---@field pages table[] table[], required
 ---@field parent? any frame, default UIParent
----@field path? string[] string[], AceConfig group path
 ---@field personalProfiles? boolean boolean, default nil
 ---@field popupRgb? table {r, g, b}, default nil, since minor 18
 ---@field recovery? table table, default nil; native mode enables default recovery {}
----@field render? (fun(body: any, width: any, view: any, availableHeight: any): any) function(body, width, view, availableHeight), sometimes required
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}
 ---@field scope? (fun(): any) function(), default nil
----@field status? (fun(): any) function(), default nil
----@field sub? boolean boolean, indents nav entry between first page and Addon section
----@field targets? table {id, title, aliases?, resolve?, path?, disabled?, expand?}[], searchable reveal targets
 ---@field title string string, required
+---@field undo? any
 ---@field width? number number, default 940
 
 ---@class LibThatThat.NewSoundPicker.Options
@@ -528,6 +459,7 @@
 ---@field page? (fun(direction: any): any) function(direction), default nil
 ---@field rowHeight? number number, default 46, >= 16
 ---@field run? (fun(id: any): any) function(id), default nil
+---@field scope? (fun(): any) function(), default nil
 ---@field search? boolean boolean, default true
 ---@field searchDelay? number number, default 0, >= 0
 ---@field secondary? (fun(id: any): any) function(id), default nil
@@ -560,8 +492,10 @@
 ---@class LibThatThat.NewAbout.Controller
 ---@field [string] any
 ---@field Refresh function
+---@field cells any
 ---@field copyControl any
 ---@field detail any
+---@field form any
 ---@field height any
 ---@field title any
 ---@field toggle any
@@ -604,7 +538,6 @@
 ---@class LibThatThat.NewChoices.Controller
 ---@field [string] any
 ---@field Refresh function
----@field buttons any
 ---@field height any
 
 ---@class LibThatThat.NewCollectionBrowser.Controller
@@ -648,6 +581,37 @@
 ---@field Refresh function
 ---@field frame any
 
+---@class LibThatThat.NewCompanionWindow.Controller
+---@field [string] any
+---@field Close function
+---@field Open function
+---@field Refresh function
+---@field Select function
+---@field SetBackground function
+---@field SetContentHeight function
+---@field SetPages function
+---@field actions any
+---@field close any
+---@field content any
+---@field cycle any
+---@field detail any
+---@field fit function
+---@field frame any
+---@field header any
+---@field height any
+---@field next any
+---@field page any
+---@field pages any
+---@field previous any
+---@field scroll any
+---@field settings any
+---@field status any
+---@field tab any
+---@field tabs any
+---@field title any
+---@field titleWidth any
+---@field width any
+
 ---@class LibThatThat.NewConfirmation.Controller
 ---@field [string] any
 ---@field Close function
@@ -659,6 +623,46 @@
 ---@field scroll any
 ---@field status any
 ---@field total any
+
+---@class LibThatThat.NewControl.Controller
+---@field [string] any
+---@field AcceptDrop function
+---@field Blur function
+---@field CancelSearch function
+---@field Clear function
+---@field Commit function
+---@field Discard function
+---@field FlushSearch function
+---@field Focus function
+---@field GetText function
+---@field InsertLink function
+---@field Layout function
+---@field Refresh function
+---@field Resize function
+---@field SetDisabled function
+---@field SetOpacity function
+---@field SetText function
+---@field amount any
+---@field arrow any
+---@field buttons any
+---@field control any
+---@field error any
+---@field frame any
+---@field inputs any
+---@field menu any
+---@field minus any
+---@field plus any
+---@field rule any
+---@field slider any
+---@field swatch any
+---@field track any
+
+---@class LibThatThat.NewCopyWindow.Controller
+---@field [string] any
+---@field Close function
+---@field IsOpen function
+---@field SelectAll function
+---@field Show function
 
 ---@class LibThatThat.NewDataTable.Controller
 ---@field [string] any
@@ -674,28 +678,47 @@
 ---@field scroll any
 ---@field totals any
 
+---@class LibThatThat.NewDrawer.Controller
+---@field [string] any
+---@field AvailableWidth function
+---@field Close function
+---@field Open function
+---@field Refresh function
+---@field back any
+---@field body any
+---@field frame any
+---@field scroll any
+
 ---@class LibThatThat.NewFieldRow.Controller
 ---@field [string] any
 ---@field Blur function
+---@field Button any
+---@field CheckButton any
 ---@field Commit function
 ---@field Focus function
 ---@field InsertLink function
 ---@field Layout function
+---@field NewActionMenu any
 ---@field Refresh function
+---@field SetOpacity any
 ---@field amount any
 ---@field arrows any
 ---@field control any
+---@field copper any
 ---@field error any
 ---@field frame any
+---@field gold any
 ---@field inputs any
 ---@field labelButton any
----@field leaveDraft any
+---@field leaveDraft function
 ---@field menu any
 ---@field reset any
+---@field silver any
 ---@field slider any
 ---@field swatch any
 ---@field track any
 ---@field unit any
+---@field value any
 
 ---@class LibThatThat.NewForm.Controller
 ---@field [string] any
@@ -709,6 +732,7 @@
 ---@class LibThatThat.NewIconOverlay.Controller
 ---@field [string] any
 ---@field Clear function
+---@field PLAYER_REGEN_ENABLED any
 ---@field Release function
 ---@field Update function
 ---@field description any
@@ -742,8 +766,28 @@
 
 ---@class LibThatThat.NewLogger.Controller
 ---@field [string] any
----@field confirmClear any
----@field show any
+---@field Add function
+---@field Clear function
+---@field Count function
+---@field Debug any
+---@field Entries function
+---@field Error any
+---@field Failure any
+---@field Fatal any
+---@field GetLevel function
+---@field GetLimit function
+---@field HandleCommand function
+---@field Info any
+---@field IsEnabled function
+---@field Lines function
+---@field Log function
+---@field Record any
+---@field SetDebug function
+---@field SetLevel function
+---@field SetLimit function
+---@field Trace any
+---@field Trim function
+---@field Warn any
 
 ---@class LibThatThat.NewMove.Controller
 ---@field [string] any
@@ -753,12 +797,21 @@
 
 ---@class LibThatThat.NewMultiline.Controller
 ---@field [string] any
+---@field Cancel function
+---@field Draft function
 ---@field Focus function
 ---@field Refresh function
 ---@field SelectAll function
+---@field SetDraft function
+---@field SetOpacity function
+---@field Submit function
+---@field cancel any
 ---@field edit any
 ---@field frame any
+---@field preview any
+---@field previewScroll any
 ---@field scroll any
+---@field submit any
 
 ---@class LibThatThat.NewNotificationPreview.Controller
 ---@field [string] any
@@ -778,9 +831,13 @@
 ---@field RenderSegments function
 ---@field SetOpacity function
 ---@field Update function
+---@field current any
 ---@field fill any
 ---@field frame any
 ---@field label any
+---@field opacity any
+---@field text any
+---@field total any
 ---@field track any
 
 ---@class LibThatThat.NewScrollArea.Controller
@@ -804,14 +861,19 @@
 ---@class LibThatThat.NewSettings.Controller
 ---@field [string] any
 ---@field Select function
----@field content any
 ---@field tree any
----@field width any
+
+---@class LibThatThat.NewSettingsLauncher.Controller
+---@field [string] any
+---@field Activate function
+---@field Focus function
+---@field Release function
 
 ---@class LibThatThat.NewSettingsRegistry.Controller
 ---@field [string] any
 ---@field Commit function
 ---@field CommitIf function
+---@field ConfigTableChange any
 ---@field Current function
 ---@field Notify function
 ---@field Read function
@@ -819,14 +881,41 @@
 ---@field Release function
 ---@field Resolve function
 ---@field Subscribe function
+---@field app any
 ---@field info any
 ---@field option any
+---@field stop function
 
 ---@class LibThatThat.NewSettingsWindow.Controller
 ---@field [string] any
----@field empty any
----@field searchDelay any
----@field unavailable any
+---@field Back function
+---@field Close function
+---@field Guard function
+---@field HasPage function
+---@field NewSearch function
+---@field OnLeave function
+---@field Open function
+---@field Refresh function
+---@field Retry function
+---@field Reveal function
+---@field ScrollToTop function
+---@field Select function
+---@field close any
+---@field collection any
+---@field firstPage any
+---@field form any
+---@field formLayout any
+---@field frame any
+---@field highlight any
+---@field id any
+---@field pageOrder any
+---@field pane any
+---@field personalProfiles any
+---@field picker any
+---@field profiles any
+---@field status any
+---@field surface any
+---@field tabs any
 
 ---@class LibThatThat.NewSoundPicker.Controller
 ---@field [string] any
@@ -842,8 +931,13 @@
 ---@field [string] any
 ---@field Render function
 ---@field button any
+---@field callback any
+---@field caption any
 ---@field frame any
+---@field kind any
 ---@field message any
+---@field prefix any
+---@field text any
 
 ---@class LibThatThat.NewSummaryCard.Controller
 ---@field [string] any
@@ -851,6 +945,7 @@
 ---@field SetOpacity function
 ---@field frame any
 ---@field spark any
+---@field text any
 
 ---@class LibThatThat.NewToastQueue.Controller
 ---@field [string] any
@@ -871,13 +966,20 @@
 ---@field [string] any
 ---@field Attach function
 ---@field Clear function
+---@field OnHide any
+---@field OnTooltipCleared any
 ---@field Register function
 ---@field Render function
+---@field TooltipDataProcessor any
+---@field detach function
 ---@field heading any
 ---@field icon any
----@field rows any
+---@field provide function
+---@field remove function
+---@field reply function
 ---@field separator any
 ---@field status any
+---@field tip any
 
 ---@class LibThatThat.NewTracker.Controller
 ---@field [string] any
@@ -907,8 +1009,22 @@
 ---@field Next function
 ---@field Skip function
 ---@field Start function
----@field buttons any
 ---@field frame any
+
+---@class LibThatThat.NewWindow.Controller
+---@field [string] any
+---@field BlurAction function
+---@field Close function
+---@field FocusAction function
+---@field Open function
+---@field Refresh function
+---@field body any
+---@field buttons any
+---@field close any
+---@field frame any
+---@field scroll any
+---@field status any
+---@field surface any
 
 ---@class LibThatThat
 local LibThatThat={}
@@ -1068,7 +1184,8 @@ function LibThatThat.NewCommandList(parent, entries) end
 ---Docks an addon panel beside a Blizzard frame (such as MerchantFrame), matching its visibility and scale and coordinating space with other LTT companions on the same host.
 ---@param host any
 ---@param options? LibThatThat.NewCompanionWindow.Options
----@return any ...
+---@return LibThatThat.NewCompanionWindow.Controller? controller
+---@return string? reason
 function LibThatThat.NewCompanionWindow(host, options) end
 
 ---Creates a modal high-stakes confirmation dialog sharing the single-question slot across all LTT addons, highlighting Cancel and re-checking eligibility before confirm.
@@ -1081,13 +1198,15 @@ function LibThatThat.NewConfirmation(parent, options) end
 ---Mounts a standalone interactive control directly on any host frame without a settings window or Ace3.
 ---@param parent any
 ---@param options? LibThatThat.NewControl.Options
----@return any ...
+---@return LibThatThat.NewControl.Controller? controller
+---@return string? reason
 function LibThatThat.NewControl(parent, options) end
 
 ---Creates a reusable read-only copy/export window with Select All and Escape dismissal.
 ---@param gui any
 ---@param options? LibThatThat.NewCopyWindow.Options
----@return any ...
+---@return LibThatThat.NewCopyWindow.Controller? controller
+---@return string? reason
 function LibThatThat.NewCopyWindow(gui, options) end
 
 ---Creates a fixed-height multi-column table with sticky headers, optional totals footer, row pooling, and keyboard-accessible header sorting.
@@ -1100,7 +1219,8 @@ function LibThatThat.NewDataTable(parent, options) end
 ---Mounts a slide-over or split-pane detail surface on parent so opening details keeps the underlying list scroll position and filters intact.
 ---@param parent any
 ---@param options? LibThatThat.NewDrawer.Options
----@return any ...
+---@return LibThatThat.NewDrawer.Controller? controller
+---@return string? reason
 function LibThatThat.NewDrawer(parent, options) end
 
 ---Builds a page render function displaying clickable feature/integration link cards and an optional NewAbout diagnostics block.
@@ -1233,7 +1353,8 @@ function LibThatThat.NewSettings(parent, width, pages, order) end
 ---Registers a Blizzard Game Settings → AddOns category (and optional subcategories) that opens an existing NewSettingsWindow.
 ---@param window any
 ---@param options? LibThatThat.NewSettingsLauncher.Options
----@return any ...
+---@return LibThatThat.NewSettingsLauncher.Controller? controller
+---@return string? reason
 function LibThatThat.NewSettingsLauncher(window, options) end
 
 ---Creates a bridge to AceConfigRegistry-3.0 so NewFormPage can read, validate, and commit registered AceConfig options without AceConfigDialog.
@@ -1314,7 +1435,8 @@ function LibThatThat.NewTutorial(parent, width, steps, strings, onStep, onClose)
 
 ---Creates a standalone movable, resizable window with a title bar, Close button, scrollable body, optional status line, and fixed action footer.
 ---@param host LibThatThat.NewWindow.Options
----@return any ...
+---@return LibThatThat.NewWindow.Controller? controller
+---@return string? reason
 function LibThatThat.NewWindow(host) end
 
 ---Opens Blizzard's ColorPickerFrame safely across Classic Era and WoW Forever with single-session ownership.

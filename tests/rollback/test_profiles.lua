@@ -60,7 +60,7 @@ ct.test("Ace settings survive minor 19 upgrade and a fresh login with the previo
     if ctx.ns.frozen>=13 then
         local copy=assert(active.NewCopyWindow(gui))
         assert(copy.Show("quick","New","new","Copy"))
-        ctx.ok(gui:GetWidgetVersion("LTT14Copy"))
+        ctx.ok(gui:GetWidgetVersion("LTT19Copy"))
         assert(copy.Close())
     end
     ctx.eq(active.FormatChatLine("Pilot","OK"),"|cff8ee6c2[Pilot]|r OK")

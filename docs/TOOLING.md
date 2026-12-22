@@ -78,6 +78,8 @@ LTT ignores unknown options in game and never rejects them. To catch typos durin
 - `tests/test_options.lua` (or `tests/test_tracker_options.lua` with `--tracker`) — a starter test that watches LTT while opening each screen
 - `LibThatThat.types.lua` — Lua Language Server editor annotations read from the project root
 
+The checker also covers form rows, pages, tabs, and footer actions. It does not check fields inside other tables, such as `choices`.
+
 Keep `ltt_options.lua`, the option tests, and `LibThatThat.types.lua` outside the addon folder so they never enter the player ZIP.
 
 In an existing project, copy `samples/starter/ltt_options.lua` into your `tests/` folder. Call `watch` before opening each screen, then assert the returned list is empty. Only options passed after `watch()` runs are checked. Pass a second table to allow your own extra fields:

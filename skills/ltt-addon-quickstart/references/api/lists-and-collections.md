@@ -14,6 +14,7 @@ Creates a row-recycled tracker for HUDs, pickers, and checklists that installs n
   - `rowHeight` (`number`, default `46`, `>= 16`): Passing a value enables compact row layout (min width `130`, multi-line wrapped rows; default mode uses min width `160` and min height `120`).
   - `search` (`boolean`, default `true`): Pass `false` to omit the search box.
   - `searchDelay` (`number`, default `0`, `>= 0`): Debounce delay in seconds for search typing (also reads optional `options.scope()`).
+  - `scope` (`function()`, default `nil`): When its returned value changes, a pending search is dropped (used with `searchDelay`).
   - `match` (`function(item, query)`, default substring match on `title .. " " .. detail`): Custom search predicate.
   - `onQuery` (`function(query, visibleSelectedID)`, default `nil`): Called when the query commits.
   - `empty` (`string`, default `"No matches"`): Text shown when zero rows match.

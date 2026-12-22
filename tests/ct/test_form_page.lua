@@ -75,3 +75,19 @@ ct.test("author layouts reject invalid options and allow explicit keyboard trave
     ctx.eq(writes,1)
     w.Close()
 end)
+
+ct.test("a bad form row names its number and title",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local function row(o)
+        o.get=o.get or function() return "" end
+        o.set=function() end
+        return o
+    end
+    local function why(bad)
+        local ok,err=pcall(lib.NewForm,UIParent,{row({title="Good"}),row(bad)})
+        ctx.ok(not ok)
+        return err
+    end
+    ctx.eq(why({title="Limit",kind="nubmer"}),"NewForm row 2 (Limit): kind")
+    ctx.ok(why({title="Tint",kind="color",pick=true,get=function() end}):find("NewForm row 2 (Tint): ",1,true)==1)
+end)

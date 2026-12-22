@@ -7,7 +7,7 @@ ct.test("SellThat and KeepThat copy snapshots use independent shared shells",fun
     local shells={}
     gui.Create=function(self,kind,...)
         local widget=create(self,kind,...)
-        if kind=="Frame" or kind=="LTT14Copy" or kind=="LTT14CopyBlizzard" then shells[#shells+1]=widget end
+        if kind=="Frame" or kind=="LTT19Copy" or kind=="LTT19CopyBlizzard" then shells[#shells+1]=widget end
         return widget
     end
     local st=assert(lib.NewCopyWindow(gui))
@@ -15,7 +15,7 @@ ct.test("SellThat and KeepThat copy snapshots use independent shared shells",fun
     local text=string.rep("20:01:08 [SellThat] [INFO] [core] login\n",40).."Étoffe × 14 中文"
     assert(st.Show("diagnostics","Visible events",text,"Ctrl+C"))
     local a=assert(shells[1])
-    ctx.eq(a.type,"LTT14Copy","stock Ace frame leaked into diagnostics")
+    ctx.eq(a.type,"LTT19Copy","stock Ace frame leaked into diagnostics")
     ctx.eq(a.heading:GetText(),"Visible events")
     ctx.eq(a.hint:GetText(),"Ctrl+C")
     ctx.eq(a.selectAll.buttonStyle,"steel")

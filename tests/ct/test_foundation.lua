@@ -271,3 +271,24 @@ ct.test("header recovery renders without repeating the broken scope or actions",
         w.Close()
     end
 end)
+
+ct.test("windows first opened from a closing window stay open",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local function render() return 60 end
+    local settings,question
+    local first=assert(lib.NewWindow({title="First",render=render,closed=function()
+        settings=assert(lib.NewSettingsWindow({native=true,app="Next",title="Next",
+            pages={{id="home",title="Home",render=render}}}))
+        assert(settings.Open())
+        question=assert(lib.NewConfirmation(UIParent))
+        assert(question.Open({title="Sell",summary="Sell it?",label="Warning",confirmTitle="Sell",
+            reason="No refund.",confirm=function() end}))
+    end}))
+    first.Open()
+    first.Close()
+    ctx.ok(settings.frame:IsVisible() and settings.id=="home")
+    ctx.ok(question.frame:IsVisible())
+    question.Close()
+    settings.Close()
+    ctx.ok(not settings.frame:IsVisible() and not question.frame:IsVisible())
+end)

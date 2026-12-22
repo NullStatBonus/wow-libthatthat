@@ -141,7 +141,7 @@ def main():
         for order in (pair, pair[::-1]):
             scenario(base, order, notices=True)
         scenario(base, pair, normal=True)
-        print(f"{KT} + {peer} passed 624 standalone and mixed, 4 notice and 2 normal cells")
+        print(f"{KT} + {peer} passed 728 standalone and mixed, 4 notice and 2 normal cells")
         scenario(base, [(KT, 6), (peer, 19)], mutation=True)
 
 
