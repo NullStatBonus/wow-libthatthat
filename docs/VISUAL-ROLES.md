@@ -14,7 +14,7 @@ Start on a 4-unit grid with 8 units inside compact rows, 12 inside a panel and 1
 
 ## Design contract
 
-[design-contract.json](design-contract.json) names every color, font and texture the library paints, plus the main sizes. Each entry has a role, a group and the LTT Classic default. A theme can set a whole group, such as `surface` or `muted`, or one role, such as `table.row.selected`. The library does not read this file yet. It is the agreed vocabulary for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+[design-contract.json](design-contract.json) names every color, font and texture the library paints, plus the main sizes. Each role entry has a name, a group and the LTT Classic default. `data` lists fixed values that a theme never sets. A theme can set a whole group or one role, such as `table.row.selected`. Color groups include `surface`, `muted`, `currency` (coins) and `progress` (work under way). Font groups include `glyph` (characters used as button icons). The library does not read this file yet. It is the agreed vocabulary for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
 
 The names are a draft until minor 19. From then on they only grow. `tests/test_design.py` fails when the library paints something without a role. `site` is the widget family that the inventory reports, which can differ from the element name when a shared helper draws it.
 
