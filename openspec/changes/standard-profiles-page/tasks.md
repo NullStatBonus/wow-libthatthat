@@ -9,4 +9,4 @@
 
 ## 2. Consumer follow-up
 
-- [ ] 2.1 Verify each host's reviewed adapter, persistence and native focus in its own integration ticket.
+- [x] 2.1 Verify each host's reviewed adapter, persistence and native focus in its own integration ticket. Owner confirmed in game, 22 December 2026.

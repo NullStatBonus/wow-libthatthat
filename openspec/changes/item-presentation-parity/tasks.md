@@ -5,5 +5,5 @@
 - [x] 1.4 Verify CheckThat on both clients and mixed providers.
 
 ## 2. Native acceptance
-- [ ] 2.1 Record Blizzard and three Forever bag passes with KeepThat.
-- [ ] 2.2 Record stationary item, link and comparison tooltip passes on both clients.
+- [x] 2.1 Record Blizzard and three Forever bag passes with KeepThat. Owner confirmed in game, 22 December 2026.
+- [x] 2.2 Record stationary item, link and comparison tooltip passes on both clients. Owner confirmed in game, 22 December 2026.
