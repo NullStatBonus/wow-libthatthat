@@ -4,7 +4,7 @@
 
 Download the HTML file and open it locally. Choose a task, try the controls, and read the notes next to the example. All data is fictional. No agent or game installation is required.
 
-**1.0.17 candidate** for Classic Era and WoW Forever. Use the same reviewed checkout for the generator, snippets and verification. This guide uses [`v1.0.17`](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/LibThatThat-1.0.lua). Verify the installed method and active minor before using a newer option.
+**1.0.17** for Classic Era and WoW Forever. Use the same reviewed checkout for the generator, snippets and verification. This guide uses [`v1.0.17`](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/LibThatThat-1.0.lua). Verify the installed method and active minor before using a newer option.
 
 ## Audit first
 

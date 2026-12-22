@@ -23,6 +23,8 @@ Expect one choice per player task, the supporting evidence, callback and ownersh
 
 ## Review before coding
 
+The browser mock and approval wait apply only to visual changes the owner has not already specified.
+
 1. Complete the [audit](player-tasks.md#audit-first). Check the [UX contract](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/docs/UX-CONTRACT.md) and [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50). Record findings and any unknowns.
 2. After authorization to prototype, copy [review.html](../assets/review.html) outside the addon. From the installed skill use `cp .agents/skills/ltt-addon-quickstart/assets/review.html ./trail-review.html`. Keep the affected task, edit its sample data and handlers, and make every visible control work with fictional data. Simulate any write, transaction or protected action locally.
 3. Open `trail-review.html` in a browser by double-clicking it or running `open ./trail-review.html` on macOS. Try a click, Tab, Enter, Escape and typing in another field. Exercise success, empty, invalid, unavailable and cancelled states at widths 340, 580 and 940 and a short height. For example, choose Scan, advance from unknown to known counts and cancel. Check that the meter disappears.
@@ -63,7 +65,7 @@ python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --package "$OUT/review.zip"
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/review.zip"
 ```
 
-**Existing addon?** Skip generation. Stage `python3 "$LTT/tools/embed.py" new-stage --revision "$PIN"`. For an existing Ace host add `--ace` with the path to its audited libraries. `embed.py` creates `new-stage/` (it refuses to overwrite an existing directory and never edits your addon) and stages four files: `Libs/LibStub/LibStub.lua`, `Libs/LibThatThat-1.0/LibThatThat-1.0.lua`, `Libs/LibThatThat-1.0/LICENSE`, and `Libs/LibThatThat-1.0/Versions.lua`. Copy those staged files into your addon's `Libs/` directory, keeping your existing `Libs/LibStub/LibStub.lua` if you already ship a compatible LibStub minor 2.
+**Existing addon?** Skip generation. Stage `python3 "$LTT/tools/embed.py" new-stage --revision "$PIN"`. For an existing Ace host add `--ace` with the path to its audited libraries. `embed.py` creates `new-stage/` (it refuses to overwrite an existing directory and never edits your addon) and stages four files: `Libs/LibStub/LibStub.lua`, `Libs/LibThatThat-1.0/LibThatThat-1.0.lua`, `Libs/LibThatThat-1.0/LICENSE`, and `Libs/LibThatThat-1.0/Versions.lua`. Copy those staged files into your addon's `Libs/` directory, keeping your existing `Libs/LibStub/LibStub.lua` if you already ship a compatible LibStub minor 2. The staged `Libs/LibThatThat-1.0/Versions.lua` defines `ns.LTTProvider`, which every recipe uses, so it must load before your addon's files.
 
 Load order is identical in both manifests, with `## Interface: 11509` in `Name_Vanilla.toc` and `## Interface: 16001` in `Name_Camelot.toc`:
 
@@ -101,7 +103,7 @@ For other loaders or a migration, use the [existing addon notes](player-tasks.md
 
 ## Write a test
 
-Keep test files outside the packaged addon directory (for example, in `tests/`). Each CheckThat test file receives `ct` through `...` and registers cases with `ct.test(name, fn)`. Inside a test, `ctx.ns` is the addon namespace, `ctx.slash("/cmd")` runs a slash command, `ctx.click(frame)` checks visibility and clicks a button, `ctx.type(editBox, "text", pressEnter)` types like a player and creates the unsaved draft (calling `editBox:SetText` directly does not), `ctx.eq(a, b)` checks equality, and `ctx.ok(v)` checks truthiness.
+Keep test files outside the packaged addon directory (for example, in `tests/`). Each CheckThat test file receives `ct` through `...` and registers cases with `ct.test(name, fn)`. Inside a test, `ctx.ns` is the addon namespace, `ctx.slash("/cmd")` runs a slash command, `ctx.click(frame)` checks visibility and clicks a button, `ctx.key(frame, "TAB")` sends a key to a visible frame with keyboard input enabled, `ctx.type(editBox, "text", pressEnter)` types like a player and creates the unsaved draft (calling `editBox:SetText` directly does not), `ctx.eq(a, b)` checks equality, and `ctx.ok(v)` checks truthiness. A `NewControl` button takes keys on `control.frame`, not `control.buttons[1]`; clicks go to `control.buttons[1]`.
 
 ```lua
 local ct = ...

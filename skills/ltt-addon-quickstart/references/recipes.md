@@ -231,7 +231,7 @@ function ns.RecipeThemedPanel(parent, theme)
 end
 ```
 
-- **Addon still owns:** Defining `theme = {panel = {r, g, b}, accent = {r, g, b}, font = "path"}`, wiring the button's `run` callback and `disabled` state, positioning `panel`, and repainting `fill` for disabled or hover states (LTT exposes no hover callback on a control; a host-painted face can check `face:IsMouseOver()` in its own `OnUpdate`).
+- **Addon still owns:** Defining `theme = {panel = {r, g, b}, accent = {r, g, b}, font = "path"}`, wiring the button's `run` callback and `disabled` state, positioning `panel`, and repainting `fill` for disabled or hover states (LTT exposes no hover callback on a control; a host-painted face can check `face:IsMouseOver()` in its own `OnUpdate`). Calling `control.Focus()` gives the button keyboard focus, but Tab does not move between separate controls; the addon handles that order.
 - **Expected result:** Creates a tinted `NewPanel` with `theme.accent` edges, a host-owned title using `theme.font`, and a flat host-painted button whose LTT fill and border are hidden via `SetOpacity(0, 1, 1, 0)`, then returns `panel, control`.
 - **API reference:** [Windows & Navigation](api/windows-and-navigation.md), [Settings, Forms & Profiles](api/settings-and-forms.md), [Items, Surface, Color & Movement](api/items-surface-and-move.md), [Styling](styling.md), [Errors](errors.md).
 
@@ -320,7 +320,7 @@ end
 ```
 
 - **Addon still owns:** Defining `theme = {panel = {r, g, b}, accent = {r, g, b}, font = "path"}`, supplying the localized `message`, rechecking eligibility inside `accept`, and handling `nil, "busy"` when another confirmation is open.
-- **Expected result:** Opens a cached `decision = true` `NewWindow` tinted with `theme.panel`, `theme.accent` edges, a hidden default title and divider, and a host title in `theme.font`. Cancel receives initial keyboard focus through `FocusAction(1)`. Clicking Confirm clears `ns.recipePending`, closes the window, and calls `accept` once; Cancel, Escape, or hide clears `ns.recipePending` without calling `accept`.
+- **Expected result:** Opens a cached `decision = true` `NewWindow` tinted with `theme.panel`, `theme.accent` edges, a hidden default title and divider, and a host title in `theme.font`. Cancel receives initial keyboard focus through `FocusAction(1)`. Because `FocusAction(1)` focuses Cancel, the first Escape only releases that focus and the second Escape closes the window. Clicking Confirm clears `ns.recipePending`, closes the window, and calls `accept` once; Cancel, closing with Escape, or hide clears `ns.recipePending` without calling `accept`.
 - **API reference:** [Windows & Navigation](api/windows-and-navigation.md), [Items, Surface, Color & Movement](api/items-surface-and-move.md), [Styling](styling.md), [Errors](errors.md).
 
 ## Themed copy window
