@@ -1,8 +1,9 @@
-"""Build and test the upgrade pair: two addons that carry an older library and this one.
+"""Build and test the upgrade pair: two addons that check a library upgrade in a live game.
 
-LTTPairOld opens UI with a released build. LTTPairNew then loads this tree on demand, and
-this tree again at a higher minor, which stands for the next release. The same cases run
-here on both simulated clients and in game through plans/ltt-pair.yaml.
+!LTTLatest carries this tree and loads before every other addon. Install it alone to test
+other addons against this tree. LTTPrior adds the last released build and the upgrade cases.
+It loads just before !LTTLatest, so each login upgrades the library under live UI. The cases
+also load this tree again at a higher minor, which stands for the next release.
 
   python3 tests/pair.py            test every released build, then each planted bug
   python3 tests/pair.py --install  also write build/LTTPair.zip and build/ltt-pair.ct
@@ -12,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
-from shutil import copyfile, make_archive
+from shutil import make_archive, rmtree
 from subprocess import PIPE, STDOUT, check_output, run
 from tempfile import TemporaryDirectory
 
@@ -25,61 +26,71 @@ PLAN = Path("plans/ltt-pair.yaml")
 CT = os.environ.get("CT", "ct")
 
 
-def later(source):
-    """Load this tree again on request, under the minor the caller names."""
-    number = b'NewLibrary("LibThatThat-1.0", %d)' % minor(source)
-    if source.count(number) != 1:
-        raise ValueError("Expected one library registration")
-    return (b"function LTTPair.load(minor)\nLTTPair.loading=minor\nlocal function load(...)\n"
-            + source.replace(number, b'NewLibrary("LibThatThat-1.0", LTTPair.loading)')
-            + b"\nend\nload()\nend\n")
+def deferred(name, source, number=None):
+    """Wrap a build in a function, so the cases choose when it loads and at which minor."""
+    if number:
+        call = b'NewLibrary("LibThatThat-1.0", %d)' % minor(source)
+        source = source.replace(call, b'NewLibrary("LibThatThat-1.0", ' + number + b")")
+    return (b"function LTTPrior." + name + b"(" + (number or b"") + b")\nlocal function chunk(...)\n"
+            + source + b"\nend\nchunk()\nend\n")
 
 
-def toc(folder, files, version, *fields):
-    number, build = version
+def write(folder, files, version, *fields):
+    folder.mkdir(parents=True)
+    for name, data in files.items():
+        (folder / name).write_bytes(data)
     for flavor, interface in clients.items():
         (folder / f"{folder.name}_{flavor}.toc").write_text("\n".join([
-            f"## Interface: {interface}", f"## Title: {folder.name}", f"## Version: 0.0.{number}",
-            f"## Notes: Development test for LibThatThat {build}. Remove it after testing.", *fields, *files, ""]))
+            f"## Interface: {interface}", f"## Title: {folder.name}", f"## Version: 0.0.{version[0]}",
+            f"## Notes: LibThatThat development test, build {version[1]}.", *fields, *files, ""]))
 
 
-def stage(root, old, new, version, fault="", symptom=""):
+def stage(root, old, new, build, fault="", symptom=""):
     """Write both addon folders."""
-    older, newer = root / "LTTPairOld", root / "LTTPairNew"
-    for folder, source in ((older, old), (newer, new)):
-        folder.mkdir(parents=True)
-        copyfile("vendor/LibStub.lua", folder / "LibStub.lua")
-        (folder / LUA).write_bytes(source)
-    for name in ("Cases.lua", "Pair.lua"):
-        copyfile(HERE / name, older / name)
-    (older / "Build.lua").write_text(
-        f'local _,ns=...\nns.expected={{{minor(old)},{minor(new)},{minor(new) + 1}}}\n'
-        f'ns.fault,ns.symptom="{fault}","{symptom}"\n')
-    (newer / "Keep.lua").write_text("LTTPair.keep()\n")
-    (newer / "Later.lua").write_bytes(later(new))
-    toc(older, ["LibStub.lua", LUA, "Build.lua", "Cases.lua", "Pair.lua"], version, "## OptionalDeps: LibStub, CheckThat")
-    toc(newer, ["LibStub.lua", LUA, "Keep.lua", "Later.lua"], version,
-        "## Dependencies: LTTPairOld", "## LoadOnDemand: 1")
+    version = minor(new), build
+    stub = Path("vendor/LibStub.lua").read_bytes()
+    script = {path.name: path.read_bytes() for path in HERE.glob("*.lua")}
+    facts = (f'local _,ns=...\nns.build,ns.minor,ns.expected="{build}",{minor(new)},{minor(old)}\n'
+             f'ns.fault,ns.symptom="{fault}","{symptom}"\n').encode()
+    before = b'local _,ns=...\nlocal lib=LibStub("LibThatThat-1.0",true)\nns.before=lib and lib.NewWindow\n'
+    write(root / "LTTPrior", {
+        "LibStub.lua": stub, LUA: old, "Build.lua": facts, "Copy.lua": script["Copy.lua"],
+        "Cases.lua": script["Cases.lua"], "Prior.lua": script["Prior.lua"],
+        "Later.lua": deferred(b"load", new, b"minor"), "Older.lua": deferred(b"loadOlder", old)},
+        version, "## OptionalDeps: LibStub")
+    write(root / "!LTTLatest", {
+        "LibStub.lua": stub, "Before.lua": before, LUA: new, "Build.lua": facts, "Copy.lua": script["Copy.lua"],
+        "Latest.lua": script["Latest.lua"]}, version, "## OptionalDeps: LibStub, LTTPrior")
 
 
-def test(old, new, version, *fault):
+def test(old, new, build, *fault):
     with TemporaryDirectory(dir="build") as tmp:
-        stage(Path(tmp), old, new, version, *fault)
-        return run([CT, "test", str(Path(tmp) / "LTTPairOld"), "--tests", str(HERE), "--client", "both",
-                    "--strict", "--name", "pair/fault" if fault else "pair/plan"],
-                   stdout=PIPE, stderr=STDOUT, text=True)
+        stage(Path(tmp), old, new, build, *fault)
+        return check(tmp, "pair/fault" if fault else "pair/plan")
+
+
+def check(root, name):
+    return run([CT, "test", str(Path(root) / "!LTTLatest"), "--tests", str(HERE), "--client", "both",
+                "--strict", "--name", name], stdout=PIPE, stderr=STDOUT, text=True)
+
+
+def alone(old, new, build):
+    with TemporaryDirectory(dir="build") as tmp:
+        stage(Path(tmp), old, new, build)
+        rmtree(Path(tmp) / "LTTPrior")
+        return check(tmp, "pair/alone")
 
 
 def planted(source):
     """Read each planted bug: the check it must fail, the broken library, what the check says."""
-    for check, bug in json.loads((HERE / "faults.json").read_text()).items():
+    for name, bug in json.loads((HERE / "faults.json").read_text()).items():
         if source.count(bug["find"].encode()) != 1:
-            raise SystemExit(f"faults.json: {check} must match one place in {LUA}")
-        yield check, source.replace(bug["find"].encode(), bug["change"].encode()), bug["symptom"]
+            raise SystemExit(f"faults.json: {name} must match one place in {LUA}")
+        yield name, source.replace(bug["find"].encode(), bug["change"].encode()), bug["symptom"]
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--install", action="store_true")
     args = parser.parse_args()
     Path("build").mkdir(exist_ok=True)
@@ -87,13 +98,22 @@ def main():
     older = {commit: data for commit, data in published().items() if FLOOR <= minor(data) < minor(new)}
     if not older:
         raise SystemExit("No older build on main. Raise the minor of this tree first")
-    version = minor(new), check_output(["git", "describe", "--always", "--dirty"], text=True).strip()
     latest = max(older.values(), key=minor)
-    jobs = {f"{commit[:12]} minor {minor(data)} -> this tree": (data, new, version) for commit, data in older.items()}
-    jobs.update({f"planted bug: {check}": (latest, broken, version, check, symptom)
-                 for check, broken, symptom in planted(new)})
+    build = check_output(["git", "describe", "--always", "--dirty"], text=True).strip()
+    jobs = {f"{commit[:12]} minor {minor(data)} -> this tree": (data, new, build) for commit, data in older.items()}
+    # This tree under itself stands for the first upgrade where every promise already holds.
+    raised = new.replace(b'NewLibrary("LibThatThat-1.0", %d)' % minor(new),
+                         b'NewLibrary("LibThatThat-1.0", %d)' % (minor(new) + 1))
+    jobs["this tree -> the next minor"] = (new, raised, build)
+    for name, broken, symptom in planted(new):
+        # A bug in login.* needs a prior build that promises the behavior.
+        raise_it = broken.replace(b'NewLibrary("LibThatThat-1.0", %d)' % minor(new),
+                                  b'NewLibrary("LibThatThat-1.0", %d)' % (minor(new) + 1))
+        pair = (new, raise_it) if name.startswith("login.") else (latest, broken)
+        jobs[f"planted bug: {name}"] = (*pair, build, name.split("/")[0], symptom)
     with ThreadPoolExecutor(4) as pool:
         results = dict(zip(jobs, pool.map(lambda job: test(*job), jobs.values())))
+    results["!LTTLatest without LTTPrior"] = alone(latest, new, build)
     for name, result in results.items():
         print("FAIL" if result.returncode else "ok  ", name)
         if result.returncode:
@@ -103,7 +123,7 @@ def main():
     if args.install:
         run([CT, "validate", str(PLAN), "--strict"], check=True)
         with TemporaryDirectory(dir="build") as tmp:
-            stage(Path(tmp) / "pair", latest, new, version)
+            stage(Path(tmp) / "pair", latest, new, build)
             make_archive("build/LTTPair", "zip", Path(tmp) / "pair")
         run([CT, "compile", str(PLAN), "-o", "build/ltt-pair.ct"], check=True)
         print("build/LTTPair.zip\nbuild/ltt-pair.ct")

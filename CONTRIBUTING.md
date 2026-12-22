@@ -82,16 +82,19 @@ For an optional local consumer check, run `make test-consumers` with sibling clo
 
 ### Upgrade pair
 
-`LTTPairOld` embeds the last released library and opens UI with it. `LTTPairNew` loads on demand with this tree. It then loads this tree again at a higher minor to represent the next release.
+`!LTTLatest` carries the library build under development and loads before other addons. Install it alone to test other addons with this build. At login, it prints the live build in chat. It also warns you if another addon loaded a newer copy.
 
-Run `make test-compat` or `python3 tests/pair.py` for the offline check. It tests every released build from minor 18 and each planted bug. Run `make pair` to build `build/LTTPair.zip` and `build/ltt-pair.ct` for live in-game runs.
+`LTTPrior` brings the last released library and the upgrade cases. It loads just before `!LTTLatest`, so each login upgrades the library under open UI. It also loads this tree again at a higher minor to stand for the next release.
+
+Run `make test-compat` or `python3 tests/pair.py` for the offline check. It tests every released build from minor 18, each planted bug, and `!LTTLatest` alone. Run `make pair` to build `build/LTTPair.zip` and `build/ltt-pair.ct` for live in-game runs.
 
 To add a case:
 
 1. Add `case(id, from, run)` in `tests/pair/Cases.lua`. Set `from` to the first minor that promises the behavior.
-2. Add a planted bug in `tests/pair/faults.json`. Use `following.<case>` when the bug needs two copies at minor 19 or later. Otherwise, use `candidate.<case>`.
-3. Add the case calls and assertions to both stages in `plans/ltt-pair.yaml`.
-4. Match the `version` value in `plans/ltt-pair.yaml` to the library minor in `LibThatThat-1.0.lua`. `tests/test_pair.py` fails when any piece is missing or out of sync.
+2. In `run`, use the older copy, `upgrade()`, and `wait()`. Build the UI before `upgrade()`.
+3. Add a planted bug in `tests/pair/faults.json` under `login.<case>` or `following.<case>`. Add `/name` for a second bug.
+4. Add a `login` line and a `following` line with assertions in `plans/ltt-pair.yaml`.
+5. Match the `version` value in `plans/ltt-pair.yaml` to the minor in `LibThatThat-1.0.lua`. `tests/test_pair.py` fails if anything is missing.
 
 ### Development and final verification
 

@@ -1,30 +1,45 @@
 {
-  "upgrade": {
+  "login.window": {
     "find": "lib.windows=lib.windows or {}",
-    "change": "lib.windows=lib.windows or {};LTTPair.older.Close()",
+    "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.older then LTTPrior.older.Close() end",
     "symptom": "the older window closed"
+  },
+  "login.windows/emptied": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};for i=#lib.windows,1,-1 do lib.windows[i]=nil end",
+    "symptom": "levels above"
+  },
+  "login.question/cleared": {
+    "find": "lib.layers=lib.layers or {}",
+    "change": "lib.layers=lib.layers or {};lib.layers.question=nil",
+    "symptom": "two questions opened"
+  },
+  "login.focus": {
+    "find": "lib.focus=lib.focus or {}",
+    "change": "lib.focus={}",
+    "symptom": "two controls look focused"
   },
   "older.click": {
     "find": "lib.windows=lib.windows or {}",
-    "change": "lib.windows=lib.windows or {};LTTPair.olderButton:Disable()",
+    "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.older then LTTPrior.older.button:SetScript(\"OnClick\",nil) end",
     "symptom": "no result"
   },
-  "candidate.lifecycle": {
+  "login.lifecycle": {
     "find": "function view.Close() f:Hide() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
     "change": "function view.Close() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
     "symptom": "did not close"
   },
-  "candidate.confirm": {
+  "following.press": {
     "find": "if down and down~=ticket.id then return end\n            local reviewed",
-    "change": "if down~=ticket.id then return end\n            local reviewed",
-    "symptom": "confirm ran 0 times"
+    "change": "local reviewed",
+    "symptom": "a held click approved"
   },
-  "candidate.look": {
+  "login.look": {
     "find": "    title:SetTextColor(unpack(cream))\n    surface.text=title",
     "change": "    title:SetTextColor(1,0,0)\n    surface.text=title",
     "symptom": "became"
   },
-  "candidate.options": {
+  "following.options": {
     "find": "if type(host)~=\"table\" or not validText(host.title) or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
     "change": "if type(host)~=\"table\" or not validText(host.title) or host.lttUnknownOption or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
     "symptom": "window"
@@ -74,14 +89,29 @@
     "change": "if not lib then lib=stub:GetLibrary(\"LibThatThat-1.0\") end\n",
     "symptom": "was replaced"
   },
-  "escape.first": {
+  "following.stale/emptied": {
+    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 19)\nif not lib then return end\n",
+    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 19)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
+    "symptom": "levels above"
+  },
+  "front.click": {
+    "find": "if owner then raiseWindow(owner) end",
+    "change": "",
+    "symptom": "the window stayed behind"
+  },
+  "escape.order": {
     "find": "lib.layers=lib.layers or {}",
     "change": "lib.layers={}",
-    "symptom": "window"
+    "symptom": "the window closed first"
   },
   "shift.draws": {
     "find": "        if down==state.down then return end\n        state.down=down",
     "change": "        if true then return end\n        state.down=down",
-    "symptom": "0"
+    "symptom": "0 down, 0 up"
+  },
+  "login.draft": {
+    "find": "lib.windows=lib.windows or {}",
+    "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.draft then LTTPrior.draft:SetText(\"\") end",
+    "symptom": "the draft was lost"
   }
 }

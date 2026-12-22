@@ -107,10 +107,14 @@ def entries(text, args):
 
 
 def shape(text):
-    """List the field names inside documented {a, b?, c = {...}} shapes, at any depth."""
+    """List the field names of documented {a, b?, c = {...}} tables. Skip tables that callbacks return."""
     found = set()
-    for code in spans(text):
-        found.update(re.findall(r"[{,]\s*(" + WORD + r")(?=\??\s*[,}=(])", code))
+    for code in spans(re.sub(r"returns `\{[^`]*`", "", text)):
+        inner = re.match(r"\{+(.*?)\}+(?:\[\])?$", code)
+        for part in split(inner[1]) if inner else []:
+            name = re.match(WORD, part)
+            if name:
+                found.add(name[0])
     return found
 
 
@@ -160,8 +164,12 @@ class Reference:
         for key, (_, item) in self.entries(name).items():
             if key in NESTED:
                 # A page or item list also names its fields in prose, as `name` or `name()`.
-                names = shape(item) | (set(re.findall(r"`([a-z]\w*)(?:\([^`]*\))?`", item)) - {key}
-                                       if key in ("items", "pages") else set())
+                prose = re.findall(r"`([a-z]\w*)(?:\([^`]*\))?`", outer(item.partition(":")[2]))
+                names = shape(item) | (set(prose) - {key} if key in ("items", "pages") else set())
+                # A row of action buttons holds its own list.
+                buttons = re.search(r"actions = \{\{(.*?)\}\}", item)
+                if buttons:
+                    found["buttons"] = sorted(re.findall(WORD, buttons[1]))
                 for each in ROWS.get((name, key), []):
                     other, _, inner = each.partition(".")
                     names |= set(self.nested(other)[inner]) if inner else set(self.options(other))
@@ -181,10 +189,17 @@ class Reference:
         """List controller fields and methods from the Returns bullet."""
         text = pick(self.pages[name][1], "returns")
         found = {}
+        # A table that opens the bullet is the controller. Later prose explains its values.
+        first = spans(text)[:1]
+        if first and first[0].startswith("{"):
+            listed = re.findall(r"(?m)^\s+- (?:Methods|Entry kinds|Fields)\b.*$", text)
+            text = f"`{first[0]}` " + " ".join(listed)
         for code in spans(outer(text)):
             for part in split(code[1:-1]) if code.startswith("{") else [code]:
                 match = re.match(r"(" + WORD + r")(\(.*\))?\??$", part)
-                if match and match[1] not in VALUES | {"view"}:
+                # A capitalized name without a call is a widget type, not a member.
+                kind = match and match[1][0].isupper() and not match[2]
+                if match and not kind and match[1] not in VALUES | {"view"} | set(self.source):
                     found[match[1]] = found.get(match[1]) or bool(match[2])
         return dict(sorted(found.items()))
 

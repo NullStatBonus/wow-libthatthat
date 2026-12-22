@@ -4503,7 +4503,9 @@ function lib.NewActionMenu(parent,options)
     if why then return nil,why end
     -- Keep popups outside nested scroll clips. Dismiss with the owning control.
     local f,surface=lib.NewPanel(UIParent,tint)
-    if parent~=UIParent then parent:HookScript("OnHide",function() f:Hide() end) end
+    if parent~=UIParent then
+        parent:HookScript("OnHide",function() if not parent:IsVisible() then f:Hide() end end)
+    end
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:Hide()
     f:EnableMouse(true)
@@ -5962,7 +5964,7 @@ function lib.NewConfirmation(parent,options)
     local pending,pressed
     view.confirm:SetScript("OnMouseDown",function()pressed=pending and pending.id end)
     function view.Close() f:Hide() end
-    parent:HookScript("OnHide",view.Close)
+    parent:HookScript("OnHide",function() if not parent:IsVisible() then view.Close() end end)
     f:RegisterEvent("DISPLAY_SIZE_CHANGED")
     f:RegisterEvent("UI_SCALE_CHANGED")
     f:SetScript("OnEvent",function(_,event)
@@ -8367,6 +8369,9 @@ function lib.NewForm(parent,items,changed,options)
     end
     f:SetScript("OnHide",view.Release)
     local width,busy
+    local function reject(i,item,why)
+        error(("NewForm row %d (%s): %s"):format(i,tostring(item.title or item.fieldKey or "untitled"),tostring(why)),0)
+    end
     local function reflow()
         if not busy and width then
             local h=view.Refresh()
@@ -8419,7 +8424,9 @@ function lib.NewForm(parent,items,changed,options)
                 return gallery.commands(group,row.buttons,w,0,flow)
             end
         elseif item.create then
-            row=item.create(f,reflow,function(step) advance(i,step) end)
+            local ok
+            ok,row=pcall(item.create,f,reflow,function(step) advance(i,step) end)
+            if not ok then reject(i,item,row) end
         else
             local opts={}
             for k,v in pairs(item) do opts[k]=v end
@@ -8427,10 +8434,7 @@ function lib.NewForm(parent,items,changed,options)
             opts.reflow=function() if item.reflow then item.reflow() end; reflow() end
             local ok,why
             ok,row,why=pcall(lib.NewFieldRow,f,opts)
-            if not ok or not row then
-                error(("NewForm row %d (%s): %s"):format(i,tostring(item.title or item.fieldKey or "untitled"),
-                    tostring(ok and why or row)),0)
-            end
+            if not ok or not row then reject(i,item,ok and why or row) end
             row.measure=function(w)
                 if item.bind then
                     if row.menu and item.choices~=opts.choices then row.menu.Close() end
@@ -8938,8 +8942,11 @@ do
                 return tip:RefreshData()
             end
             if tip.UpdateTooltip then return tip:UpdateTooltip() end
-            for _,request in ipairs(requests) do
-                if request.redraw and request.redraw(tip,item,state.down)~=false then return end
+            -- A redraw can detach itself or others. Ask each one that is still attached.
+            for _,request in ipairs({unpack(requests)}) do
+                local attached
+                for _,entry in ipairs(requests) do attached=attached or entry==request end
+                if attached and request.redraw and request.redraw(tip,item,state.down)~=false then return end
             end
         end
         -- Native clears invalidate hook.item before the next item post-call.

@@ -6,7 +6,7 @@ Use the [layout guide](docs/LAYOUT.md#choose-focused-checks) for changes to play
 - Once focused offline tests pass, prepare the exact candidate for in-game review immediately. For an authorized install, back up the affected addon folders, preserve saved variables, install on both clients and verify the files against the candidate. Do not wait for CI to finish or a PR to merge. Start CI in parallel.
 - Tell the owner which versions to test, the short in-game checks and where the backups are. Distinguish installed builds from live results. Report any CI failure affecting the candidate.
 - Keep player-facing PRs open until the owner approves the tested build and CI is green. Recheck changes that affect playtesting before asking for approval again. Do not tag or release without authorization.
-- Before each release, run `make pair` and install both addons from `build/LTTPair.zip` on both clients. Import `build/ltt-pair.ct` in CheckThat and run the plan. An offline pass does not replace this live run. Remove both addons after the run.
+- Before each release, run `make pair` and install both addons from `build/LTTPair.zip` on both clients. Import `build/ltt-pair.ct` in CheckThat and run the plan. An offline pass does not replace this live run. Remove only `LTTPrior` after the run. `!LTTLatest` can stay to test other addons.
 
 ## Compatibility contract
 

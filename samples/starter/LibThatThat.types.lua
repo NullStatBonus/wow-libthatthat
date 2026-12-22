@@ -492,10 +492,8 @@
 ---@class LibThatThat.NewAbout.Controller
 ---@field [string] any
 ---@field Refresh function
----@field cells any
 ---@field copyControl any
 ---@field detail any
----@field form any
 ---@field height any
 ---@field title any
 ---@field toggle any
@@ -692,33 +690,25 @@
 ---@class LibThatThat.NewFieldRow.Controller
 ---@field [string] any
 ---@field Blur function
----@field Button any
----@field CheckButton any
 ---@field Commit function
 ---@field Focus function
 ---@field InsertLink function
 ---@field Layout function
----@field NewActionMenu any
 ---@field Refresh function
----@field SetOpacity any
 ---@field amount any
 ---@field arrows any
 ---@field control any
----@field copper any
 ---@field error any
 ---@field frame any
----@field gold any
 ---@field inputs any
 ---@field labelButton any
 ---@field leaveDraft function
 ---@field menu any
 ---@field reset any
----@field silver any
 ---@field slider any
 ---@field swatch any
 ---@field track any
 ---@field unit any
----@field value any
 
 ---@class LibThatThat.NewForm.Controller
 ---@field [string] any
@@ -732,7 +722,6 @@
 ---@class LibThatThat.NewIconOverlay.Controller
 ---@field [string] any
 ---@field Clear function
----@field PLAYER_REGEN_ENABLED any
 ---@field Release function
 ---@field Update function
 ---@field description any
@@ -769,25 +758,17 @@
 ---@field Add function
 ---@field Clear function
 ---@field Count function
----@field Debug any
 ---@field Entries function
----@field Error any
----@field Failure any
----@field Fatal any
 ---@field GetLevel function
 ---@field GetLimit function
 ---@field HandleCommand function
----@field Info any
 ---@field IsEnabled function
 ---@field Lines function
 ---@field Log function
----@field Record any
 ---@field SetDebug function
 ---@field SetLevel function
 ---@field SetLimit function
----@field Trace any
 ---@field Trim function
----@field Warn any
 
 ---@class LibThatThat.NewMove.Controller
 ---@field [string] any
@@ -797,21 +778,12 @@
 
 ---@class LibThatThat.NewMultiline.Controller
 ---@field [string] any
----@field Cancel function
----@field Draft function
 ---@field Focus function
 ---@field Refresh function
 ---@field SelectAll function
----@field SetDraft function
----@field SetOpacity function
----@field Submit function
----@field cancel any
 ---@field edit any
 ---@field frame any
----@field preview any
----@field previewScroll any
 ---@field scroll any
----@field submit any
 
 ---@class LibThatThat.NewNotificationPreview.Controller
 ---@field [string] any
@@ -826,18 +798,9 @@
 
 ---@class LibThatThat.NewProgress.Controller
 ---@field [string] any
----@field Clear function
----@field Render function
----@field RenderSegments function
----@field SetOpacity function
----@field Update function
----@field current any
 ---@field fill any
 ---@field frame any
 ---@field label any
----@field opacity any
----@field text any
----@field total any
 ---@field track any
 
 ---@class LibThatThat.NewScrollArea.Controller
@@ -873,7 +836,6 @@
 ---@field [string] any
 ---@field Commit function
 ---@field CommitIf function
----@field ConfigTableChange any
 ---@field Current function
 ---@field Notify function
 ---@field Read function
@@ -931,13 +893,8 @@
 ---@field [string] any
 ---@field Render function
 ---@field button any
----@field callback any
----@field caption any
 ---@field frame any
----@field kind any
 ---@field message any
----@field prefix any
----@field text any
 
 ---@class LibThatThat.NewSummaryCard.Controller
 ---@field [string] any
@@ -945,7 +902,6 @@
 ---@field SetOpacity function
 ---@field frame any
 ---@field spark any
----@field text any
 
 ---@class LibThatThat.NewToastQueue.Controller
 ---@field [string] any
@@ -966,11 +922,8 @@
 ---@field [string] any
 ---@field Attach function
 ---@field Clear function
----@field OnHide any
----@field OnTooltipCleared any
 ---@field Register function
 ---@field Render function
----@field TooltipDataProcessor any
 ---@field detach function
 ---@field heading any
 ---@field icon any

@@ -127,6 +127,28 @@ ct.test("mixed/shift one redraw for each Shift press",function(ctx)
     ctx.eq(redraws,0)
 end)
 
+ct.test("mixed/shift a redraw that detaches itself does not skip the next one",function(ctx)
+    TooltipDataProcessor=nil
+    upgrade(ctx)
+    local tips=LibStub("LibThatThat-1.0").ItemTooltips
+    local tip={hooks={}}
+    function tip:HasScript() return true end
+    function tip:HookScript(key,fn) self.hooks[key]=fn end
+    function tip:IsShown() return true end
+    function tip:GetItem() return "Bar","item:12360" end
+    function tip:AddLine() end
+    tips.Register("Mixed","detach",1,function() return {heading="A"} end)
+    local first,second
+    local calls=0
+    first=assert(tips.AttachWithShift(tip,function() first(); return false end))
+    second=assert(tips.AttachWithShift(tip,function() calls=calls+1 end))
+    tip.hooks.OnTooltipSetItem()
+    ctx.modifier("shift",true)
+    ctx.eq(calls,1)
+    ctx.modifier("shift",false)
+    second()
+end)
+
 ct.test("mixed/windows share one stacking order",function(ctx)
     both(ctx,"windows",function(first,second)
         local a,b=window(first,"A"),window(second,"B")

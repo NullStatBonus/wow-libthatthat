@@ -20,8 +20,8 @@ local known={
     NewDrawer={at=2,names="back closed minHeight minListWidth render rgb sideWidth",nested={}},
     NewFeaturePage={at=3,names="active available copyTitle embedded gettingStarted guide heading libraries library libraryHelp matching missing newer older onCopy purpose status unavailable",nested={}},
     NewFieldRow={at=2,names="arrows buttonStyle choices compact disabled enter escape exact get help indicator integer invalid kind max min nextField pick popupRgb previewColor reflow reset scope set step strings title unit validate visible",nested={}},
-    NewForm={at=4,names="actions headings maxWidth",nested={items="Commit Focus Refresh actions arrows buttonStyle choices compact create description disabled enter escape exact fieldKey frame get heading help indicator integer invalid kind leaveDraft max min nextField pick popupRgb previewColor reflow reset rule run scope set step strings title unit validate visible",}},
-    NewFormPage={at=1,names="app group id items onError registry scope strings targets title",nested={items="Commit Focus Refresh actions arrows bind buttonStyle choices choose compact confirmTitle create description disabled disabledReason enter escape exact fieldKey frame get heading help id indicator integer invalid kind layout leaveDraft max min nextField order pick popupRgb previewColor reason reflow reset rule run scope set step strings target title unit validate visible",}},
+    NewForm={at=4,names="actions headings maxWidth",nested={buttons="disabled run title",items="actions arrows buttonStyle choices compact create description disabled enter escape exact fieldKey get heading help indicator integer invalid kind max min nextField pick popupRgb previewColor reflow reset rule scope set step strings title unit validate visible",}},
+    NewFormPage={at=1,names="app group id items onError registry scope strings targets title",nested={buttons="disabled run title",items="actions arrows bind buttonStyle choices choose compact confirmTitle create description disabled enter escape exact fieldKey get heading help indicator integer invalid kind layout max min nextField order pick popupRgb previewColor reason reflow reset rule scope set step strings target title unit validate visible",}},
     NewIconOverlay={at=2,names="parent tintLayer tintSublevel",nested={}},
     NewInlineActions={at=2,names="cancel cancelTitle save saveTitle",nested={}},
     NewItemCue={at=2,names="itemDrop run select",nested={}},
@@ -33,10 +33,10 @@ local known={
     NewProfilesPage={at=1,names="apply read",nested={}},
     NewScrollbar={at=2,names="disabled get set",nested={}},
     NewSettingsLauncher={at=2,names="action app categories open title",nested={}},
-    NewSettingsWindow={at=1,names="addonTitle app buttonStyle closeStyle fallback formLayout guide height icon native pageOrder pages parent personalProfiles popupRgb recovery rgb scope title undo width",nested={pages="aliases cards description disabled expand fallback group help id legacy path render resolve sub targets title view width",formLayout="actions headings maxWidth",recovery="message phase report retry title",}},
+    NewSettingsWindow={at=1,names="addonTitle app buttonStyle closeStyle fallback formLayout guide height icon native pageOrder pages parent personalProfiles popupRgb recovery rgb scope title undo width",nested={pages="aliases cards description disabled expand group help id legacy path render resolve sub targets title",formLayout="actions headings maxWidth",recovery="message report retry",}},
     NewSoundPicker={at=2,names="channel channels disabled get muted play reflow scope set sounds strings",nested={}},
     NewSummaryCard={at=2,names="color disabled icon id select selected tip title",nested={}},
-    NewTabbedPage={at=1,names="get group help id scope set tabs title",nested={tabs="childView id path render title width",}},
+    NewTabbedPage={at=1,names="get group help id scope set tabs title",nested={tabs="id path render title",}},
     NewToastQueue={at=4,names="appearance duration fade glide limit notify scope",nested={}},
     NewTracker={at=2,names="actionTitle empty expand expandIcon fit items match onDragStart onDragStop onQuery outline page rowHeight run scope search searchDelay secondary select selected",nested={items="detail disabledReason expand expanded icon id indent secondary separator tip title trailing",}},
     NewTutorial={at=4,names="back finish next skip",nested={}},
@@ -96,17 +96,17 @@ function M.watch(lib,allow)
             end
         end
     end
-    -- A nested value is one table of options, or a list of them. Rows can hold actions.
+    -- A nested value is one table of options, or a list of them. Form rows can hold buttons.
     local function nested(where,options,shapes)
         for key,names in pairs(shapes) do
-            local value=rawget(options,key)
+            local value=key~="buttons" and rawget(options,key)
             if type(value)=="table" then
                 if rawget(value,1)==nil then check(where.." "..key,value,names) end
                 for i=1,#value do
                     local row=rawget(value,i)
                     check(where.." "..key.." "..i,row,names)
-                    if type(row)=="table" and key=="items" then
-                        nested(where.." "..key.." "..i,row,{actions=names})
+                    if type(row)=="table" and key=="items" and shapes.buttons then
+                        nested(where.." "..key.." "..i,row,{actions=shapes.buttons})
                     end
                 end
             end
@@ -128,7 +128,7 @@ function M.watch(lib,allow)
                     nested(name,options,spec.nested)
                 end
                 -- NewForm takes its rows as an argument.
-                if name=="NewForm" then nested(name,{items=(select(2,...))},{items=spec.nested.items}) end
+                if name=="NewForm" then nested(name,{items=(select(2,...))},spec.nested) end
                 inside=true
                 return finish(pcall(original,...))
             end

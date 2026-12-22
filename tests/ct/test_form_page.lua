@@ -89,5 +89,6 @@ ct.test("a bad form row names its number and title",function(ctx)
         return err
     end
     ctx.eq(why({title="Limit",kind="nubmer"}),"NewForm row 2 (Limit): kind")
+    ctx.ok(why({fieldKey="custom",create=function() error("oops",0) end}):find("NewForm row 2 (custom): oops",1,true)==1)
     ctx.ok(why({title="Tint",kind="color",pick=true,get=function() end}):find("NewForm row 2 (Tint): ",1,true)==1)
 end)

@@ -1,50 +1,81 @@
 -- Plays plans/ltt-pair.yaml the way a player does, on a simulated client.
 local ct=...
 
-local function last(ctx,key)
-    local found
-    for _,line in ipairs(ctx.reports()) do
-        found=line:match("^%[LTTPairOld%] "..key:gsub("%.","%%.").."=(.*)$") or found
-    end
-    return found
-end
+local want={["shift.draws"]="1 down, 1 up"}
 -- Walk the whole plan once. Judge every check when its card would.
 local function walk(ctx,judge)
-    local function read(key) judge(key,last(ctx,key) or "no result") end
-    local function entry(id) judge(id,ctx.entry(id)) end
-    ctx.run("start",{plan="LibThatThat upgrade pair"})
-    entry("build");entry("before");entry("upgrade")
-    pcall(ctx.click,ctx.ns.olderButton)
-    read("older.click")
-    for _,stage in ipairs({"candidate","following"}) do
-        for _,case in ipairs(ctx.ns.cases) do
-            ctx.entry(stage,case.id)
-            ctx.advance(3)
-            read(stage.."."..case.id)
+    local prior=LTTPrior
+    local function read(key)
+        local found
+        for _,line in ipairs(ctx.reports()) do
+            found=line:match("^%[LTTPrior%] "..key:gsub("%.","%%.").."=(.*)$") or found
         end
+        judge(key,found or "no result")
     end
+    -- A planted bug can break later steps too. Keep going, as a player's run does.
+    local function try(run) local ok,result=pcall(run); return ok and result or not ok and tostring(result) end
+    local function entry(id) judge(id,try(prior.entries[id])) end
+    ctx.run("start",{plan="LibThatThat upgrade pair",addon="LTTPrior"})
+    ctx.advance(3)
+    entry("build")
+    for _,case in ipairs(prior.cases) do
+        prior.entries.login(case.id)
+        read("login."..case.id)
+    end
+    prior.entries.login("window")
+    read("login.window")
+    entry("older")
+    -- A player can only click what the cursor reaches.
+    local function press(view)
+        local button=view.button
+        -- The client puts scrolled content at the top left. The simulator leaves it without a place.
+        view.body:SetPoint("TOPLEFT",view.scroll)
+        ctx.moveCursor(button)
+        if GetMouseFoci()[1]~=button then error("the button is not under the cursor") end
+        ctx.fire("GLOBAL_MOUSE_DOWN","LeftButton")
+        ctx.click(button)
+    end
+    try(function() press(prior.older) end)
+    read("older.click")
+    for _,case in ipairs(prior.cases) do
+        prior.entries.following(case.id)
+        ctx.advance(1)
+        read("following."..case.id)
+    end
+    entry("front")
+    try(function() press(prior.back) end)
+    ctx.advance(.1)
+    read("front.click")
     entry("escape")
-    local open=ctx.ns.escape
     -- The window hears the key first. It must leave it to the question on top.
-    for _,frame in ipairs({open.window,open.question,open.window}) do
-        if frame:IsVisible() then ctx.key(frame,"ESCAPE") end
+    for _,part in ipairs({"window","question","window"}) do
+        try(function() if prior.escape[part]:IsVisible() then ctx.key(prior.escape[part],"ESCAPE") end end)
+        ctx.advance(.1)
     end
-    read("escape.first")
+    read("escape.order")
     entry("shift")
-    ctx.modifier("shift",true);ctx.advance(.1)
+    ctx.advance(1)
+    ctx.modifier("shift",true);ctx.advance(1)
     ctx.modifier("shift",false);ctx.advance(1)
     read("shift.draws")
-    entry("side");entry("close")
-    ctx.reload()
-    read("fresh")
-    ctx.assertClean({allowTaint=true}) -- CheckThat 1.5.0 reports taint on Forever for an empty addon
-    judge("clean",#ctx.ns.copies==1 and "ok")
-    ctx.run("end")
+    entry("side")
 end
-local want={["older.click"]="2",["escape.first"]="question",["shift.draws"]="2"}
 
 ct.test("pair/plan older UI survives the upgrade and both copies act as one",function(ctx)
-    walk(ctx,function(key,value) ctx.eq(value,want[key] or "ok",key) end)
+    -- CheckThat 1.5.0 reports taint on Forever for an empty addon. Later versions do not.
+    local clean=pcall(ctx.assertClean)
+    walk(ctx,function(key,value)
+        local case=key:match("^login%.(%w+)$")
+        local promised=true
+        for _,found in ipairs(LTTPrior.cases) do
+            if found.id==case then promised=LTTPrior.expected>=found.from end
+        end
+        ctx.eq(value,want[key] or promised and "ok" or "before 19",key)
+    end)
+    ctx.assertClean({allowTaint=not clean})
+    ctx.reload()
+    ctx.ok(LTTLatest.ours and LibStub("LibThatThat-1.0").NewWindow==LTTLatest.newWindow,"the test build is live again")
+    ctx.run("end",{addon="LTTPrior"})
 end)
 
 -- The build carries one planted bug. Its check must fail, and for the right reason.
@@ -54,4 +85,15 @@ ct.test("pair/fault the planted bug fails its check",function(ctx)
     local got
     walk(ctx,function(id,value) if id==key then got=value end end)
     ctx.ok(got and got~=(want[key] or "ok") and got:find(text,1,true),key..": wanted "..text..", got "..tostring(got))
+end)
+
+-- Installed without LTTPrior, the test build serves every other addon and says so.
+ct.test("pair/alone the test build is live and names itself",function(ctx)
+    if LTTPrior then return end
+    ctx.eq(LibStub("LibThatThat-1.0").NewWindow,LTTLatest.newWindow)
+    local said=table.concat(ctx.said(),"\n")
+    ctx.ok(said:find("test build "..ctx.ns.build.." is live (minor "..ctx.ns.minor..")",1,true),said)
+    local v=assert(LibStub("LibThatThat-1.0").NewWindow({title="A",render=function() return 40 end}))
+    v.Open()
+    ctx.ok(v.frame:IsVisible())
 end)
