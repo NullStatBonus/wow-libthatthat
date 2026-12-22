@@ -37,6 +37,11 @@ local function finish(run,want,copy,done,why)
     done(run.result or "it asked for a second upgrade")
 end
 
+-- Build the prior release's window for the side by side card before anything upgrades it.
+local last=ns.formWindow(ns.prior.lib,"Last release",380)
+last.Open()
+last.Close()
+
 -- Hold every case that the prior release promises, and one window for the player.
 local held={}
 for _,case in ipairs(ns.cases) do
@@ -214,7 +219,16 @@ ns.entries={
         local draws,down,up=0,0,0
         -- Who redrew, and when: keys, the library's redraw requests, and each render, in ms.
         local trace,began={},GetTime()
-        local function note(what) trace[#trace+1]=("%s%d"):format(what,(GetTime()-began)*1000) end
+        local function note(what)
+            if #trace<20 then trace[#trace+1]=("%s%d"):format(what,(GetTime()-began)*1000) end
+        end
+        -- The library redraws through these where the client has them.
+        if not ns.note then
+            for _,method in ipairs({"RefreshData","UpdateTooltip"}) do
+                if tip[method] then hooksecurefunc(tip,method,function() ns.note(method=="RefreshData" and "data" or "update") end) end
+            end
+        end
+        ns.note=note
         local keys=ns.keys or CreateFrame("Frame")
         ns.keys=keys
         local drops={}
@@ -226,6 +240,7 @@ ns.entries={
         end
         -- A registry for this tooltip alone. The shared one also draws in other visible tooltips.
         local own=assert(LTTLatest.copy.NewTooltipSections())
+        local mine=ns.dropShift
         drops[1]=assert(own.Attach(tip))
         assert(own.Register(name,"shift",1,function(_,held)
             draws=draws+1
@@ -244,7 +259,7 @@ ns.entries={
         draw()
         local tries=0
         local function ready()
-            if not ns.dropShift then return end
+            if ns.dropShift~=mine then return end
             tries=tries+1
             -- Item data can arrive late on a cold cache.
             if draws==0 and tries<20 then draw(); return C_Timer.After(.25,ready) end
@@ -265,6 +280,7 @@ ns.entries={
                 if state==1 then pressed=true
                 elseif pressed then
                     C_Timer.After(.3,function()
+                        if ns.dropShift~=mine then return end -- another check started
                         report("shift.trace",table.concat(trace," "))
                         report("shift.draws",("%d down, %d up"):format(down,up))
                         clear()
@@ -279,7 +295,7 @@ ns.entries={
     side=function()
         clear()
         if problem then return problem end
-        show(ns.formWindow(ns.prior.lib,"Last release",380),-200)
+        show(last,-200)
         show(ns.formWindow(LTTLatest.copy,"Release candidate",380),200)
         return "ok"
     end,

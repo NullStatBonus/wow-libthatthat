@@ -148,5 +148,10 @@
     "find": "        if tip.IsForbidden and tip:IsForbidden() then return end\n        if not tip:IsShown()",
     "change": "        if tip:GetName()==\"LTTPriorTooltip\" then return end\n        if not tip:IsShown()",
     "symptom": "0 down, 0 up"
+  },
+  "upgrading.look/part": {
+    "find": "captions[i]:SetTextColor(unpack(({{1,.8,.35}",
+    "change": "captions[i]:SetTextColor(unpack(({{1,0,0}",
+    "symptom": "became"
   }
 }

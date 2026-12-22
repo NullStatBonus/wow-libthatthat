@@ -101,16 +101,22 @@ end)
 
 -- The same calls must draw the same default window.
 case("look",18,function(old,upgrade)
-    local function draw(lib)
+    local function open(lib)
         local v=ns.track(ns.formWindow(lib,"Look",500))
+        v.Open()
+        return v
+    end
+    local function read(v)
         v.Open()
         local lines=look(v.frame,{})
         v.Close()
         return lines
     end
-    -- Draw both now. The client can apply its interface scale between loading and login.
-    local newer=upgrade()
-    local before,after=draw(old),draw(newer)
+    -- Build the older window first. After the upgrade its constructors would use newer parts.
+    local a=open(old)
+    local b=open(upgrade())
+    -- Measure both now. The client can apply its interface scale between loading and login.
+    local before,after=read(a),read(b)
     assert(#before>30,"only "..#before.." pieces")
     for i=1,math.max(#before,#after) do
         local a,b=before[i] or "nothing",after[i] or "nothing"
