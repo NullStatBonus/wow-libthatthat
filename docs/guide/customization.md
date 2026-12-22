@@ -52,7 +52,7 @@ local filter = assert(lib.NewControl(parent, {
 }))
 ```
 
-See the [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/#alerts) for rendered examples of Raised Steel, primary gold actions, and alert controls.
+See the [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/#appearance) for rendered examples of surface opacity, button palettes, and live previews.
 
 ---
 

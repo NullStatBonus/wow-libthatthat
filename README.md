@@ -2,7 +2,7 @@
 
 **A cohesive, zero-lock-in UX framework for World of Warcraft addons (Classic Era & WoW Forever).**
 
-**1.0.17** · [Documentation Hub](docs/index.md) · [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/) · [5-Minute Quickstart](docs/guide/getting-started.md) · [Customization Guide](docs/guide/customization.md) · [API Reference](docs/index.md#api-reference)
+**1.0.17** · [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/) · [Developer Quickstart](docs/guide/getting-started.md) · [Documentation Hub](docs/index.md) · [Customization Guide](docs/guide/customization.md) · [API Reference](docs/index.md#api-reference)
 
 LibThatThat (`LTT`) gives addon authors **65 public exports**—settings windows, forms, shared Profiles, docked merchant companions, compact HUD trackers, Tree/Ledger/Gallery collection browsers, charts, sortable tables, drawers, high-stakes confirmations, toast queues, tooltip sections, bag overlays, structured logging, tutorials, and native copy windows—in **one embeddable Lua file** via LibStub.
 
@@ -67,14 +67,21 @@ Every primitive in LTT was extracted from and proven in production WoW addons. P
 
 ---
 
-## Choose your starting path
+## Quickstart & Agent Skill
 
-1. **Starting a brand-new addon?**
-   Run `python3 tools/starter.py MyAddon build/MyAddonProject` (supports Native, `--preset ace3`, `--preset foundry`, or zero-storage `--tracker`). Follow [Getting Started](docs/guide/getting-started.md) and [Tooling & Packaging](docs/TOOLING.md).
-2. **Adding LTT to an existing addon?**
-   Pin a reviewed commit, stage the embed with `python3 tools/embed.py build/embed --revision "$PIN"`, and resolve APIs at use time via `ns.LTTProvider(minMinor, ...)`. Follow [Getting Started — Existing Addons](docs/guide/getting-started.md#option-b-add-to-an-existing-addon) and [Architecture & Ownership](docs/guide/architecture.md).
-3. **Picking components for a specific player task?**
-   Use [What do you want the player to do?](skills/ltt-addon-quickstart/references/player-tasks.md) (works standalone or as an optional agent skill) or browse the [Documentation Hub](docs/index.md).
+Follow the [Developer Quickstart](docs/guide/getting-started.md) for the full step-by-step guide:
+
+1. **Using an AI coding agent? Install the `ltt-addon-quickstart` skill first** (in your addon repo root, outside the packaged addon folder):
+   ```sh
+   npx skills add NullStatBonus/wow-libthatthat --skill ltt-addon-quickstart
+   ```
+   Or copy `skills/ltt-addon-quickstart` from a local clone into `.agents/skills/ltt-addon-quickstart`, then start a fresh session with `$ltt-addon-quickstart` (see [SKILL.md](skills/ltt-addon-quickstart/SKILL.md) and [Getting Started](docs/guide/getting-started.md#optional-install-the-ltt-addon-quickstart-agent-skill)).
+2. **Starting a brand-new addon?**
+   Run `python3 tools/starter.py MyAddon build/MyAddonProject` (supports Native, `--preset ace3`, `--preset foundry`, or zero-storage `--tracker`). See [Getting Started](docs/guide/getting-started.md#option-a-start-a-brand-new-addon-60-seconds) and [Tooling & Packaging](docs/TOOLING.md).
+3. **Adding LTT to an existing addon?**
+   Pin a reviewed commit, stage the embed with `python3 tools/embed.py build/embed --revision "$PIN"`, and resolve APIs at use time via `ns.LTTProvider(minMinor, ...)`. See [Existing Addons](docs/guide/getting-started.md#option-b-add-to-an-existing-addon) and [Architecture & Ownership](docs/guide/architecture.md).
+4. **Picking components for a specific player task?**
+   Use [What do you want the player to do?](skills/ltt-addon-quickstart/references/player-tasks.md) or browse the [Documentation Hub](docs/index.md).
 
 ---
 

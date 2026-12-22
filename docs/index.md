@@ -6,7 +6,7 @@ Welcome to **LibThatThat-1.0** (`minor 17`), an embeddable UX framework for Worl
 
 ## Start Here
 
-- **[Getting Started](guide/getting-started.md)** — Generate a new addon in 60 seconds or embed LTT into an existing Native, Ace3, or Foundry addon.
+- **[Developer Quickstart & Agent Skill](guide/getting-started.md)** — Install the `ltt-addon-quickstart` agent skill, generate a new addon in 60 seconds, or embed LTT into an existing Native, Ace3, or Foundry addon.
 - **[Architecture & Ownership](guide/architecture.md)** — How LibStub versioning, `ns.LTTProvider`, host ownership, and zero-lock-in fallbacks work.
 - **[Customization Guide](guide/customization.md)** — Button styles, primary/secondary emphasis, 4-channel independent opacity, disclosure icons, scale, responsive layouts, localization, and custom form widgets.
 - **[Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/)** — Rendered previews of settings, charts, companion docking, collections, trackers, and alerts.
