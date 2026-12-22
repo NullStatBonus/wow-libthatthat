@@ -20,7 +20,7 @@
 - Control text, icon, background and edge opacity independently. Keep focus and selection visible when controls fade.
 - [Build a compact tracker](docs/TRACKERS.md) with independent expand, jump and menu actions. Side buttons start borderless. Set `outline = true` to show their edges.
 - Keep the selected item and editable drafts through report resizing, drawer navigation and recovery. Reject stale clicks, competing decisions and expired permissions.
-- [Review the evidence](tasks/ux-foundation/qualification.md) and [audit each addon](docs/ADOPTION.md) before updating its pin. Pin this release by commit. No new tag.
+- [Review the evidence](tasks/ux-foundation/qualification.md) and [audit each addon](docs/ADOPTION.md) before updating its pin. Pin this release by its v1.0.17 tag or full commit.
 
 ## LibThatThat-1.0 minor 16 (1.0.16)
 

@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current runtime** [1.0.17](#1017-ux-foundation) · **Last tag** [v1.0.16](#1016-shared-profiles) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
+**Current runtime** [1.0.17](#1017-ux-foundation) · **Last tag** [v1.0.17](#1017-ux-foundation) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · [Player messages, diagnostics and evidence](tasks/plan.md)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 

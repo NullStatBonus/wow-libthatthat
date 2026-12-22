@@ -59,4 +59,4 @@ Begin returns the session, Done and Cancel return true on success. Failures retu
 
 A missing callback returns its key. Begin reports `busy`, `owner` or `locked`. Repeated Begin returns the same session while eligible and cancels it on owner or lock failure. Completion rejects stale or nested calls with `inactive`. Action refusal returns `rejected`. Callback errors propagate as reasons.
 
-See [fixture results and adoption gates](../EVIDENCE.md).
+See [fixture results and adoption gates](archive/EVIDENCE.md).
