@@ -6,4 +6,4 @@
 ## 3. Verification and adoption
 - [x] 3.1 Exercise automated tests, holdouts and isolated pilots.
 - [x] 3.2 Update package pins, documentation and integration guidance.
-- [ ] 3.3 Verify native gameplay and review before a tagged release.
+- [x] 3.3 Verify native gameplay and review before a tagged release. Owner confirmed in game, 22 December 2026.
