@@ -6,11 +6,11 @@
 
 The owner reviewed all three designs against black and charcoal backgrounds, including SellThat’s five log actions, copy previews, KeepThat exports and Profiles. The letter is a review label. Use the lowercase value in Lua.
 
-| Design | `buttonStyle` | Idle treatment |
-| --- | --- | --- |
-| A · Gold Outline | `"outline"` | Cream label, dark face and gold edge |
-| B · Raised Steel | `"steel"` | Cream label, raised slate face and brighter upper edge |
-| C · Burnished Gold | `"gold"` | Dark label, gold face and pale rim |
+| Design | `buttonStyle` | Contract role | Idle treatment |
+| --- | --- | --- | --- |
+| A · Gold Outline | `"outline"` | `command.subtle` | Cream label, dark face and gold edge |
+| B · Raised Steel | `"steel"` | `command.standard` | Cream label, raised slate face and brighter upper edge |
+| C · Burnished Gold | `"gold"` | `command.prominent` | Dark label, gold face and pale rim |
 
 ## Author choice
 

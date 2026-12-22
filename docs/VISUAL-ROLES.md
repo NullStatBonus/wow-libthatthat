@@ -20,6 +20,8 @@ The contract status is `frozen`. Roles, groups and values are permanent from min
 
 Sizes follow the font and scale of the client. Font roles name the game font object, so a theme changes the object and not a point size. Layout offsets inside an element are not part of the contract.
 
+Button roles use meaning names: `command.standard` is `"steel"`, `command.prominent` is `"gold"` and `command.subtle` is `"outline"`. The public `buttonStyle` option keeps `"steel"`, `"gold"` and `"outline"`.
+
 ## LTT Classic
 
 This is the appearance baseline for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89), measured against [minor 16](../tests/fixtures/minor16.lua). The name identifies the reference look. There is no theme selector or skin loader. [Compare the controls](foundation/style.html) with the same data in three layouts. [Button variants](BUTTONS.md) and the new secondary emphasis are separate choices.

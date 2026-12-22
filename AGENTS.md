@@ -29,7 +29,7 @@ The gates cannot see everything. They do not cover every default look or option 
 [`docs/design-contract.json`](docs/design-contract.json) names every design element: each color, font and texture LTT paints, and the main sizes. Themes (#89) build on these names. [Visual Roles](docs/VISUAL-ROLES.md) explains how each role must behave.
 
 - **Name new paint.** Give every new color, font or texture a role in the same change. Reuse a role when the meaning is the same. Do not add a second value for the same meaning.
-- **Name by meaning.** Use `element.part.state`, such as `table.row.selected`. Never name a role after its color. Button roles are the one exception. They can use `gold`, `steel` and `outline` because those match the public `buttonStyle` values.
+- **Name by meaning.** Use `element.part.state`, such as `table.row.selected`. Button roles put the style before the part, such as `command.standard.text`. Never name a role after its color.
 - **Keep the defaults.** The values are today's look. An addon that sets no theme must see no change.
 - **Frozen at minor 19.** The contract status is `frozen`. Roles, groups and values are permanent from minor 19. We can only add.
 - **Keep themes optional and scoped.** A theme belongs to one addon or window. It never changes another addon, and an unknown role in a theme is ignored.
