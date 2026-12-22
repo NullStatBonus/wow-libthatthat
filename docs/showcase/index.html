@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b101b">
+  <title>LibThatThat — Capabilities Showcase · NullStatBonus</title>
+  <meta name="description" content="A cohesive, zero-lock-in UX framework for World of Warcraft addons on Classic Era and WoW Forever.">
+  <link rel="stylesheet" href="showcase.css">
+</head>
+<body>
+  <header>
+    <div class="wrap header-inner">
+      <a class="brand" href="https://nullstatbonus.github.io/">
+        <svg width="26" height="26" viewBox="0 0 42 42" aria-hidden="true">
+          <path fill="#ffcf80" d="M21 1 41 21 21 41 1 21z"/>
+          <path fill="#0b101b" d="M21 6 36 21 21 36 6 21z"/>
+          <path fill="#ffcf80" d="M12 16h18l-3 4h-4v9l-4-3v-6h-4z"/>
+        </svg>
+        <span>NullStatBonus</span>
+        <span class="sep">/</span>
+        <span class="sub">LibThatThat</span>
+      </a>
+      <nav aria-label="Site navigation">
+        <a href="https://nullstatbonus.github.io/#players">Addons</a>
+        <a href="https://nullstatbonus.github.io/#authors">For authors</a>
+        <a href="index.html" aria-current="page">Showcase</a>
+        <a target="_blank" rel="noopener" href="https://github.com/NullStatBonus/wow-libthatthat/blob/main/docs/guide/getting-started.md">Quickstart</a>
+        <a href="https://nullstatbonus.github.io/feedback.html">Feedback</a>
+        <a class="gh" target="_blank" rel="noopener" href="https://github.com/NullStatBonus/wow-libthatthat">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow"><span class="rule"></span>LibThatThat-1.0 · Classic Era &amp; WoW Forever</p>
+        <h1>Cohesive addon UX.<br><em>Zero lock-in.</em></h1>
+        <p class="intro">
+          One embeddable Lua library providing settings windows, shared Profiles, charts, sortable tables,
+          docked companion panels, collection browsers, compact HUD trackers, choice cards, surface opacity,
+          high-stakes confirmations, alerts, and native copy windows. These illustrations show how addons
+          can use LibThatThat with sample data.
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" target="_blank" rel="noopener" href="https://github.com/NullStatBonus/wow-libthatthat/blob/main/docs/guide/getting-started.md">Developer Quickstart &amp; Agent Skill</a>
+          <a class="btn" target="_blank" rel="noopener" href="https://github.com/NullStatBonus/wow-libthatthat/blob/main/docs/index.md">Documentation Hub</a>
+        </div>
+        <div class="pills">
+          <a class="pill" href="#settings">Settings &amp; Profiles</a>
+          <a class="pill" href="#charts">Charts &amp; Sparklines</a>
+          <a class="pill" href="#tables">Data Tables &amp; Progress</a>
+          <a class="pill" href="#companion">Companion Docking</a>
+          <a class="pill" href="#collections">Collection Browser</a>
+          <a class="pill" href="#trackers">Compact Trackers</a>
+          <a class="pill" href="#cards">Choice Cards &amp; Item Cues</a>
+          <a class="pill" href="#appearance">Appearance &amp; Surface</a>
+          <a class="pill" href="#confirmation">Confirmations</a>
+          <a class="pill" href="#alerts">Status, Sound &amp; Toasts</a>
+          <a class="pill" href="#diagnostics">Copy &amp; Logging</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="capabilities-heading">
+      <h2 class="section-head" id="capabilities-heading">
+        <span class="rule"></span>Rendered Capabilities<span class="rule"></span>
+      </h2>
+
+      <div class="grid">
+        <article class="card" id="settings">
+          <div class="copy">
+            <span class="label">Native · Zero Ace3 Required</span>
+            <h3>Settings, Forms &amp; Profiles</h3>
+            <p>
+              Responsive two-column settings shell that collapses to a compact dropdown on narrow screens.
+              Includes exact gold/silver/copper inputs, multi-select groups, a standardized six-row Profiles
+              manager, and embedded-vs-active library diagnostics.
+            </p>
+            <div class="apis">
+              <code>NewSettingsWindow</code>
+              <code>NewFormPage</code>
+              <code>NewProfilesPage</code>
+              <code>NewAbout</code>
+            </div>
+          </div>
+          <a class="shot" href="images/settings.png" target="_blank" rel="noopener">
+            <img src="images/settings.png" width="1840" height="1108" alt="Merchant settings with gold, silver and copper inputs, bag and bank badges, and the shared Herbalist profile">
+          </a>
+        </article>
+
+        <article class="card charts" id="charts">
+          <div class="copy">
+            <span class="label">Analytics &amp; Drill-Down</span>
+            <h3>Charts, Sparklines &amp; KPI Cards</h3>
+            <p>
+              Native bar, line, and inline sparkline charts with explicit missing-data gaps, selectable
+              summary cards, reference threshold guides, and slide-over detail drawers that preserve scroll and filters.
+            </p>
+            <div class="apis">
+              <code>NewChart</code>
+              <code>NewSummaryCard</code>
+              <code>NewDrawer</code>
+              <code>ChartLayout</code>
+            </div>
+          </div>
+          <a class="shot" href="images/charts.png" target="_blank" rel="noopener">
+            <img src="images/charts.png" width="1840" height="1108" alt="Sales Ledger with weekly sparklines, daily auction and vendor bars, and Friday’s 54g sales breakdown">
+          </a>
+        </article>
+
+        <article class="card charts" id="tables">
+          <div class="copy">
+            <span class="label">Ledgers &amp; Scans</span>
+            <h3>Sortable Data Tables &amp; Progress</h3>
+            <p>
+              Fixed-height multi-column tables with clickable sort headers, alternating rows, right-aligned
+              numeric columns, pinned totals footers, and row pooling—paired with indeterminate or determinate scan progress bars.
+            </p>
+            <div class="apis">
+              <code>NewDataTable</code>
+              <code>NewList</code>
+              <code>NewProgress</code>
+              <code>NewScrollArea</code>
+            </div>
+          </div>
+          <a class="shot" href="images/tables.png" target="_blank" rel="noopener">
+            <img src="images/tables.png" width="1840" height="1108" alt="Auction inventory sorted by total value, with 66 items worth 107g and an 80% complete scan">
+          </a>
+        </article>
+
+        <article class="card companion" id="companion">
+          <div class="copy">
+            <span class="label">Blizzard Frame Attachment</span>
+            <h3>Companion Docking</h3>
+            <p>
+              Dock tabbed, scrollable review panels cleanly beside <code>MerchantFrame</code> or other Blizzard windows.
+              Automatically caps height, keeps detail, status, and actions pinned outside the scroll region, and coordinates
+              side-by-side placement with other LTT addons.
+            </p>
+            <div class="apis">
+              <code>NewCompanionWindow</code>
+              <code>NewActions</code>
+              <code>NewCloseButton</code>
+            </div>
+          </div>
+          <a class="shot" href="images/companion.png" target="_blank" rel="noopener">
+            <img src="images/companion.png" width="1840" height="1108" alt="Sale Review docked beside a merchant, with three stacks ready to sell and two protected">
+          </a>
+        </article>
+
+        <article class="card collections" id="collections">
+          <div class="copy">
+            <span class="label">Three Views · One Data Source</span>
+            <h3>Collection Browser</h3>
+            <p>
+              Power Tree, Ledger, and Gallery views from a single data provider with live search, category filters,
+              shortage sorting, movable detail inspection, and shared item marks across multiple groups.
+            </p>
+            <div class="apis">
+              <code>NewCollectionBrowser</code>
+              <code>NewCollectionPage</code>
+              <code>ItemTooltips</code>
+            </div>
+          </div>
+          <a class="shot" href="images/collections.png" target="_blank" rel="noopener">
+            <img src="images/collections.png" width="1840" height="1108" alt="Alchemy collection tree and Icecap details showing 12 of 20 gathered and 8 still needed">
+          </a>
+        </article>
+
+        <article class="card trackers" id="trackers">
+          <div class="copy">
+            <span class="label">Always-On HUDs &amp; Checklists</span>
+            <h3>Compact HUD Trackers</h3>
+            <p>
+              Row-recycled trackers with independent Jump, Expand, and More/Picker actions, optional auto-fit sizing,
+              screen-clamped context menus, and zero idle keyboard capture so chat typing is never blocked.
+            </p>
+            <div class="apis">
+              <code>NewTracker</code>
+              <code>NewActionMenu</code>
+              <code>NewMove</code>
+            </div>
+          </div>
+          <a class="shot" href="images/trackers.png" target="_blank" rel="noopener">
+            <img src="images/trackers.png" width="1840" height="1108" alt="Gathering goals over a mountain sunset, with Winterspring expanded and Felwood collapsed">
+          </a>
+        </article>
+
+        <article class="card collections" id="cards">
+          <div class="copy">
+            <span class="label">Explanatory Decisions &amp; Items</span>
+            <h3>Choice Cards &amp; Item Cues</h3>
+            <p>
+              Large explanatory choice cards for mutually exclusive strategies or independent toggles, plus rich item
+              cue rows with icons, color-coded protection badges, Shift tooltips, and right-click context actions.
+            </p>
+            <div class="apis">
+              <code>NewChoiceCards</code>
+              <code>NewItemCue</code>
+              <code>NewIconOverlay</code>
+            </div>
+          </div>
+          <a class="shot" href="images/cards.png" target="_blank" rel="noopener">
+            <img src="images/cards.png" width="1840" height="1108" alt="Safe sale selected from three strategies, keeping an Arcane Crystal and selling a Torn Pouch">
+          </a>
+        </article>
+
+        <article class="card trackers" id="appearance">
+          <div class="copy">
+            <span class="label">Independent 4-Channel Opacity</span>
+            <h3>Appearance &amp; Surface Controls</h3>
+            <p>
+              Turnkey appearance editor with live preview, scale, and independent background, edge, text, and icon
+              opacity channels—letting players drop backdrops to 0% transparent HUDs while keeping text and icons crisp.
+            </p>
+            <div class="apis">
+              <code>NewAppearanceEditor</code>
+              <code>ApplySurface</code>
+              <code>PickColor</code>
+              <code>SetButtonStyle</code>
+            </div>
+          </div>
+          <a class="shot" href="images/appearance.png" target="_blank" rel="noopener">
+            <img src="images/appearance.png" width="1840" height="1108" alt="Tracker opacity and scale sliders beside a live preview of gathering goals over a sunset">
+          </a>
+        </article>
+
+        <article class="card alerts" id="confirmation">
+          <div class="copy">
+            <span class="label">High-Stakes Safety Guards</span>
+            <h3>Single-Slot Confirmations</h3>
+            <p>
+              Cross-addon single-slot confirmation dialog with scrollable summary, plain-language warning stripe,
+              pinned exact copper total, and safe Cancel focus that never binds Enter directly to an irreversible action.
+            </p>
+            <div class="apis">
+              <code>NewConfirmation</code>
+              <code>NewWindow</code>
+              <code>MoneyParts</code>
+              <code>MoneyCopper</code>
+            </div>
+          </div>
+          <a class="shot" href="images/confirmation.png" target="_blank" rel="noopener">
+            <img src="images/confirmation.png" width="1840" height="1108" alt="Training warning showing a 5g 75s 50c cost, a balance below the reserve and focus on Cancel">
+          </a>
+        </article>
+
+        <article class="card alerts" id="alerts">
+          <div class="copy">
+            <span class="label">Non-Color Severity &amp; Audio</span>
+            <h3>Status Banners, Sound &amp; Toasts</h3>
+            <p>
+              Inline severity banners (info, warning, error, success) with optional actions, reusable sound and audio
+              channel pickers with explicit Play testing, and timed toast stacks with independent styling.
+            </p>
+            <div class="apis">
+              <code>NewStatus</code>
+              <code>NewSoundPicker</code>
+              <code>NewToastStack</code>
+              <code>NewToastQueue</code>
+            </div>
+          </div>
+          <a class="shot" href="images/alerts.png" target="_blank" rel="noopener">
+            <img src="images/alerts.png" width="1840" height="1108" alt="Low bag space warning with sound and channel controls and three recent notifications">
+          </a>
+        </article>
+
+        <article class="card" id="diagnostics">
+          <div class="copy">
+            <span class="label">Support Exports &amp; History</span>
+            <h3>Native Copy &amp; Structured Logs</h3>
+            <p>
+              Zero-AceGUI read-only copy window with Select All and Escape dismissal, paired with structured local
+              logging (<code>[Addon] [LEVEL] [Area]</code>) and embedded-vs-active SHA-256 library version reports.
+            </p>
+            <div class="apis">
+              <code>NewCopyWindow</code>
+              <code>NewMultiline</code>
+              <code>NewLogger</code>
+              <code>VersionReport</code>
+            </div>
+          </div>
+          <a class="shot" href="images/diagnostics.png" target="_blank" rel="noopener">
+            <img src="images/diagnostics.png" width="1840" height="1108" alt="Read-only diagnostic report showing matching library hashes, timestamped merchant logs and Select all">
+          </a>
+        </article>
+      </div>
+
+      <div class="highlights">
+        <div class="hi">
+          <h3>Deep Customization</h3>
+          <p>Choose Raised Steel, Gold Outline, or Burnished Gold button palettes, primary/secondary hierarchy, disclosure icon sets, and 4-channel opacity down to 0% transparent HUDs.</p>
+        </div>
+        <div class="hi">
+          <h3>Host Owns Everything</h3>
+          <p>Your addon keeps 100% ownership of SavedVariables, localization, gameplay rules, timers, and protected actions. Works native or with AceDB, AceConfigRegistry, or Foundry.</p>
+        </div>
+        <div class="hi">
+          <h3>One-File Embed</h3>
+          <p>Ships as a single MIT-licensed Lua file via LibStub with strict minor-version compatibility and zero background event loops or Blizzard frame reskinning.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>NullStatBonus · LibThatThat-1.0 (MIT)</span>
+      <span><a href="https://nullstatbonus.github.io/">All Addons</a> · <a target="_blank" rel="noopener" href="https://github.com/NullStatBonus/wow-libthatthat/blob/main/docs/guide/getting-started.md">Quickstart</a> · <a href="https://nullstatbonus.github.io/feedback.html">Feedback</a> · <a target="_blank" rel="noopener" href="https://github.com/NullStatBonus/wow-libthatthat">GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>
