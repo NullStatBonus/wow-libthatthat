@@ -7,6 +7,32 @@ Use the [layout guide](docs/LAYOUT.md#choose-focused-checks) for changes to play
 - Tell the owner which versions to test, the short in-game checks and where the backups are. Distinguish installed builds from live results. Report any CI failure affecting the candidate.
 - Keep player-facing PRs open until the owner approves the tested build and CI is green. Recheck changes that affect playtesting before asking for approval again. Do not tag or release without authorization.
 
+## Compatibility contract
+
+Many addons embed LTT. LibStub gives every new lookup the highest minor, but UI built before that copy loaded keeps running the older code. Both must work together. **Minor 19 is the floor.** Every copy from 19 on shares live state with every later copy. The public contract is protected from minor 18.
+
+1. **Only add.** Never remove, rename or reorder a public function, argument, option, return value, controller member or failure reason. Never change a default look or behavior. Make new behavior opt-in.
+2. **Share live state.** State that coordinates more than one controller starts as `lib.name=lib.name or {}`. This includes windows, popups, focus, open questions, inherited styles and claims. Never reset it. Only add fields, and keep every field readable by older copies. State owned by one controller stays local to it.
+3. **Accept unknown options.** Never reject or throw on an option LTT does not know. Development tools may report it.
+4. **Prove it live.** Run `make test-compat` for every change to `LibThatThat-1.0.lua`. When you add shared state, add a check to `tests/mixed/test_mixed.lua` that uses it from both copies.
+5. **Put breaks in 2.0.** A change that cannot meet these rules belongs in `LibThatThat-2.0`, which loads beside 1.0. Ask the owner first.
+
+The gates read older builds from `main`, so a release is protected as soon as it merges. When one fails, fix the library. Do not raise `BASELINE` or `FLOOR`, loosen a comparison, or add a name to `PRIVATE`, `ADOPTS` or `gaps` to make it pass. `PRIVATE` lists state that minor 19 must share. Minor 19 fails until `PRIVATE` is empty and every `gaps` check passes between two copies at 19 or later. If a gate itself is wrong, stop and show the owner.
+
+The gates cannot see everything. They do not cover every default look or option effect, or a changed return value on a path they do not call. Review those by hand and say what you checked.
+
+## Design contract
+
+[`docs/design-contract.json`](docs/design-contract.json) names every design element: each color, font and texture LTT paints, and the main sizes. Themes (#89) build on these names. [Visual Roles](docs/VISUAL-ROLES.md) explains how each role must behave.
+
+- **Name new paint.** Give every new color, font or texture a role in the same change. Reuse a role when the meaning is the same. Do not add a second value for the same meaning.
+- **Name by meaning.** Use `element.part.state`, such as `table.row.selected`. Never name a role after its color.
+- **Keep the defaults.** The values are today's look. An addon that sets no theme must see no change.
+- **Freeze at minor 19.** The owner approves the names, then `status` becomes `frozen`. After that, roles, groups and values are permanent. Only add.
+- **Keep themes optional and scoped.** A theme belongs to one addon or window. It never changes another addon, and an unknown role in a theme is ignored.
+
+`make test-compat` fails on paint without a role. It cannot tell when an existing value gains a second meaning in the same widget family, and it does not track every offset. Check those by hand.
+
 ## Testing by development stage
 
 - **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.

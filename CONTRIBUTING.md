@@ -24,6 +24,7 @@ Never report a skipped gate as passing. No game account, player data, or network
 ### Compatibility and PR rules
 
 1. Preserve dot calls, returned values and active controllers. For a compatible runtime change, freeze the last shipped Lua as a test fixture and raise the integer minor. Every change to `LibThatThat-1.0.lua` that merges to `main` needs a higher integer minor than every earlier build on `main`, even a small fix, because LibStub keeps the first copy at an equal minor. One raise per PR is enough, and `tests/test_minor.py` enforces this in `make test-standard` from `v1.0.17` onward. It needs the full history of `main`, so a shallow clone must run `git fetch --unshallow origin main`. Use a new major for a breaking API. Update the builder, version assertions, policy and changelog together.
+   Follow the [compatibility contract](AGENTS.md#compatibility-contract). `make test-compat` compares this tree with every build on `main` since minor 18 and runs older and newer copies together.
 2. Review source diffs before refreshing pins with `shasum -a 256 vendor/LibStub.lua LibThatThat-1.0.lua LICENSE > SHA256SUMS`. Preserve third-party headers. Never update pins to silence a failure.
 3. Check CI results for `make verify` and the offline client gate. Exercise real AceGUI if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
 4. Include any OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results.

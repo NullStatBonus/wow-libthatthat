@@ -12,6 +12,14 @@
 
 Start on a 4-unit grid with 8 units inside compact rows, 12 inside a panel and 16 between sections. Compare a 280 × 40 notice with a 320-wide decision. Expand for content and measured font height. Keep native controls, user colors, original links and counts. Pass distinct background, text and icon settings to `ApplySurface`. A zero background removes fill and edges unless the owner explicitly supplies an independent edge level on minor 17. Check the player’s chosen colors over the actual scene. Browser fixtures use system fonts and synthetic scenes.
 
+## Design contract
+
+[design-contract.json](design-contract.json) names every color, font and texture the library paints, plus the main sizes. Each entry has a role, a group and the LTT Classic default. A theme can set a whole group, such as `surface` or `muted`, or one role, such as `table.row.selected`. The library does not read this file yet. It is the agreed vocabulary for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+
+The names are a draft until minor 19. From then on they only grow. `tests/test_design.py` fails when the library paints something without a role. `site` is the widget family that the inventory reports, which can differ from the element name when a shared helper draws it.
+
+Sizes follow the font and scale of the client. Font roles name the game font object, so a theme changes the object and not a point size. Layout offsets inside an element are not part of the contract.
+
 ## LTT Classic
 
 This is the appearance baseline for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89), measured against [minor 16](../tests/fixtures/minor16.lua). The name identifies the reference look. There is no theme selector or skin loader. [Compare the controls](foundation/style.html) with the same data in three layouts. [Button variants](BUTTONS.md) and the new secondary emphasis are separate choices.

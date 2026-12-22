@@ -14,8 +14,8 @@ REASON = re.compile(r'return\s+(?:nil|false)\s*,\s*"([^"\n]+)"')
 DOCS = [ROOT / "README.md", *(p for p in sorted((ROOT / "docs").rglob("*.md"))), *sorted(SKILL.rglob("*.md"))]
 
 
-def exports():
-    lines, found = SOURCE.split("\n"), {}
+def exports(source=SOURCE):
+    lines, found = source.split("\n"), {}
     for start, line in enumerate(lines):
         match = re.match(r"(\s*)function lib\.([A-Z][\w.]*)\((.*?)\)(.*)", line)
         if not match:
@@ -33,10 +33,12 @@ def exports():
     return found
 
 
-def sections():
+def sections(pages=None):
     found = {}
-    for page in sorted((SKILL / "api").glob("*.md")):
-        for heading, body in re.findall(r"(?ms)^## (.+?)\n(.*?)(?=^## |\Z)", page.read_text()):
+    if pages is None:
+        pages = [page.read_text() for page in sorted((SKILL / "api").glob("*.md"))]
+    for page in pages:
+        for heading, body in re.findall(r"(?ms)^## (.+?)\n(.*?)(?=^## |\Z)", page):
             for name, args in re.findall(r"\x60([A-Z][\w.]*)\(([^\x60]*)\)\x60", heading):
                 found[name] = ([a.strip() for a in args.split(",") if a.strip()], body)
     return found

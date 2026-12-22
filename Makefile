@@ -39,6 +39,12 @@ test-inventories:
 test-starter:
 	CT="$(CT)" python3 -B tests/starter.py "$(ACE_LIBS)"
 
+# Every build on main since minor 18, live under this tree, on both clients.
+.PHONY: test-compat
+test-compat:
+	cd tests && python3 -B -m unittest test_compat test_design
+	CT="$(CT)" python3 -B tests/mixed.py
+
 .PHONY: check-startup test-foundation
 check-startup:
 	python3 -B tests/holdout/startup.py
@@ -54,7 +60,7 @@ test-fast:
 	@test -n "$$FOCUS" || { echo "Set FOCUS to a CheckThat test name" >&2; exit 1; }
 	CT="$(CT)" python3 -B tests/checkthat.py --focus
 
-ci: test-standard check-policy check-startup
+ci: test-standard check-policy check-startup test-compat
 	shasum -a 256 -c SHA256SUMS
 	CT="$(CT)" python3 -B tests/release_check.py --smoke
 	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
