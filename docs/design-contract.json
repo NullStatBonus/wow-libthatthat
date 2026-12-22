@@ -89,7 +89,7 @@
     {"role": "command.steel.hover", "kind": "color", "group": "state", "value": "0.64 0.85 1 0.21", "site": "Commands"},
     {"role": "command.steel.text", "kind": "color", "group": "command", "value": "1 0.95 0.86", "site": "Commands"},
     {"role": "command.steel.top", "kind": "color", "group": "command", "value": "0.28 0.32 0.38", "site": "Commands"},
-    {"role": "command.warm.hover", "kind": "color", "group": "state", "value": "1 0.88 0.64 0.16", "site": "Commands"},
+    {"role": "command.gold-outline.hover", "kind": "color", "group": "state", "value": "1 0.88 0.64 0.16", "site": "Commands"},
     {"role": "companion.panel.fill", "kind": "color", "group": "surface", "value": "0.06 0.08 0.11", "site": "Companion"},
     {"role": "companion.panel.title", "kind": "color", "group": "heading", "value": "1 0.94 0.81", "site": "Companion"},
     {"role": "control.any.tooltip", "kind": "color", "group": "text", "value": "1 0.95 0.8 1", "site": "Controls"},
