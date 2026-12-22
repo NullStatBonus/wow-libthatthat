@@ -45,11 +45,12 @@ function ns.loadNewer(...)
                             + bootstrap + current + b"\nend\n"
                             + Path(f"tests/fixtures/minor{old}.lua").read_bytes())
         test("tests/rollback")
-    # Two copies that share state. A changed pane gets a new Ace type, so both panes are live.
+    # Two copies that share state. A changed pane gets a new Ace type and layout, so both panes are live.
     number = minor(current)
     newer = current
     for old, new in ((b'NewLibrary("LibThatThat-1.0", %d)' % number, b'NewLibrary("LibThatThat-1.0", %d)' % (number + 1)),
-                     (b'"LibThatThatSettingsPaneV5"', b'"LibThatThatSettingsPaneV5Next"')):
+                     (b'"LibThatThatSettingsPaneV5"', b'"LibThatThatSettingsPaneV5Next"'),
+                     (b'"LibThatThatRowsV5"', b'"LibThatThatRowsV5Next"')):
         assert newer.count(old) == 1, old
         newer = newer.replace(old, new)
     runtime.write_bytes(current)

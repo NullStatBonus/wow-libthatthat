@@ -133,5 +133,20 @@
     "find": "lib.tooltipShift=lib.tooltipShift or {watched={}}",
     "change": "lib.tooltipShift={watched={}}",
     "symptom": "do not share Shift state"
+  },
+  "following.profiles/partial": {
+    "find": "function lib.NewProfilesPage(",
+    "change": "if LTTLatest then return end\nfunction lib.NewProfilesPage(",
+    "symptom": "the newer copy did not load New"
+  },
+  "following.lateMenu/cleared": {
+    "find": "    local render\n    local function selectItem(i)",
+    "change": "    hooksecurefunc(f,\"Show\",function() C_Timer.After(0,function() items=nil end) end)\n    local render\n    local function selectItem(i)",
+    "symptom": "the menu entry did nothing"
+  },
+  "shift.draws/silent": {
+    "find": "        if tip.IsForbidden and tip:IsForbidden() then return end\n        if not tip:IsShown()",
+    "change": "        if tip:GetName()==\"LTTPriorTooltip\" then return end\n        if not tip:IsShown()",
+    "symptom": "0 down, 0 up"
   }
 }

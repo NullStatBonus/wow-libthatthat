@@ -17,7 +17,14 @@ local function walk(ctx,judge)
     local function entry(id) judge(id,try(prior.entries[id])) end
     -- Another addon already watches Shift, so the library hears the key before the plan does.
     local other=CreateFrame("GameTooltip","LTTOtherTooltip",UIParent,"GameTooltipTemplate")
-    assert(LibStub("LibThatThat-1.0").ItemTooltips.AttachWithShift(other,function() end))
+    local function draw()
+        other:SetOwner(UIParent,"ANCHOR_NONE")
+        other:SetPoint("TOP")
+        other:SetHyperlink("item:6948")
+        other:Show()
+    end
+    assert(LibStub("LibThatThat-1.0").ItemTooltips.AttachWithShift(other,draw))
+    draw()
     ctx.run("start",{plan="LibThatThat upgrade pair",addon="LTTPrior"})
     ctx.advance(3)
     entry("build")
@@ -83,6 +90,21 @@ ct.test("pair/plan older UI survives the upgrade and both copies act as one",fun
     for id,run in pairs(LTTPrior.entries) do ctx.eq(run("look"),"start the plan first",id) end
     ctx.advance(1)
     ctx.eq(select(2,LibStub("LibThatThat-1.0")),minor,"an entry outside a run loaded a library")
+end)
+
+ct.test("pair/plan a new run drops what the last one left waiting",function(ctx)
+    ctx.run("start",{plan="One",addon="LTTPrior"})
+    LTTPrior.entries.following("lateHide")
+    LTTPrior.entries.following("press")
+    local _,minor=LibStub("LibThatThat-1.0")
+    ctx.run("end",{addon="LTTPrior"})
+    ctx.run("start",{plan="Two",addon="LTTPrior"})
+    ctx.advance(3)
+    ctx.eq(select(2,LibStub("LibThatThat-1.0")),minor,"a case from the last run loaded a library")
+    ctx.ok(not table.concat(ctx.reports(),"\n"):find("following.",1,true),"a case from the last run reported")
+    LTTPrior.entries.following("look")
+    ctx.advance(1)
+    ctx.ok(table.concat(ctx.reports(),"\n"):find("following.look=ok",1,true),"the new run cannot start a case")
 end)
 
 -- The build carries one planted bug. Its check must fail, and for the right reason.

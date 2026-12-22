@@ -106,20 +106,26 @@ end
 -- Load the build under test again at a higher minor. It stands for the next release.
 local function following()
     local lib,now=live()
-    local built=lib.NewWindow
+    local before=ns.copyOf(lib)
     ns.load(now+1)
     local after,number=live()
-    if after~=lib or number~=now+1 or after.NewWindow==built then error("the newer copy did not load",0) end
+    if after~=lib or number~=now+1 then error("the newer copy did not load",0) end
+    for k,v in pairs(before) do
+        -- legacyRegistry is the one function a newer copy keeps on purpose.
+        if type(v)=="function" and k~="legacyRegistry" and after[k]==v then error("the newer copy did not load "..k,0) end
+    end
     return ns.copyOf(after)
 end
 -- CheckThat can also call the entries outside a run. Then they must not touch the game.
 local function idle() return CheckThat and CheckThat.ActiveRun and not CheckThat.ActiveRun(name) end
 
 local running
-local function case(id)
+local turn=0 -- changes with each run, so work from an earlier run stops
+local function case(id,at)
     -- Plans can start cases faster than they end, and combat blocks keyboard changes.
-    if idle() then return end
-    if running or InCombatLockdown() then C_Timer.After(.1,function() case(id) end); return end
+    at=at or turn
+    if at~=turn or idle() then return end
+    if running or InCombatLockdown() then C_Timer.After(.1,function() case(id,at) end); return end
     local key=("following.%s"):format(id)
     if problem then report(key,problem); return end
     for _,found in ipairs(ns.cases) do
@@ -128,7 +134,10 @@ local function case(id)
             local run,want=start(found,LTTLatest.copy)
             local ok,copy=true,nil
             if want=="upgrade" then ok,copy=pcall(following) end
-            finish(run,want,ok and copy or nil,function(result) running=nil; report(key,result) end,not ok and copy)
+            finish(run,want,ok and copy or nil,function(result)
+                running=nil
+                if at==turn then report(key,result) end
+            end,not ok and copy)
             return
         end
     end
@@ -139,7 +148,7 @@ ns.entries={
     build=function() report("version",ns.minor); return problem or "ok" end,
     -- What the upgrade at login did to UI that was already open.
     login=function(id) report(("upgrading.%s"):format(id),ns.results[id] or "no result") end,
-    following=case,
+    following=function(id) case(id) end,
     older=function()
         clear()
         show(older,-220)
@@ -212,7 +221,10 @@ ns.entries={
             for _,drop in ipairs(drops) do drop() end
             tip:Hide()
         end
-        drops[1]=assert(tips.Register(name,"shift",1,function(_,held)
+        -- A registry for this tooltip alone. The shared one also draws in other visible tooltips.
+        local own=assert(LTTLatest.copy.NewTooltipSections())
+        drops[1]=assert(own.Attach(tip))
+        assert(own.Register(name,"shift",1,function(_,held)
             draws=draws+1
             if held then down=down+1 else up=up+1 end
             return {heading=held and "Shift is down" or "Hold Shift, then let go"}
@@ -278,6 +290,7 @@ function ns.register()
     end
     if CheckThat.OnRun then
         CheckThat.OnRun(name,function(event)
+            turn=turn+1
             if event=="start" then report("fresh",problem or "ok") else clear() end
         end)
     end

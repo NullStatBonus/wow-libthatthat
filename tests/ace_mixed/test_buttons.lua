@@ -50,7 +50,9 @@ ct.test("mixed Ace buttons share one lent face and return to Ace unchanged",func
     assert(b.Open("home"))
     same(button,before,"after the newer copy")
     -- The older window still works, and leaves nothing behind.
-    a=open(old,"Third")
+    assert(a.Open("go"))
+    ctx.eq(made[#made].frame,button,"Ace reused the button")
+    ctx.ok(button:IsVisible(),"the older window shows its button")
     assert(a.Open("home"))
     same(button,before,"after both copies")
 end)
