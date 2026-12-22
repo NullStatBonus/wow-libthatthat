@@ -106,10 +106,10 @@ def main():
                          b'NewLibrary("LibThatThat-1.0", %d)' % (minor(new) + 1))
     jobs["this tree -> the next minor"] = (new, raised, build)
     for name, broken, symptom in planted(new):
-        # A bug in login.* needs a prior build that promises the behavior.
+        # A bug in upgrading.* needs a prior build that promises the behavior.
         raise_it = broken.replace(b'NewLibrary("LibThatThat-1.0", %d)' % minor(new),
                                   b'NewLibrary("LibThatThat-1.0", %d)' % (minor(new) + 1))
-        pair = (new, raise_it) if name.startswith("login.") else (latest, broken)
+        pair = (new, raise_it) if name.startswith("upgrading.") else (latest, broken)
         jobs[f"planted bug: {name}"] = (*pair, build, name.split("/")[0], symptom)
     with ThreadPoolExecutor(4) as pool:
         results = dict(zip(jobs, pool.map(lambda job: test(*job), jobs.values())))

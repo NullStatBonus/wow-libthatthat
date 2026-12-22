@@ -28,10 +28,11 @@ local function resume(run,...)
 end
 local function start(case,copy)
     local run={open={},thread=coroutine.create(case.run)}
-    return run,resume(run,copy,function() return coroutine.yield("upgrade") end,function() coroutine.yield("wait") end)
+    return run,resume(run,copy,function() return (assert(coroutine.yield("upgrade"))) end,function() coroutine.yield("wait") end)
 end
-local function finish(run,want,copy,done)
-    if want=="upgrade" then want=resume(run,copy) end
+-- Without a newer copy, why fails the case, which then closes its own UI.
+local function finish(run,want,copy,done,why)
+    if want=="upgrade" then want=resume(run,copy,why or "no newer copy") end
     if want=="wait" then return C_Timer.After(.3,function() finish(run,resume(run),copy,done) end) end
     done(run.result or "it asked for a second upgrade")
 end
@@ -104,14 +105,20 @@ local function clear()
 end
 -- Load the build under test again at a higher minor. It stands for the next release.
 local function following()
-    local _,now=live()
+    local lib,now=live()
+    local built=lib.NewWindow
     ns.load(now+1)
-    return ns.copyOf((live()))
+    local after,number=live()
+    if after~=lib or number~=now+1 or after.NewWindow==built then error("the newer copy did not load",0) end
+    return ns.copyOf(after)
 end
+-- CheckThat can also call the entries outside a run. Then they must not touch the game.
+local function idle() return CheckThat and CheckThat.ActiveRun and not CheckThat.ActiveRun(name) end
 
 local running
 local function case(id)
     -- Plans can start cases faster than they end, and combat blocks keyboard changes.
+    if idle() then return end
     if running or InCombatLockdown() then C_Timer.After(.1,function() case(id) end); return end
     local key=("following.%s"):format(id)
     if problem then report(key,problem); return end
@@ -119,9 +126,9 @@ local function case(id)
         if found.id==id then
             running=true
             local run,want=start(found,LTTLatest.copy)
-            local copy
-            if want=="upgrade" then copy=following() end
-            finish(run,want,copy,function(result) running=nil; report(key,result) end)
+            local ok,copy=true,nil
+            if want=="upgrade" then ok,copy=pcall(following) end
+            finish(run,want,ok and copy or nil,function(result) running=nil; report(key,result) end,not ok and copy)
             return
         end
     end
@@ -131,7 +138,7 @@ end
 ns.entries={
     build=function() report("version",ns.minor); return problem or "ok" end,
     -- What the upgrade at login did to UI that was already open.
-    login=function(id) report(("login.%s"):format(id),ns.results[id] or "no result") end,
+    login=function(id) report(("upgrading.%s"):format(id),ns.results[id] or "no result") end,
     following=case,
     older=function()
         clear()
@@ -145,6 +152,7 @@ ns.entries={
         local back,front
         back=clickWindow(LTTLatest.copy,"Back window",function()
             C_Timer.After(0,function()
+                if not front then return end
                 report("front.click",back.frame:GetFrameLevel()>front.frame:GetFrameLevel() and "ok" or "the window stayed behind")
             end)
         end)
@@ -193,7 +201,8 @@ ns.entries={
         if problem then return problem end
         local tip=ns.tip or CreateFrame("GameTooltip","LTTPriorTooltip",UIParent,"GameTooltipTemplate")
         ns.tip=tip
-        local tips,draws,seen=LTTLatest.copy.ItemTooltips,0,nil
+        local tips=LTTLatest.copy.ItemTooltips
+        local draws,down,up=0,0,0
         local keys=ns.keys or CreateFrame("Frame")
         ns.keys=keys
         local drops={}
@@ -204,7 +213,8 @@ ns.entries={
             tip:Hide()
         end
         drops[1]=assert(tips.Register(name,"shift",1,function(_,held)
-            draws,seen=draws+1,held
+            draws=draws+1
+            if held then down=down+1 else up=up+1 end
             return {heading=held and "Shift is down" or "Hold Shift, then let go"}
         end))
         local function draw()
@@ -222,20 +232,24 @@ ns.entries={
             -- Item data can arrive late on a cold cache.
             if draws==0 and tries<20 then draw(); return C_Timer.After(.25,ready) end
             if draws==0 then report("shift.draws","the tooltip section never appeared"); return clear() end
-            drops[3]=assert(following().ItemTooltips.AttachWithShift(tip,draw))
-            draws=0
-            local down
+            local lib=following()
+            drops[3]=assert(lib.ItemTooltips.AttachWithShift(tip,draw))
+            if lib.tooltipShift~=LTTLatest.copy.tooltipShift or #lib.tooltipShift.watched[tip]~=2 then
+                report("shift.draws","the two copies do not share Shift state")
+                return clear()
+            end
+            -- The library can redraw before or after this frame hears the key, so never reset the counts.
+            down,up=0,0
+            local pressed
             keys:SetScript("OnEvent",function(_,_,key,state)
                 if key~="LSHIFT" and key~="RSHIFT" then return end
-                draws=0
-                if state==1 then
-                    C_Timer.After(.3,function() down=seen and draws or 0 end)
-                elseif down then
+                if state==1 then pressed=true
+                elseif pressed then
                     C_Timer.After(.3,function()
-                        report("shift.draws",("%d down, %d up"):format(down,seen and 0 or draws))
+                        report("shift.draws",("%d down, %d up"):format(down,up))
                         clear()
                     end)
-                end -- a press shorter than that does not count. The player can try again
+                end
             end)
             keys:RegisterEvent("MODIFIER_STATE_CHANGED")
         end
@@ -250,6 +264,12 @@ ns.entries={
         return "ok"
     end,
 }
+for id,run in pairs(ns.entries) do
+    ns.entries[id]=function(...)
+        if idle() then return "start the plan first" end
+        return run(...)
+    end
+end
 -- CheckThat embeds this library too. It loads after this addon, so wait for login.
 function ns.register()
     if not CheckThat then return end

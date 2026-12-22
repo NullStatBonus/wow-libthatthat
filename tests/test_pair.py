@@ -14,11 +14,11 @@ CARDS = ["build", "login", "older", "following", "front", "escape", "shift", "lo
 
 class PairTests(unittest.TestCase):
     def test_every_case_can_fail(self):
-        self.assertEqual({key.split(".")[1] for key in FAULTS if re.match("(login|following)[.]", key)} - {"window"},
+        self.assertEqual({key.split(".")[1] for key in FAULTS if re.match("(upgrading|following)[.]", key)} - {"window"},
                          set(CASES), "Plant a bug in tests/pair/faults.json for each case")
 
     def test_every_player_check_can_fail(self):
-        self.assertLessEqual({"login.window", "older.click", "front.click", "escape.order", "shift.draws"}, FAULTS)
+        self.assertLessEqual({"upgrading.window", "older.click", "front.click", "escape.order", "shift.draws"}, FAULTS)
 
     def test_the_plan_keeps_every_card(self):
         self.assertEqual(re.findall(r"(?m)^  - id: pair\.(\w+)$", PLAN), CARDS)
@@ -28,13 +28,13 @@ class PairTests(unittest.TestCase):
         self.assertIn(f"key: version, op: ge, value: {minor},", PLAN)
 
     def test_the_plan_runs_every_case(self):
-        for stage, extra in (("login", {"window": "18"}), ("following", {})):
+        for entry, stage, extra in (("login", "upgrading", {"window": "18"}), ("following", "following", {})):
             wanted = {**CASES, **extra}
-            self.assertEqual(sorted(re.findall(rf"entry: {stage}, args: \[(\w+)\]", PLAN)), sorted(wanted))
+            self.assertEqual(sorted(re.findall(rf"entry: {entry}, args: \[(\w+)\]", PLAN)), sorted(wanted))
             judged = dict(re.findall(rf"key: {stage}\.(\w+), op: (.+?), label", PLAN))
             for name, first in wanted.items():
                 # A prior release before that minor cannot promise the behavior at login.
-                skips = stage == "login" and int(first) > 18
+                skips = stage == "upgrading" and int(first) > 18
                 self.assertEqual(judged.get(name), f"in, value: [ok, before {first}]" if skips else "eq, value: ok",
                                  f"{stage}.{name} in plans/ltt-pair.yaml")
 

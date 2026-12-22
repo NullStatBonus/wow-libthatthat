@@ -61,25 +61,27 @@ sections:
     - { addon: LTTPrior, entry: login, args: [profiles] }
     - { addon: LTTPrior, entry: login, args: [stale] }
     - { addon: LTTPrior, entry: login, args: [lateHide] }
+    - { addon: LTTPrior, entry: login, args: [lateMenu] }
     - { addon: LTTPrior, entry: login, args: [focus] }
     - { addon: LTTPrior, entry: login, args: [press] }
     - { addon: LTTPrior, entry: login, args: [question] }
     assertions:
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.window, op: eq, value: ok, label: The older window stayed open }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.lifecycle, op: eq, value: ok, label: Login lifecycle }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.look, op: eq, value: ok, label: Login look }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.options, op: eq, value: ok, label: Login options }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.draft, op: eq, value: ok, label: Login draft }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.windows, op: in, value: [ok, before 19], label: Login windows }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.style, op: in, value: [ok, before 19], label: Login style }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.formLayout, op: in, value: [ok, before 19], label: Login formLayout }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.launcher, op: in, value: [ok, before 19], label: Login launcher }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.profiles, op: in, value: [ok, before 19], label: Login profiles }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.stale, op: in, value: [ok, before 19], label: Login stale }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.lateHide, op: in, value: [ok, before 19], label: Login lateHide }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.focus, op: in, value: [ok, before 19], label: Login focus }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.press, op: eq, value: ok, label: Login press }
-    - { kind: fact, source: facts, addon: LTTPrior, key: login.question, op: in, value: [ok, before 19], label: Login question }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.window, op: eq, value: ok, label: The older window stayed open }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.lifecycle, op: eq, value: ok, label: Login lifecycle }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.look, op: eq, value: ok, label: Login look }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.options, op: eq, value: ok, label: Login options }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.draft, op: eq, value: ok, label: Login draft }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.windows, op: in, value: [ok, before 19], label: Login windows }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.style, op: in, value: [ok, before 19], label: Login style }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.formLayout, op: in, value: [ok, before 19], label: Login formLayout }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.launcher, op: in, value: [ok, before 19], label: Login launcher }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.profiles, op: in, value: [ok, before 19], label: Login profiles }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.stale, op: in, value: [ok, before 19], label: Login stale }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.lateHide, op: in, value: [ok, before 19], label: Login lateHide }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.lateMenu, op: in, value: [ok, before 19], label: Login lateMenu }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.focus, op: in, value: [ok, before 19], label: Login focus }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.press, op: eq, value: ok, label: Login press }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.question, op: in, value: [ok, before 19], label: Login question }
   - id: pair.older
     title: Use the older addon after the upgrade
     action: { kind: wait-event, text: Click the button named Click me in the Older addon window. }
@@ -114,6 +116,7 @@ sections:
     - { addon: LTTPrior, entry: following, args: [profiles] }
     - { addon: LTTPrior, entry: following, args: [stale] }
     - { addon: LTTPrior, entry: following, args: [lateHide] }
+    - { addon: LTTPrior, entry: following, args: [lateMenu] }
     - { addon: LTTPrior, entry: following, args: [focus] }
     - { addon: LTTPrior, entry: following, args: [press] }
     - { addon: LTTPrior, entry: following, args: [question] }
@@ -129,6 +132,7 @@ sections:
     - { kind: fact, source: facts, addon: LTTPrior, key: following.profiles, op: eq, value: ok, label: Later profiles }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.stale, op: eq, value: ok, label: Later stale }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.lateHide, op: eq, value: ok, label: Later lateHide }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.lateMenu, op: eq, value: ok, label: Later lateMenu }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.focus, op: eq, value: ok, label: Later focus }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.press, op: eq, value: ok, label: Later press }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.question, op: eq, value: ok, label: Later question }

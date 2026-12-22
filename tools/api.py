@@ -165,7 +165,9 @@ class Reference:
             if key in NESTED:
                 # A page or item list also names its fields in prose, as `name` or `name()`.
                 prose = re.findall(r"`([a-z]\w*)(?:\([^`]*\))?`", outer(item.partition(":")[2]))
-                names = shape(item) | (set(prose) - {key} if key in ("items", "pages") else set())
+                listed = key in ("items", "pages")
+                # The tables in their parentheses belong to one of the fields, such as a page's cards.
+                names = shape(outer(item)) | set(prose) - {key} if listed else shape(item)
                 # A row of action buttons holds its own list.
                 buttons = re.search(r"actions = \{\{(.*?)\}\}", item)
                 if buttons:
@@ -194,6 +196,9 @@ class Reference:
         if first and first[0].startswith("{"):
             listed = re.findall(r"(?m)^\s+- (?:Methods|Entry kinds|Fields)\b.*$", text)
             text = f"`{first[0]}` " + " ".join(listed)
+        else:
+            # Each bullet can open with one method. The rest of the bullet explains it.
+            text = " ".join(re.findall(r"(?m)^\s+- (`\w+\([^`]*\)`)", text)) or text
         for code in spans(outer(text)):
             for part in split(code[1:-1]) if code.startswith("{") else [code]:
                 match = re.match(r"(" + WORD + r")(\(.*\))?\??$", part)

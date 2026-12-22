@@ -33,7 +33,7 @@ local known={
     NewProfilesPage={at=1,names="apply read",nested={}},
     NewScrollbar={at=2,names="disabled get set",nested={}},
     NewSettingsLauncher={at=2,names="action app categories open title",nested={}},
-    NewSettingsWindow={at=1,names="addonTitle app buttonStyle closeStyle fallback formLayout guide height icon native pageOrder pages parent personalProfiles popupRgb recovery rgb scope title undo width",nested={pages="aliases cards description disabled expand group help id legacy path render resolve sub targets title",formLayout="actions headings maxWidth",recovery="message report retry",}},
+    NewSettingsWindow={at=1,names="addonTitle app buttonStyle closeStyle fallback formLayout guide height icon native pageOrder pages parent personalProfiles popupRgb recovery rgb scope title undo width",nested={pages="cards group help id legacy path render sub targets title",formLayout="actions headings maxWidth",recovery="message report retry",}},
     NewSoundPicker={at=2,names="channel channels disabled get muted play reflow scope set sounds strings",nested={}},
     NewSummaryCard={at=2,names="color disabled icon id select selected tip title",nested={}},
     NewTabbedPage={at=1,names="get group help id scope set tabs title",nested={tabs="id path render title",}},

@@ -1,20 +1,20 @@
 {
-  "login.window": {
+  "upgrading.window": {
     "find": "lib.windows=lib.windows or {}",
     "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.older then LTTPrior.older.Close() end",
     "symptom": "the older window closed"
   },
-  "login.windows/emptied": {
+  "upgrading.windows/emptied": {
     "find": "lib.windows=lib.windows or {}",
     "change": "lib.windows=lib.windows or {};for i=#lib.windows,1,-1 do lib.windows[i]=nil end",
     "symptom": "levels above"
   },
-  "login.question/cleared": {
+  "upgrading.question/cleared": {
     "find": "lib.layers=lib.layers or {}",
     "change": "lib.layers=lib.layers or {};lib.layers.question=nil",
     "symptom": "two questions opened"
   },
-  "login.focus": {
+  "upgrading.focus": {
     "find": "lib.focus=lib.focus or {}",
     "change": "lib.focus={}",
     "symptom": "two controls look focused"
@@ -24,7 +24,7 @@
     "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.older then LTTPrior.older.button:SetScript(\"OnClick\",nil) end",
     "symptom": "no result"
   },
-  "login.lifecycle": {
+  "upgrading.lifecycle": {
     "find": "function view.Close() f:Hide() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
     "change": "function view.Close() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
     "symptom": "did not close"
@@ -34,7 +34,7 @@
     "change": "local reviewed",
     "symptom": "a held click approved"
   },
-  "login.look": {
+  "upgrading.look": {
     "find": "    title:SetTextColor(unpack(cream))\n    surface.text=title",
     "change": "    title:SetTextColor(1,0,0)\n    surface.text=title",
     "symptom": "became"
@@ -109,9 +109,29 @@
     "change": "        if true then return end\n        state.down=down",
     "symptom": "0 down, 0 up"
   },
-  "login.draft": {
+  "upgrading.draft": {
     "find": "lib.windows=lib.windows or {}",
     "change": "lib.windows=lib.windows or {};if LTTPrior and LTTPrior.draft then LTTPrior.draft:SetText(\"\") end",
     "symptom": "the draft was lost"
+  },
+  "following.lifecycle/not-loaded": {
+    "find": "if not lib then return end\n",
+    "change": "if not lib or LTTLatest then return end\n",
+    "symptom": "the newer copy did not load"
+  },
+  "following.options/raises": {
+    "find": "if not lib then return end\n",
+    "change": "if not lib then return end\nif LTTLatest then error(\"loader broke\",0) end\n",
+    "symptom": "loader broke"
+  },
+  "following.lateMenu": {
+    "find": "if not parent:IsVisible() then f:Hide() end end)",
+    "change": "if not parent:IsVisible() then f:Hide() end end)\n        hooksecurefunc(f,\"Show\",function() C_Timer.After(0,function() f:Hide() end) end)",
+    "symptom": "the menu closed by itself"
+  },
+  "shift.draws/reset": {
+    "find": "lib.tooltipShift=lib.tooltipShift or {watched={}}",
+    "change": "lib.tooltipShift={watched={}}",
+    "symptom": "do not share Shift state"
   }
 }

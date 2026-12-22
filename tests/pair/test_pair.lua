@@ -15,15 +15,18 @@ local function walk(ctx,judge)
     -- A planted bug can break later steps too. Keep going, as a player's run does.
     local function try(run) local ok,result=pcall(run); return ok and result or not ok and tostring(result) end
     local function entry(id) judge(id,try(prior.entries[id])) end
+    -- Another addon already watches Shift, so the library hears the key before the plan does.
+    local other=CreateFrame("GameTooltip","LTTOtherTooltip",UIParent,"GameTooltipTemplate")
+    assert(LibStub("LibThatThat-1.0").ItemTooltips.AttachWithShift(other,function() end))
     ctx.run("start",{plan="LibThatThat upgrade pair",addon="LTTPrior"})
     ctx.advance(3)
     entry("build")
     for _,case in ipairs(prior.cases) do
         prior.entries.login(case.id)
-        read("login."..case.id)
+        read("upgrading."..case.id)
     end
     prior.entries.login("window")
-    read("login.window")
+    read("upgrading.window")
     entry("older")
     -- A player can only click what the cursor reaches.
     local function press(view)
@@ -65,7 +68,7 @@ ct.test("pair/plan older UI survives the upgrade and both copies act as one",fun
     -- CheckThat 1.5.0 reports taint on Forever for an empty addon. Later versions do not.
     local clean=pcall(ctx.assertClean)
     walk(ctx,function(key,value)
-        local case=key:match("^login%.(%w+)$")
+        local case=key:match("^upgrading%.(%w+)$")
         local promised=true
         for _,found in ipairs(LTTPrior.cases) do
             if found.id==case then promised=LTTPrior.expected>=found.from end
@@ -76,6 +79,10 @@ ct.test("pair/plan older UI survives the upgrade and both copies act as one",fun
     ctx.reload()
     ctx.ok(LTTLatest.ours and LibStub("LibThatThat-1.0").NewWindow==LTTLatest.newWindow,"the test build is live again")
     ctx.run("end",{addon="LTTPrior"})
+    local _,minor=LibStub("LibThatThat-1.0")
+    for id,run in pairs(LTTPrior.entries) do ctx.eq(run("look"),"start the plan first",id) end
+    ctx.advance(1)
+    ctx.eq(select(2,LibStub("LibThatThat-1.0")),minor,"an entry outside a run loaded a library")
 end)
 
 -- The build carries one planted bug. Its check must fail, and for the right reason.

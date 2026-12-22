@@ -65,6 +65,12 @@ class ApiTests(unittest.TestCase):
         for name in ref.pages:
             stray = {m for m in ref.members(name) if m in ref.source or m in ("gold", "Button", "CheckButton")}
             self.assertFalse(stray, f"{name} controller lists {stray}")
+        # A nested table's fields belong to that table alone.
+        self.assertEqual(ref.nested("NewSettingsWindow")["pages"],
+                         ["cards", "group", "help", "id", "legacy", "path", "render", "sub", "targets", "title"])
+        self.assertEqual(list(ref.members("NewTooltipSections")), ["Attach", "Clear", "Register", "Render"])
+        self.assertEqual(list(ref.members("NewSettingsRegistry")),
+                         ["Notify", "Register", "Release", "Resolve", "Subscribe"])
         self.assertIn("---@field title string string, required", api.TYPES.read_text())
 
     def test_typos_are_reported_and_never_rejected(self):

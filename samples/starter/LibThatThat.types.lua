@@ -834,19 +834,11 @@
 
 ---@class LibThatThat.NewSettingsRegistry.Controller
 ---@field [string] any
----@field Commit function
----@field CommitIf function
----@field Current function
 ---@field Notify function
----@field Read function
 ---@field Register function
 ---@field Release function
 ---@field Resolve function
 ---@field Subscribe function
----@field app any
----@field info any
----@field option any
----@field stop function
 
 ---@class LibThatThat.NewSettingsWindow.Controller
 ---@field [string] any
@@ -924,15 +916,6 @@
 ---@field Clear function
 ---@field Register function
 ---@field Render function
----@field detach function
----@field heading any
----@field icon any
----@field provide function
----@field remove function
----@field reply function
----@field separator any
----@field status any
----@field tip any
 
 ---@class LibThatThat.NewTracker.Controller
 ---@field [string] any

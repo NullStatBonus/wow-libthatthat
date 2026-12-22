@@ -56,7 +56,7 @@ Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` 
 | Target | Evidence |
 | --- | --- |
 | `make test-standard` | LuaJIT contracts, frozen minors through 16, compatible synthetic revisions, pinned sample installs and doc integrity checks |
-| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence and minor 8 through 18 → 19 → original rollback across both clients |
+| `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence, and minor 8 through 18 → 19 → original rollback across both clients. Two library copies also share one pooled Ace button and return it to Ace unchanged (`tests/ace_mixed`). |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Conftest checks [layout coverage](docs/LAYOUT.md) per client. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
@@ -92,8 +92,8 @@ To add a case:
 
 1. Add `case(id, from, run)` in `tests/pair/Cases.lua`. Set `from` to the first minor that promises the behavior.
 2. In `run`, use the older copy, `upgrade()`, and `wait()`. Build the UI before `upgrade()`.
-3. Add a planted bug in `tests/pair/faults.json` under `login.<case>` or `following.<case>`. Add `/name` for a second bug.
-4. Add a `login` line and a `following` line with assertions in `plans/ltt-pair.yaml`.
+3. Add a planted bug in `tests/pair/faults.json` under `upgrading.<case>` or `following.<case>`. Add `/name` for a second bug.
+4. In `plans/ltt-pair.yaml`, add a `login` entry and a `following` entry. Add assertions for `upgrading.<case>` and `following.<case>`.
 5. Match the `version` value in `plans/ltt-pair.yaml` to the minor in `LibThatThat-1.0.lua`. `tests/test_pair.py` fails if anything is missing.
 
 ### Development and final verification

@@ -7,6 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from packages import VERSIONS, bundle
+from test_minor import minor
 
 libs = Path(sys.argv[1])
 modules = ("CallbackHandler-1.0", "AceDB-3.0", "AceConsole-3.0", "AceGUI-3.0",
@@ -44,3 +45,16 @@ function ns.loadNewer(...)
                             + bootstrap + current + b"\nend\n"
                             + Path(f"tests/fixtures/minor{old}.lua").read_bytes())
         test("tests/rollback")
+    # Two copies that share state. A changed pane gets a new Ace type, so both panes are live.
+    number = minor(current)
+    newer = current
+    for old, new in ((b'NewLibrary("LibThatThat-1.0", %d)' % number, b'NewLibrary("LibThatThat-1.0", %d)' % (number + 1)),
+                     (b'"LibThatThatSettingsPaneV5"', b'"LibThatThatSettingsPaneV5Next"')):
+        assert newer.count(old) == 1, old
+        newer = newer.replace(old, new)
+    runtime.write_bytes(current)
+    (addon / "Newer.lua").write_bytes(b"local _,ns=...\nns.minor=%d\nfunction ns.loadNewer()\nlocal function load(...)\n" % number
+                                      + newer + b"\nend\nload()\nend\n")
+    for toc in addon.glob("*.toc"):
+        toc.write_text(toc.read_text() + "Newer.lua\n")
+    test("tests/ace_mixed")
