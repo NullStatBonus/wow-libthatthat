@@ -5958,7 +5958,9 @@ function lib.NewConfirmation(parent,options)
         if r.reasonFirst~=nil and type(r.reasonFirst)~="boolean" then return "reasonFirst" end
         for _,field in ipairs({"title","summary","label","reason","confirmTitle","total","cancelTitle"}) do
             local value=r[field]
-            if not ((field=="total" or field=="cancelTitle" or (field=="summary" and r.reasonFirst)) and value==nil)
+            local optional=field=="total" or field=="cancelTitle" or (field=="summary" and r.reasonFirst)
+                or (field=="reason" and r.summary~=nil)
+            if not (optional and value==nil)
                 and not validText(value) then return field end
             if ticket and ticket[field]~=value then ticket.id={};ticket[field]=value end
         end
@@ -5996,22 +5998,25 @@ function lib.NewConfirmation(parent,options)
             title:SetWidth(width)
             title:SetText(r.title)
             local y=title:GetStringHeight()+12
+            local text=why or r.reason
+            status.frame:SetShown(text~=nil)
             local function message()
                 status.frame:ClearAllPoints()
                 status.frame:SetPoint("TOPLEFT",0,-y)
-                y=y+status.Render(width,ready==true and "warning" or "error",r.label,why or r.reason)
+                y=y+status.Render(width,ready==true and "warning" or "error",r.label,text)
             end
-            if r.reasonFirst then message() end
+            local lead=r.reasonFirst and text
+            if lead then message() end
             detail:SetShown(r.summary~=nil)
             if r.summary then
-                if r.reasonFirst then y=y+12 end
+                if lead then y=y+12 end
                 detail:ClearAllPoints()
                 detail:SetPoint("TOPLEFT",0,-y)
                 detail:SetWidth(width)
                 detail:SetText(r.summary)
                 y=y+detail:GetStringHeight()
             end
-            if not r.reasonFirst then y=y+12; message() end
+            if text and not lead then y=y+12; message() end
             return y
         end
         local extent=measure(w)
@@ -9703,11 +9708,15 @@ do
                 and (not item.target or target~=nil and rawequal(item.target(),target))
         end
         local function ready()
-            if not current() then return false end
-            local ok,value=entry.Read("hidden")
-            if not ok or value then return false end
-            ok,value=entry.Read("disabled")
-            return ok and not value and current()
+            local stale=strings.stale or "Selection changed. Try again."
+            if not current() then return false,stale end
+            for _,key in ipairs({"hidden","disabled"}) do
+                local ok,value=entry.Read(key)
+                if not ok then return false,stale end
+                if value then return false,item.reason or strings.disabled or "This action is no longer available." end
+            end
+            if not current() then return false,stale end
+            return true
         end
         local function run()
             if ready() then
@@ -9730,9 +9739,10 @@ do
         if not validText(question) then return state.fail("confirmText") end
         if not ready() then return state.fail("stale") end
         local form=state.form
-        form.prompt=form.prompt or assert(lib.NewConfirmation(form.frame))
+        -- The form scrolls and would clip the question. The window does not.
+        form.prompt=form.prompt or assert(lib.NewConfirmation(state.window.frame))
         return form.prompt.Open({title=item.title,summary=question,confirmTitle=item.confirmTitle or item.title,
-            label=strings.unavailable or "Unavailable",reason=strings.stale or "Selection changed. Try again.",
+            label=strings.unavailable or "Unavailable",
             canConfirm=ready,confirm=run})
     end
 
@@ -9882,6 +9892,7 @@ do
                 end
                 pages[body]=state
             end
+            state.window=window
             window.OnLeave(state.leave)
             local owner=host.scope and host.scope()
             for _,item in ipairs(state.items) do

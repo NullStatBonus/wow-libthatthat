@@ -131,6 +131,8 @@ local page = assert(lib.NewFormPage({
 
 Use a stable token for the current data owner and a separate token for the selected record. Return nil for a missing target. Supply both for a confirmation. The registered `confirm` callback can return a localized question for the current record. A fixed question uses `confirm=true` and `confirmText`. LTT owns the single prompt. Host code must still authorize the operation at execution time. A changed record, revision, page or owner cancels the pending write. Use [NewProfilesPage](PROFILES.md) for every profile operation.
 
+That confirmation is centered on the settings window instead of inside the scrolling form, so short pages do not clip its title or description. While the selection and scope stay valid, it shows no failure line. If the selection or scope changes, Confirm is disabled and the status line shows `strings.unavailable · strings.stale`. If the action is hidden or disabled, it shows `strings.unavailable · item.reason`, or `strings.disabled`, or `"This action is no longer available."`.
+
 The window can translate a missing-field report and offer Retry. Map the diagnostic to a known label. Keep raw errors out of player text.
 
 ```lua

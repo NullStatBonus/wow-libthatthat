@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewConfirmation(parent, options)`
-*Since minor 6 · cross-addon single-slot lock, pinned `total` & `reasonFirst` since minor 17 · `options.rgb` since minor 18*
+*Since minor 6 · cross-addon single-slot lock, pinned `total` & `reasonFirst` since minor 17 · `options.rgb` & optional `reason` since minor 18*
 
 Creates a modal high-stakes confirmation dialog sharing the single-question slot across all LTT addons, highlighting Cancel and re-checking eligibility before confirm.
 
@@ -15,8 +15,8 @@ Creates a modal high-stakes confirmation dialog sharing the single-question slot
     - `rgb` (`{r, g, b}`, default inherits nearest owner's `popupRgb`, else `{0.055, 0.059, 0.067}`): Backdrop color (`0..1`). Wins over any ancestor `popupRgb`. Read when the confirmation is created. Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
 - **Request fields (`Open(request)`)** (unknown keys are ignored; errors inside `confirm()` propagate after hide):
   - `title` (`string`, required): Dialog title.
-  - `label` (`string`, required): Severity prefix shown in the inline status banner.
-  - `reason` (`string`, required): Warning/consequence explanation shown in the status banner.
+  - `label` (`string`, required): Prefix shown in the status line whenever that line is visible. Still required when `reason` is omitted.
+  - `reason` (`string`, optional when `summary` is given, since minor 18): Warning text shown in the status line. With no `reason`, the status line stays hidden while Confirm is available. Required when `summary` is omitted (`reasonFirst = true`).
   - `confirmTitle` (`string`, required): Confirm button label.
   - `confirm` (`function()`, required): Runs once after re-checking `canConfirm` on click.
   - `summary` (`string`, required unless `reasonFirst = true`): Detailed description text.
@@ -24,7 +24,7 @@ Creates a modal high-stakes confirmation dialog sharing the single-question slot
   - `total` (`string`, default `nil`): Optional pinned summary/cost line above the footer buttons.
   - `cancelTitle` (`string`, default `CANCEL`): Cancel button label.
   - `cancel` (`function()`, default `nil`): Called if dismissed via Cancel, Escape, `Close()`, or hide.
-  - `canConfirm` (`function()`, default always ready): Returns `true` or `false, localizedReason` (turns banner to error tone and disables Confirm).
+  - `canConfirm` (`function()`, default always ready): Returns `true` or `false, why`. When `false, why`, the status line shows `label · why` in error tone and Confirm is disabled.
 - **Returns & controller**: `{frame, status, scroll, total, cancel, confirm, Open(request), Refresh(), Close()}`.
 - **Common reasons**: `parent`, `options`, `rgb`, `busy`, `hidden`, `request`, `size`, `cancelled`, `failed`, plus invalid request field names (`reasonFirst`, `title`, `summary`, `label`, `reason`, `confirmTitle`, `total`, `cancelTitle`).
 

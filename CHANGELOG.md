@@ -7,6 +7,8 @@
 - Return `nil, "rgb"` or `nil, "popupRgb"` without creating a frame when `rgb` or `popupRgb` is invalid. `NewWindow`, `NewSettingsWindow`, and `NewCollectionBrowser` now return `nil, "rgb"` instead of throwing `"panel"`, and `NewCollectionBrowser` returns `nil, "background"` for an invalid `background` instead of throwing.
 - Return `nil, "rgb"` if `rgb` is passed to `NewCopyWindow` without `native = true`, because the Ace window has no color option.
 - Return `nil, reason` (`"picker"` or `"busy"`) from `PickColor` on failure instead of `false, reason`. Across the library, `nil, reason` now always means a failed call, while `false, reason` means a valid call with nothing to do (logger `"disabled"`, field `Commit` `"clean"`).
+- Make `reason` optional in `NewConfirmation` requests when `summary` is given; `label` is still required (#78). With no `reason`, the status line is hidden while Confirm is available. When `canConfirm` returns `false, why`, the status shows `label · why` and Confirm is disabled.
+- Center `NewFormPage` confirmations for registered actions (`bind`, `confirm`, `target`) on the settings window instead of inside the scrolling form, so short pages do not cut off the title and description (#78). Show no failure text while the selection is valid; show `strings.unavailable · strings.stale` if the selection or scope changes, or `strings.unavailable · item.reason` (falling back to `strings.disabled`, then `"This action is no longer available."`) if the action is hidden or disabled.
 
 ## LibThatThat-1.0 minor 17 (1.0.17)
 

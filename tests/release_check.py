@@ -32,7 +32,8 @@ with TemporaryDirectory(dir=dest.parent) as tmp:
                "Notices.lua", "Scopes.lua", "Placement.lua", "Practice.lua", "ImportCheck.lua", "StyleCheck.lua",
                "SettingsCheck.lua", "TrackerCheck.lua", "CardCheck.lua",
                "FinanceCheck.lua", "ReportCheck.lua", "BoundaryCheck.lua",
-               "BagCheck.lua", "NoticeCheck.lua", "RecoveryCheck.lua", "DecisionCheck.lua"]
+               "BagCheck.lua", "NoticeCheck.lua", "RecoveryCheck.lua", "DecisionCheck.lua",
+               "ColorCheck.lua"]
     for sample in samples:
         copyfile(Path("samples") / sample, folder / sample)
     for client, interface in clients.items():

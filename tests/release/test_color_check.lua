@@ -1,0 +1,22 @@
+local ct=...
+ct.test("color review opens every surface in both windows",function(ctx)
+    ctx.slash("/lttcolor")
+    ctx.eq(#ctx.ns.colors,2)
+    for _,v in ipairs(ctx.ns.colors) do
+        v.window.frame:Raise()
+        ctx.ok(v.window.frame:IsVisible())
+        ctx.click(v.menu.buttons[1])
+        ctx.ok(v.menu.menu.frame:IsVisible())
+        v.menu.menu.Close()
+        ctx.click(v.confirm.buttons[1])
+        ctx.ok(v.question.frame:IsVisible())
+        ctx.click(v.question.cancel)
+        ctx.click(v.slide.buttons[1])
+        ctx.ok(v.drawer.frame:IsVisible())
+        ctx.click(v.drawer.back)
+        ctx.click(v.text.buttons[1])
+        ctx.ok(v.copy.IsOpen())
+        assert(v.copy.Close())
+        v.window.Close()
+    end
+end)

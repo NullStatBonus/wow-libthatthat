@@ -22,6 +22,7 @@ Builds a measured settings page descriptor for `NewSettingsWindow` supporting di
   - `strings` (`table`, default `{}`): Optional localized overrides `{disabled, empty, stale, unavailable, failed}`.
   - `targets` (`table[]`, default `nil`): Reveal targets passed through to `NewSettingsWindow`.
   - `onError` (`function(reason)`, default `nil`): Called when a bound execute action fails or is rejected.
+- **Confirmed bound actions** (updated in minor 18): A bound execute item with `confirm` (`confirm = true` + `confirmText`, or a `confirm` function) and `target` opens its `NewConfirmation` centered on the settings window instead of inside the scrolling form, so short pages do not clip its title or description. It shows no failure text while the selection and scope stay valid. If the selection or scope changes, Confirm is disabled and the status line shows `strings.unavailable · strings.stale` (default `"Unavailable"` and `"Selection changed. Try again."`). If the action is hidden or disabled, Confirm is disabled and the status line shows `strings.unavailable · item.reason`, or `strings.disabled`, or `"This action is no longer available."`.
 - **Returns**: Page descriptor `{id, title, group, targets, render}` for `NewSettingsWindow`. At render time sets `window.form`.
 - **Common reasons**: `page`, `fieldKey`, `item`, `layout`, `registry`, `path`, `binding`, `multi`.
 
