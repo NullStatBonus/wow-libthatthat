@@ -64,7 +64,7 @@ python3 "$LTT/tools/inventory.py" "$ADDON" --package "$ZIP"
 python3 "$LTT/tools/inventory.py" "$ADDON" --verify "$ZIP"
 ```
 
-1. **Inventory check.** Follows direct TOC lines and nested XML on both clients to verify declared libraries, load order and hashes. LTT 1.0.16 reports minor `16` and runtime SHA-256 `d2a926ea3f70381be3ff81cdb26c7b1aa0cf041cf6837fa1ac4f80b3d162dd43`.
+1. **Inventory check.** Follows direct TOC lines and nested XML on both clients to verify declared libraries, load order and hashes. LTT 1.0.17 reports minor `17` and runtime SHA-256 `a60b572eef146633d9ff47346aa2f8ac01871f9ee78fac0a82b6458061039e0d`.
 2. **Clean packaging.** Writes one top-level addon folder inside the ZIP. Keep `tests/`, `tools/`, `.agents/` and browser mockups outside `ADDON` so they never ship to players.
 3. **Archive verification.** Compares the ZIP against `ADDON` for paths, filename case and exact bytes. Re-run `--verify` **after** any downstream packager. To check an archive you already built, skip `--package` and point `ZIP` at that file.
 

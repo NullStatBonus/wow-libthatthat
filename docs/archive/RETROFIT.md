@@ -61,7 +61,7 @@ Compare copied text byte for byte before adding the version block. Preserve stru
 
 ## Settings direction
 
-Use SellThat’s neutral page title, visible scope, black and charcoal panels, gold section labels and leading selection edge. Keep settings trees and controls native to their host. Large selectable buttons earn space where players compare meaningful outcomes, such as price history versus profit targets or a compact toast versus a wide warning. Give each a name, a clear effect, and a visible selected state. Keep ordinary checkboxes, sliders, small actions and dropdowns compact. The [browser preview](../../preview.html) illustrates this direction. Settings rendering remains outside the library.
+Use SellThat’s neutral page title, visible scope, black and charcoal panels, gold section labels and leading selection edge. Keep settings trees and controls native to their host. Large selectable buttons earn space where players compare meaningful outcomes, such as price history versus profit targets or a compact toast versus a wide warning. Give each a name, a clear effect, and a visible selected state. Keep ordinary checkboxes, sliders, small actions and dropdowns compact. The [browser preview](mockups/preview.html) illustrates this direction. Settings rendering remains outside the library.
 
 ## Verification
 

@@ -14,7 +14,7 @@ Reusable row-recycled tracker for HUDs, pickers, and interactive checklists. Idl
   - `rowHeight`: Default `46`; set `16` or `20` for compact HUD rows (min width `130`).
   - `search`: `true` (default) or `false`; supports `searchDelay`, `match(item, query)`, `onQuery(query, visibleSelectionId)`.
   - `fit = true`: Auto-size HUD up to max height cap and release wheel when all rows fit.
-  - `expandIcon`: `"box"` (default), `"chevron"`, or `"folder"`.
+  - `expandIcon`: `"box"` (default), `"plain"`, `"chevron"`, or `"folder"`.
   - `outline`: Boolean for side button borders (default `false`).
   - `selected()`, `select(id)`, `expand(id)`, `secondary(id)`, `page(direction)`, `empty`.
 - **Methods**: `Refresh(width, height, resetOffset)`, `Anchor(id, part, closeFn)`, `Focus(index, part)`, `FocusSearch()`, `Reset()`, `SetOutline(bool)`.

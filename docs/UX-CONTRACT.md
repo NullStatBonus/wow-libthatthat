@@ -1,6 +1,6 @@
 # Shared addon UX contract · v1
 
-**Classic Era and WoW Forever** · [Source #50](https://github.com/NullStatBonus/wow-libthatthat/issues/50) · [Delivery roadmap](ROADMAP-UX-V1.md) · [Adoption](ADOPTION.md) · [Communications](COMMUNICATIONS.md)
+**Classic Era and WoW Forever** · [Source #50](https://github.com/NullStatBonus/wow-libthatthat/issues/50) · [Delivery roadmap](archive/ROADMAP-UX-V1.md) · [Adoption](ADOPTION.md) · [Communications](COMMUNICATIONS.md)
 
 A returning player should see what needs attention, what it costs and how to back out without checking four windows. Ordinary play should require no extra setup, daily review or routine acknowledgements.
 
@@ -21,7 +21,7 @@ Start with [#51](https://github.com/NullStatBonus/wow-libthatthat/issues/51) and
 - UX-9 · [#59](https://github.com/NullStatBonus/wow-libthatthat/issues/59) · Visual roles, keyboard and translation
 - UX-10 · Test prior integrations on newer CheckThat releases and revised integrations with their matching plans. Reuse [#42](https://github.com/NullStatBonus/wow-libthatthat/issues/42), [#43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) and [#44](https://github.com/NullStatBonus/wow-libthatthat/issues/44)
 
-Record each review against v1 and the current issue text. For design choices and release gates use the [review procedure](ROADMAP-UX-V1.md#review-and-merge-rules).
+Record each review against v1 and the current issue text. For design choices and release gates use the [review procedure](archive/ROADMAP-UX-V1.md#review-and-merge-rules).
 
 ## Ownership and adoption
 

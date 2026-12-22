@@ -21,7 +21,7 @@ class QuickstartTests(unittest.TestCase):
             self.assertIn(str(MAP.relative_to(ROOT)), (ROOT / entry).read_text())
 
     def test_portable_links(self):
-        pin = re.search(r"`([a-f0-9]{40})`", MAP.read_text())[1]
+        pin = re.search(r"`(v\d+\.\d+\.\d+|[a-f0-9]{40})`", MAP.read_text())[1]
         for doc in SKILL.rglob("*.md"):
             for href in re.findall(r"\]\(([^)]+)\)", doc.read_text()):
                 link = urlsplit(href)

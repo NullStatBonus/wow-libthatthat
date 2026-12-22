@@ -1,6 +1,6 @@
 ## Why
 
-CheckThat needs Jump, Expand and More on one row. Closest Vendor, KeepThat and Don’t Do That reach into controls to manage position, focus or return paths. [M4](../../../tasks/ux-foundation/todo.md#m4) covers #83 and the simulated checks for #87.
+CheckThat needs Jump, Expand and More on one row. Closest Vendor, KeepThat and Don’t Do That reach into controls to manage position, focus or return paths. [M4](../../../../tasks/ux-foundation/todo.md#m4) covers #83 and the simulated checks for #87.
 
 ## What Changes
 

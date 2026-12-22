@@ -2,7 +2,7 @@
 
 ## Context
 
-The 16 shell retrieves Ace GUI, Registry and Dialog eagerly. The starter couples loading and storage to those components. See [the proposal](proposal.md) and [the three choices](../../../tasks/ux-foundation/plan.md#three-backends-one-experience).
+The 16 shell retrieves Ace GUI, Registry and Dialog eagerly. The starter couples loading and storage to those components. See [the proposal](proposal.md) and [the three choices](../../../../tasks/ux-foundation/plan.md#three-backends-one-experience).
 
 ## Goals / Non-Goals
 

@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a defect in LibThatThat-1.0 or its tooling
+labels: ["bug"]
+body:
+  - type: input
+    id: minor
+    attributes:
+      label: LTT minor (embedded and active)
+      description: Both the minor embedded in your addon and the active LibStub minor (paste `VersionReport(ns.LibThatThatPins)` if available).
+      placeholder: "e.g., embedded=17 active=17"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client
+      options:
+        - Classic Era (11509)
+        - WoW Forever (16001)
+        - Both Classic Era (11509) and WoW Forever (16001)
+        - Offline simulation / tooling only
+    validations:
+      required: true
+
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Addon / framework
+      options:
+        - Native (no Ace3 / Foundry)
+        - Ace3
+        - Foundry
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Lua reproduction
+      description: Smallest runnable snippet or steps that trigger the bug (fictional data only, no player data).
+      render: lua
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include any returned `nil, reason` values or Lua error text.
+    validations:
+      required: true

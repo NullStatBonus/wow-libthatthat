@@ -29,6 +29,7 @@ local window = assert(lib.NewSettingsWindow({
 - `maxWidth` limits the width of `NewFormPage` and Profiles. Custom renderers still receive the available width. Values below 120 are rejected.
 - Nested forms inherit the window's action and heading choices. An independent form can select them with `lib.NewForm(parent,items,changed,{actions="flow",headings="rule"})`. Neither window changes other addons.
 - `personalProfiles=true` enables [personal profile labels](PROFILES.md#personal-profile-labels). It changes display only.
+- **Window sizing and chrome**: Pass `width`, `height`, `parent`, `rgb`, `buttonStyle`, or `closeStyle` on `NewSettingsWindow` to override the defaults (`940 × 620`, `UIParent`, charcoal fill `{0.055, 0.059, 0.067}`, `"steel"` buttons, `"slate"` close button; minimum size `340 × 270`). Use `window.surface.SetEdgeColor(r, g, b)` to recolor the 1px border, and treat pane children as private.
 
 For local navigation, `NewControl` with `kind="tabs", tabStyle="underline"` measures the translated titles and wraps the tabs. Call `window.ScrollToTop()` when choosing a new destination that shares a scrolling page. Keep the selected tab and content on ordinary refresh.
 

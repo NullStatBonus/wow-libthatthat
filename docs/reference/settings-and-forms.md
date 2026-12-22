@@ -18,7 +18,7 @@ Builds a measured settings page descriptor for `NewSettingsWindow({native = true
 ## `NewForm(parent, items, changed)`
 *Since minor 10*
 
-Measured vertical layout of headings, fields (`NewFieldRow`), action rows, and custom widget factories (`{visible = fn, create = function(parent, reflow) return frame, refreshFn end}`). Hidden rows consume zero space. Call `form.Refresh(width)` after data, visibility, scale, or profile changes.
+Measured vertical layout of headings, fields (`NewFieldRow`), action rows, and custom widget factories (`{visible = fn, create = function(parent, reflow, nextField) return {frame = frame, Refresh = function(width, disabledReason) return height end} end}`). `NewForm` keeps only the first return value from `create`; `Refresh` must return a nonnegative height (`0` hides `frame`), and optional `Focus`, `Commit`, and `leaveDraft` fields participate in Tab navigation and draft cleanup. Hidden rows consume zero space. Call `form.Refresh(width)` after data, visibility, scale, or profile changes.
 
 ---
 

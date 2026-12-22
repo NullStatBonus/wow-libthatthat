@@ -1,6 +1,6 @@
 # LibThatThat consolidation roadmap · 18 December 2026
 
-See the [release roadmap](../ROADMAP.md) for current sequencing. This review records the evidence and proposed scope as of 18 December 2026.
+See the [release roadmap](../../ROADMAP.md) for current sequencing. This review records the evidence and proposed scope as of 18 December 2026.
 
 Proposal for [#1](https://github.com/NullStatBonus/wow-libthatthat/issues/1). No release, migration, approval or runtime fix is implied by issue status.
 

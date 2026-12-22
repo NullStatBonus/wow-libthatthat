@@ -117,7 +117,7 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 **Future enhancement** · [Themes and optional skins #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89) preserves the current look as the default and explores alternative palettes, scales and styles across all widgets.
 
-1. **LTT reference work complete** · [#50–59](docs/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The reference work used minor 12. Shared command palettes require minor 13. The focus and status refinements require 14. Reproduced host failures remain open.
+1. **LTT reference work complete** · [#50–59](docs/archive/ROADMAP-UX-V1.md) delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The reference work used minor 12. Shared command palettes require minor 13. The focus and status refinements require 14. Reproduced host failures remain open.
 2. **Independent addon reviews** · Resume new integration requests only after the [LTT readiness decision](tasks/ux-foundation/plan.md#one-readiness-decision). Recheck the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) against each current host. Keep [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) distinct.
 
 ## 1.0.8 consolidation
@@ -157,12 +157,12 @@ Shipped [inventory and starter tooling](docs/TOOLING.md) with 1.0.9. [#22] check
 
 - Start every addon integration with the [addon audit](docs/ADOPTION.md#start-with-an-audit). Put it first in each new adoption issue. For a new pin or expanded scope, update the affected findings before planning changes.
 - Preserve compatibility for already-shipped callers and the LibStub major. Internal APIs can evolve during development. Assign each distributed runtime revision a new minor. Verify independent install, upgrade and rollback on both clients.
-- For #50–59 the owner delegated LTT visual selection to [agy and independent adversarial review](docs/ROADMAP-UX-V1.md#review-and-merge-rules). Production addon UI still requires a functional addon-specific HTML mock with realistic synthetic data in a browser and explicit owner approval. Repeat for material changes. Track native verification separately from simulations.
+- For #50–59 the owner delegated LTT visual selection to [agy and independent adversarial review](docs/archive/ROADMAP-UX-V1.md#review-and-merge-rules). Production addon UI still requires a functional addon-specific HTML mock with realistic synthetic data in a browser and explicit owner approval. Repeat for material changes. Track native verification separately from simulations.
 - Keep gameplay, transactions, protected actions, profiles and saved data in the addon. Prefer configurable components that preserve each addon’s workflow.
-- Record results against the [success measures](docs/ROADMAP-1.0.8.md#success-measures). Proposed targets include 25% less migrated adapter code, a tested starter in 30 minutes or less, and no more than 10% growth in p95 refresh time.
-- In each implementation PR, update current work, shipped scope, remaining gates and evidence. At release, record the tag, commit, runtime checksum and compatibility evidence in [#1](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Update this roadmap and the [consumer adoption plans](docs/ROADMAP-1.0.8.md#adoption-amendments) with shipped and deferred scope.
+- Record results against the [success measures](docs/archive/ROADMAP-1.0.8.md#success-measures). Proposed targets include 25% less migrated adapter code, a tested starter in 30 minutes or less, and no more than 10% growth in p95 refresh time.
+- In each implementation PR, update current work, shipped scope, remaining gates and evidence. At release, record the tag, commit, runtime checksum and compatibility evidence in [#1](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Update this roadmap and the [consumer adoption plans](docs/archive/ROADMAP-1.0.8.md#adoption-amendments) with shipped and deferred scope.
 
-The [December 2026 consolidation review](docs/ROADMAP-1.0.8.md) preserves the source revisions, findings, effort estimates, risks and detailed acceptance criteria behind these decisions.
+The [December 2026 consolidation review](docs/archive/ROADMAP-1.0.8.md) preserves the source revisions, findings, effort estimates, risks and detailed acceptance criteria behind these decisions.
 
 [#12]: https://github.com/NullStatBonus/wow-libthatthat/issues/12
 [#13]: https://github.com/NullStatBonus/wow-libthatthat/issues/13

@@ -11,6 +11,6 @@
 - [x] 2.4 Review policy, verify both clients and record outstanding live checks.
 
 ## 3. Owner playtest
-- [x] 3.1 Review [the two tracker examples](../../../docs/foundation/hud.html) and the import guidance.
+- [x] 3.1 Review [the two tracker examples](../../../../docs/foundation/hud.html) and the import guidance.
 - [x] 3.2 Exercise borderless defaults, independent focus, correct icon reuse and scaling on both simulations.
 - [x] 3.3 Owner approved the refreshed game build on 20 December 2026.

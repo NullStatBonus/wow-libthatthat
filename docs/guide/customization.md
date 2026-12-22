@@ -71,7 +71,7 @@ end
 control.SetOpacity()
 ```
 
-Supported on `NewControl`, `NewActionMenu`, `NewSummaryCard`, `NewProgress`, and `NewMultiline` (history mode).
+Supported on `NewControl`, `NewActionMenu`, `NewSummaryCard`, `NewProgress`, `NewList`, and `NewMultiline` (history mode).
 
 ### On custom frames & `NewPanel` (`ApplySurface`)
 
@@ -93,7 +93,7 @@ At `0`, decoration (`fill`, `edge`, `accent`) hides completely while `text` and 
 
 Customize `NewTracker` row chrome at construction or runtime:
 
-- `expandIcon = "box"` *(default, boxed `+`/`-`)*, `"chevron"` *(rotating arrow)*, or `"folder"` *(closed/open gold folder)*.
+- `expandIcon = "box"` *(default, boxed `+`/`-`)*, `"plain"` *(unboxed `+`/`-`)*, `"chevron"` *(rotating arrow)*, or `"folder"` *(closed/open gold folder)*.
 - `secondary = {icon = "more" | "chevron", title = L.More}` — borderless side buttons by default; toggle borders with `outline = true` or `tracker.SetOutline(true/false)`.
 - `rowHeight = 16` or `20` for compact HUDs (default `46` for rich rows with detail lines).
 - `fit = true` to auto-size a HUD to its visible rows up to a maximum cap.
@@ -127,7 +127,7 @@ local editor = assert(lib.NewAppearanceEditor(parent, {
 ## 6. Responsive layouts & custom widgets inside forms
 
 - **Automatic narrow/wide adaptation**: `NewSettingsWindow` automatically switches its left sidebar rail to a compact dropdown picker below `580px` wide or `410px` tall. `NewFieldRow` stacks controls below labels below `400px`. `NewCollectionBrowser` switches from split-pane to Back-navigated views below `520px`.
-- **Drop custom widgets into `NewForm`**: Mix standard fields with your own custom LTT compositions (charts, previews, legends) using `{visible = fn, create = factory}`:
+- **Drop custom widgets into `NewForm`**: Mix standard fields with your own custom LTT compositions (charts, previews, legends) using `{visible = fn, create = factory}`. `NewForm` keeps only the **first** return value from `create(parent, reflow, nextField)`, which must be a table with `frame` and `Refresh(width, disabledReason)` returning a nonnegative height (`0` hides `frame`):
 
 ```lua
 local form = assert(lib.NewForm(body, {
@@ -135,13 +135,36 @@ local form = assert(lib.NewForm(body, {
     {kind = "money", arrows = true, title = L.MinProfit, get = getMin, set = setMin},
     {visible = showPreview, create = function(parent, reflow)
         local card = assert(lib.NewSummaryCard(parent, summaryOpts))
-        return card.frame, function(width, disabledReason)
-            return card.Render(width, amountText, detailText, sparkRows, 1)
-        end
+        return {
+            frame = card.frame,
+            Refresh = function(width, disabledReason)
+                return assert(card.Render(width, amountText, detailText, sparkRows, 1))
+            end,
+        }
     end},
     {actions = {{title = L.TestAlert, run = runPreview}}},
 }, view.Refresh))
 ```
 
-- **Custom panel tint**: Pass `rgb = {r, g, b}` to `NewPanel` or `NewCollectionBrowser`, and `color = {r, g, b}` + `scale = 1.25` to `NewToastStack` / `NewToastQueue`.
+- **Custom panel tint & border**: Pass `rgb = {r, g, b}` to `NewPanel`, `NewWindow`, `NewSettingsWindow`, or `NewCollectionBrowser` (`source.rgb`), and call `surface.SetEdgeColor(r, g, b)` on the returned `surface` (`window.surface` for windows) to recolor the 1px border. Pass `color = {r, g, b}` and `scale` in the style table for `NewToastStack` / `NewToastQueue`.
 - **Full localization**: Every visible string—titles, button labels, coin denominations, empty states, disabled reasons, and recovery messages—is supplied by your addon so translations of any length wrap cleanly without clipping.
+
+---
+
+## 7. What you can and cannot restyle today
+
+| Surface element | Supported today? | Details |
+| --- | --- | --- |
+| Panel backdrop tint | **Yes** | Pass `rgb = {r, g, b}` (`0..1`) to `NewPanel`, `NewWindow`, `NewSettingsWindow`, or `NewCollectionBrowser` (`source.rgb`); pass `color` in toast `style`. |
+| Panel edge color | **Yes** | Call `surface.SetEdgeColor(r, g, b)` on `NewPanel`'s second return or on `window.surface` (`NewWindow`, `NewSettingsWindow`). |
+| Button palettes | **Yes (3 presets)** | `"steel"` (default), `"outline"`, or `"gold"` via `buttonStyle` or `SetButtonStyle(root, style)`, plus `emphasis = "secondary"` / `"quiet"` / `"plain"` and `primary = true` on `NewWindow` footer actions. |
+| Opacity | **Yes** | Independent 4-channel `fill`, `text`, `icon`, `edge` (`0..1`) via `ApplySurface` and `SetOpacity(...)` on supported controllers; `background` on `NewCompanionWindow` and `NewCollectionBrowser`. |
+| Close button style | **Yes** | `closeStyle = "slate"` (default 24×24 ×) or `"blizzard"` (`UIPanelCloseButton`) on `NewCloseButton`, `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewCopyWindow`, and `NewCollectionBrowser` inspector. |
+| Disclosure icons | **Yes** | `expandIcon` (`"box"`, `"plain"`, `"chevron"`, or `"folder"`) and `outline` / `SetOutline(bool)` on `NewTracker`. |
+| Fonts | **No** *(except toasts)* | Hardcoded Blizzard font objects (`GameFontNormal`, `GameFontHighlight`, `ChatFontNormal`, etc.). Only `NewToastStack` / `NewToastQueue` accept `titleFont` and `subtitleFont`. |
+| Text color | **No** *(except toasts)* | Hardcoded cream/gold/muted palette colors. Only `NewToastStack` / `NewToastQueue` accept `titleColor` and `subtitleColor`. |
+| Selection stripe | **No** | Hardcoded gold (`{0.95, 0.75, 0.35}`) across navigation, lists, trackers, choice cards, and companion tabs. (Toasts accept `accent`; `NewStatus` uses fixed severity colors.) |
+| Custom button palettes | **No** | `buttonStyle` only accepts `"steel"`, `"outline"`, or `"gold"`; custom RGB tables are rejected. |
+| Confirmation & Copy window tint | **No** | `NewConfirmation` and `NewCopyWindow` do not accept `rgb` and do not expose `surface`. (`NewCompanionWindow` also uses a fixed fill color.) |
+
+Full theme support is planned in [issue #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).

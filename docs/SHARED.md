@@ -28,7 +28,7 @@ Use `view.Guard(callback)` for pending replies. Register `view.OnLeave(cleanup, 
 
 ## #32 · Replace manual page offsets
 
-Create the form once inside a custom page. Existing Ace pages can stay in place. Supply ordered headings, fields, action groups and independent widgets. A widget factory receives its parent and a reflow callback and returns a frame and a Refresh(width, disabledReason) function returning measured height. The widget enforces its own disabled state. Use visible functions on the heading and rows of a conditional section. Hidden rows consume no spacing.
+Create the form once inside a custom page. Existing Ace pages can stay in place. Supply ordered headings, fields, action groups and independent widgets. A widget factory receives `(parent, reflow, nextField)` and returns one table `{frame = ..., Refresh = function(width, disabledReason) ... end}`. `NewForm` keeps only the first return value; `Refresh` returns the nonnegative measured height (returning `0` hides `frame`). The widget enforces its own disabled state. Use visible functions on the heading and rows of a conditional section. Hidden rows consume no spacing.
 
 ```lua
 local function render(body, width, view)

@@ -1,20 +1,54 @@
 # Contributing
 
-For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) the first task in the host issue. Link the findings from the [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) and follow the [integration contract](docs/INTEGRATION.md). Open an OpenSpec change for a behavior or API change. Include a failing consumer scenario before modifying the runtime.
+## Quick start for contributors
 
-## Local workflow
+Small fixes and documentation PRs do **not** require sibling addon checkouts, private repositories, OpenSpec, or a World of Warcraft client. The maintainer handles in-game playtests.
+
+1. Fork and clone the repository.
+2. Install prerequisites: **LuaJIT** (Lua 5.1), **Python 3.9+**, **Git**, and **make**.
+3. Run `make setup` to download the checksum-pinned Ace3 and Foundry archives into `build/starter-cache` (used offline by starter and CI checks).
+4. Run `make test-standard` for a quick check that needs no extra tools.
+5. Run `make ci` for the full PR gate (also needs **Conftest 0.71.1** on `PATH` and the **CheckThat CLI 1.5.0**; pass `CT=/path/to/ct` if `ct` is not on `PATH`).
+6. Open a pull request describing what changed, which checks ran, which clients were simulated, and any remaining native gaps.
+
+Never report a skipped gate as passing. No game account, player data, or network access is required by the test suites after `make setup`.
+
+### Repository boundaries
+
+- [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
+- [Host examples](samples/) and [packager](tools/embed.py) form the consumption path. [Tests](tests/) cover behavior and isolated direct/XML installs. [Policy](policy/) checks independently observed behavior. Keep negative mutations independent of implementation expectations.
+- [OpenSpec](openspec/changes/) contains decisions and acceptance checks. [Historical research](docs/archive/RESEARCH.md), [review choices](docs/archive/mockups/walkthrough.html) and [visual preview](docs/archive/mockups/preview.html) explain the constraints. [Pilot](pilots/README.md) is optional and requires a sibling checkout.
+- Use LF line endings to preserve file hashes.
+- Do not commit generated packages, credentials, local skills or player reports.
+
+### Compatibility and PR rules
+
+1. Preserve dot calls, returned values and active controllers. For a compatible runtime change, freeze the last shipped Lua as a test fixture and raise the integer minor. Use a new major for a breaking API. Update the builder, version assertions, policy and changelog together.
+2. Review source diffs before refreshing pins with `shasum -a 256 vendor/LibStub.lua LibThatThat-1.0.lua LICENSE > SHA256SUMS`. Preserve third-party headers. Never update pins to silence a failure.
+3. Check CI results for `make verify` and the offline client gate. Exercise [real AceGUI](docs/archive/RETROFIT.md#verification) if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
+4. Include any OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results.
+
+### License
+
+Original library code and documentation use the [MIT license](LICENSE). LibStub retains its public-domain notice. Existing third-party material remains subject to its own terms.
+
+---
+
+## Maintainers
+
+The workflows below apply to maintainer releases, addon integrations, and coordinated multi-repo verification.
+
+### Addon integrations and local workflow
+
+For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) the first task in the host issue. Link the findings from the [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) and follow the [integration contract](docs/INTEGRATION.md). Open an OpenSpec change for a behavior or API change. Include a failing consumer scenario before modifying the runtime.
 
 Run [focused checks](docs/LAYOUT.md) locally and leave full suites to CI. Skip browser testing for flows that pass offline with HIGH confidence on both clients.
 
 For player-facing changes, prepare the playtest as soon as focused offline checks pass. CI runs in parallel. An authorized install can use an unmerged candidate. Check the installed files, report the version and wait for explicit owner playtest approval and green CI before merging.
 
-Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs without addon checkouts. Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.5.0 installed. Never report a skipped gate as passing. No game account, player data or network is required by these suites.
+Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.5.0 installed.
 
-- [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
-- [Host examples](samples/) and [packager](tools/embed.py) form the consumption path. [Tests](tests/) cover behavior and isolated direct/XML installs. [Policy](policy/) checks independently observed behavior. Keep negative mutations independent of implementation expectations.
-- [OpenSpec](openspec/changes/) contains decisions and acceptance checks. [Historical research](docs/archive/RESEARCH.md), [review choices](walkthrough.html) and [visual preview](preview.html) explain the constraints. [Pilot](pilots/README.md) is optional and requires a sibling checkout.
-
-## Test gates
+### Test gates
 
 `make test` runs all four gates. Missing tools and incomplete test matrices fail the run. CheckThat and Conftest are offline development dependencies only.
 
@@ -28,7 +62,9 @@ Use LuaJIT (Lua 5.1), Python 3.9+, Git and make. `make test-standard` runs witho
 
 [CheckThat cases](tests/ct/test_embeds.lua) cover missing runtime CheckThat, reload, hidden surfaces, late text, stale clicks, combat, text edits and release. [Holdout observations](tests/holdout/observe.lua) run in a fresh process without importing the standard fixtures or reading their results. [Rego](policy/embed.rego) owns the expected traces for revision, duplicate registration, rendering, invalid inputs, transactions, copy selection, cleanup and side effects. Review trace changes with the contract; never regenerate the expected policy from a candidate run.
 
-## Release candidate checks
+For `make test-ace`, run `python3 tools/ui_source.py --prepare era` and `python3 tools/ui_source.py --prepare forever` from the pinned CheckThat checkout. Export both printed `CT_UI_SOURCE` paths. AceGUI and AceConfigDialog create game tooltips at load time. The pinned UI source provides the Era tooltip initializer. The offline suite requires both providers and keeps strict checks enabled. No UI source enters addon packages.
+
+### Release candidate checks
 
 Run `make test-ct` to build and smoke-test `build/LTTReleaseCheck.zip`. Extract its single folder into `Interface/AddOns` on a test client (its library can win LibStub while enabled; remove the folder and reload after testing):
 
@@ -47,19 +83,10 @@ For an optional local consumer check, run `make test-consumers` with sibling clo
 
 During development select one behavior, for example `make test-fast FOCUS="visible row updates"`. Use the smallest relevant command for non-simulator work. `make ci` checks standard units, pins, policies, package integrity and a two-client startup scenario from the extracted review ZIP.
 
-Only when work is complete, run `make verify-release` from the committed checkout. This runs the CI checks, browser cases and full integration tests, including starter builds, input, real Ace3 and rollback. For local dependencies follow the pinned versions and checksums in [verify.yml](.github/workflows/verify.yml). Set `CT` to the CheckThat executable, `LTT_CACHE` to the starter archive directory, `ACE_LIBS` to the staged Ace3 checkout and both UI source variables as described below. Set `NODE_PATH` to the directory containing playwright-core and install its Chromium browser. Use `make verify-status` before merge. Local pass records live under `git rev-parse --git-path verified-release` and apply only to that clean commit. A manual workflow run cannot supply this local record.
+Only when work is complete, run `make verify-release` from the committed checkout. This runs the CI checks, browser cases and full integration tests, including starter builds, input, real Ace3 and rollback. For local dependencies follow the pinned versions and checksums in [verify.yml](.github/workflows/verify.yml). Set `CT` to the CheckThat executable, `LTT_CACHE` to the starter archive directory, `ACE_LIBS` to the staged Ace3 checkout and both UI source variables as described above. Set `NODE_PATH` to the directory containing playwright-core and install its Chromium browser. Use `make verify-status` before merge. Local pass records live under `git rev-parse --git-path verified-release` and apply only to that clean commit. A manual workflow run cannot supply this local record.
 
 For coordinated work run `python3 tools/verify-family.py /path/to/projects` from this checkout after all six candidates are complete. The parent directory should contain the five addon checkouts named wow-checkthat, wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat. Use each project's documented dependencies and set `GATE_BASE` to CheckThat's PR base when needed. Check the six records with `--status`. Rerun `make verify-release` in any changed repository. The separate pinned consumer matrix tests historic versions and remains manual.
 
-## Submit a change
+### CI workflows and roadmap
 
-1. Preserve dot calls, returned values and active controllers. For a compatible runtime change, freeze the last shipped Lua as a test fixture and raise the integer minor. Use a new major for a breaking API. Update the builder, version assertions, policy and changelog together.
-2. Review source diffs before refreshing pins with `shasum -a 256 vendor/LibStub.lua LibThatThat-1.0.lua LICENSE > SHA256SUMS`. Preserve third-party headers. Never update pins to silence a failure.
-3. Check CI results for `make verify` and the offline client gate. Exercise [real AceGUI](docs/archive/RETROFIT.md#verification) if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
-4. Include the OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results. Do not commit generated packages, credentials, local skills or player reports.
-
-For `make test-ace`, run `python3 tools/ui_source.py --prepare era` and `python3 tools/ui_source.py --prepare forever` from the pinned CheckThat checkout. Export both printed `CT_UI_SOURCE` paths. AceGUI and AceConfigDialog create game tooltips at load time. The pinned UI source provides the Era tooltip initializer. The offline suite requires both providers and keeps strict checks enabled. No UI source enters addon packages.
-
-Original library code and documentation use the [MIT license](LICENSE). LibStub retains its public-domain notice. Existing third-party material remains subject to its own terms.
-
-The [verification workflow](.github/workflows/verify.yml) checks PRs and main once. Manual dispatch adds the exhaustive suites. Both paths use only LTT and pinned test tools. Run OpenSpec and policy locally. The [consumer matrix](.github/workflows/consumers.yml), prior-run replay and inventory are manual. Keep addon checkouts and deploy keys out of automatic CI. Update [the roadmap](ROADMAP.md) when scope, evidence or release status changes. Use LF endings to preserve file hashes.
+The [verification workflow](.github/workflows/verify.yml) checks PRs and main once. Manual dispatch adds the exhaustive suites. Both paths use only LTT and pinned test tools. Run OpenSpec and policy locally. The [consumer matrix](.github/workflows/consumers.yml), prior-run replay and inventory are manual. Keep addon checkouts and deploy keys out of automatic CI. Update [the roadmap](ROADMAP.md) when scope, evidence or release status changes.

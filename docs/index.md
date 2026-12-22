@@ -50,4 +50,5 @@ All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grou
 - **[Shared UX Contract v1](UX-CONTRACT.md)** & **[Addon Adoption Guide](ADOPTION.md)** — Suite-wide UX clauses and migration checklists
 - **[Visual Roles & Keyboard Review](VISUAL-ROLES.md)** & **[Layout Checks](LAYOUT.md)** — Accessibility, contrast, and responsive layout verification
 - **[Contributing & Verification](../CONTRIBUTING.md)** — Test gates, CI workflows, and release candidate commands
+- **[Support & Compatibility](../SUPPORT.md)** & **[Security Policy](../SECURITY.md)** — Where to ask, version rules, and private vulnerability reporting
 - **[Archive](archive/RESEARCH.md)** — Historical design research, minor-1 evidence, and retrofit notes

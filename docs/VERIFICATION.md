@@ -6,8 +6,8 @@ Building an addon? Start with the [TrailKit walkthrough](../skills/ltt-addon-qui
 
 | Target | Evidence |
 |---|---|
-| `make test-standard` | LuaJIT contracts, frozen minors 1–15, compatible synthetic revisions and pinned sample installs |
-| `make test-ace ACE_LIBS="$ACE_LIBS"` | Real Ace3 settings, profile persistence and minor 8 through 15 → 16 → original rollback across both clients |
+| `make test-standard` | LuaJIT contracts, frozen minors 1–16, compatible synthetic revisions and pinned sample installs |
+| `make test-ace ACE_LIBS="$ACE_LIBS"` | Real Ace3 settings, profile persistence and minor 8 through 16 → 17 → original rollback across both clients |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |

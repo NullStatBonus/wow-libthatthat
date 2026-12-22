@@ -1,6 +1,6 @@
 # Review the experience before each release
 
-[Plan](plan.md) · [Release tasks](todo.md) · [40 validation flows](audit.md) · [UX contract v1](../../docs/UX-CONTRACT.md) · [Design review rules](../../docs/ROADMAP-UX-V1.md#review-and-merge-rules)
+[Plan](plan.md) · [Release tasks](todo.md) · [40 validation flows](audit.md) · [UX contract v1](../../docs/UX-CONTRACT.md) · [Design review rules](../../docs/archive/ROADMAP-UX-V1.md#review-and-merge-rules)
 
 **Required for every milestone and release, including invisible backend work, split releases and later themes.** The [baseline and M1 gallery](../../docs/foundation/index.html) is available for review. Later milestones include their own new examples. No mockup, visual selection, Lua change or release is approved by this plan. Keep a cumulative, local HTML gallery with linked scenarios and resettable fictional data. Every visible affordance must work. Record exactly what the browser simulates.
 

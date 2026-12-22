@@ -12,12 +12,19 @@ Creates the cohesive dark-and-gold settings window with an emblem, title, live s
 - **Key options (`host`)**:
   - `native = true`: Render LTT pages directly without AceGUI, AceConfig, or AceDBOptions.
   - `app`, `title`, `icon`, `addonTitle`: Addon identity and localized **Addon** section heading.
-  - `scope`: `function()` returning the active scope string (e.g., current profile name).
-  - `pages`: Dense array of page descriptors (`id = "home"` first, feature pages in order, then Addon section with optional `advanced`, `profiles`, and `about`).
+  - `parent`, `width`, `height`: Parent frame (default `UIParent`) and initial size (default `940×620`, clamped to min `340×270` and screen bounds).
+  - `rgb`: Optional `{r, g, b}` (`0..1`) backdrop tint passed to `NewPanel` (default charcoal `{0.055, 0.059, 0.067}`).
   - `buttonStyle`: `"steel"` (default), `"outline"`, or `"gold"`.
+  - `closeStyle`: `"slate"` (default 24×24 ×) or `"blizzard"` (`UIPanelCloseButton`).
+  - `formLayout`: `{headings = "rule", actions = "flow", maxWidth = n}` (`maxWidth ≥ 120`), inherited by `NewFormPage`, Profiles, and nested `NewForm` instances.
+  - `pageOrder`: Pass `"given"` to keep your page order and group labels without requiring a `home` page.
+  - `personalProfiles`: Boolean (`true` enables friendlier personal profile display names on `NewProfilesPage`).
+  - `scope`: `function()` returning the active scope string (e.g., current profile name).
+  - `pages`: Dense array of page descriptors (`id = "home"` first unless `pageOrder = "given"`, feature pages in order, then Addon section with optional `advanced`, `profiles`, and `about`).
   - `undo`, `guide`: Optional header actions (`{title, run, enabled}`).
   - `recovery`: `{retry, message(id, title, diagnostic), report(id, phase, diagnostic)}` to recover from failed page renders inside the same window.
-- **Controller methods**: `Open(pageID)`, `Select(pageID)`, `Close()`, `Refresh()`, `IsShown()`, `OnLeave(fn, key)`, `Guard(fn)`, `NewSearch(parent, opts)`, `Reveal(pageID, targetID, restore)`, `Back()`, `close` (shared close button).
+  - `fallback`: `function(id, reason)` for legacy non-native callers (Profiles is always excluded).
+- **Controller fields & methods**: `frame`, `surface` (exposes `fill`, `edge`, `SetEdgeColor(r, g, b)`, `accent`, `text`, `icon`), `id`, `close`, `formLayout`, `Open(pageID)`, `Select(pageID)`, `Close()`, `Refresh()`, `HasPage(pageID)`, `ScrollToTop()`, `OnLeave(fn, key)`, `Guard(fn)`, `NewSearch(parent, opts)`, `Reveal(pageID, targetID, restore)`, `Back()`, `Retry()`. Check visibility with `window.frame:IsShown()`.
 
 ---
 
@@ -34,13 +41,17 @@ Registers a Game Settings → AddOns category panel that opens the same `NewSett
 Creates a standalone movable window with a title bar, standard Close button, scrollable body, optional status line, and fixed action footer.
 
 - **Key options (`host`)**:
-  - `title` *(required)*, `render(body, width, view)` *(required, returns full content height)*.
-  - `parent`, `width`, `height`, `buttonStyle`.
+  - `title` *(required)*, `render(body, width, view, availableHeight)` *(required, returns full content height)*.
+  - `parent`, `width` (default `940`, min `340`), `height` (default `620`, min `minHeight` or `270`), `minHeight` (`≥ 120`).
+  - `rgb`: Optional `{r, g, b}` (`0..1`) backdrop tint passed to `NewPanel`.
+  - `buttonStyle`: `"steel"` (default), `"outline"`, or `"gold"`.
+  - `closeStyle`: `"slate"` (default 24×24 ×) or `"blizzard"` (`UIPanelCloseButton`).
+  - `compactActions`: Boolean; default compact natural button widths (set `false` to stretch footer buttons across the row).
   - `status`: `function()` returning one-line status text.
-  - `actions`: Array of `{title, run(view), disabled(), primary = true, emphasis = "secondary"}` (at most one `primary = true`).
-  - `closed`: Callback fired when dismissed.
-  - `decision = true`: Reserves the shared single-question slot across LTT addons; `Open` returns `nil, "busy"` if another decision is active.
-- **Controller methods**: `Open(optionalFocusEditBox)`, `Refresh()`, `Close()`, `FocusAction(index)`, `BlurAction()`.
+  - `actions`: Array of `{title, run(view), disabled(), primary = true, emphasis = "secondary", settings = true}` (at most one `primary = true`; `settings = true` renders a 28×28 gear icon button and cannot combine with `primary` or `emphasis`).
+  - `closed`: `function(view)` callback fired when dismissed.
+  - `decision = true`: Reserves the shared single-question slot across LTT addons (`FULLSCREEN_DIALOG` strata); `Open` returns `nil, "busy"` if another decision is active.
+- **Controller fields & methods**: `frame`, `surface` (with `SetEdgeColor(r, g, b)`), `scroll`, `body`, `status`, `buttons`, `close`, `Open(optionalFocusEditBox)`, `Refresh()`, `Close()`, `FocusAction(index)`, `BlurAction()`.
 
 ---
 
@@ -49,7 +60,7 @@ Creates a standalone movable window with a title bar, standard Close button, scr
 
 Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), inheriting visibility and scale, capping height to the host/screen, and coordinating side-by-side placement with other LTT companion windows.
 
-- **Key options**: `title` *(required)*, `width` (≥320), `height` (≥120), `background` (default `0.96`), `scroll = true`, `scrollStep`, `detailHeight`, `status = true`, `tabs`, `onTab(id)`, `onPage(page)`, `settings = {title, run}`, `actions`, `buttonStyle`.
+- **Key options**: `title` *(required)*, `width` (≥320), `height` (≥120), `background` (default `0.96`), `scroll = true`, `scrollStep`, `headerHeight`, `detailHeight`, `status = true`, `tabs`, `onTab(id)`, `onPage(page)`, `onClose()`, `settings = {title, run}`, `actions`, `buttonStyle`, `closeStyle`.
 - **Controller fields/methods**: `frame`, `content`, `detail`, `status`, `tab`, `tabs`, `actions`, `close`, `Open()`, `Close()`, `Refresh()`, `Select(id)`, `SetContentHeight(h)`, `SetPages(current, total)`, `SetBackground(0..1)`.
 
 ---
@@ -67,7 +78,7 @@ Slide-over overlay mounted on an existing `parent` so opening details preserves 
 ## `NewPanel(parent, rgb)`
 *Since minor 5*
 
-Creates a styled dark-and-gold container frame and returns its surface paint targets (`fill`, `edge`, `accent`) for use with `ApplySurface`. Optional `rgb` overrides the backdrop tint.
+Creates a styled dark-and-gold container frame and returns `frame, surface` (`fill`, `edge`, `SetEdgeColor(r, g, b)`) for use with `ApplySurface`. Optional `rgb` (`{r, g, b}` in `0..1`) overrides the backdrop tint.
 
 ---
 

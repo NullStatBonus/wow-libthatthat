@@ -1,6 +1,6 @@
 # Historical minor 1 evidence · surface and movement
 
-These measurements predate the [minor 3 integration contract](../INTEGRATION.md) and do not measure the new controls. See the [current verification](../../openspec/changes/complete-integration-kit/verification.md) for coverage and remaining gaps.
+These measurements predate the [minor 3 integration contract](../INTEGRATION.md) and do not measure the new controls. See the [current verification](../../openspec/changes/archive/2026-12-12-complete-integration-kit/verification.md) for coverage and remaining gaps.
 
 Offline fixtures only. No consumer edits, real addon gates or client runs. Source assumptions and base revisions are in [RESEARCH.md](RESEARCH.md). Rechecked all five manifest versions and base commits against local snapshots. Counts below are nonblank physical lines excluding full-line comments, inclusive ranges. They compare the selected original blocks with executable fixture adapters. Actual consumer lines changed are zero.
 

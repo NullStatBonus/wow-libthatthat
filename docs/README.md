@@ -2,7 +2,7 @@
 
 [Start from scratch](../skills/ltt-addon-quickstart/references/first-addon.md) · [Add to an existing addon](INTEGRATION.md) · [Work with an agent](AGENT-GUIDE.md) · [Offline browser examples](EXAMPLES.md)
 
-Use this handbook to pick the right LibThatThat (LTT) API for your player task and follow the path from prototype to verified ZIP. All guides target [v1.0.16](../CHANGELOG.md) (LibStub minor **16**) on Classic Era and WoW Forever.
+Use this handbook to pick the right LibThatThat (LTT) API for your player task and follow the path from prototype to verified ZIP. All guides target [v1.0.17](../CHANGELOG.md) (LibStub minor **17**) on Classic Era and WoW Forever.
 
 ## Pick your path
 

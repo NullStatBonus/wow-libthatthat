@@ -23,4 +23,4 @@ None. Keep the existing LibStub major and legacy routes.
 
 ## Impact
 
-Affects the embedded library, starter, packaging checks, fixture packages and guides. Keeps gameplay, protected input, eligibility and SavedVariables under addon ownership. M1 of the [UX foundation](../../../tasks/ux-foundation/todo.md#m1) depends on the baseline review.
+Affects the embedded library, starter, packaging checks, fixture packages and guides. Keeps gameplay, protected input, eligibility and SavedVariables under addon ownership. M1 of the [UX foundation](../../../../tasks/ux-foundation/todo.md#m1) depends on the baseline review.

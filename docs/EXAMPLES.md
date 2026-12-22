@@ -20,15 +20,15 @@ The local HTML studies below preserve earlier design explorations. Use the [auth
 
 ### Choices and tutorials
 
-Compare [SellThat and KeepThat choice cards](../choice-cards.html) locally. The proposed shared style is a browser mockup.
+Compare [SellThat and KeepThat choice cards](archive/mockups/choice-cards.html) locally. The proposed shared style is a browser mockup.
 
-Open [SellThat tutorials](../tutorials.html) locally. Choose Sell Your Bags, Buy to Vendor or Buy to Resell. Use Next and Finish in the tooltip, or click highlighted controls to advance the tour. Back, Skip and Restart are available, and Escape skips. These offline mockups use invented prices and a practice-only Check profit button. See [NewTutorial](INTEGRATION.md#tutorials) for the in-game API.
+Open [SellThat tutorials](archive/mockups/tutorials.html) locally. Choose Sell Your Bags, Buy to Vendor or Buy to Resell. Use Next and Finish in the tooltip, or click highlighted controls to advance the tour. Back, Skip and Restart are available, and Escape skips. These offline mockups use invented prices and a practice-only Check profit button. See [NewTutorial](INTEGRATION.md#tutorials) for the in-game API.
 
-Open [walkthrough.html](../walkthrough.html) directly in a browser. Compare three options per element, add notes, then use **Review & copy**. **Fill unanswered** keeps your existing votes. Paste the summary into chat. The preview runs offline and never changes game settings.
+Open [walkthrough.html](archive/mockups/walkthrough.html) directly in a browser. Compare three options per element, add notes, then use **Review & copy**. **Fill unanswered** keeps your existing votes. Paste the summary into chat. The preview runs offline and never changes game settings.
 
 ### Selected preview
 
-Open [preview.html](../preview.html) directly. **45 selections** jumps to a chosen treatment, and **Copy tweaks** gathers notes across the 31 scenes. The preview uses an offline snapshot that approximates in-game layout and progress with no game API calls, profile writes or connections to source folders.
+Open [preview.html](archive/mockups/preview.html) directly. **45 selections** jumps to a chosen treatment, and **Copy tweaks** gathers notes across the 31 scenes. The preview uses an offline snapshot that approximates in-game layout and progress with no game API calls, profile writes or connections to source folders.
 
 Choose any addon and press **Settings** to see a representative SellThat-style page. Strategy and notification styles use large explanatory buttons while other controls stay compact. Pages without implemented examples appear as muted labels. **Diagnostics** in Don’t Do That, **Copy item ID** in KeepThat Materials and **Export results** in CheckThat Summary preview the three copy formats.
 

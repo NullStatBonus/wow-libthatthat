@@ -1,6 +1,6 @@
 ## Why
 
-SellThat needs one report at several widths. Don’t Do That has a similar measured list and inspector. Both manage pooled rows and layout directly. [M5](../../../tasks/ux-foundation/todo.md#m5) tests the approved report on both clients.
+SellThat needs one report at several widths. Don’t Do That has a similar measured list and inspector. Both manage pooled rows and layout directly. [M5](../../../../tasks/ux-foundation/todo.md#m5) tests the approved report on both clients.
 
 ## What Changes
 
