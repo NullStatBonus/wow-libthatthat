@@ -1,6 +1,6 @@
 # Recipe: Safety Guards & High-Stakes Confirmations
 
-> **Proven in *Don't Do That*** · [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/#confirmation) · [UX Contract UX-1 & UX-2](../UX-CONTRACT.md) · [Sample Code](../../samples/DecisionCheck.lua)
+> **Proven in *Don't Do That*** · [Capabilities Showcase](https://nullstatbonus.github.io/ltt/#confirmation) · [UX Contract UX-1 & UX-2](../UX-CONTRACT.md) · [Sample Code](../../samples/DecisionCheck.lua)
 
 Use this pattern when your addon intercepts expensive or irreversible actions (trainer purchases, bulk vendor buys, clearing data) and needs one unambiguous confirmation with exact copper totals, stale-state invalidation, and clear severity banners.
 

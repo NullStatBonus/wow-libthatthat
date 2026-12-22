@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a shared capability or API addition for LibThatThat-1.0
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: Player task or problem
+      description: What is the player trying to do, and which current LTT API comes closest?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behavior
+      description: Describe what LTT should draw or manage and what stays owned by the host addon.
+    validations:
+      required: true
+
+  - type: textarea
+    id: fallback
+    attributes:
+      label: Current workaround or fallback
+      description: How does your addon handle this today or on older LTT minors?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: clients
+    attributes:
+      label: Target clients
+      options:
+        - label: Classic Era (11509)
+        - label: WoW Forever (16001)

@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "LibThatThat-1.0.lua"
-REF_DIR = ROOT / "docs" / "reference"
+REF_DIR = ROOT / "skills/ltt-addon-quickstart/references/api"
 DOC_FILES = (
     [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "docs" / "index.md"]
     + sorted((ROOT / "docs" / "guide").glob("*.md"))

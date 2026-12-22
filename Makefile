@@ -28,10 +28,6 @@ check-specs:
 samples:
 	python3 -B tests/packages.py build/samples
 
-.PHONY: pilot-keepthat
-pilot-keepthat: verify
-	python3 -B pilots/keepthat.py
-
 .PHONY: test-ace
 test-ace:
 	CT="$(CT)" python3 -B tests/ace.py "$(ACE_LIBS)"
@@ -63,6 +59,13 @@ ci: test-standard check-policy check-startup
 	CT="$(CT)" python3 -B tests/release_check.py --smoke
 	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	python3 tools/embed.py "$$d/embed" --revision "$$(git rev-parse HEAD)"
+
+# Cache the checksum-pinned Ace3 and Foundry archives that make ci uses offline.
+.PHONY: setup
+setup:
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	for preset in ace3 foundry; do python3 -B tools/starter.py Probe "$$d/$$preset" --preset $$preset; done
+	@for tool in luajit conftest "$(CT)"; do command -v "$$tool" >/dev/null || echo "make ci also needs $$tool"; done
 
 test-browser:
 	@set -e; for script in ux/browser quickstart/browser foundation/browser foundation/style foundation/settings foundation/tracker foundation/report foundation/decision; do \

@@ -6,13 +6,13 @@ Building an addon? Start with the [TrailKit walkthrough](../skills/ltt-addon-qui
 
 | Target | Evidence |
 |---|---|
-| `make test-standard` | LuaJIT contracts, frozen minors 1–15, compatible synthetic revisions and pinned sample installs |
-| `make test-ace ACE_LIBS="$ACE_LIBS"` | Real Ace3 settings, profile persistence and minor 8 through 15 → 16 → original rollback across both clients |
+| `make test-standard` | LuaJIT contracts, frozen minors 1–16, compatible synthetic revisions and pinned sample installs |
+| `make test-ace ACE_LIBS="$ACE_LIBS"` | Real Ace3 settings, profile persistence and minor 8 through 16 → 17 → original rollback across both clients |
 | `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
 
-[CheckThat cases](../tests/ct/test_embeds.lua) cover missing runtime CheckThat, reload, hidden surfaces, late text, stale clicks, combat, text edits and release. The copy test uses a small widget adapter over a fake-client EditBox. CheckThat dispatches key-down and key-up only, so the test invokes the installed Escape script directly. The optional [real AceGUI check](archive/RETROFIT.md#verification) exercises widget pooling separately. No in-game plan, player logs or CheckThat addon install are needed.
+[CheckThat cases](../tests/ct/test_embeds.lua) cover missing runtime CheckThat, reload, hidden surfaces, late text, stale clicks, combat, text edits and release. The copy test uses a small widget adapter over a fake-client EditBox. CheckThat dispatches key-down and key-up only, so the test invokes the installed Escape script directly. The optional real AceGUI check exercises widget pooling separately. No in-game plan, player logs or CheckThat addon install are needed.
 
 [Holdout observations](../tests/holdout/observe.lua) run in a fresh process without importing the standard fixtures or reading their results. [Rego](../policy/embed.rego) owns the expected traces for revision, duplicate registration, rendering, invalid inputs, transactions, copy selection, cleanup and side effects. The gate rejects missing or extra fields and malformed values. It verifies each intentional regression fails its designated rule using a temporary copy. Review trace changes with the contract. Never regenerate the expected policy from a candidate run. The holdout is separate and visible in this repository.
 
@@ -26,4 +26,4 @@ For an optional local consumer check, run `make test-consumers` with sibling clo
 
 [Release CI](../.github/workflows/verify.yml) checks out only LTT. It verifies the pinned CheckThat toolkit and upstream Ace3, then tests library behavior, browser interactions, both clients, rollback, two [generated starters](TOOLING.md), documentation examples and packaging.
 
-**Optional consumer verification** · In GitHub Actions select [Consumer verification](../.github/workflows/consumers.yml) → Run workflow. The default uses public hosts including a test-only Closest Vendor embed. The repository owner may select `sellthat` to run the private matrix and ten manifest inventories using `SELLTHAT_READ_ONLY_KEY`. Both modes exercise the CheckThat player addon, replay previous saved runs and reject a deliberately incorrect LibStub winner on each client. Consumer checks run only on request, independently of release CI. [Roadmap and evidence](../ROADMAP.md).
+**Optional consumer verification** · In GitHub Actions select [Consumer verification](../.github/workflows/consumers.yml) → Run workflow. The default uses public hosts including a test-only Closest Vendor embed. The repository owner may select `sellthat` to run the private matrix and ten manifest inventories using `SELLTHAT_READ_ONLY_KEY`. Both modes exercise the CheckThat player addon, replay previous saved runs and reject a deliberately incorrect LibStub winner on each client. Consumer checks run only on request, independently of release CI. See [roadmap and evidence](../ROADMAP.md).

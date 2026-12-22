@@ -2,7 +2,7 @@
 
 You can pick widgets yourself using the [player task recipes](../skills/ltt-addon-quickstart/references/player-tasks.md). When you want help tracing an existing addon, comparing APIs or drafting an interactive HTML preview, install the optional `ltt-addon-quickstart` skill in your development repository.
 
-The skill keeps all recipes, browser mockups and offline integration rules local to your workspace so an agent can give accurate v1.0.16 advice without guessing. Keep it out of the addon folder you zip for players.
+The skill keeps all recipes, browser mockups and offline integration rules local to your workspace so an agent can give accurate v1.0.17 advice without guessing. Keep it out of the addon folder you zip for players.
 
 ## Install the skill
 
@@ -15,7 +15,7 @@ mkdir -p .agents/skills
 test ! -e "$DEST" && test ! -L "$DEST" && cp -R "$LTT_DOCS/skills/ltt-addon-quickstart" "$DEST"
 ```
 
-Copy the entire `ltt-addon-quickstart` directory so the agent has [SKILL.md](../skills/ltt-addon-quickstart/SKILL.md), the Lua recipes and the offline browser examples. If `.agents/skills/ltt-addon-quickstart` already exists, diff the old copy before replacing it.
+Copy the entire `ltt-addon-quickstart` directory so the agent has [SKILL.md](../skills/ltt-addon-quickstart/SKILL.md), the [task guide](../skills/ltt-addon-quickstart/references/player-tasks.md), [Lua recipes](../skills/ltt-addon-quickstart/references/recipes.md), [styling limits](../skills/ltt-addon-quickstart/references/styling.md), [error reference](../skills/ltt-addon-quickstart/references/errors.md), API references, and the offline browser examples. If `.agents/skills/ltt-addon-quickstart` already exists, diff the old copy before replacing it.
 
 Start a fresh agent session in your addon repository. If your tool does not auto-discover `.agents/skills`, point the agent directly at `.agents/skills/ltt-addon-quickstart/SKILL.md` and the reference file for your task.
 
@@ -41,7 +41,7 @@ Before refactoring settings, profiles or custom frames, ask the agent for a read
 
 ```text
 $ltt-addon-quickstart Audit every entry point into Settings and Profiles.
-Compare source files, both TOC manifests and our staged ZIP against LTT 1.0.16.
+Compare source files, both TOC manifests and our staged ZIP against LTT 1.0.17.
 Cite exact files and symbols, and mark anything you cannot verify as unknown. No edits.
 ```
 

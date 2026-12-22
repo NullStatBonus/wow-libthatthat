@@ -1,0 +1,136 @@
+# API Reference: Decisions, Alerts & Tutorials
+
+All constructors use dot calls and return `controller` or `nil, reason`. See [errors.md](../errors.md) for every reason string.
+
+---
+
+## `NewConfirmation(parent)`
+*Since minor 6 · cross-addon single-slot lock, pinned `total` & `reasonFirst` since minor 17*
+
+Creates a modal high-stakes confirmation dialog sharing the single-question slot across all LTT addons, highlighting Cancel and re-checking eligibility before confirm.
+
+- **Arguments**: `parent` (required frame).
+- **Request fields (`Open(request)`)** (unknown keys are ignored; errors inside `confirm()` propagate after hide):
+  - `title` (`string`, required): Dialog title.
+  - `label` (`string`, required): Severity prefix shown in the inline status banner.
+  - `reason` (`string`, required): Warning/consequence explanation shown in the status banner.
+  - `confirmTitle` (`string`, required): Confirm button label.
+  - `confirm` (`function()`, required): Runs once after re-checking `canConfirm` on click.
+  - `summary` (`string`, required unless `reasonFirst = true`): Detailed description text.
+  - `reasonFirst` (`boolean`, default `false`): Places the warning banner above `summary` and allows `summary` to be omitted.
+  - `total` (`string`, default `nil`): Optional pinned summary/cost line above the footer buttons.
+  - `cancelTitle` (`string`, default `CANCEL`): Cancel button label.
+  - `cancel` (`function()`, default `nil`): Called if dismissed via Cancel, Escape, `Close()`, or hide.
+  - `canConfirm` (`function()`, default always ready): Returns `true` or `false, localizedReason` (turns banner to error tone and disables Confirm).
+- **Returns & controller**: `{frame, status, scroll, total, cancel, confirm, Open(request), Refresh(), Close()}`.
+- **Common reasons**: `parent`, `busy`, `hidden`, `request`, `size`, `cancelled`, `failed`, plus invalid request field names (`reasonFirst`, `title`, `summary`, `label`, `reason`, `confirmTitle`, `total`, `cancelTitle`).
+
+---
+
+## `NewToastQueue(parent, width, capacity, options)`
+*Since minor 10*
+
+Manages a timed queue of toasts on top of `NewToastStack` with entry glide, fade-out, waiting limit, scope cancellation, and lifecycle callbacks.
+
+- **Options (`options`)** (unknown keys are ignored; `Refresh(w)` asserts `stack.SetWidth` and `stack.Render`, so bad `w` or invalid `appearance()` values throw instead of returning `nil, reason`):
+  - `duration` (`number`, required, `>= 0.01`): Display lifetime in seconds per toast.
+  - `limit` (`number`, default `0`, integer `>= 0`): Maximum queued waiting items when live slots are full; overflow emits `"discard"` and returns `false`.
+  - `glide` (`number`, default `0`, `>= 0`): Entry horizontal glide duration in seconds.
+  - `fade` (`number`, default `0`, `>= 0`): Fade-out duration in seconds before expiry.
+  - `scope` (`function()`, default `nil`): Scope token; changes cancel all live and queued toasts.
+  - `appearance` (`function()`, default `{}`): Returns `{background?, text?, icon?, color?, scale?, accent?, titleFont?, subtitleFont?, titleColor?, subtitleColor?}`.
+  - `notify` (`function(item, event)`, default `nil`): Receives `"queue"`, `"show"`, `"expire"`, `"cancel"`, or `"discard"`.
+- **Toast item (`Push(item)`)**: `{text or title (required nonempty string), subtitle?, icon? (string or number >= 1), accent? ({r, g, b})}`.
+- **Returns & controller**: `{stack, clock, Push(item), Refresh(width?), Cancel()}` (`Refresh` returns stack height).
+- **Common reasons**: `queue`, `item`.
+
+---
+
+## `NewToastStack(parent, width, capacity)`
+*Since minor 3 · `color` & `scale` since minor 6*
+
+Creates a stateless stacked toast renderer (`width >= 120`, integer `capacity >= 1`) suited for live queues, settings previews, and `NewMove` placeholders.
+
+- **Arguments**: `parent` (required frame), `width` (`number >= 120`), `capacity` (integer `>= 1`).
+- **Render arguments (`Render(items, background, text, icon, style?)`)**:
+  - `items`: Array (length `<= capacity`) of `{text or title, subtitle?, icon?, accent?}`. Pass `{}` to clear.
+  - `background`, `text`, `icon`: Normalized opacities in `0..1`.
+  - `style`: Optional `{scale? (>= 0.001, width/scale >= 60), color? ({r, g, b}), accent? ({r, g, b}), titleFont?, subtitleFont?, titleColor? ({r, g, b}), subtitleColor? ({r, g, b})}`.
+- **Returns & controller**: `{rows, height, SetWidth(width), Render(items, background, text, icon, style?)}`.
+- **Common reasons**: `stack`, `width`, `style`, `item`.
+
+---
+
+## `NewSoundPicker(parent, options)`
+*Since minor 10*
+
+Creates a sound cue and optional audio-channel selector with an explicit Play test button and inline disabled/muted/failure feedback.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `get` (`function(key)`, required): Reads `"sound"` and (when `channels` is set) `"channel"`.
+  - `set` (`function(key, id)`, required): Writes `"sound"` or `"channel"`.
+  - `play` (`function(soundID, channel)`, required): Plays the selected sound; return `false, localizedReason` on playback failure.
+  - `sounds` (`table[]` | `function()`, default `{}`): Array or getter returning `{id, title, silent?, disabledReason?}[]`.
+  - `channels` (`table[]`, default `nil`): Optional `{id, title, disabledReason?}[]` for a volume-channel dropdown.
+  - `channel` (`string`, default `nil`): Fixed channel passed to `play` and `muted` when `channels` is omitted.
+  - `muted` (`function(channel)`, default `nil`): Returns a reason string when the channel is muted.
+  - `disabled` (`function()`, default `nil`): Returns a reason string or `true` when sound selection is disabled.
+  - `scope` (`function()`, default `nil`): Scope token guarding Play and dropdown clicks.
+  - `reflow` (`function()`, default `nil`): Called after state or height changes.
+  - `strings` (`table`, default English fallbacks): Optional localized keys `{sound, channel, play, empty, missing, silent, missingChannel, failed, disabled}`.
+- **Returns & controller**: `{frame, sound, channel?, button, play, reason, Refresh(width?)}` (`Refresh` requires `width >= 64` and returns height).
+- **Common reasons**: `sound`, `width`.
+
+---
+
+## `NewNotificationPreview(parent, options)`
+*Since minor 6 · `appearance(sample)` since minor 10 · `showAudio` / `previewTitle` / `previewWidth` / `actions` since minor 17*
+
+Creates an alert settings panel combining a live `NewToastStack` sample preview, optional sample switcher, optional `NewSoundPicker`, and preview/custom action buttons.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `samples` (`table[]`, required): Nonempty array of toast items `{id, title, text?, subtitle?, icon?, accent?}`. Shows a sample dropdown when `#samples > 1`.
+  - `sounds` (`table[]` | `function()`, required): Sound list or getter passed to `NewSoundPicker` (when table, must be empty or valid entries).
+  - `get` (`function(key)`, required): Reads `"enabled"`, `"sound"`, and (if `channels`) `"channel"`.
+  - `set` (`function(key, value)`, required): Writes `"enabled"`, `"sound"`, or `"channel"`.
+  - `play` (`function(soundID, channel)`, required): Sound test callback forwarded to `NewSoundPicker`.
+  - `preview` (`function(sample)`, required): Called when the Preview button is clicked.
+  - `showAudio` (`boolean`, default `true`): Pass `false` to omit the enable checkbox and `NewSoundPicker`.
+  - `channels` (`table[]`, default `nil`) & `channel` (`string`, default `nil`) & `muted` (`function(channel)`, default `nil`): Forwarded to `NewSoundPicker`.
+  - `appearance` (`function(sample)`, default `{}`): Returns toast style table `{background?, text?, icon?, scale?, color?, accent?, titleFont?, subtitleFont?, titleColor?, subtitleColor?}`.
+  - `previewTitle` (`string`, default `nil`): Wraps the toast preview in a framed preview stage with this caption.
+  - `previewWidth` (`number`, default full width, `>= 120`): Caps preview toast width (scaled by `style.scale`).
+  - `actions` (`table[]`, default `nil`): Additional action buttons `{title, run, disabled?}` placed alongside the Preview button.
+  - `reflow` (`function()`, default `nil`): Called when child audio rows change height.
+  - `scope` (`function()`, default `nil`): Scope token forwarded to rows, sound picker, and buttons.
+  - `strings` (`table`, default English fallbacks): Localized labels `{sample, enabled, muted, preview}` plus `NewSoundPicker` strings.
+- **Returns & controller**: `{frame, rows, stack, preview, actions, audio?, play?, Refresh(width?)}` (`Refresh` returns height).
+- **Common reasons**: `notifications`, `actions`, `style`, `width`, `stack`, `item`.
+
+---
+
+## `NewActionMenu(parent)`
+*Since minor 6 · `keepOpen` since minor 15 · `SetOpacity` since minor 17*
+
+Creates a screen-clamped, scrollable popup menu mounted on `UIParent` (`FULLSCREEN_DIALOG` strata) with arrow-key, Enter/Space, and Escape navigation outside combat.
+
+- **Arguments**: `parent` (required frame; hiding `parent` closes the menu).
+- **Open arguments (`Open(anchor, entries, callback, width?, keepOpen?, restore?)`)**:
+  - `anchor` (visible frame), `entries` (nonempty array of `{id, title, section?, mark? ("radio" | "check"), checked? (boolean | function(id)), disabledReason? (string | boolean | function(id))}`), `callback` (`function(id)`), `width` (`number >= 1`, clamped to `[160, screenWidth - 12]`, default `220`), `keepOpen` (`boolean`, keeps menu open and re-renders after click), `restore` (`function()`, called on Escape).
+- **Returns & controller**: `{frame, buttons, scroll, Open(...), Close(), SetOpacity(background, text, icon, edge)}`.
+- **Common reasons**: `parent`, `hidden`, `restore`, `menu`, `section`, `opacity`.
+
+---
+
+## `NewTutorial(parent, width, steps, strings, onStep, onClose)`
+*Since minor 4*
+
+Creates an anchored step-by-step tutorial callout with a mouse-transparent highlight outline around each step's target frame.
+
+- **Arguments & `strings`**:
+  - `parent` (required frame), `width` (`number >= 300`).
+  - `steps` (`table[]`, required, nonempty): `{id (unique), target (frame/region with GetPoint), title, text, side? ("LEFT" | "RIGHT" | "TOP" | "BOTTOM", default "BOTTOM"), action? (boolean; hides Next until host calls Advance(id))}`.
+  - `strings` (`table`, required; unknown keys ignored): Required nonempty labels `back`, `skip`, `next`, `finish`.
+  - `onStep` (`function(stepID, index)`, default `nil`), `onClose` (`function(completed, stepID)`, default `nil`).
+- **Returns & controller**: `{frame, buttons = {skip, back, next}, Start(), Back(), Next(), Skip(), Advance(id)}`.
+- **Common reasons**: `tutorial`, `step`, plus missing `strings` key names (`back`, `skip`, `next`, `finish`).

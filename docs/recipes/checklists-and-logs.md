@@ -1,6 +1,6 @@
 # Recipe: Interactive Checklists, Diagnostics & Logs
 
-> **Proven in *CheckThat*** · [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/#trackers) · [Sample Code](../../samples/TrackerCheck.lua)
+> **Proven in *CheckThat*** · [Capabilities Showcase](https://nullstatbonus.github.io/ltt/#trackers) · [Sample Code](../../samples/TrackerCheck.lua)
 
 Use this pattern when your addon manages structured step lists (test plans, attunement/quest checklists, raid prep), records structured local debug logs with `/log` slash commands, and lets players copy sanitized diagnostics or inspect library versions.
 
@@ -35,7 +35,7 @@ function ns.BuildChecklist(parent)
     tracker = assert(lib.NewTracker(parent, {
         rowHeight = 20,
         search = false,
-        expandIcon = "chevron", -- "box" | "chevron" | "folder"
+        expandIcon = "chevron", -- "box" | "plain" | "chevron" | "folder"
         items = function()
             local rows = {{
                 id = "step1",
@@ -117,7 +117,7 @@ function ns.OpenDiagnosticsCopy(redactedLog)
         }))
     end
 
-    local payload = redactedLog .. "\n\n" .. lib.VersionReport(ns.LTTPins)
+    local payload = redactedLog .. "\n\n" .. lib.VersionReport(ns.LibThatThatPins)
     return copyWin.Show("diagnostics", L.Diagnostics, payload, L.PressCtrlC)
 end
 ```
@@ -126,7 +126,7 @@ end
 
 ## Customization knobs
 
-- **Disclosure icon styles**: Switch `expandIcon` between `"box"` (boxed +/-), `"chevron"` (rotating arrow), and `"folder"` (gold folder).
+- **Disclosure icon styles**: Switch `expandIcon` between `"box"` (boxed +/-), `"plain"` (unboxed +/-), `"chevron"` (rotating arrow), and `"folder"` (gold folder).
 - **Paged checklists**: Supply `page = function(dir) ... return true end` on `NewTracker` so mouse-wheel scrolling at the top/bottom edge advances pages cleanly.
 - **Inline live history or paste validation**: Use `NewMultiline(parent, {mode = "history", get = readLog})` for a live embedded log box, or `mode = "paste"` to preview and validate imported text before committing.
 

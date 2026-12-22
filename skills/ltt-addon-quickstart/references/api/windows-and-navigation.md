@@ -1,0 +1,199 @@
+# API Reference: Windows & Navigation
+
+All constructors use dot calls and return `controller` or `nil, reason`. See [errors.md](../errors.md) for every reason string. Resolve exports at use time with `ns.LTTProvider(minMinor, ...)`.
+
+---
+
+## `NewSettingsWindow(host)`
+*Since minor 5 · `native = true` since minor 17 · `recovery` / `OnLeave` / `Guard` since minor 10 · `NewSearch` / `Reveal` / `Back` since minor 15*
+
+Creates the main settings window with a left navigation rail (switching to a dropdown below `580x410`), header actions, page body, and Escape dismissal.
+
+- **Options (`host`)** (unknown keys are ignored; errors inside `buildWindow` are caught and returned as `nil, reason`):
+  - `app` (`string`, required): Addon app name. Required for AceConfig lookup when `native` is falsy.
+  - `title` (`string`, required): Window title text.
+  - `pages` (`table[]`, required): Dense array of page descriptors with unique `id` and nonempty `title`. Optional page fields: `group` (`string`), `help` (`string`), `sub` (`boolean`, indents nav entry between first page and Addon section), `render(body, width, view, availableHeight)` (`function`, returns nonnegative height), `path` (`string[]`, AceConfig group path), `legacy` (`boolean`, delegates via `fallback`), `cards` (`{id, title, description}[]`, replaces Ace toggle rows with choice cards), `targets` (`{id, title, aliases?, resolve?, path?, disabled?, expand?}[]`, searchable reveal targets).
+  - `native` (`boolean`, default `false`): When `true`, renders pages directly without AceGUI, AceConfig, or AceDBOptions; every page must provide `render` and omit `legacy`.
+  - `pageOrder` (`"given"` | `nil`, default `nil`): Omit to order `home` first, feature pages next, then `advanced`, `profiles`, `about` under the Addon section (`home` required). Pass `"given"` to keep input order without requiring `home`.
+  - `addonTitle` (`string`, default from `profiles`/`about`/`advanced` `.group` or `"Addon"`): Section heading for the Addon group.
+  - `personalProfiles` (`boolean`, default `nil`): When `true`, `NewProfilesPage` shows friendlier personal profile display names.
+  - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Button palette inherited by child LTT controls.
+  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style (`24x24` `×` or `UIPanelCloseButton`).
+  - `formLayout` (`table`, default `{}`): Optional `{headings = "rule", actions = "flow", maxWidth = number >= 120}` inherited by `NewFormPage`, `NewProfilesPage`, and nested `NewForm` instances.
+  - `recovery` (`table`, default `nil`; native mode enables default recovery `{}`): Optional `{retry = string, message = function(id, title, reason), report = function(id, phase, reason)}` for inline page-failure recovery.
+  - `fallback` (`function(id, reason)`, default `nil`): Called for non-native legacy/failed pages (never called for Profiles routes).
+  - `parent` (`frame`, default `UIParent`): Parent frame.
+  - `width` (`number`, default `940`): Initial width, clamped to `[340, screenWidth - 32]`.
+  - `height` (`number`, default `620`): Initial height, clamped to `[270, screenHeight - 32]`.
+  - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`): Panel backdrop color (`0..1`).
+  - `icon` (`string` | `number`, default coin icon): Header emblem texture.
+  - `scope` (`function()`, default `nil`): Returns live header subtitle text.
+  - `undo`, `guide` (`table`, default `nil`): Optional header action buttons `{title, run, enabled?}`.
+- **Returns & controller**: Returns `view` with fields `frame`, `surface` (`fill`, `edge`, `SetEdgeColor`, `icon`, `accent`, `text`), `id`, `close`, `pageOrder`, `firstPage`, `personalProfiles`, `formLayout`, and dynamic fields `picker`, `pane`, `status`, `highlight`, `collection`, `profiles`, `form`, `tabs`.
+  - Methods: `Open(id?)`, `Select(id, phase?)`, `Close()`, `Refresh()`, `HasPage(id)`, `ScrollToTop()`, `OnLeave(fn, key?)` (throws if `fn` is not a function), `Guard(fn)`, `NewSearch(parent, options?)` (`options`: `{empty?, searchDelay?, unavailable?(reason)}`), `Reveal(id, key, restore?)`, `Back()`, `Retry()`.
+- **Common reasons**: `settings`, `closeStyle`, `buttonStyle`, `pageOrder`, `personalProfiles`, `formLayout`, `home`, `addonTitle`, `guide`, `undo`, `recovery`, `fallback`, `native`, `Ace3`, `path`, `targets`, `target`, `alias`, `render`, `renderer`, `cards`, `unregistered app`, `busy`, `back`, `hidden`, `disabled`, `layout`, `search`, `page`, `NewProfilesPage required`.
+
+---
+
+## `NewSettingsLauncher(window, options)`
+*Since minor 17*
+
+Registers a Blizzard Game Settings → AddOns category (and optional subcategories) that opens an existing `NewSettingsWindow`.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `app` (`string`, required): Unique app key used to deduplicate published categories across reloads of the launcher.
+  - `title` (`string`, required): Root category title in Game Settings.
+  - `action` (`string`, required): Default button caption inside the Game Settings canvas.
+  - `categories` (`table[]`, default `{{id = window.firstPage or "home", title = options.title}}`): Dense array of `{id, title, key?, action?}`. Every `id` must exist in `window.HasPage(id)`. `key` defaults to `id`; `action` overrides the button caption. Ordered using `window.pageOrder`; when `window.pageOrder` is nil, `home` must be first.
+  - `open` (`function(pageID)`, default `window.Open`): Custom opener called when the player activates a category button.
+- **Returns & controller**: Returns `view` with methods `Activate(key)`, `Focus(key)`, `Release()`.
+- **Common reasons**: `launcher`, `categories`, `home`, `busy`, `publish`, `conflict`, `category`, `unavailable`, `combat`, `pending`.
+
+---
+
+## `NewWindow(host)`
+*Since minor 6 · `primary` / `FocusAction` / `BlurAction` since minor 14 · `decision = true` since minor 17*
+
+Creates a standalone movable, resizable window with a title bar, Close button, scrollable body, optional status line, and fixed action footer.
+
+- **Options (`host`)** (unknown keys are ignored; bad `rgb` throws `"panel"`, non-number `width`/`height` throws at construction, and non-function `status`/`closed`/`actions[i].disabled` throws when invoked):
+  - `title` (`string`, required): Window heading text.
+  - `render` (`function(body, width, view, availableHeight)`, required): Lays out body children and returns total content height.
+  - `actions` (`table[]`, default `nil`): Footer buttons `{title, run(view), disabled?, primary?, emphasis?, settings?}`. At most one `primary = true`. `emphasis` accepts `"secondary"` and cannot combine with `primary`. `settings = true` draws a `28x28` gear icon with hover tooltip `title` and cannot combine with `primary` or `emphasis`.
+  - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Button palette inherited by child controls.
+  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style.
+  - `compactActions` (`boolean`, default `true`): Uses natural button widths (`<= 228`); pass `false` to stretch buttons evenly across the footer row.
+  - `decision` (`boolean`, default `false`): Reserves the single-question slot across all LTT addons (`FULLSCREEN_DIALOG` strata). `Open` returns `nil, "busy"` while another decision or confirmation is open, and `Refresh` catches render errors and returns `nil, "failed"`.
+  - `minHeight` (`number`, default `270`, must be `>= 120`): Minimum window height; also grows the window if wrapped footer rows leave less than 86 units above them.
+  - `status` (`function()`, default `nil`): Returns one-line status text shown above the footer.
+  - `closed` (`function(view)`, default `nil`): Called when the window hides.
+  - `parent` (`frame`, default `UIParent`), `width` (`number`, default `940`, min `340`), `height` (`number`, default `620`), `rgb` (`{r, g, b}`, default panel charcoal).
+- **Returns & controller**: Returns `view` with fields `frame`, `surface`, `scroll`, `body`, `status`, `buttons`, `close`.
+  - Methods: `Open(restoreFocus?)` (returns `true` or `nil, reason` when `decision = true`), `Refresh()`, `Close()`, `FocusAction(index)`, `BlurAction()`.
+- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `actions`, `compactActions`, `action`, `primary`, `settings`, `emphasis`, `decision`, `minHeight`, `focus`, `busy`, `hidden`, `failed`.
+
+---
+
+## `NewCompanionWindow(host, options)`
+*Since minor 4 · bounded scrolling since minor 6*
+
+Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching its visibility and scale and coordinating space with other LTT companions on the same host.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `title` (`string`, required): Panel heading text.
+  - `width` (`number`, required, `>= 320`): Panel width.
+  - `height` (`number`, required, `>= 120`): Maximum panel height (capped to host/screen height; content region must remain `>= 48`).
+  - `background` (`number`, default `0.96`, `0..1`): Backdrop opacity.
+  - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Inherited button palette.
+  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style.
+  - `scroll` (`boolean`, default `false`): Mounts a `ScrollFrame` inside the content area.
+  - `scrollStep` (`number`, default `nil`, `>= 1`): Sets `scroll.scrollStep`; requires `scroll = true`.
+  - `headerHeight` (`number`, default `nil`, `>= 1`): Reserves a fixed header frame above content.
+  - `detailHeight` (`number`, default `nil`, `>= 1`): Reserves a fixed detail frame above footer status/actions.
+  - `status` (`boolean`, default `false`): Adds a single-line status `FontString` in the footer.
+  - `tabs` (`{id, title}[]`, default `nil`): Top tab buttons (inner width must fit `96 * #tabs - 8`). Requires `onTab`.
+  - `onTab` (`function(id)`, required when `tabs` is set): Called when the player selects another tab.
+  - `onPage` (`function(page)`, default `nil`): Adds `<` / `>` footer paging controls and calls `onPage` on page change.
+  - `onClose` (`function()`, default `nil`): Called when the Close button hides the panel.
+  - `settings` (`{title, run}`, default `nil`): Adds a `24x24` gear button left of Close.
+  - `actions` (`{id, title, run}[]`, default `nil`): Footer action bar built via `NewActions`.
+- **Returns & controller**: Returns `view` with fields `frame`, `width`, `height`, `title`, `titleWidth`, `close`, `cycle`, `content`, plus optional `settings`, `tabs`, `tab`, `header`, `scroll`, `detail`, `status`, `previous`, `next`, `page`, `pages`, `actions`.
+  - Methods: `Open()`, `Close()`, `Refresh()`, `SetBackground(alpha)`, `Select(id)` (when `tabs`), `SetContentHeight(h)` (when `scroll`), `SetPages(page, total)` (when `onPage`), `fit(limit)`.
+- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `scrollStep`, `background`, `settings`, `onClose`, `tabs`, `actions`, `header`, `detail`, `page`, `height`.
+
+---
+
+## `NewDrawer(parent, options)`
+*Since minor 7*
+
+Mounts a slide-over or split-pane detail surface on `parent` so opening details keeps the underlying list scroll position and filters intact.
+
+- **Options (`options`)** (unknown keys are ignored; errors inside `render` propagate from `Open`, and non-function `closed` throws on hide):
+  - `back` (`string`, required): Localized Back button label.
+  - `render` (`function(body, width, id, view)`, required): Lays out drawer content and returns nonnegative height.
+  - `closed` (`function(id)`, default `nil`): Called after the drawer hides with the closed `id`.
+  - `sideWidth` (`number`, default `nil`, `>= 200`): Anchors the drawer on the right at `sideWidth` when `parent` is wide and tall enough; falls back to full overlay otherwise.
+  - `minListWidth` (`number`, default `360`, `>= 100`): Minimum remaining list width needed to keep split mode (`parentWidth >= sideWidth + 8 + minListWidth`).
+  - `minHeight` (`number`, default `300`, `>= 100`): Minimum `parent` height needed to keep split mode.
+- **Returns & controller**: Returns `view` with fields `frame`, `scroll`, `body`, `back`.
+  - Methods: `Open(id, title, restoreFocus?)`, `Refresh()`, `Close()`, `AvailableWidth()` (returns `listWidth, isSplit`).
+- **Common reasons**: `drawer`, `size`, `busy`, `height`.
+
+---
+
+## `NewPanel(parent, rgb)`
+*Since minor 5*
+
+Creates a dark-and-gold bordered container frame paired with a surface target table for `ApplySurface`.
+
+- **Arguments**: `parent` (required frame), `rgb` (optional `{r, g, b}` with values in `0..1`, default `{0.055, 0.059, 0.067}`).
+- **Returns**: `frame, surface` where `surface` has `fill` (`Texture`), `edge(alpha, visible)`, and `SetEdgeColor(r, g, b)` (returns `true` or `nil, "color"`).
+- **Common reasons**: `panel`, `color`.
+
+---
+
+## `NewCloseButton(parent, options)`
+*Since minor 17*
+
+Creates LTT's standard Close button anchored to `parent`'s top-right corner with a localized Close hover tooltip.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `onClose` (`function()`, required): Called on click.
+  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): `24x24` `×` button or `UIPanelCloseButton`.
+  - `inset` (`number`, default `4`): Offset in units from `TOPRIGHT` (`-inset, -inset`). Must be finite.
+- **Returns**: The created WoW `Button` frame directly (`parent` cannot be `UIParent` and must support `GetFrameLevel` and `HookScript`).
+- **Common reasons**: `close`.
+
+---
+
+## `NewActions(parent, width, actions)`
+*Since minor 3*
+
+Renders a right-aligned horizontal row of action buttons with 8-unit gaps inside `width`.
+
+- **Arguments**: `parent` (required frame), `width` (`number`, must be `>= 96` and `>= 96 * #actions - 8`), `actions` (nonempty array of `{id, title, run}`, unique `id`, nonempty `title`, function `run`).
+- **Returns**: `{buttons = {[id] = button}, height = 28}`.
+- **Common reasons**: `actions`, `action`.
+
+---
+
+## `NewFeaturePage(entries, pins, strings)`
+*Since minor 5*
+
+Builds a page `render` function displaying clickable feature/integration link cards and an optional `NewAbout` diagnostics block.
+
+- **Arguments**:
+  - `entries` (`table[]`, required): Array of `{id, title, description, run?, enabled?, status?}` (empty `{}` is allowed only when `pins` and `strings.copyTitle` + `strings.onCopy` are supplied).
+  - `pins` (`table[]`, default `nil`): Library pins forwarded to `NewAbout`.
+  - `strings` (`table`, default `nil`): Localized strings forwarded to `NewAbout`. Including `copyTitle` and `onCopy` switches to compact About+Copy layout; invalid `pins`/`strings` throw at first render because `NewAbout` is wrapped in `assert`.
+- **Returns**: `render(body, width, view)` returning `height` (and `about.copyControl` as second value in compact copy mode).
+- **Common reasons**: `copy`, `features`.
+
+---
+
+## `IntegrationPages(title, providers, options)`
+*Since minor 6 · `options.direct` since minor 17*
+
+Generates an optional Integrations overview page plus one child page per provider for `NewSettingsWindow`.
+
+- **Arguments**:
+  - `title` (`string`, required): Group heading and overview page title.
+  - `providers` (`table[]`, required): Array of `{id, title, description, status?, disabled?, help?, render?, path?, legacy?}`. Returns `{}` when empty. Child page IDs become `"integrations/" .. provider.id`; `path` defaults to `{"integrations", provider.id}`.
+  - `options` (`table`, default `nil`; unknown keys are ignored):
+    - `direct` (`boolean`, required if `options` is passed, default `false`): When `true`, omits the overview page and leaves provider pages unindented while keeping `"integrations/" .. id` IDs.
+- **Returns**: Dense array of page descriptors for `NewSettingsWindow`.
+- **Common reasons**: `providers`.
+
+---
+
+## `NewSettings(parent, width, pages, order)`
+*Since minor 3 (legacy fixed helper)*
+
+Creates a fixed-width tabbed settings frame (`width >= 400`); prefer `NewSettingsWindow({native = true})` for new addons.
+
+- **Arguments**:
+  - `parent` (required frame), `width` (`number`, `>= 400`).
+  - `pages` (`table[]`, required): Nonempty array of `{id, title, scope}` with unique `id` and nonempty `title` and `scope`.
+  - `order` (`"given"` | `nil`, default `nil`): Pass `"given"` to keep input page order instead of moving `home`, `advanced`, `profiles`, `about` to reserved slots.
+- **Returns & controller**: `{content = {[id] = frame}, width = width - 192, tree, Select(id)}`.
+- **Common reasons**: `pageOrder`, `settings`, `page`.

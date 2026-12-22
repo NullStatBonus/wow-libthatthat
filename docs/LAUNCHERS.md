@@ -27,15 +27,21 @@ Set `app` to a stable, addon-specific name. The player sees `title` as the paren
 
 ## Parent and children
 
-To add subcategories, put this array in the same options table **before the first registration**. Every entry must point to a non-legacy page in the same window. Use `window.HasPage(id)` to check a route. Your Profiles page still uses [the shared descriptor](PROFILES.md).
+To add subcategories, pass `categories` in the same options table **before the first registration**. Every entry must point to a non-legacy page in the same window. Use `window.HasPage(id)` to check a route. Your Profiles page still uses [the shared descriptor](PROFILES.md).
 
 ```lua
-categories = {
-    {id="home",      key="TrailKit_parent", title=L.Home},
-    {id="materials", key="TrailKit Browse", title=L.Materials, action=L.OpenMaterials},
-    {id="profiles",  key="TrailKit_profiles", title=L.Profiles},
-    {id="about",     key="TrailKit_about", title=L.About},
-},
+local launcher, reason = lib.NewSettingsLauncher(window, {
+    app = "TrailKit",
+    title = L.Title,
+    action = L.OpenSettings,
+    open = openSettings,
+    categories = {
+        {id="home",      key="TrailKit_parent", title=L.Home},
+        {id="materials", key="TrailKit Browse", title=L.Materials, action=L.OpenMaterials},
+        {id="profiles",  key="TrailKit_profiles", title=L.Profiles},
+        {id="about",     key="TrailKit_about", title=L.About},
+    },
+})
 ```
 
 - `id` selects the page. `key` identifies the launcher inside this app and defaults to `id`. Keep both unique. A key can preserve a previous app name without registering another options table.

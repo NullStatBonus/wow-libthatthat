@@ -23,7 +23,9 @@ Expect one choice per player task, the supporting evidence, callback and ownersh
 
 ## Review before coding
 
-1. Complete the [audit](player-tasks.md#audit-first). Check the [UX contract](https://github.com/NullStatBonus/wow-libthatthat/blob/7972b4f810c4d2cb2d15b9388f729ea57778a6a2/docs/UX-CONTRACT.md) and [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50). Record findings and any unknowns.
+The browser mock and approval wait apply only to visual changes the owner has not already specified.
+
+1. Complete the [audit](player-tasks.md#audit-first). Check the [UX contract](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/docs/UX-CONTRACT.md) and [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50). Record findings and any unknowns.
 2. After authorization to prototype, copy [review.html](../assets/review.html) outside the addon. From the installed skill use `cp .agents/skills/ltt-addon-quickstart/assets/review.html ./trail-review.html`. Keep the affected task, edit its sample data and handlers, and make every visible control work with fictional data. Simulate any write, transaction or protected action locally.
 3. Open `trail-review.html` in a browser by double-clicking it or running `open ./trail-review.html` on macOS. Try a click, Tab, Enter, Escape and typing in another field. Exercise success, empty, invalid, unavailable and cancelled states at widths 340, 580 and 940 and a short height. For example, choose Scan, advance from unknown to known counts and cancel. Check that the meter disappears.
 4. Ask the owner to approve the exact file revision, states and changes. Record explicit approval in the authorized issue or PR. **Wait before implementing visual changes.** Reopen material changes for review. This example and offline tests alone grant no approval.
@@ -32,30 +34,57 @@ Expect one choice per player task, the supporting evidence, callback and ownersh
 
 **Remember a preference per profile.** The generated Home page includes a working Show greeting toggle. Toggle it on, create a second profile, check that it starts off and switch back. Cancel Reset, reload, then verify the original preference. The default needs no service choice or handwritten profile code.
 
-Use Git, Python 3.9+, LuaJIT, a fresh working folder and [CheckThat 1.5.0](https://github.com/NullStatBonus/wow-checkthat/tree/806f51ec482719320e281de100aca0445d0fbcfd) with its Python environment and both UI sources prepared. See [the pinned CI setup](https://github.com/NullStatBonus/wow-libthatthat/blob/7972b4f810c4d2cb2d15b9388f729ea57778a6a2/.github/workflows/verify.yml) for exact sources, Ace modules, licenses and `CT_UI_SOURCE_ERA` / `CT_UI_SOURCE_FOREVER`. The commands use a POSIX shell. Set absolute paths, including the executable in `CT`. Access to the private LTT source is required. No development tools ship to players.
+Use Git, Python 3.9+, LuaJIT, a fresh working folder and [CheckThat 1.5.0](https://github.com/NullStatBonus/wow-checkthat/tree/806f51ec482719320e281de100aca0445d0fbcfd) with its Python environment and both UI sources prepared. See [the pinned CI setup](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/.github/workflows/verify.yml) for exact sources, Ace modules, licenses and `CT_UI_SOURCE_ERA` / `CT_UI_SOURCE_FOREVER`. The commands use a POSIX shell. Set absolute paths, including the executable in `CT`. No development tools ship to players.
 
 Use an isolated checkout of the approved 1.0.17 build or its verified successor. Pin the full reviewed commit. The starter defaults to native startup and fetches only checksum-pinned archives. Set `LTT` and `CT` to absolute paths. Start in a blank workspace. Stop if a command fails.
 
 ```sh
 LTT=/absolute/path/to/reviewed/wow-libthatthat
 CT=/absolute/path/to/ct
-PIN=7972b4f810c4d2cb2d15b9388f729ea57778a6a2
+git -C "$LTT" checkout v1.0.17
+PIN="$(git -C "$LTT" rev-parse v1.0.17^{commit})"
 test "$(git -C "$LTT" rev-parse HEAD)" = "$PIN" || exit 1
 OUT="$PWD/TrailKitProject"
 python3 "$LTT/tools/starter.py" TrailKit "$OUT" --revision "$PIN"
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/TrailKit.zip"
-"$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source
+"$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source --confidence
 ```
+
+Starter flags for local or offline builds:
+
+- `--offline`: require local dependencies instead of downloading archives.
+- `--cache DIR`: directory for cached dependency archives (defaults to `LTT_CACHE` or `build/starter-cache`).
+- `--ace DIR`: local pinned Ace3 source directory instead of a cached download.
+- `--foundry ZIP`: local pinned Foundry release ZIP for `--preset foundry`.
 
 Expect a single installable `TrailKit/` folder, `TrailKit_Vanilla.toc` and `TrailKit_Camelot.toc`, a ZIP and separate tests. CheckThat should pass the generated tests **on both clients** using simulated frames. The starter has a visible settings window already. To add another approved task, copy its [recipe](player-tasks.md) into `TrailKit/Main.lua`. Bind it to the approved host action. Add strings to `Locales.lua` and checks under `tests/`. Re-run CheckThat, package into a **new** ZIP and verify the final bytes.
 
 ```sh
-"$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source
+"$CT" test "$OUT/TrailKit" --tests "$OUT/tests" --client both --strict --ui-source --confidence
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --package "$OUT/review.zip"
 python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/review.zip"
 ```
 
-**Existing addon?** Skip generation. Follow [embedding and inventory](https://github.com/NullStatBonus/wow-libthatthat/blob/7972b4f810c4d2cb2d15b9388f729ea57778a6a2/docs/TOOLING.md) and the [load order](https://github.com/NullStatBonus/wow-libthatthat/blob/7972b4f810c4d2cb2d15b9388f729ea57778a6a2/docs/INTEGRATION.md). Stage `python3 "$LTT/tools/embed.py" new-stage --revision "$PIN"`. For an existing Ace host add `--ace` with the path to its audited libraries. Preserve the host's single LibStub, Ace3 modules, licenses, localized strings, both manifests, version pins, diagnostics, profile handlers and data. Verify the actual packaged addon. Try it alone and with older and newer providers in both load orders.
+**Existing addon?** Skip generation. Stage `python3 "$LTT/tools/embed.py" new-stage --revision "$PIN"`. For an existing Ace host add `--ace` with the path to its audited libraries. `embed.py` creates `new-stage/` (it refuses to overwrite an existing directory and never edits your addon) and stages four files: `Libs/LibStub/LibStub.lua`, `Libs/LibThatThat-1.0/LibThatThat-1.0.lua`, `Libs/LibThatThat-1.0/LICENSE`, and `Libs/LibThatThat-1.0/Versions.lua`. Copy those staged files into your addon's `Libs/` directory, keeping your existing `Libs/LibStub/LibStub.lua` if you already ship a compatible LibStub minor 2. The staged `Libs/LibThatThat-1.0/Versions.lua` defines `ns.LTTProvider`, which every recipe uses, so it must load before your addon's files.
+
+Load order is identical in both manifests, with `## Interface: 11509` in `Name_Vanilla.toc` and `## Interface: 16001` in `Name_Camelot.toc`:
+
+```text
+# Name_Vanilla.toc (use ## Interface: 16001 in Name_Camelot.toc)
+## Interface: 11509
+## Title: Name
+## Notes: Short addon summary
+## Version: 0.1.0
+## SavedVariables: NameDB
+
+Libs/LibStub/LibStub.lua
+Libs/LibThatThat-1.0/LibThatThat-1.0.lua
+Libs/LibThatThat-1.0/Versions.lua
+Locales.lua
+Main.lua
+```
+
+Preserve the host's single LibStub, Ace3 modules, licenses, localized strings, both manifests, version pins, diagnostics, profile handlers and data. Verify the actual packaged addon with `tools/inventory.py`. Try it alone and with older and newer providers in both load orders. See [embedding and inventory](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/docs/TOOLING.md) and [load order](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/docs/INTEGRATION.md) for extra options.
 
 ## Temporary tracker
 
@@ -65,12 +94,30 @@ python3 "$LTT/tools/inventory.py" "$OUT/TrailKit" --verify "$OUT/review.zip"
 TRACK="$PWD/ClothKitProject"
 python3 "$LTT/tools/starter.py" ClothKit "$TRACK" --revision "$PIN" --tracker
 python3 "$LTT/tools/inventory.py" "$TRACK/ClothKit" --verify "$TRACK/ClothKit.zip"
-"$CT" test "$TRACK/ClothKit" --tests "$TRACK/tests" --client both --strict --ui-source
+"$CT" test "$TRACK/ClothKit" --tests "$TRACK/tests" --client both --strict --ui-source --confidence
 ```
 
 Expect a visible Linen cloth row, no stored settings and no idle keyboard capture. Disable and re-enable it. The same row must return. Adapt `items` and `select` in the generated `Main.lua` for real supplies. The [supplies example](player-tasks.md#supplies) adds counts and inspection to an existing screen.
 
 For other loaders or a migration, use the [existing addon notes](player-tasks.md#existing-addons-on-17).
+
+## Write a test
+
+Keep test files outside the packaged addon directory (for example, in `tests/`). Each CheckThat test file receives `ct` through `...` and registers cases with `ct.test(name, fn)`. Inside a test, `ctx.ns` is the addon namespace, `ctx.slash("/cmd")` runs a slash command, `ctx.click(frame)` checks visibility and clicks a button, `ctx.key(frame, "TAB")` sends a key to a visible frame with keyboard input enabled, `ctx.type(editBox, "text", pressEnter)` types like a player and creates the unsaved draft (calling `editBox:SetText` directly does not), `ctx.eq(a, b)` checks equality, and `ctx.ok(v)` checks truthiness. A `NewControl` button takes keys on `control.frame`, not `control.buttons[1]`; clicks go to `control.buttons[1]`.
+
+```lua
+local ct = ...
+
+ct.test("saves minimum gold on enter", function(ctx)
+    local ns = ctx.ns
+    ctx.slash("/trailkit")
+    ctx.ok(ns.window.frame:IsVisible())
+    ctx.click(ns.form.rows[1].labelButton)
+    ctx.eq(ns.db.profile.greet, true)
+    ctx.type(ns.form.rows[2].inputs.gold, "5", true)
+    ctx.eq(ns.db.profile.minCopper, 50000)
+end)
+```
 
 ## Native checks
 

@@ -1,0 +1,159 @@
+# API Reference: Items, Surface, Color & Movement
+
+All constructors use dot calls and return `controller` or `nil, reason` (except `PickColor`, which returns `false, reason`). See [errors.md](../errors.md) for every reason string.
+
+---
+
+## `NewIconOverlay(target, options)`
+*Since minor 10 · configurable tint layer/sublevel/blend since minor 11*
+
+Attaches pooled tint, border, corner, and badge regions over an item button or icon texture without mutating Blizzard textures.
+
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `target` (`frame` | `region`, required): Object with `GetParent`.
+  - `options` (`table`, default `{}`):
+    - `tintLayer` (`"BACKGROUND"` | `"BORDER"` | `"ARTWORK"` | `"OVERLAY"`, default `"OVERLAY"`): Draw layer for the tint texture.
+    - `tintSublevel` (`number`, integer `-8..7`, default `1`): Sublevel for the tint texture.
+    - `parent` (`frame`, default `target` if it has `CreateTexture`, else `target:GetParent()`): Drawing parent owning the region pool (must expose `CreateTexture`, `CreateFontString`, `HookScript`).
+- **Decoration table (`Update(decoration)`)**: `{color = {r, g, b} (required), opacity (0..1, required), tint? (boolean, default true), border? (boolean, default false), corner? (boolean, default false), badge? (nonempty string), blend? ("BLEND" | "ADD" | "MOD", default "BLEND"), description? (string, defaults to badge)}`.
+- **Returns & controller**: `{description?, Update(decoration), Clear(), Release()}`. Defer calls on protected buttons until `PLAYER_REGEN_ENABLED`.
+- **Common reasons**: `target`, `options`, `layer`, `combat`, `released`, `decoration`.
+
+---
+
+## `NewItemCue(parent, options)`
+*Since minor 6 · `itemDrop` since minor 15 · `overlay` since minor 17*
+
+Creates an item row with icon, optional `NewIconOverlay`, badge, Shift-aware hover tooltip, left-click selection, right-click action menu, and optional item drop handling.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `select` (`function(itemID)`, default `nil`): Left-click handler.
+  - `run` (`function(itemID, actionID)`, default `nil`): Right-click `NewActionMenu` handler.
+  - `itemDrop` (`table`, default `nil`): `{eligible(itemID, link, rowID), accept(itemID, link, rowID), cursor?(), label?}`.
+- **Item table (`Bind(data, width)`)**: `{id, title, badge, icon?, accent? ({r, g, b}, default gold), lines? = {{label, value, shift?}}, hint?, actions? = {{id, title, ...}}, disabledReason?, overlay? (NewIconOverlay decoration; requires icon)}`. Returns row height.
+- **Returns & controller**: `{frame, badge, menu, Bind(data, width), AcceptDrop()?}`.
+- **Common reasons**: `cue`, `itemDrop`, `item`, `decoration`, `target`, `layer`, `combat`.
+
+---
+
+## `NewTooltipSections()`
+*Since minor 10*
+
+Creates an isolated priority-ordered tooltip section registry for custom preview frames; `lib.ItemTooltips` is the shared singleton instance used for native game tooltips.
+
+- **Arguments**: None.
+- **Returns & controller**:
+  - `Register(owner, id, priority, provide)`: Registers `provide(itemID, shift, reply)` (lowest finite `priority` renders first, tie-broken by `owner`, then `id`). `provide` returns `{heading?, icon?, separator?, rows? = {{label, value, shift?}}, status?}` or calls `reply(section)` once asynchronously. Returns `remove()`.
+  - `Render(tip, item, shift, redraw?)`: Renders registered sections onto `tip` (`AddLine` / `AddDoubleLine`). Returns `true` if any section was written.
+  - `Clear(tip)`: Clears active render state for `tip`.
+  - `Attach(tip)`: Hooks `TooltipDataProcessor` (or `OnTooltipSetItem` fallback) plus `OnHide`/`OnTooltipCleared`. Returns `detach()`.
+- **Common reasons**: `provider`, `tooltip`, `unsupported`.
+
+---
+
+## `ItemTooltips.AttachWithShift(tip, redraw)`
+*Since minor 11*
+
+Attaches the shared `lib.ItemTooltips` manager to `tip` and refreshes it in place when Shift is pressed or released while the cursor is stationary.
+
+- **Arguments**:
+  - `tip` (`frame`, required): Tooltip frame exposing `IsShown` and `HookScript`.
+  - `redraw` (`function(tip, itemID, shift)`, default `nil`): Optional fallback redraw callback when `tip:RefreshData()` and `tip:UpdateTooltip()` are unavailable (returning `false` lets another registered callback try).
+- **Returns**: `detach()` function or `nil, reason`.
+- **Common reasons**: `redraw`, `tooltip`, `unsupported`.
+
+---
+
+## `ApplySurface(targets, background, text, icon, edge)`
+*Since minor 1 · independent `edge` since minor 17*
+
+Applies normalized opacities (`0..1`) to dedicated surface roles (`fill`, `edge`, `accent`, `text`, `icon`), hiding decoration roles (`fill`, `edge`, `accent`) at `0` while keeping text and icons visible.
+
+- **Arguments**:
+  - `targets` (`table`, required; unknown keys ignored): Any subset of `fill`, `edge`, `accent`, `text`, `icon`. Each value is a frame/region (`SetAlpha`, plus `Hide`/`Show` for decoration roles) or `function(alpha, visibleDecoration)` (returning `false` fails with that role name).
+  - `background`, `text`, `icon` (`number`, required, `0..1`), `edge` (`number`, optional `0..1`; defaults to `background` when omitted).
+- **Returns**: `true` or `nil, reason` (`"surface"`, a failing role name `"fill"`/`"edge"`/`"accent"`/`"text"`/`"icon"`, or Lua error string if a target throws).
+- **Common reasons**: `surface`.
+
+---
+
+## `NewMove(host)`
+*Since minor 1*
+
+Creates an explicit move-mode state machine (`Begin` → `Done` / `Cancel`) that verifies owner token and lock state immediately before committing a position.
+
+- **Options (`host`)** (all 8 callbacks are required functions; unknown keys are ignored):
+  - `owner` (`function()`): Returns the current non-nil/non-false owner token (e.g., profile or frame owner).
+  - `locked` (`function()`): Must return `false` to allow starting or committing a move.
+  - `preview` (`function(session)`): Enters move preview mode (return `false` to reject).
+  - `stop` (`function()`): Ends drag/preview state before commit or cancel.
+  - `candidate` (`function()`): Returns the candidate position to save (falsy rejects commit).
+  - `commit` (`function(point, ownerToken)`): Persists the position (return `false` to reject).
+  - `apply` (`function()`): Applies the saved or restored position to the frame.
+  - `finish` (`function(committed)`): Final cleanup notification with boolean commit result.
+- **Returns & controller**: `{Begin(), Done(session), Cancel(session)}`. `Begin()` returns a session token or `nil, reason`; `Done`/`Cancel` return `true` or `nil, reason`.
+- **Common reasons**: `owner`, `locked`, `busy`, `inactive`, `rejected`, `callback`, plus missing required callback key names (`preview`, `stop`, `candidate`, `commit`, `apply`, `finish`).
+
+---
+
+## `CapturePosition(frame, parent, point)`
+*Since minor 15*
+
+Captures `frame`'s current offset relative to `parent` in `parent`'s coordinate units so saved positions survive scale changes.
+
+- **Arguments**: `frame` (required), `parent` (required, different from `frame`), `point` (`"TOPLEFT"` | `"TOP"` | `"TOPRIGHT"` | `"LEFT"` | `"CENTER"` | `"RIGHT"` | `"BOTTOMLEFT"` | `"BOTTOM"` | `"BOTTOMRIGHT"`, default `"CENTER"`).
+- **Returns**: `{point, x, y}` in `parent` units, or `nil, reason`.
+- **Common reasons**: `bounds`, `position`.
+
+---
+
+## `FitPosition(frame, parent, saved)`
+*Since minor 15*
+
+Clamps a saved position table to `parent`'s bounds (keeping the top-left reachable even if `frame` exceeds `parent`) and converts offsets to `frame`'s `SetPoint` units.
+
+- **Arguments**: `frame` (required), `parent` (required, different from `frame`), `saved` (`{point, x, y}` table with finite `x`, `y` and valid anchor `point`).
+- **Returns**: `{point, x, y}` in `frame` units, or `nil, reason`.
+- **Common reasons**: `position`, `bounds`.
+
+---
+
+## `NewAppearanceEditor(parent, options)`
+*Since minor 6 · per-field configuration since minor 8 · native `pick = true` since minor 10 · `previewTitle` since minor 17*
+
+Builds a standard appearance editor with optional live preview stage, color/opacity/scale/lock fields, `NewMove` controls, and Reset position button.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `get` (`function(key)`, required) & `set` (`function(key, value)`, required): Read/write `"color"`, `"background"`, `"text"`, `"icon"`, `"scale"`, `"locked"`.
+  - `pick` (`true` | `function(rgb, accept)`, required unless `fields.color == false`): Color picker for the `"color"` row (`true` uses `PickColor`).
+  - `previewColor` (`function(rgb, done)`, default `nil`): Live color preview callback when `pick = true`.
+  - `move` (`table` | `false`, required): `NewMove` host table, or `false` to omit Move/Done/Cancel buttons (and default `"locked"` row).
+  - `resetPosition` (`function()` | `false`, required): Reset position callback, or `false` to omit the Reset button.
+  - `preview` (`function(frame, width)`, default `nil`): Renders the live preview and returns its height.
+  - `previewTitle` (`string`, default `nil`): Wraps `preview` in a gridded preview panel with this caption.
+  - `fields` (`table`, default `{}`): Per-key overrides for `color`, `background`, `text`, `icon`, `scale`, `locked`. Set a key to `false` to omit it, or a table `{visible?, disabled?, get?, set?, validate?, min?, max?, step?, unit?, exact?}` (range defaults: `0..100` step `1` unit `"%"`, except `scale` defaults to `75..125`).
+  - `onError` (`function(reason)`, default `nil`): Called if `move.Begin`, `move.Done`, or `move.Cancel` fails.
+  - `scope` (`function()`, default `nil`), `strings` (`table`, localized field and button labels: `color`, `background`, `text`, `icon`, `scale`, `locked`, `move`, `done`, `cancel`, `resetPosition`), `reflow` (`function()`, default `nil`).
+- **Returns & controller**: `{frame, rows, move?, done?, cancel?, reset?, Refresh(width?)}` (`Refresh` returns total height).
+- **Common reasons**: `appearance`, `NewMove` reasons (`owner`, `locked`, `preview`, `stop`, `candidate`, `commit`, `apply`, `finish`), plus invalid field key names (`color`, `background`, `text`, `icon`, `scale`, `locked`).
+
+---
+
+## `PickColor(original, accept, preview)`
+*Since minor 10*
+
+Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever with single-session ownership.
+
+- **Arguments**: `original` (`{r, g, b}` in `0..1`, required), `accept` (`function(newRGB)`, required, called only on OK), `preview` (`function(rgb, done)`, default `nil`, called live with `done = false` and once on close with `done = true`).
+- **Returns**: `true, cancelFn` on open, or `false, reason` (`"picker"`, `"busy"`, or Lua error string — note boolean `false`, not `nil`).
+
+---
+
+## `SetButtonStyle(root, style)`
+*Since minor 14*
+
+Sets or clears the inherited button palette for future LTT controls created under `root`.
+
+- **Arguments**: `root` (frame/table with `GetParent`, cannot be `UIParent`), `style` (`"steel"` | `"outline"` | `"gold"` | `nil` to clear).
+- **Returns**: `true` or `nil, reason`.
+- **Common reasons**: `parent`, `buttonStyle`.

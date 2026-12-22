@@ -8,7 +8,7 @@ import re
 from subprocess import check_output
 
 ROOT = Path(__file__).resolve().parents[3]
-DOCS = ROOT / "tasks/ux-foundation"
+DOCS = ROOT / "tests/foundation/evidence"
 INDEX = DOCS / "coverage.json"
 BUILD = ROOT / "build/foundation/q0"
 CLIENTS = {"era", "forever"}

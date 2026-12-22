@@ -22,7 +22,7 @@ Keep the real tab, minimap anchor, bag attachment and action dispatch in the hos
 
 In [Recovery](foundation/report.html#recovery/a), type a local note. Try **Remove helper** and **Older provider** independently. Read the sample redacted history, return to the draft and retry. Both faults are simulated inside the example. Neither changes LibStub. Keep retry in the same window with `NewStatus` and expose only already-redacted text to `NewMultiline` in history mode. When the library itself is absent, the host needs a safe way to report the failure without constructing another settings UI.
 
-### SellThat trace for [UX33](../tasks/ux-foundation/audit.md#33--st--old-settings-and-log-windows)
+### SellThat trace for [UX33](../tests/foundation/evidence/audit.md#33--st--old-settings-and-log-windows)
 
 The baseline is SellThat `68b862bf` with [embedded minor 16][pin]. These source links require repository access. Tests ran manually on a disposable archive with the embedded Lua checksum verified. No consumer checkout is required in library CI.
 

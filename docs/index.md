@@ -9,8 +9,11 @@ Welcome to **LibThatThat-1.0** (`minor 17`), an embeddable UX framework for Worl
 - **[Developer Quickstart & Agent Skill](guide/getting-started.md)** — Install the `ltt-addon-quickstart` agent skill, generate a new addon in 60 seconds, or embed LTT into an existing Native, Ace3, or Foundry addon.
 - **[Architecture & Ownership](guide/architecture.md)** — How LibStub versioning, `ns.LTTProvider`, host ownership, and zero-lock-in fallbacks work.
 - **[Customization Guide](guide/customization.md)** — Button styles, primary/secondary emphasis, 4-channel independent opacity, disclosure icons, scale, responsive layouts, localization, and custom form widgets.
-- **[Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/)** — Rendered previews of settings, charts, companion docking, collections, trackers, and alerts.
+- **[Capabilities Showcase](https://nullstatbonus.github.io/ltt/)** — Rendered previews of settings, charts, companion docking, collections, trackers, and alerts.
 - **[Task-to-API Quick Map](../skills/ltt-addon-quickstart/references/player-tasks.md)** — Match five common player goals directly to copyable Lua.
+- **[Copyable Lua Recipes](../skills/ltt-addon-quickstart/references/recipes.md)** — Five self-contained functions for native settings, purchase confirmations, custom form widgets, trackers, and themed panels.
+- **[Styling & Composition Limits](../skills/ltt-addon-quickstart/references/styling.md)** — Element-by-element styling support, current limits, and host-painted frame composition.
+- **[Error Reasons & Handling](../skills/ltt-addon-quickstart/references/errors.md)** — Reference for `nil, reason` returns and safe fallback handling.
 
 ---
 
@@ -34,13 +37,13 @@ All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grou
 
 | Reference | Covers |
 | --- | --- |
-| [Windows & Navigation](reference/windows-and-navigation.md) | `NewWindow`, `NewCompanionWindow`, `NewSettingsWindow`, `NewSettingsLauncher`, `NewDrawer`, `NewPanel`, `NewCloseButton`, `NewActions`, `NewFeaturePage`, `IntegrationPages`, `NewSettings` |
-| [Settings, Forms & Profiles](reference/settings-and-forms.md) | `NewFormPage`, `NewForm`, `NewFieldRow`, `NewControl`, `NewChoiceCards`, `NewChoices`, `NewSettingsRegistry`, `NewProfilesPage`, `ProfileOptions`, `MoneyParts`, `MoneyCopper` |
-| [Lists, Tables & Collections](reference/lists-and-collections.md) | `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar` |
-| [Charts, Cards & Status](reference/charts-and-status.md) | `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewStatus` |
-| [Decisions, Alerts & Tutorials](reference/decisions-and-alerts.md) | `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial` |
-| [Items, Surface, Color & Movement](reference/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `SetButtonStyle` |
-| [Diagnostics, Copy & Logging](reference/diagnostics-and-comms.md) | `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport` |
+| [Windows & Navigation](../skills/ltt-addon-quickstart/references/api/windows-and-navigation.md) | `NewWindow`, `NewCompanionWindow`, `NewSettingsWindow`, `NewSettingsLauncher`, `NewDrawer`, `NewPanel`, `NewCloseButton`, `NewActions`, `NewFeaturePage`, `IntegrationPages`, `NewSettings` |
+| [Settings, Forms & Profiles](../skills/ltt-addon-quickstart/references/api/settings-and-forms.md) | `NewFormPage`, `NewForm`, `NewFieldRow`, `NewControl`, `NewChoiceCards`, `NewChoices`, `NewSettingsRegistry`, `NewProfilesPage`, `ProfileOptions`, `MoneyParts`, `MoneyCopper` |
+| [Lists, Tables & Collections](../skills/ltt-addon-quickstart/references/api/lists-and-collections.md) | `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar` |
+| [Charts, Cards & Status](../skills/ltt-addon-quickstart/references/api/charts-and-status.md) | `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewStatus` |
+| [Decisions, Alerts & Tutorials](../skills/ltt-addon-quickstart/references/api/decisions-and-alerts.md) | `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial` |
+| [Items, Surface, Color & Movement](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `SetButtonStyle` |
+| [Diagnostics, Copy & Logging](../skills/ltt-addon-quickstart/references/api/diagnostics-and-comms.md) | `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport` |
 
 ---
 
@@ -50,4 +53,4 @@ All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grou
 - **[Shared UX Contract v1](UX-CONTRACT.md)** & **[Addon Adoption Guide](ADOPTION.md)** — Suite-wide UX clauses and migration checklists
 - **[Visual Roles & Keyboard Review](VISUAL-ROLES.md)** & **[Layout Checks](LAYOUT.md)** — Accessibility, contrast, and responsive layout verification
 - **[Contributing & Verification](../CONTRIBUTING.md)** — Test gates, CI workflows, and release candidate commands
-- **[Archive](archive/RESEARCH.md)** — Historical design research, minor-1 evidence, and retrofit notes
+- **[Support & Compatibility](../SUPPORT.md)** & **[Security Policy](../SECURITY.md)** — Where to ask, version rules, and private vulnerability reporting
