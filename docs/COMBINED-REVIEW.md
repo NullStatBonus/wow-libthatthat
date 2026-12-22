@@ -1,6 +1,6 @@
 # Player experience v1 · Combined review
 
-[Contract #50](UX-CONTRACT.md) · [Roadmap](archive/ROADMAP-UX-V1.md) · [Interactive browser tasks](ux-review.html) · [Adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+[Contract #50](UX-CONTRACT.md) · Roadmap · [Interactive browser tasks](ux-review.html) · [Adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 ## Try the build
 

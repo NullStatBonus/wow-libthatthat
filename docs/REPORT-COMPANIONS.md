@@ -6,7 +6,7 @@ Use `NewCompanionWindow` once per owner and Blizzard frame. On minor 17, `header
 
 ## Mount a report
 
-Call after the merchant frame exists. The sample dimensions match [SellThat’s vendor flow](../tasks/ux-foundation/audit.md#15--st--merchant-scan-and-rows). Localize all labels in the addon.
+Call after the merchant frame exists. The sample dimensions match [SellThat’s vendor flow](../tests/foundation/evidence/audit.md#15--st--merchant-scan-and-rows). Localize all labels in the addon.
 
 ```lua
 local LTT, minor = LibStub:GetLibrary("LibThatThat-1.0", true)

@@ -34,7 +34,7 @@ reply(L["Selected 20 × "], {link = itemLink})
 
 ## Run locally
 
-Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits must both be present. For review commits outside the default branch, fetch the corresponding PR refs in the [audit table](../tasks/plan.md#what-changed-since-the-audit).
+Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits must both be present. For review commits outside the default branch, fetch the corresponding PR refs in the audit table.
 
 | Sibling folder | Git commit | Role |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ The owner run checks ten plans and the public run eight with `ct validate --stri
 
 [The runner](../tests/communications.py) extracts immutable archives. Disposable manifests observe the loaded namespaces and assert the actual order. Only the test directories receive a simulated game endpoint. For command checks the real CheckThat addon loads last as the test root because CheckThat dependencies are simulated by the runner. Separate standalone checks exercise missing, late and API 1 through 5 providers. For transactions, run the player addons in both directions, then leave each out in turn. CheckThat stays outside the player set as the offline runner.
 
-[Command assertions](../tests/communications/chat.lua) check local chat before wrapping, aliases, login, reload, invalid input, repeated toggles, log access and cancellation. Check the [message counts](../tasks/plan.md#measured-replies) together with content, recording state, string entries and timestamped entries. A duplicated real reply and help padded to status length must fail the corresponding assertions. SellThat currently returns help for status and debug, keeps recording, and opens the viewer for `log clear`. Its reply fails the target recording-status check. Don’t Do That currently echoes a technical marker alongside the acknowledgement. These are baselines for the host pilots. No outgoing chat is allowed.
+[Command assertions](../tests/communications/chat.lua) check local chat before wrapping, aliases, login, reload, invalid input, repeated toggles, log access and cancellation. Check the message counts together with content, recording state, string entries and timestamped entries. A duplicated real reply and help padded to status length must fail the corresponding assertions. SellThat currently returns help for status and debug, keeps recording, and opens the viewer for `log clear`. Its reply fails the target recording-status check. Don’t Do That currently echoes a technical marker alongside the acknowledgement. These are baselines for the host pilots. No outgoing chat is allowed.
 
 ## Transaction evidence
 

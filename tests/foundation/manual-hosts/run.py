@@ -214,7 +214,7 @@ def main():
     shutil.copyfile(HERE / "probe.lua", session / "probe.lua")
     shutil.copyfile(__file__, session / "run.py")
     stock, observer = runners(session, args.toolkit)
-    pins = archives(session, args.projects, read("tasks/ux-foundation/audit.md").decode())
+    pins = archives(session, args.projects, read("tests/foundation/evidence/audit.md").decode())
     hosts = list(pins)
     pins["QP17"] = json.loads((session / "candidate.json").read_text())
     write(session / "pins.json", pins)

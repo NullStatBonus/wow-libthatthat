@@ -2,9 +2,9 @@
 
 Embeddable UI library for World of Warcraft addons on Classic Era (`11509`) and WoW Forever (`16001`). Ships as one Lua file via LibStub with 65 public exports and no required Ace3 dependency.
 
-**1.0.17** · [Homepage & Showcase](https://nullstatbonus.github.io/wow-libthatthat/) · [Getting Started](docs/guide/getting-started.md) · [Documentation Hub](docs/index.md) · [API Reference](docs/index.md#api-reference)
+**1.0.17** · [Homepage & Showcase](https://nullstatbonus.github.io/ltt/) · [Getting Started](docs/guide/getting-started.md) · [Documentation Hub](docs/index.md) · [API Reference](docs/index.md#api-reference)
 
-See the [homepage](https://nullstatbonus.github.io/wow-libthatthat/) for rendered previews of settings, charts, tables, companion docking, collection browsers, trackers, confirmations, alerts, and copy windows.
+See the [homepage](https://nullstatbonus.github.io/ltt/) for rendered previews of settings, charts, tables, companion docking, collection browsers, trackers, confirmations, alerts, and copy windows.
 
 ---
 

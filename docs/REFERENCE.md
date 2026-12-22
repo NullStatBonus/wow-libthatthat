@@ -21,7 +21,7 @@ Check capabilities before binding, as in [Vendor](../samples/Vendor.lua#L1) and 
 
 ## Copy windows
 
-Minor 14 adds [visible keyboard focus, disabled feedback, status tones and an optional primary footer action](BUTTONS.md#action-states). Minor 13 gives `NewCopyWindow` the [shared window and action appearance](BUTTONS.md). The original minor 2 calls still work. See the [retrofit guide](archive/RETROFIT.md) for the host adapter, version checks, fallback, single-release handoff and in-game tests. Surface and movement APIs are unchanged.
+Minor 14 adds [visible keyboard focus, disabled feedback, status tones and an optional primary footer action](BUTTONS.md#action-states). Minor 13 gives `NewCopyWindow` the [shared window and action appearance](BUTTONS.md). The original minor 2 calls still work. See the retrofit guide for the host adapter, version checks, fallback, single-release handoff and in-game tests. Surface and movement APIs are unchanged.
 
 ## Surface
 
@@ -59,4 +59,4 @@ Begin returns the session, Done and Cancel return true on success. Failures retu
 
 A missing callback returns its key. Begin reports `busy`, `owner` or `locked`. Repeated Begin returns the same session while eligible and cancels it on owner or lock failure. Completion rejects stale or nested calls with `inactive`. Action refusal returns `rejected`. Callback errors propagate as reasons.
 
-See [fixture results and adoption gates](archive/EVIDENCE.md).
+See fixture results and adoption gates.

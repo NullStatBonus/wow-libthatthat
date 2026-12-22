@@ -1,6 +1,6 @@
 # Keep a useful way back
 
-[Try the comparison](foundation/decision.html#recovery/a) · [Practice addon](../samples/RecoveryCheck.lua) · [Regression tests](../tests/release/test_recovery_check.lua) · [Pinned audit](../tasks/ux-foundation/audit.md#31--kt--debug-report-fallback)
+[Try the comparison](foundation/decision.html#recovery/a) · [Practice addon](../samples/RecoveryCheck.lua) · [Regression tests](../tests/release/test_recovery_check.lua) · [Pinned audit](../tests/foundation/evidence/audit.md#31--kt--debug-report-fallback)
 
 Open `/lttrecovery`. Change the minimum-price draft to `14g`, then choose **Simulate failure**. Check that the editor loses focus and the draft remains readable. **Restore helper** prepares a retry. **Retry** reopens the same view without applying the price. Closing the practice window preserves this draft for the session.
 
@@ -30,7 +30,7 @@ For every minor, keep existing profile data under the host’s control. Without 
 
 ## Changes to verify during adoption
 
-These are decisions against the [audited snapshots](../tasks/ux-foundation/audit.md). Re-audit current addon heads before removing any code. The linked consumer tests describe existing behavior. Some assertions will need to change.
+These are decisions against the [audited snapshots](../tests/foundation/evidence/audit.md). Re-audit current addon heads before removing any code. The linked consumer tests describe existing behavior. Some assertions will need to change.
 
 | Audit | Pinned finding and required handoff |
 | --- | --- |

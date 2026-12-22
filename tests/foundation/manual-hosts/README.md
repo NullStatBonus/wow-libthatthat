@@ -13,7 +13,7 @@ python3 tests/foundation/manual-hosts/run.py --projects .. \
   --revision fabdba45a88638f0dce2ccd057dc994760a40aab
 ```
 
-Replace the last argument with the full candidate commit for a new decision. Use `--working-tree` in place of `--revision SHA` only for a provisional rehearsal. The runner reads the five [audit](../../../tasks/ux-foundation/audit.md) pins at the chosen revision with local `git archive`. It verifies every staged file against the export and both candidate files against `SHA256SUMS` for a commit. It never checks out, fetches or edits the projects.
+Replace the last argument with the full candidate commit for a new decision. Use `--working-tree` in place of `--revision SHA` only for a provisional rehearsal. The runner reads the five [audit](../evidence/audit.md) pins at the chosen revision with local `git archive`. It verifies every staged file against the export and both candidate files against `SHA256SUMS` for a commit. It never checks out, fetches or edits the projects.
 
 ## What the run proves
 

@@ -1,6 +1,6 @@
 # Getting Started with LibThatThat
 
-> [Capabilities Showcase](https://nullstatbonus.github.io/wow-libthatthat/) · [Documentation Hub](../index.md) · [Agent Skill](../../skills/ltt-addon-quickstart/SKILL.md)
+> [Capabilities Showcase](https://nullstatbonus.github.io/ltt/) · [Documentation Hub](../index.md) · [Agent Skill](../../skills/ltt-addon-quickstart/SKILL.md)
 
 You can adopt LibThatThat in three ways: **install the `ltt-addon-quickstart` agent skill** if you build with an AI coding assistant, **generate a fresh addon** in one command, or **embed it into an existing addon** while keeping your current startup, SavedVariables, and framework (Native, Ace3, or Foundry).
 

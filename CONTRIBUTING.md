@@ -17,7 +17,7 @@ Never report a skipped gate as passing. No game account, player data, or network
 
 - [Runtime](LibThatThat-1.0.lua) stays in one embeddable file. No addon-specific imports, global UI state, event loops, profile access or required Ace dependency on load.
 - [Host examples](samples/) and [packager](tools/embed.py) form the consumption path. [Tests](tests/) cover behavior and isolated direct/XML installs. [Policy](policy/) checks independently observed behavior. Keep negative mutations independent of implementation expectations.
-- [OpenSpec](openspec/changes/) contains decisions and acceptance checks. [Historical research](docs/archive/RESEARCH.md), [review choices](docs/archive/mockups/walkthrough.html) and [visual preview](docs/archive/mockups/preview.html) explain the constraints. [Pilot](pilots/README.md) is optional and requires a sibling checkout.
+- [OpenSpec](openspec/changes/) contains decisions and acceptance checks. Historical research, review choices and visual preview explain the constraints. Pilot is optional and requires a sibling checkout.
 - Use LF line endings to preserve file hashes.
 - Do not commit generated packages, credentials, local skills or player reports.
 
@@ -25,7 +25,7 @@ Never report a skipped gate as passing. No game account, player data, or network
 
 1. Preserve dot calls, returned values and active controllers. For a compatible runtime change, freeze the last shipped Lua as a test fixture and raise the integer minor. Use a new major for a breaking API. Update the builder, version assertions, policy and changelog together.
 2. Review source diffs before refreshing pins with `shasum -a 256 vendor/LibStub.lua LibThatThat-1.0.lua LICENSE > SHA256SUMS`. Preserve third-party headers. Never update pins to silence a failure.
-3. Check CI results for `make verify` and the offline client gate. Exercise [real AceGUI](docs/archive/RETROFIT.md#verification) if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
+3. Check CI results for `make verify` and the offline client gate. Exercise real AceGUI if changing copy behavior. Test the builder on a clean commit. Confirm packaging excludes development files.
 4. Include any OpenSpec change, test results and limitations in the PR. Separate simulated evidence from native gameplay results.
 
 ### License

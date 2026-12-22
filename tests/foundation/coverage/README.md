@@ -1,7 +1,7 @@
 # Audit coverage for 1.0.17
 
-[Finding numbers and acceptance](../../../tasks/ux-foundation/audit.md) map to
-[real, named cases](../../../tasks/ux-foundation/coverage.json). These exercises
+[Finding numbers and acceptance](../evidence/audit.md) map to
+[real, named cases](../evidence/coverage.json). These exercises
 use inert host data. A passing case covers a shared composition or boundary.
 The consuming addon, native client and owner review each need their own evidence.
 
@@ -44,7 +44,7 @@ Do not publish raw captures or include them in the addon ZIP.
 ## Close the review
 
 Only after owner acceptance, set `combinedApproval` to `approved` and append
-a line to [reviews.md](../../../tasks/ux-foundation/reviews.md) using
+a line to [reviews.md](../evidence/reviews.md) using
 `**Qualification · <day month year>.** The owner approved the combined review for`
 followed by the candidate SHA in backticks and a period. Run
 `python3 -B tests/foundation/coverage/check.py --ready` to verify the dated
@@ -54,5 +54,5 @@ Both native clients remain `unverified` until a tester supplies a row-specific
 `native` object with `era` and `forever`. Keep untested clients `unverified`.
 For each tested client supply `status` (`pass` or `fail`), `owner`, ISO `date`,
 `candidate`, `build`, `locale` and an `evidence` Markdown filename under
-`tasks/ux-foundation/`. An `inapplicable` exception requires the same named
+`tests/foundation/evidence/`. An `inapplicable` exception requires the same named
 owner, date and evidence plus a reason. It carries no pass.

@@ -121,7 +121,7 @@ The [task guide](../skills/ltt-addon-quickstart/references/player-tasks.md) is t
 
 ### 1.0.17
 
-The [two timed exercises](../tasks/ux-foundation/measurements.md#getting-started) cover a greeting and a linen tracker. An independent agent used the skill. Automation replayed the human instructions. Both produced working packages on Era and Forever simulations with cached dependencies and no generated source edits. Human setup time and [in-game checks](../tasks/ux-foundation/qualification.md) remain unverified.
+The two timed exercises cover a greeting and a linen tracker. An independent agent used the skill. Automation replayed the human instructions. Both produced working packages on Era and Forever simulations with cached dependencies and no generated source edits. Human setup time and in-game checks remain unverified.
 
 ### Historical 1.0.15 run
 
