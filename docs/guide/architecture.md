@@ -59,6 +59,12 @@ end
 
 Because another addon can supply the active LibStub copy, an embedded revision alone does not prove what is running. Use `NewAbout` and `VersionReport` with the pins generated in `Versions.lua` so support reports show both the embedded SHA-256 and the active LibStub minor.
 
+### Shared live state
+
+When two addons embed different LTT copies, UI built before the newer copy loaded keeps running the older code. From minor 19 on, all copies share live coordination state on the library table: window stacking order, keyboard focus, open confirmations, Escape layering over popups, inherited button styles, popup colors, form layouts, Game Settings launchers, settings registry claims, and shared Profiles pages.
+
+**Limit:** Shared live state works only between copies at minor 19 or later. Copies at minor 18 or earlier still keep their own state until their addon updates.
+
 ---
 
 ## Combat & protected frames

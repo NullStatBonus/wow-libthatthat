@@ -17,7 +17,9 @@ Many addons embed LTT. LibStub gives every new lookup the highest minor, but UI 
 4. **Prove it live.** Run `make test-compat` for every change to `LibThatThat-1.0.lua`. When you add shared state, add a check to `tests/mixed/test_mixed.lua` that uses it from both copies.
 5. **Put breaks in 2.0.** A change that cannot meet these rules belongs in `LibThatThat-2.0`, which loads beside 1.0. Ask the owner first.
 
-The gates read older builds from `main`, so a release is protected as soon as it merges. When one fails, fix the library. Do not raise `BASELINE` or `FLOOR`, loosen a comparison, or add a name to `PRIVATE`, `ADOPTS` or `gaps` to make it pass. `PRIVATE` lists state that minor 19 must share. Minor 19 fails until `PRIVATE` is empty and every `gaps` check passes between two copies at 19 or later. If a gate itself is wrong, stop and show the owner.
+The gates read older builds from `main`, so a release is protected as soon as it merges. When one fails, fix the library. Do not raise `BASELINE` or `FLOOR`, loosen a comparison, or add a name to `PRIVATE`, `ADOPTS` or `gaps` to make it pass. Minor 19 shares all of that state, so `PRIVATE` is empty and must stay empty. If a gate itself is wrong, stop and show the owner.
+
+After changing the API reference in `skills/ltt-addon-quickstart/references/api`, run `python3 tools/api.py` so the option checker and editor annotations stay in sync.
 
 The gates cannot see everything. They do not cover every default look or option effect, or a changed return value on a path they do not call. Review those by hand and say what you checked.
 

@@ -33,7 +33,7 @@ Builds a measured settings page descriptor for `NewSettingsWindow` supporting di
 
 Lays out a vertical column of headings, descriptions, `NewFieldRow` inputs, action rows, and custom widget factories with Tab navigation and draft cleanup.
 
-- **Arguments & options (`options`)** (unknown keys in `options` are ignored; invalid `NewFieldRow` items throw via `assert`, and a custom `Refresh` returning `< 0` or non-number throws `"row height"`):
+- **Arguments & options (`options`)** (unknown keys in `options` are ignored; invalid `NewFieldRow` items throw "NewForm row N (label): reason", using `title`, else `fieldKey`, else "untitled", and a custom `Refresh` returning `< 0` or non-number throws `"row height"`):
   - `parent` (required frame).
   - `items` (`table[]`, required): Array of `{heading, rule?}`, `{description}`, `{actions = {{title, run, disabled?}}, disabled?, scope?}`, `{create(parent, reflow, advance)}`, or `NewFieldRow` descriptors (including `popupRgb`, since minor 18). Any item may set `visible()`; field/custom items may set unique `fieldKey`. Custom `create` returns `{frame, Refresh(width, disabledReason), Focus?, Commit?, leaveDraft?}` (`Refresh` returns height `>= 0`; `0` hides `frame`).
   - `changed` (`function(height)`, default `nil`): Called after an internal reflow changes form height.
