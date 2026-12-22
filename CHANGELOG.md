@@ -1,5 +1,13 @@
 # Changelog
 
+## LibThatThat-1.0 minor 18 (1.0.18)
+
+- Add optional `rgb` (`{r, g, b}`, each `0` to `1`) backdrop tinting to `NewDrawer`, `NewCompanionWindow`, native `NewCopyWindow`, `NewMultiline`, `NewConfirmation(parent, options)`, and `NewActionMenu(parent, options)` (requires minor 18, `LTTProvider(18, ...)`). Omitting `rgb` keeps the existing default look.
+- Add optional `popupRgb` to `NewWindow`, `NewSettingsWindow`, `NewControl`, and `NewFieldRow` (and form items) to color menus and confirmations created inside that owner, including library-owned ones. The nearest owner that sets `popupRgb` wins, an explicit `rgb` on the popup wins over `popupRgb`, and setting only `rgb` on a window leaves its popups unchanged. `popupRgb` is read when the menu or confirmation is created.
+- Return `nil, "rgb"` or `nil, "popupRgb"` without creating a frame when `rgb` or `popupRgb` is invalid. `NewWindow`, `NewSettingsWindow`, and `NewCollectionBrowser` now return `nil, "rgb"` instead of throwing `"panel"`, and `NewCollectionBrowser` returns `nil, "background"` for an invalid `background` instead of throwing.
+- Return `nil, "rgb"` if `rgb` is passed to `NewCopyWindow` without `native = true`, because the Ace window has no color option.
+- Return `nil, reason` (`"picker"` or `"busy"`) from `PickColor` on failure instead of `false, reason`. Across the library, `nil, reason` now always means a failed call, while `false, reason` means a valid call with nothing to do (logger `"disabled"`, field `Commit` `"clean"`).
+
 ## LibThatThat-1.0 minor 17 (1.0.17)
 
 - Keep keyboard-focused navigation tooltips visible when a row refreshes.

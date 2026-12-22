@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewSettingsWindow(host)`
-*Since minor 5 · `native = true` since minor 17 · `recovery` / `OnLeave` / `Guard` since minor 10 · `NewSearch` / `Reveal` / `Back` since minor 15*
+*Since minor 5 · `native = true` since minor 17 · `recovery` / `OnLeave` / `Guard` since minor 10 · `NewSearch` / `Reveal` / `Back` since minor 15 · `popupRgb` since minor 18*
 
 Creates the main settings window with a left navigation rail (switching to a dropdown below `580x410`), header actions, page body, and Escape dismissal.
 
@@ -25,13 +25,14 @@ Creates the main settings window with a left navigation rail (switching to a dro
   - `parent` (`frame`, default `UIParent`): Parent frame.
   - `width` (`number`, default `940`): Initial width, clamped to `[340, screenWidth - 32]`.
   - `height` (`number`, default `620`): Initial height, clamped to `[270, screenHeight - 32]`.
-  - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`): Panel backdrop color (`0..1`).
+  - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`): Panel backdrop color (`0..1`). Setting only `rgb` does not recolor popups. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
+  - `popupRgb` (`{r, g, b}`, default `nil`, since minor 18): Backdrop color (`0..1`) for `NewActionMenu` and `NewConfirmation` popups created inside this window, including library-owned ones. The nearest owner setting `popupRgb` wins; an explicit `rgb` on the popup wins over `popupRgb`. Read when the popup is created. An invalid `popupRgb` returns `nil, "popupRgb"` and creates no frame.
   - `icon` (`string` | `number`, default coin icon): Header emblem texture.
   - `scope` (`function()`, default `nil`): Returns live header subtitle text.
   - `undo`, `guide` (`table`, default `nil`): Optional header action buttons `{title, run, enabled?}`.
 - **Returns & controller**: Returns `view` with fields `frame`, `surface` (`fill`, `edge`, `SetEdgeColor`, `icon`, `accent`, `text`), `id`, `close`, `pageOrder`, `firstPage`, `personalProfiles`, `formLayout`, and dynamic fields `picker`, `pane`, `status`, `highlight`, `collection`, `profiles`, `form`, `tabs`.
   - Methods: `Open(id?)`, `Select(id, phase?)`, `Close()`, `Refresh()`, `HasPage(id)`, `ScrollToTop()`, `OnLeave(fn, key?)` (throws if `fn` is not a function), `Guard(fn)`, `NewSearch(parent, options?)` (`options`: `{empty?, searchDelay?, unavailable?(reason)}`), `Reveal(id, key, restore?)`, `Back()`, `Retry()`.
-- **Common reasons**: `settings`, `closeStyle`, `buttonStyle`, `pageOrder`, `personalProfiles`, `formLayout`, `home`, `addonTitle`, `guide`, `undo`, `recovery`, `fallback`, `native`, `Ace3`, `path`, `targets`, `target`, `alias`, `render`, `renderer`, `cards`, `unregistered app`, `busy`, `back`, `hidden`, `disabled`, `layout`, `search`, `page`, `NewProfilesPage required`.
+- **Common reasons**: `settings`, `closeStyle`, `buttonStyle`, `rgb`, `popupRgb`, `pageOrder`, `personalProfiles`, `formLayout`, `home`, `addonTitle`, `guide`, `undo`, `recovery`, `fallback`, `native`, `Ace3`, `path`, `targets`, `target`, `alias`, `render`, `renderer`, `cards`, `unregistered app`, `busy`, `back`, `hidden`, `disabled`, `layout`, `search`, `page`, `NewProfilesPage required`.
 
 ---
 
@@ -52,11 +53,11 @@ Registers a Blizzard Game Settings → AddOns category (and optional subcategori
 ---
 
 ## `NewWindow(host)`
-*Since minor 6 · `primary` / `FocusAction` / `BlurAction` since minor 14 · `decision = true` since minor 17*
+*Since minor 6 · `primary` / `FocusAction` / `BlurAction` since minor 14 · `decision = true` since minor 17 · `popupRgb` since minor 18*
 
 Creates a standalone movable, resizable window with a title bar, Close button, scrollable body, optional status line, and fixed action footer.
 
-- **Options (`host`)** (unknown keys are ignored; bad `rgb` throws `"panel"`, non-number `width`/`height` throws at construction, and non-function `status`/`closed`/`actions[i].disabled` throws when invoked):
+- **Options (`host`)** (unknown keys are ignored; non-number `width`/`height` throws at construction, and non-function `status`/`closed`/`actions[i].disabled` throws when invoked):
   - `title` (`string`, required): Window heading text.
   - `render` (`function(body, width, view, availableHeight)`, required): Lays out body children and returns total content height.
   - `actions` (`table[]`, default `nil`): Footer buttons `{title, run(view), disabled?, primary?, emphasis?, settings?}`. At most one `primary = true`. `emphasis` accepts `"secondary"` and cannot combine with `primary`. `settings = true` draws a `28x28` gear icon with hover tooltip `title` and cannot combine with `primary` or `emphasis`.
@@ -67,15 +68,17 @@ Creates a standalone movable, resizable window with a title bar, Close button, s
   - `minHeight` (`number`, default `270`, must be `>= 120`): Minimum window height; also grows the window if wrapped footer rows leave less than 86 units above them.
   - `status` (`function()`, default `nil`): Returns one-line status text shown above the footer.
   - `closed` (`function(view)`, default `nil`): Called when the window hides.
-  - `parent` (`frame`, default `UIParent`), `width` (`number`, default `940`, min `340`), `height` (`number`, default `620`), `rgb` (`{r, g, b}`, default panel charcoal).
+  - `parent` (`frame`, default `UIParent`), `width` (`number`, default `940`, min `340`), `height` (`number`, default `620`).
+  - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`): Panel backdrop color (`0..1`). Setting only `rgb` does not recolor popups. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
+  - `popupRgb` (`{r, g, b}`, default `nil`, since minor 18): Backdrop color (`0..1`) for `NewActionMenu` and `NewConfirmation` popups created inside this window. The nearest owner setting `popupRgb` wins; an explicit `rgb` on the popup wins over `popupRgb`. Read when the popup is created. An invalid `popupRgb` returns `nil, "popupRgb"` and creates no frame.
 - **Returns & controller**: Returns `view` with fields `frame`, `surface`, `scroll`, `body`, `status`, `buttons`, `close`.
   - Methods: `Open(restoreFocus?)` (returns `true` or `nil, reason` when `decision = true`), `Refresh()`, `Close()`, `FocusAction(index)`, `BlurAction()`.
-- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `actions`, `compactActions`, `action`, `primary`, `settings`, `emphasis`, `decision`, `minHeight`, `focus`, `busy`, `hidden`, `failed`.
+- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `rgb`, `popupRgb`, `actions`, `compactActions`, `action`, `primary`, `settings`, `emphasis`, `decision`, `minHeight`, `focus`, `busy`, `hidden`, `failed`.
 
 ---
 
 ## `NewCompanionWindow(host, options)`
-*Since minor 4 · bounded scrolling since minor 6*
+*Since minor 4 · bounded scrolling since minor 6 · `rgb` since minor 18*
 
 Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching its visibility and scale and coordinating space with other LTT companions on the same host.
 
@@ -84,6 +87,7 @@ Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching
   - `width` (`number`, required, `>= 320`): Panel width.
   - `height` (`number`, required, `>= 120`): Maximum panel height (capped to host/screen height; content region must remain `>= 48`).
   - `background` (`number`, default `0.96`, `0..1`): Backdrop opacity.
+  - `rgb` (`{r, g, b}`, default `{0.06, 0.08, 0.11}`, since minor 18): Panel backdrop color (`0..1`). Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
   - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Inherited button palette.
   - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style.
   - `scroll` (`boolean`, default `false`): Mounts a `ScrollFrame` inside the content area.
@@ -99,12 +103,12 @@ Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching
   - `actions` (`{id, title, run}[]`, default `nil`): Footer action bar built via `NewActions`.
 - **Returns & controller**: Returns `view` with fields `frame`, `width`, `height`, `title`, `titleWidth`, `close`, `cycle`, `content`, plus optional `settings`, `tabs`, `tab`, `header`, `scroll`, `detail`, `status`, `previous`, `next`, `page`, `pages`, `actions`.
   - Methods: `Open()`, `Close()`, `Refresh()`, `SetBackground(alpha)`, `Select(id)` (when `tabs`), `SetContentHeight(h)` (when `scroll`), `SetPages(page, total)` (when `onPage`), `fit(limit)`.
-- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `scrollStep`, `background`, `settings`, `onClose`, `tabs`, `actions`, `header`, `detail`, `page`, `height`.
+- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `scrollStep`, `background`, `rgb`, `settings`, `onClose`, `tabs`, `actions`, `header`, `detail`, `page`, `height`.
 
 ---
 
 ## `NewDrawer(parent, options)`
-*Since minor 7*
+*Since minor 7 · `rgb` since minor 18*
 
 Mounts a slide-over or split-pane detail surface on `parent` so opening details keeps the underlying list scroll position and filters intact.
 
@@ -115,9 +119,10 @@ Mounts a slide-over or split-pane detail surface on `parent` so opening details 
   - `sideWidth` (`number`, default `nil`, `>= 200`): Anchors the drawer on the right at `sideWidth` when `parent` is wide and tall enough; falls back to full overlay otherwise.
   - `minListWidth` (`number`, default `360`, `>= 100`): Minimum remaining list width needed to keep split mode (`parentWidth >= sideWidth + 8 + minListWidth`).
   - `minHeight` (`number`, default `300`, `>= 100`): Minimum `parent` height needed to keep split mode.
+  - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`, since minor 18): Panel backdrop color (`0..1`). Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
 - **Returns & controller**: Returns `view` with fields `frame`, `scroll`, `body`, `back`.
   - Methods: `Open(id, title, restoreFocus?)`, `Refresh()`, `Close()`, `AvailableWidth()` (returns `listWidth, isSplit`).
-- **Common reasons**: `drawer`, `size`, `busy`, `height`.
+- **Common reasons**: `drawer`, `size`, `rgb`, `busy`, `height`.
 
 ---
 

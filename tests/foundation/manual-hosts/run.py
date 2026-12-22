@@ -105,7 +105,7 @@ def process(session, stock, observer, pins, client, hosts, case, rollback=None):
         source = addons / host / "Libs/LibThatThat-1.0" / LIB
         installed[str(source)] = [pins[host]["commit"], digest(source.read_bytes())]
     if case in ("first", "last", "stale", "missing"):
-        plan["minor"] = 17
+        plan["minor"] = 18
         plan["order"].insert(len(hosts) if case == "last" else 0, "QP17")
         shutil.copytree(session / "archives/QP17", addons / "QP17")
         source = addons / "QP17" / LIB

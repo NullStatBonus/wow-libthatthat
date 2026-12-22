@@ -1,5 +1,5 @@
 local ct=...
-ct.test("Ace settings survive minor 17 upgrade and a fresh login with the previous embed",{
+ct.test("Ace settings survive minor 18 upgrade and a fresh login with the previous embed",{
     checkThat="missing",
     savedVariables={FixtureDB={profiles={Default={enabled=false,limit=0,future={unknown=42}}}}},
 },function(ctx)
@@ -44,7 +44,7 @@ ct.test("Ace settings survive minor 17 upgrade and a fresh login with the previo
     ctx.ns.loadNewer()
     local active,minor=ctx.ns.LTTProvider(17,"SetButtonStyle","NewProgress","NewProfilesPage")
     ctx.eq(active,lib)
-    ctx.eq(minor,17)
+    ctx.eq(minor,18)
     if stale then
         local function mount(page)
             local shell=assert(active.NewSettingsWindow({native=true,app="Upgrade",title="Upgrade",
@@ -94,7 +94,7 @@ ct.test("Ace settings survive minor 17 upgrade and a fresh login with the previo
     view.Close()
 end)
 
-ct.test("active minor 10 tooltip registry survives the minor 17 upgrade",function(ctx)
+ct.test("active minor 10 tooltip registry survives the minor 18 upgrade",function(ctx)
     if ctx.ns.frozen<10 then return end
     local lib=LibStub("LibThatThat-1.0")
     local tips=lib.ItemTooltips

@@ -178,10 +178,10 @@ ct.test("provider identity, one writer and safe missing support",{checkThat="mis
     local ns
     for i,owner in ipairs(order) do
         ctx.eq(trace[i].name,owner)
-        ctx.eq(trace[i].minor,(old or (i==1 and owner=="Earlier")) and 16 or 17)
+        ctx.eq(trace[i].minor,(old or (i==1 and owner=="Earlier")) and 16 or 18)
         if owner=="TrailKit" then ns=trace[i].ns end
     end
-    ctx.eq(minor,old and 16 or 17)
+    ctx.eq(minor,old and 16 or 18)
     local upgraded=order[1]=="Earlier" and not old
     ctx.eq(lib.NewSettingsWindow,trace[upgraded and 2 or 1].factory)
     if #order==2 then

@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewCopyWindow(gui, options)`
-*Since minor 2 · shared style since minor 13 · action states since minor 14 · `native = true` since minor 17*
+*Since minor 2 · shared style since minor 13 · action states since minor 14 · `native = true` since minor 17 · `rgb` since minor 18*
 
 Creates a reusable read-only copy/export window with Select All and Escape dismissal.
 
@@ -18,15 +18,16 @@ Creates a reusable read-only copy/export window with Select All and Escape dismi
     - `selectTitle` (`string`, default `nil`, native mode only): Adds a footer Select All button with this localized caption.
     - `compactActions` (`boolean`, default `nil` / `NewWindow` default `true`, native mode only): Forwarded to `NewWindow`.
     - `closed` (`function()`, default `nil`, native mode only): Called after the window closes and clears text.
+    - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`, native mode only, since minor 18): Backdrop color (`0..1`) for the native copy window and its multiline box. Default look is unchanged when absent. Passing `rgb` without `native = true` returns `nil, "rgb"` because the Ace window has no color option.
 - **Returns & controller**:
   - Both modes: `Show(kind, title, text, hint)` (`kind` is `"quick"` for single-line/no `\r`/`\n`, `"diagnostics"`, or `"export"`), `Close()`.
   - Native mode also exposes `IsOpen()` and `SelectAll()`.
-- **Common reasons**: `options`, `closeStyle`, `buttonStyle`, `selectTitle`, `compactActions`, `AceGUI`, `busy`, `kind`, `content`, `closed`.
+- **Common reasons**: `options`, `closeStyle`, `buttonStyle`, `rgb`, `selectTitle`, `compactActions`, `AceGUI`, `busy`, `kind`, `content`, `closed`.
 
 ---
 
 ## `NewMultiline(parent, options)`
-*Since minor 15 · `SetOpacity` since minor 17*
+*Since minor 15 · `SetOpacity` since minor 17 · `rgb` since minor 18*
 
 Creates an inline multi-line text control for either read-only selectable live history (`mode = "history"`) or validated paste/import input (`mode = "paste"`).
 
@@ -46,11 +47,12 @@ Creates an inline multi-line text control for either read-only selectable live h
   - `nextField` (`function(step)`, default `nil`): Called on Tab (`1`) or Shift+Tab (`-1`).
   - `escape` (`function()`, default `nil`): Called on Escape (after `Cancel()` in paste mode).
   - `cancel` (`function()`, default `nil`): Called after `Cancel()` clears the draft in paste mode.
+  - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`, since minor 18): Panel backdrop color (`0..1`) in both `"history"` and `"paste"` modes. Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
 - **Returns & controller**:
   - Common: `{frame, edit, scroll?, Refresh(width, disabledReason?, availableHeight?), Focus(), SelectAll()}` (`Refresh` requires `width >= 120` and returns total height).
   - History mode adds `SetOpacity(background, text, icon, edge)`.
   - Paste mode adds `preview`, `previewScroll`, `cancel`, `submit`, `Draft()`, `SetDraft(value)`, `Cancel()`, `Submit()`.
-- **Common reasons**: `multiline`, `history`, `paste`, `height`, `width`, `alpha`, `text`, `focus`, `busy`, `invalid`, `commit`, plus bad callback key names (`nextField`, `escape`, `cancel`, `disabled`, `textAlpha`).
+- **Common reasons**: `multiline`, `history`, `paste`, `rgb`, `height`, `width`, `alpha`, `text`, `focus`, `busy`, `invalid`, `commit`, plus bad callback key names (`nextField`, `escape`, `cancel`, `disabled`, `textAlpha`).
 
 ---
 

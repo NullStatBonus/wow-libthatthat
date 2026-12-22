@@ -1,6 +1,6 @@
 # API Reference: Items, Surface, Color & Movement
 
-All constructors use dot calls and return `controller` or `nil, reason` (except `PickColor`, which returns `false, reason`). See [errors.md](../errors.md) for every reason string.
+All constructors use dot calls and return `controller` or `nil, reason`. See [errors.md](../errors.md) for every reason string.
 
 ---
 
@@ -140,12 +140,13 @@ Builds a standard appearance editor with optional live preview stage, color/opac
 ---
 
 ## `PickColor(original, accept, preview)`
-*Since minor 10*
+*Since minor 10 · `nil, reason` on failure since minor 18*
 
 Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever with single-session ownership.
 
 - **Arguments**: `original` (`{r, g, b}` in `0..1`, required), `accept` (`function(newRGB)`, required, called only on OK), `preview` (`function(rgb, done)`, default `nil`, called live with `done = false` and once on close with `done = true`).
-- **Returns**: `true, cancelFn` on open, or `false, reason` (`"picker"`, `"busy"`, or Lua error string — note boolean `false`, not `nil`).
+- **Returns**: `true, cancelFn` on open, or `nil, reason` (`"picker"`, `"busy"`, or a Lua error string).
+- **Common reasons**: `picker`, `busy`.
 
 ---
 

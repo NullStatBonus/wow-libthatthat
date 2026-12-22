@@ -38,7 +38,7 @@ with TemporaryDirectory(dir=dest.parent) as tmp:
     for client, interface in clients.items():
         (folder / f"{folder.name}_{client}.toc").write_text("\n".join([
             f"## Interface: {interface}", "## Title: LibThatThat release check",
-            "## Version: 1.0.17", *entries, *samples, ""]))
+            "## Version: 1.0.18", *entries, *samples, ""]))
     if ace:
         (folder / VERSIONS).write_bytes(bundle(libs)[VERSIONS])
     archive = Path(tmp) / dest.name

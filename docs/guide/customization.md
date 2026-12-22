@@ -146,7 +146,7 @@ local form = assert(lib.NewForm(body, {
 }, view.Refresh))
 ```
 
-- **Custom panel tint & border**: Pass `rgb = {r, g, b}` to `NewPanel`, `NewWindow`, `NewSettingsWindow`, or `NewCollectionBrowser` (`source.rgb`), and call `surface.SetEdgeColor(r, g, b)` on the returned `surface` (`window.surface` for windows) to recolor the 1px border. Pass `color = {r, g, b}` and `scale` in the style table for `NewToastStack` / `NewToastQueue`.
+- **Custom panel tint & border**: Pass `rgb = {r, g, b}` to `NewPanel`, `NewWindow`, `NewSettingsWindow`, `NewCollectionBrowser` (`source.rgb`), or—since minor 18 (`LTTProvider(18, ...)`)—`NewDrawer`, `NewCompanionWindow`, native `NewCopyWindow`, `NewMultiline`, `NewConfirmation(parent, {rgb = ...})`, and `NewActionMenu(parent, {rgb = ...})`. Pass `popupRgb = {r, g, b}` on `NewWindow`, `NewSettingsWindow`, `NewControl`, or `NewFieldRow` (and form items) to color menus and confirmations created inside that owner. Call `surface.SetEdgeColor(r, g, b)` on the returned `surface` (`window.surface` for windows) to recolor the 1px border. Pass `color = {r, g, b}` and `scale` in the style table for `NewToastStack` / `NewToastQueue`.
 - **Full localization**: Every visible string—titles, button labels, coin denominations, empty states, disabled reasons, and recovery messages—is supplied by your addon so translations of any length wrap cleanly without clipping.
 
 ---
@@ -155,7 +155,7 @@ local form = assert(lib.NewForm(body, {
 
 | Surface element | Supported today? | Details |
 | --- | --- | --- |
-| Panel backdrop tint | **Yes** | Pass `rgb = {r, g, b}` (`0..1`) to `NewPanel`, `NewWindow`, `NewSettingsWindow`, or `NewCollectionBrowser` (`source.rgb`); pass `color` in toast `style`. |
+| Panel backdrop tint | **Yes** | Pass `rgb = {r, g, b}` (`0..1`) to `NewPanel`, `NewWindow`, `NewSettingsWindow`, `NewCollectionBrowser` (`source.rgb`), or (minor 18) `NewDrawer`, `NewCompanionWindow`, native `NewCopyWindow`, `NewMultiline`, `NewConfirmation(parent, options)`, and `NewActionMenu(parent, options)`. Pass `popupRgb` on `NewWindow`, `NewSettingsWindow`, `NewControl`, or `NewFieldRow` (and form items) to color child menus and confirmations. Pass `color` in toast `style`. |
 | Panel edge color | **Yes** | Call `surface.SetEdgeColor(r, g, b)` on `NewPanel`'s second return or on `window.surface` (`NewWindow`, `NewSettingsWindow`). |
 | Button palettes | **Yes (3 presets)** | `"steel"` (default), `"outline"`, or `"gold"` via `buttonStyle` or `SetButtonStyle(root, style)`, plus `emphasis = "secondary"` / `"quiet"` / `"plain"` and `primary = true` on `NewWindow` footer actions. |
 | Opacity | **Yes** | Independent 4-channel `fill`, `text`, `icon`, `edge` (`0..1`) via `ApplySurface` and `SetOpacity(...)` on supported controllers; `background` on `NewCompanionWindow` and `NewCollectionBrowser`. |
@@ -165,6 +165,6 @@ local form = assert(lib.NewForm(body, {
 | Text color | **No** *(except toasts)* | Hardcoded cream/gold/muted palette colors. Only `NewToastStack` / `NewToastQueue` accept `titleColor` and `subtitleColor`. |
 | Selection stripe | **No** | Hardcoded gold (`{0.95, 0.75, 0.35}`) across navigation, lists, trackers, choice cards, and companion tabs. (Toasts accept `accent`; `NewStatus` uses fixed severity colors.) |
 | Custom button palettes | **No** | `buttonStyle` only accepts `"steel"`, `"outline"`, or `"gold"`; custom RGB tables are rejected. |
-| Confirmation & Copy window tint | **No** | `NewConfirmation` and `NewCopyWindow` do not accept `rgb` and do not expose `surface`. (`NewCompanionWindow` also uses a fixed fill color.) |
+| Confirmation, Copy & Companion tint | **Yes** *(minor 18)* | Pass `rgb = {r, g, b}` (`0..1`) to `NewConfirmation(parent, options)`, `NewCopyWindow(nil, {native = true, rgb = ...})`, and `NewCompanionWindow(host, options)`. Confirmations also inherit `popupRgb` from an enclosing owner. Legacy Ace `NewCopyWindow` rejects `rgb` with `nil, "rgb"`, and these controllers do not expose `surface`. |
 
 Full theme support is planned in [issue #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
