@@ -3278,6 +3278,13 @@ do
         return d
     end
 
+    -- Claims live in the copy that made them. After an upgrade, only that copy can
+    -- vouch for a released owner. Keep its lease so two copies never share an app.
+    local previous=lib.NewSettingsRegistry
+    local function inherit(app,source)
+        local owner=previous and previous()
+        return owner and owner.Register(app,source) and {source=source,lease=owner} or nil
+    end
     function lib.NewSettingsRegistry()
         local ace=stub:GetLibrary("AceConfigRegistry-3.0",true)
         for _,method in ipairs({"GetOptionsTable","RegisterOptionsTable","NotifyChange","RegisterCallback","UnregisterCallback"}) do
@@ -3316,6 +3323,10 @@ do
             local getter=ace:GetOptionsTable(app)
             local claim=claims[getter]
             if getter then
+                if not claim then
+                    claim=inherit(app,source)
+                    claims[getter]=claim
+                end
                 if not claim or not rawequal(claim.source,source) then return nil,"conflict" end
                 if claim.active then
                     if apps[app] and apps[app].getter==getter then return true end
