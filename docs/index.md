@@ -1,0 +1,53 @@
+# LibThatThat Documentation Hub
+
+Welcome to **LibThatThat-1.0** (`minor 17`), an embeddable UX framework for World of Warcraft addons on Classic Era (11509) and WoW Forever (16001).
+
+---
+
+## Start Here
+
+- **[Getting Started](guide/getting-started.md)** — Generate a new addon in 60 seconds or embed LTT into an existing Native, Ace3, or Foundry addon.
+- **[Architecture & Ownership](guide/architecture.md)** — How LibStub versioning, `ns.LTTProvider`, host ownership, and zero-lock-in fallbacks work.
+- **[Customization Guide](guide/customization.md)** — Button styles, primary/secondary emphasis, 4-channel independent opacity, disclosure icons, scale, responsive layouts, localization, and custom form widgets.
+- **[Interactive Browser Showcase](foundation/index.html)** — Click through working offline examples before writing Lua.
+- **[Task-to-API Quick Map](../skills/ltt-addon-quickstart/references/player-tasks.md)** — Match five common player goals directly to copyable Lua.
+
+---
+
+## Addon Archetype Recipes
+
+End-to-end patterns extracted from five real-world addons:
+
+| Recipe | Proven In | Key Capabilities |
+| --- | --- | --- |
+| [Merchant Companion & Analytics Reports](recipes/merchant-and-reports.md) | *SellThat* | Docked companion panels, charts/sparklines, sortable tables, drawers, money inputs, tutorials |
+| [Collection Browser, Overlays & Tooltips](recipes/collections-and-items.md) | *KeepThat* | Tree/Ledger/Gallery browser, cross-group marks, bag icon overlays, Shift tooltip sections, toasts |
+| [Compact HUD Tracker & Smart Alerts](recipes/hud-trackers-and-alerts.md) | *Closest Vendor* | Auto-fitting HUD tracker, explicit Move/Done/Cancel, 0% backdrop opacity, sound & preview pickers |
+| [Safety Guards & High-Stakes Confirmations](recipes/guards-and-confirmations.md) | *Don't Do That* | Single-slot confirmations, exact copper totals, stale-state invalidation, severity banners |
+| [Interactive Checklists, Diagnostics & Logs](recipes/checklists-and-logs.md) | *CheckThat* | Expand/Jump/More row actions, structured local logger, native copy windows, About version reports |
+
+---
+
+## API Reference
+
+All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grouped by UX domain with inline `since minor N` floors:
+
+| Reference | Covers |
+| --- | --- |
+| [Windows & Navigation](reference/windows-and-navigation.md) | `NewWindow`, `NewCompanionWindow`, `NewSettingsWindow`, `NewSettingsLauncher`, `NewDrawer`, `NewPanel`, `NewCloseButton`, `NewActions`, `NewFeaturePage`, `IntegrationPages`, `NewSettings` |
+| [Settings, Forms & Profiles](reference/settings-and-forms.md) | `NewFormPage`, `NewForm`, `NewFieldRow`, `NewControl`, `NewChoiceCards`, `NewChoices`, `NewSettingsRegistry`, `NewProfilesPage`, `ProfileOptions`, `MoneyParts`, `MoneyCopper` |
+| [Lists, Tables & Collections](reference/lists-and-collections.md) | `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar` |
+| [Charts, Cards & Status](reference/charts-and-status.md) | `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewStatus` |
+| [Decisions, Alerts & Tutorials](reference/decisions-and-alerts.md) | `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial` |
+| [Items, Surface, Color & Movement](reference/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `SetButtonStyle` |
+| [Diagnostics, Copy & Logging](reference/diagnostics-and-comms.md) | `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport` |
+
+---
+
+## Tooling, Suite Policy & Maintainers
+
+- **[Starter, Embed & Inventory Tooling](TOOLING.md)** — `tools/starter.py`, `tools/embed.py`, and `tools/inventory.py`
+- **[Shared UX Contract v1](UX-CONTRACT.md)** & **[Addon Adoption Guide](ADOPTION.md)** — Suite-wide UX clauses and migration checklists
+- **[Visual Roles & Keyboard Review](VISUAL-ROLES.md)** & **[Layout Checks](LAYOUT.md)** — Accessibility, contrast, and responsive layout verification
+- **[Contributing & Verification](../CONTRIBUTING.md)** — Test gates, CI workflows, and release candidate commands
+- **[Archive](archive/RESEARCH.md)** — Historical design research, minor-1 evidence, and retrofit notes

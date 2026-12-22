@@ -1,4 +1,5 @@
 """Use fresh verified installs. CheckThat is a developer tool only."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -8,9 +9,21 @@ from tempfile import TemporaryDirectory
 from packages import build, clients, hosts, verify
 
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--focus", action="store_true")
+args = parser.parse_args()
+
+
 def check(folder):
     for client in clients:
         verify(folder, client)
+    if args.focus:
+        selector = os.environ["FOCUS"].strip()
+        if not selector:
+            raise SystemExit("Missing test name")
+        run([os.environ.get("CT", "ct"), "test", str(folder), "--tests", "tests/ct",
+             "--client", "both", "--confidence", "--name", selector], check=True)
+        return
     report = folder.parent / (folder.name + ".json")
     proc = run([os.environ.get("CT", "ct"), "test", str(folder), "--tests", "tests/ct",
          "--client", "both", "--strict", "--confidence-min", "HIGH", "--confidence",

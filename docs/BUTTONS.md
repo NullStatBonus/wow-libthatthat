@@ -1,8 +1,8 @@
 # Button styles and copy windows
 
-[Issue #69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [Player contract](UX-CONTRACT.md) · [Integration checklist](ADOPTION.md#contract-v1-in-each-integration) · [Copy lifecycle](../RETROFIT.md)
+[Issue #69](https://github.com/NullStatBonus/wow-libthatthat/issues/69) · [Player contract](UX-CONTRACT.md) · [Integration checklist](ADOPTION.md#contract-v1-in-each-integration) · [Copy lifecycle](archive/RETROFIT.md)
 
-**Raised Steel is the default.** KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat should omit the option. No player setting or SavedVariables migration is required. Existing LTT calls get the new presentation when constructed with active minor 14. Previously opened windows keep their original implementation.
+**Raised Steel is the default for labeled commands.** KeepThat, SellThat, Closest Vendor, Don’t Do That and CheckThat should omit the option. No player setting or SavedVariables migration is required. Existing LTT calls get the new presentation when constructed with active minor 14. Previously opened windows keep their original implementation.
 
 The owner reviewed all three designs against black and charcoal backgrounds, including SellThat’s five log actions, copy previews, KeepThat exports and Profiles. The letter is a review label. Use the lowercase value in Lua.
 
@@ -31,7 +31,21 @@ local copy = assert(lib.NewCopyWindow(gui, {buttonStyle = style}))
 - `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewControl` and `NewFieldRow` accept `buttonStyle` on their options table. `NewCopyWindow(gui)` keeps the existing call and accepts an optional second options table.
 - For other controls inside your own frame, call `lib.SetButtonStyle(root, style)` before creating them. Commands use the closest styled ancestor. Pass nil to remove that root’s override for future controls. Existing controls keep their original appearance. Invalid styles return nil and `"buttonStyle"`. Do not bind a shared Blizzard parent.
 - Check the actual method at use time. Keep safe fallbacks with older or missing libraries. An existing minor 12 chat or logging call can keep its lower capability requirement.
-- Commands have an idle boundary, hover, pressed and disabled feedback. Lists, informational cards and navigation keep their selection marks. Test a narrow log with two rows of actions. Changing width must leave the status and scrollable report reachable.
+- Labeled commands have an idle boundary, hover, pressed and disabled feedback. Lists, informational cards and navigation keep their selection marks. Test a narrow log with two rows of actions. Changing width must leave the status and scrollable report reachable.
+
+## Icon-only commands
+
+Use `kind="icon"` for a familiar symbol with a localized tooltip. In minor 17 the icon has no background or rim by default. Hover and press show a short gold line below it. Keyboard focus shows a cyan line above it.
+
+```lua
+local settings = assert(lib.NewControl(toolbar, {
+    kind = "icon", icon = 136243, title = L["Settings"],
+    width = 28, run = openSettings,
+}))
+settings.frame:SetPoint("RIGHT")
+```
+
+The glyph is 20 units square. The default hit area is 32 by 28. Pass `width` at creation to choose another width of at least 24 units. A later refresh can shrink the target to fit available space. Set `outline=true` to restore the styled button face and focus ring. A bare icon follows the icon channel of `SetOpacity`. Fill and edge values cannot add a background or border to it. A labeled `kind="button"` with an icon retains its normal styling.
 
 ## Secondary actions
 
@@ -47,6 +61,7 @@ filter.frame:SetPoint("TOPRIGHT")
 filter.Refresh(180)
 ```
 
+- Use `emphasis="quiet"` on a button for a text action without a persistent face. Set `indicator=true` for a menu hint. The host supplies the menu behavior. Use a three-component RGB `accent` to add a passive mark alongside the label. Keep the meaning in text.
 - Apply `emphasis="secondary"` on a button, dropdown or multi-select trigger. Omit it to inherit the regular palette. A `NewWindow` footer action can use secondary emphasis or `primary=true`. Keep one primary action. A footer that explicitly sets `primary=true` still uses the existing gold treatment.
 - Set `align` to `"left"`, `"center"` or `"right"`. Omit it to keep existing alignment. Set `indicator=false` on a menu trigger to remove the arrow and reclaim label width. Give every command an identifying localized label. The whole rectangle stays clickable.
 - Request keyboard focus only after deliberate player input. A blocked secondary trigger returns `nil, reason`. Enter or Space opens its menu with focus on the selected choice. Up and Down wrap. Escape returns focus to the launcher if still available. A menu opened by pointer closes without taking keyboard focus. Repeating a click closes it.

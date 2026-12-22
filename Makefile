@@ -51,3 +51,30 @@ test-foundation:
 	CT="$(CT)" python3 -B tests/foundation/input/run.py --candidate
 	CT="$(CT)" python3 -B tests/foundation/providers/run.py
 	CT="$(CT)" python3 -B tests/starter/rebuild.py
+
+.PHONY: ci test-fast test-full integration test-browser
+export FOCUS
+test-fast:
+	@test -n "$$FOCUS" || { echo "Set FOCUS to a CheckThat test name" >&2; exit 1; }
+	CT="$(CT)" python3 -B tests/checkthat.py --focus
+
+ci: test-standard check-policy check-startup
+	shasum -a 256 -c SHA256SUMS
+	CT="$(CT)" python3 -B tests/release_check.py --smoke
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	python3 tools/embed.py "$$d/embed" --revision "$$(git rev-parse HEAD)"
+
+test-browser:
+	@set -e; for script in ux/browser quickstart/browser foundation/browser foundation/style foundation/settings foundation/tracker foundation/report foundation/decision; do \
+		node tests/$$script.cjs; \
+	done
+
+integration:
+	@test -d "$(ACE_LIBS)" && test -d "$$LTT_CACHE" && test -d "$$CT_UI_SOURCE_ERA" && test -d "$$CT_UI_SOURCE_FOREVER" || { echo "Prepare Ace, starter cache and both UI sources per CONTRIBUTING.md" >&2; exit 1; }
+	$(MAKE) test-ct test-starter test-foundation test-ace
+	CT="$(CT)" python3 -B tests/quickstart/check.py "$(ACE_LIBS)"
+	CT="$(CT)" python3 -B tests/release_check.py --ace "$(ACE_LIBS)"
+
+test-full: test-browser integration
+
+include tools/verification.mk

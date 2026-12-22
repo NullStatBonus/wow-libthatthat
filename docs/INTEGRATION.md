@@ -93,7 +93,7 @@ The icon argument is a texture ID or path. Resolve item icons in the host. Build
 | `LibraryVersions(pins)` | Fresh rows with major, embedded, active, status, embedded revision and file sha256. Status is matching, newer, older or missing. Never derive a loaded commit from a minor. |
 | `VersionReport(pins)` | Generate multiline diagnostic text with embedded SHA-256, known source revision, active minor and comparison status. |
 | `NewAbout(parent, width, pins, strings)` | Width ≥180. First pin stays visible. Toggle shows module minors and known source revision. Refresh() queries LibStub again. Use the page scope for addon version. |
-| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [opacity and move callbacks](../README.md#surface) and [copy contract](../RETROFIT.md). |
+| `ApplySurface`, `NewMove`, `NewCopyWindow` | See [items, surface and move](reference/items-surface-and-move.md) and [copy contract](archive/RETROFIT.md). |
 
 Use dense lists, valid WoW frames and synchronous callbacks. Invalid documented inputs normally return nil and a reason. Native frame failures and host callback errors may throw. Surface failures can leave partial updates. Redraw from the authoritative profile. Apply the user's existing opacity and display preferences before defaults. Show alternative vendor arrows, Shift explanations and trade decisions in host code.
 
@@ -143,6 +143,10 @@ Minor 4 adds `NewTutorial(parent, width, steps, strings, onStep, onClose)`. Crea
 [SellThat adapter](../samples/SellThatTutorial.lua) uses Report.lua’s Today cards in order (1 Sell Your Bags, 2 Buy to Vendor, 3 Buy to Resell). Load after LibStub and the library. Create a guide with `local guide = ns.NewReportTutorial(reportFrame, v, i)` once the report is built. Start from the selected card’s visible page with `if guide then guide.Start() end`. Next opens the report through TodayReview. To also support Review as a shortcut, in that card’s existing Review callback, call `v:TodayReview(page, card.itemID)` first, then `if guide and v.page == page then guide.Advance("review") end`. Keep one guide active per report. The adapter points at the existing Profit header. The [offline mockups](../tutorials.html) add a practice exercise there.
 
 ## About and diagnostics
+
+For the single-column About tab, supply localized `heading` (addon and version), `purpose`, `gettingStarted`, `guide`, `libraryHelp`, `library` and `status` alongside the standard NewAbout strings. Set `libraries` to the section title. The view shows every provider and stacks labels on narrow screens. Use `Refresh(width)` and read `height` to size the page. Optional `copyTitle` and `onCopy` keep report access below the table. Omit `heading` for expandable diagnostics.
+
+Use button emphasis `plain` for text-only information markers with a neutral hover. Settings leave 18 units after page help, preserving the Profiles layout.
 
 Keep LibThatThat visible without a command. The expanded list must include every Ace3 library actually loaded by the addon. Append `ns.versionReport()` to redacted diagnostic text before opening the copy window. Leave importable data untouched. The summary shows the embedded revision when known. The report includes full embedded hashes. A newer active revision can come from another addon. Missing helper or GUI support must leave an actionable host status or fallback.
 

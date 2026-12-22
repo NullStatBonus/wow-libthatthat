@@ -4,11 +4,45 @@ Players see the addon emblem, title, active scope, optional Undo and Guide actio
 
 ## Navigation contract
 
-Supply a localized Home page with ID `home`. It always appears first. Feature pages keep their relative order. The final **Addon** section contains **Advanced** (when needed), **Profiles**, then **About**. Use IDs `advanced`, `profiles` and `about`. Hosts without a profile manager can omit Profiles. The library never creates missing pages. A missing Home returns `nil, "home"` before allocating a standalone window, so the original opener remains available.
+By default, supply a localized Home page with ID `home`. It appears first in navigation. Call `window.Open("home")` to go there explicitly. Feature pages keep the order you pass them. The final **Addon** section holds **Advanced** (optional), **Profiles**, then **About**, using IDs `advanced`, `profiles` and `about`. Addons without a profile manager may omit Profiles. LTT never invents missing pages, and a missing `home` page returns `nil, "home"` before allocating a window so your original opener remains usable.
 
-Pass `addonTitle` for the localized Addon heading. Otherwise the library uses the group label on Profiles, About or Advanced in that priority order, then “Addon”. The sidebar, compact picker and keyboard navigation use the same order. Explicit deep links and reopening the last page still work. Host page tables stay unchanged.
+Pass `addonTitle` for the localized Addon section heading. When omitted, LTT reads the group label from Profiles, About or Advanced in that order, falling back to “Addon”. The sidebar, compact picker and keyboard navigation share one order. Deep links and reopening the last page work automatically, and your page tables stay untouched.
 
 Settings and companion windows expose `view.close`, the [shared Close button](CLOSE.md). Hover shows the client's localized Close hint. Clicking calls `view.Close()` for cleanup. Hosts with an older workaround should skip it when this handle exists.
+
+For an author-defined structure, pass `pageOrder="given"` to `NewSettingsWindow`. It copies your order and group labels and opens on the first page, even without Home. The launcher follows that order for the categories you supply. With no categories it targets the first page. The smaller `NewSettings(parent,width,pages,"given")` accepts the same order. The reserved Profiles renderer still protects profile operations.
+
+## Form presentation
+
+Choose only the options your window needs. Omit them to keep the existing presentation.
+
+```lua
+local window = assert(lib.NewSettingsWindow({
+    app=app, title=title, native=true, pages=pages, pageOrder="given",
+    formLayout={actions="flow", headings="rule", maxWidth=520},
+    personalProfiles=true,
+}))
+```
+
+- `actions="flow"` groups consecutive visible action rows from the left, wrapping at the available width. Default groups each occupy a row and align right.
+- `headings="rule"` gives each section a quiet heading and separator. Set `rule=false` on one heading to omit the line. Use `lib.NewSectionHeading(parent).Render(width,text[,rule])` in a custom page and advance by the returned height.
+- `maxWidth` limits the width of `NewFormPage` and Profiles. Custom renderers still receive the available width. Values below 120 are rejected.
+- Nested forms inherit the window's action and heading choices. An independent form can select them with `lib.NewForm(parent,items,changed,{actions="flow",headings="rule"})`. Neither window changes other addons.
+- `personalProfiles=true` enables [personal profile labels](PROFILES.md#personal-profile-labels). It changes display only.
+
+For local navigation, `NewControl` with `kind="tabs", tabStyle="underline"` measures the translated titles and wraps the tabs. Call `window.ScrollToTop()` when choosing a new destination that shares a scrolling page. Keep the selected tab and content on ordinary refresh.
+
+## Who draws the page?
+
+Look at each page descriptor before you choose a migration path.
+
+| Descriptor | What the player sees |
+| --- | --- |
+| `{id="home", title=L["Home"]}` with a registered group | LTT navigation around AceConfigDialog fields. Adding choice cards still leaves the other fields in Ace. |
+| `{id="home", title=L["Home"], render=drawHome}` | Your renderer builds the page. Use [shared forms and controls](SHARED.md) for the standard LTT appearance. |
+| `lib.NewProfilesPage({read=readProfiles, apply=applyProfile})` | LTT draws the complete Profiles page and confirms each applicable action once. |
+
+For consistent visuals, supply a renderer for every ordinary page, including provider subpages. You can keep the registered settings and their callbacks. Check the game Settings launcher separately from the slash command. Both should lead to the same window.
 
 ## Rendered pages
 
@@ -26,6 +60,22 @@ shell.Open("home")
 `renderHome(body, width, window, height)` creates controls once per body, refreshes them and returns the measured content height. An unbound or legacy page returns `nil, "renderer", pageID` at construction. A failed render offers Retry. Localize failures through `recovery`. Register cleanup with `window.OnLeave(fn, key)`. During cleanup, reopening or navigating returns `nil, "busy"`. Use `window.Guard(fn)` for callbacks that could outlive the current page.
 
 Obtain the active provider and build [Profiles](PROFILES.md) and its window together. A descriptor created before a LibStub upgrade belongs to its earlier renderer. The new shell deliberately treats an unrecognized Profiles renderer as unavailable. Rebuild the descriptor from the active provider. Keep the current window if already mounted. AceDB manages the generated profiles. An addon with another existing store keeps its own writer.
+
+## Related views on one page
+
+Use `NewTabbedPage` when the player stays on one settings page and changes the controls beneath the heading. Each child supplies an ID, title and render function. Existing form pages work as children.
+
+```lua
+local display = assert(lib.NewTabbedPage({
+    id = "display", title = "Display",
+    tabs = {warningsPage, soundPage},
+    scope = currentProfile,
+}))
+```
+
+Pass `display` in the window's `pages`. The first tab opens by default. To support deep links, supply both `get()` and `set(id)`. Store the chosen ID in the addon and refresh the window after a change. A tab switch scrolls to the top and runs the previous child's `OnLeave` callbacks. Use the child's `Guard` for delayed work. Profiles stays a separate `NewProfilesPage`.
+
+For independent providers, `lib.IntegrationPages(title, providers, {direct=true})` returns one page per provider under the group heading. Each keeps its `integrations/<id>` route. Map any old overview link to a provider in the addon. Show status and availability inside each page. Omit the option to retain the overview.
 
 ## Form pages
 
@@ -105,15 +155,15 @@ Pass `recovery=recovery` to `NewSettingsWindow`. Repair the source, call `regist
 
 Follow [packaging](INTEGRATION.md#package-a-copy). Load LibStub 2 once, LibThatThat and generated Versions.lua. Before constructing settings, load CallbackHandler-1.0, AceGUI-3.0 including widgets and AceConfig-3.0 including Registry and Dialog. Include AceConsole for AceConfigCmd when using the full bundle. For named Ace profiles load AceDB-3.0. The shared Profiles page does not require AceDBOptions. Keep Ace3 licenses with the addon. The tested Ace3 commit is `ac3d1225037e0dc74e025a72342c0f7824aae147` with GUI 41, Registry 22, Dialog 93 and DBOptions 17. Test any other embedded combination in both load orders. The panel, feature list and card helpers use native frames independently.
 
-Register the existing tree once. Keep the original open function before routing slash commands or Blizzard launcher buttons. Build once per addon after registration and database initialization. Reuse the controller across opens. The constructor returns a controller or nil and a reason. For ordinary pages the caller can open the original page on construction failure. Profiles is always excluded from fallback. A failed render, unknown ID or legacy page closes the window and calls the supplied fallback once. Avoid a second fallback at the call site.
+Register your AceConfig tree once without an inline Ace Profiles group. Normalize launcher aliases to canonical page IDs, and save your original opener before routing slash commands or Blizzard launchers. Construct the settings window once after registration and database setup, then reuse that controller across opens. On construction failure, ordinary pages may fall back to `originalOpen`, while **Profiles is always excluded from fallback**. A failed render, unknown ID or `legacy = true` page closes the window and calls `fallback` once, so avoid adding a second fallback at the call site.
 
 ```lua
 -- Existing app, localized L, db, originalOpen and tree are host-owned.
-local lib = LibStub("LibThatThat-1.0", true)
+local lib = ns.LTTProvider(16, "NewSettingsWindow", "NewProfilesPage")
 local registry = LibStub("AceConfigRegistry-3.0", true)
 -- readProfiles and applyProfile implement the host contract in PROFILES.md.
 local window
-if lib and lib.NewSettingsWindow and lib.NewProfilesPage and registry and registry:GetOptionsTable(app) then
+if lib and registry and registry:GetOptionsTable(app) then
     window = lib.NewSettingsWindow({
         app=app, title=addonTitle, icon=addonIcon, addonTitle=L["Addon"],
         scope=function() return db:GetCurrentProfile() end,
@@ -134,33 +184,33 @@ if lib and lib.NewSettingsWindow and lib.NewProfilesPage and registry and regist
     })
 end
 local function open(id)
-    if not window and id=="profiles" then return nil,"NewProfilesPage required" end
+    if not window and id and id:lower()=="profiles" then return nil,"NewProfilesPage required" end
     if not window then return originalOpen(id) end
     return window.Open(id)
 end
 ```
 
-Use dot calls. Open(id) defaults to the previous or first page. Select(id) also opens a closed window. Refresh() redraws only a visible page. Close() hides the frame, releases pooled Ace widgets, cancels pending refresh and unregisters changes. The window retains its host-owned page bodies, position and size in memory. Access window.frame for visibility, window.id for the page and window.surface for chrome. Treat pane children as private. Pass width, height, parent or rgb to override the default 940 × 620, UIParent and charcoal fill. Minimum size is 340 × 270.
+**What to expect and how to diagnose issues.** Use dot calls on the returned controller. `Open(id)` opens the previous or first page, `Select(id)` also opens a closed window, `Refresh()` redraws only while visible, and `Close()` hides the frame, releases pooled Ace widgets, cancels pending refreshes and unregisters change hooks. Position, size and host-owned page bodies stay in memory across opens. Read `window.frame`, `window.id` and `window.surface`, and treat pane children as private. Pass `width`, `height`, `parent` or `rgb` to override the defaults of 940 × 620, `UIParent` and charcoal fill (minimum 340 × 270). If `NewSettingsWindow` returns `nil, "home"`, add the `home` page descriptor. If Profiles shows an unavailable notice, verify you inserted `NewProfilesPage` directly rather than a registered Ace path.
 
 ## Page contract
 
-For searchable groups with item details, use [NewCollectionPage](COLLECTIONS.md). The fourth render argument supplies the available height.
+For searchable groups with item details, use [NewCollectionPage](COLLECTIONS.md). Custom `render` callbacks receive available height as their fourth argument.
 
 | Input | Presentation and behavior |
 | --- | --- |
-| Page descriptors | Unique nonblank id and title, optional group, sub, help. Use localized labels. Include only pages the host permits. Group headings are visual. |
-| AceConfig group | path defaults to {id}. Pass the full existing group key sequence for nested pages. AceConfigDialog resolves the registered tree, inheritance, method handlers, info path, order, dynamic values, validation, confirmation and visibility. Keep restrictions on the controls themselves. |
-| Flat groups | Ordinary checkboxes, color pickers, sliders, dropdowns and edits share the [custom row](WIDGETS.md) grid. At 400 pixels of usable content, wrapped labels and help sit left and controls share a right edge before fixed unit and reset slots. Below 400, controls stack below the text. Static descriptions appear inline. Ace retains dynamic tooltips, validation and input handling. The original checkbox spans label and mark. Buttons, headers, grouped choices, image toggles and multiselect keep their native layout. Cards and collection marks remain integrated. This private layout restores Ace anchors and captions before reuse. |
-| Nested groups, plugins, custom widgets | Dialog retains its own tree, tabs, inline groups and callbacks. Use legacy=true when a control relies on a particular original parent, full-tree navigation or unsupported lifecycle. |
-| Independent toggle cards | Set page.cards to ordered {id,title,description} records matching unique direct boolean toggle keys. Place them together in option order. Every option must be visible and have GetValue. If any is absent, ambiguous or tri-state the page keeps its original controls. Supply localized stable card copy. For dynamic labels leave the original controls. |
-| Custom body | render(body,width,view) owns children and returns nonnegative height. It can run on every resize. Allocate once per body, reflow and hide unused controls. Stop timers or previews on body visibility loss. Native pages may use an app name without a registered tree. Register any Ace groups normally. |
-| Notifications | Use Registry:NotifyChange(app) for external edits or profile changes. Changes coalesce to the next tick while visible. Standard EditBox drafts survive a same-page, same-scope refresh. Supply a unique scope string per profile. Custom inputs own focus, validation and drafts. |
+| Page descriptors | Unique nonblank `id` and `title` with optional `group`, `sub` and `help`. Use localized labels and include only pages the host permits. Group headings are visual. |
+| AceConfig group | `path` defaults to `{id}`. Pass the full group key sequence for nested pages. AceConfigDialog resolves inheritance, method handlers, order, dynamic values, validation, confirmation and visibility while keeping restrictions on the controls themselves. |
+| Flat groups | Ordinary checkboxes, color pickers, sliders, dropdowns and edits share the [custom row](WIDGETS.md) grid. At 400 px of content width, wrapped labels and help sit left while controls align right ahead of unit and reset slots. Below 400 px, controls stack under the text. Static descriptions appear inline, and Ace retains tooltips, validation and input handling. Buttons, headers, grouped choices, image toggles and multiselect keep their native layout. This private layout restores Ace anchors and captions before reuse. |
+| Nested groups, plugins, custom widgets | Dialog keeps its own tree, tabs, inline groups and callbacks. Set `legacy = true` when a control relies on a specific original parent, full-tree navigation or an unsupported lifecycle. |
+| Independent toggle cards | Set `page.cards` to ordered `{id, title, description}` entries matching unique direct boolean toggle keys placed together in option order. Every option must be visible and provide `GetValue`. Any missing, ambiguous or tri-state option falls back to original controls. Use localized static copy, and leave dynamic labels as ordinary controls. |
+| Custom body | `render(body, width, view)` owns its children and returns a nonnegative pixel height. Because it may run on every resize, allocate frames once per body, reflow on call, hide unused controls and stop timers or previews when the body hides. Native-only pages may pass an app name without a registered Ace tree. |
+| Notifications | Call `Registry:NotifyChange(app)` after external edits or profile changes. Updates coalesce to the next tick while visible. Standard EditBox drafts survive a same-page, same-scope refresh when `scope` returns a unique string per profile. Custom inputs own their focus, validation and drafts. |
 
-Keep storage in the host. A getter must tolerate absent keys without creating defaults on read. Do not run a setter in render, a sizing hook or a notification. Let Dialog deliver a user edit. Do not invoke it again in a refresh handler. It owns its error handling and confirmations. Backend errors caught by Ace itself may require explicit legacy routing.
+Keep saved state in your addon. Getters must tolerate missing keys without writing defaults on read. Never call a setter inside `render`, a resize hook or a refresh handler. Let AceConfigDialog deliver user edits once, handle its own validation errors and run its own confirmations for non-Profiles pages.
 
 ## Profiles and shared components
 
-On minor 16 use [NewProfilesPage](PROFILES.md) for all five integrations. It supplies the entire Profiles descriptor and all prompts. Preserve host checks and approved operations. Do not render profiles through Ace or a custom body. A registered `profiles` path without the descriptor shows an unavailable notice. Protect all host fallback routes. Keep one database.
+From minor 16, mount [NewProfilesPage](PROFILES.md) for all profile management. It supplies the complete six-row Profiles descriptor and every confirmation prompt while preserving your host checks and approved operations. Never render Profiles through Ace or a custom body. Any registered `profiles` path without `NewProfilesPage` displays an unavailable notice. Protect all fallback routes and keep one database.
 
 ```lua
 local features = assert(lib.NewFeaturePage({
@@ -179,10 +229,10 @@ deck.frame:SetPoint("TOPLEFT", 12, -40)
 local height = deck.Refresh(availableWidth)
 ```
 
-NewFeaturePage returns a renderer. Omit both diagnostics arguments for an integrations overview. Rows open the matching page or invoke run. Optional status() returns text and enabled() controls access. Use [NewAbout](INTEGRATION.md#about-and-diagnostics) strings for expandable diagnostics. NewPanel returns a frame plus fill and edge targets. Keep the title, controls and icons outside any background-only fade. Supply text and icon targets for independent opacity.
+`NewFeaturePage` returns a page renderer. Omit both diagnostics arguments when building a features overview, or supply `ns.LibThatThatPins` and [NewAbout](INTEGRATION.md#about-and-diagnostics) strings for expandable library diagnostics. Each row opens its matching page or invokes `run`, with optional `status()` text and `enabled()` gating. `NewPanel` returns a frame plus fill and edge targets so titles, controls and icons can stay crisp while the background fades.
 
-NewChoiceCards takes unique {id,title,description} entries. read(id) returns selected and disabled. change(id,nextSelected) runs once on an eligible click. Use false for a single non-deselectable choice, true for independent toggles. Refresh after the host accepts or rejects a change. Cards share the tallest measured height and stack below 164 pixels per choice. Selection includes a mark and a stripe. Use ordinary compact rows for routine settings.
+`NewChoiceCards` takes unique `{id, title, description}` entries. `read(id)` returns `selected, disabled`, and `change(id, nextSelected)` fires once on an eligible click. Pass `false` for a single choice or `true` for independent toggles, then call `Refresh` after your addon accepts or rejects the edit. Cards match the tallest measured height and stack below 164 px per card. Reserve cards for major choices and keep routine preferences in compact rows.
 
 ## Verification
 
-Run `make test` and `make test-ace ACE_LIBS=/path/to/Libs` with an unmodified Ace3 tree. The second target creates a disposable addon and runs CheckThat on both clients. See [adoption gates](ADOPTION.md) for native verification and rollback. Keep screenshots, local profiles and timing reports out of Git.
+Run `make test` and `make test-ace ACE_LIBS=/path/to/Libs` against an unmodified Ace3 tree. The Ace target builds a disposable addon and runs CheckThat on both Classic Era and WoW Forever. See [adoption gates](ADOPTION.md) for native verification and rollback, and keep screenshots, local profiles and timing reports out of Git.
