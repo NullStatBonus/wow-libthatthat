@@ -100,7 +100,7 @@ case("lifecycle",18,function(old,upgrade)
 end)
 
 -- The same calls must draw the same default window.
-case("look",18,function(old,upgrade)
+case("look",18,function(old,upgrade,wait)
     local function open(lib)
         local v=ns.track(ns.formWindow(lib,"Look",500))
         v.Open()
@@ -115,7 +115,9 @@ case("look",18,function(old,upgrade)
     -- Build the older window first. After the upgrade its constructors would use newer parts.
     local a=open(old)
     local b=open(upgrade())
-    -- Measure both now. The client can apply its interface scale between loading and login.
+    -- Let the game draw both, as a player sees them. It fills a text field after the frame that sets the text.
+    -- Then measure both now. The client can apply its interface scale between loading and login.
+    wait()
     local before,after=read(a),read(b)
     assert(#before>30,"only "..#before.." pieces")
     for i=1,math.max(#before,#after) do

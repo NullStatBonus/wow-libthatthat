@@ -266,8 +266,12 @@ ns.entries={
             if draws==0 and tries<20 then draw(); return C_Timer.After(.25,ready) end
             if draws==0 then report("shift.draws","the tooltip section never appeared"); return clear() end
             local lib=following()
+            -- An installed addon can watch this tooltip too. Count only what the newer copy adds.
+            local requests=LTTLatest.copy.tooltipShift.watched[tip]
+            local others=#requests
             drops[3]=assert(lib.ItemTooltips.AttachWithShift(tip,draw))
-            if lib.tooltipShift~=LTTLatest.copy.tooltipShift or #lib.tooltipShift.watched[tip]~=2 then
+            if lib.tooltipShift~=LTTLatest.copy.tooltipShift or lib.tooltipShift.watched[tip]~=requests
+                or #requests~=others+1 then
                 report("shift.draws","the two copies do not share Shift state")
                 return clear()
             end

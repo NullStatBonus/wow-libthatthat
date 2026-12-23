@@ -63,7 +63,16 @@ local function walk(ctx,judge)
         ctx.advance(.1)
     end
     read("escape.order")
+    -- An installed addon can join any item tooltip. KeepThat does.
+    local tips=LTTLatest.copy.ItemTooltips
+    local attach=tips.AttachWithShift
+    tips.AttachWithShift=function(tip,redraw)
+        tips.AttachWithShift=attach
+        assert(attach(tip,redraw))
+        return attach(tip,redraw)
+    end
     entry("shift")
+    tips.AttachWithShift=attach
     ctx.advance(1)
     ctx.modifier("shift",true);ctx.advance(1)
     ctx.modifier("shift",false);ctx.advance(1)
