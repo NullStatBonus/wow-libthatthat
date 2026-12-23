@@ -5024,7 +5024,7 @@ function lib.PickColor(original,accept,preview,options)
         local value={p:GetColorRGB()}
         local a=clear and p:GetColorAlpha()
         -- Era's slider moves in steps. Keep the saved opacity when the player did not move it.
-        if level(a) then value[4]=math.abs(a-before[4])<.005 and before[4] or math.floor(a*100+.5)/100 end
+        if level(a) then value[4]=math.abs(a-before[4])<.0051 and before[4] or math.floor(a*100+.5)/100 end
         if not rgb(value) or clear and not level(value[4]) then return end
         if not p:IsShown() then finish(value) return end
         last,at=value,GetTime()
