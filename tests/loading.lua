@@ -15,11 +15,11 @@ file:close()
 local _, newPool = dofile("tests/copy.lua")
 local function copy(env, minor, name)
     load(env, "vendor/LibStub.lua")
-    if minor <= 18 and not name then
+    if minor <= 19 and not name then
         load(env, "tests/fixtures/minor"..minor..".lua")
         return env.LibStub:GetLibrary(major)
     end
-    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 19%)',
+    local code, n = source:gsub('NewLibrary%("LibThatThat%-1%.0", 20%)',
         'NewLibrary("'..(name or major)..'", '..minor..')')
     assert(n == 1)
     setfenv(assert(loadstring(code)), env)()

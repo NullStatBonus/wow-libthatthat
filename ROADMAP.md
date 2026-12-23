@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current runtime** [1.0.19](CHANGELOG.md#1019-minor-19) (minor 19) · **Last tag** [v1.0.19](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.19) · [Master roadmap #119](https://github.com/NullStatBonus/wow-libthatthat/issues/119) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+**Current runtime** [1.0.20](CHANGELOG.md#1020-minor-20) (minor 20) · **Last tag** [v1.0.19](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.19) · [Master roadmap #119](https://github.com/NullStatBonus/wow-libthatthat/issues/119) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 

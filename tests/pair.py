@@ -110,6 +110,9 @@ def main():
         raise_it = broken.replace(b'NewLibrary("LibThatThat-1.0", %d)' % minor(new),
                                   b'NewLibrary("LibThatThat-1.0", %d)' % (minor(new) + 1))
         pair = (new, raise_it) if name.startswith("upgrading.") else (latest, broken)
+        if name.startswith("front."):
+            # The first copy to open two windows owns the shared click handler, so both carry the bug.
+            pair = (broken, raise_it)
         jobs[f"planted bug: {name}"] = (*pair, build, name.split("/")[0], symptom)
     with ThreadPoolExecutor(4) as pool:
         results = dict(zip(jobs, pool.map(lambda job: test(*job), jobs.values())))

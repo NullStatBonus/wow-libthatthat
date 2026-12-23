@@ -150,6 +150,38 @@ Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever wi
 
 ---
 
+## `NewThemes(options)`
+*Since minor 20*
+
+Lists the themes that one addon offers, reads its saved choice, and builds a settings field for it.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `get` (`function()`, required): Returns the saved theme id or `nil`.
+  - `set` (`function(id)`, required): Saves the chosen theme id.
+  - `themes` (`table`, optional): List of `{id, title, style}` tables that this addon brings. Themes stay in this addon and never show in another addon.
+  - `builtin` (`boolean`, default `true`): Set `false` to hide the five built-in themes. Built-in ids stay reserved even with `builtin = false`.
+  - `strings` (`table`, optional): Translated text `{title?, help?, classic?}` and any built-in theme id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, `"tidecaller"`). When passed, `strings` must be a table and each supplied text must not be empty.
+- **Returns & controller**: `{choices, Selected(), Style(), Select(id), Field()}`.
+  - `choices`: Ordered list of `{id, title}` entries, starting with `"classic"` (`"LTT Classic"`).
+  - `Selected()`: Returns the current theme id, or `"classic"` when nothing valid is saved. An unknown saved id gives the default look and stays saved, so a theme that comes back works again.
+  - `Style()`: Returns a copied style table, or `nil` for LTT Classic. Pass it as the `style` option on windows, popups, panels, or `SetStyle`.
+  - `Select(id)`: Calls `set(id)` and returns what `set` returns, or `nil, "theme"` for an unknown id.
+  - `Field()`: Returns a form item (`kind = "choice"`) for `NewForm`, `NewFormPage`, or `NewFieldRow`. The choice applies when the addon creates its windows, so the player reloads the UI.
+- **Common reasons**: `themes`, `theme`, `strings`.
+
+---
+
+## `SetStyle(root, style)`
+*Since minor 20*
+
+Sets or clears the inherited style for future LTT controls created under `root`.
+
+- **Arguments**: `root` (frame with `GetParent`, cannot be `UIParent`), `style` (`table` | `string` | `nil` to clear). A string selects a built-in theme by id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, or `"tidecaller"`); an unknown string returns `nil, "style"`. Style keys are color groups or single role names from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.20/docs/design-contract.json), plus optional `fonts` and `media` tables. Returns `nil, "style"` when `style` is not a table or built-in id, a color group has a bad color, or `fonts`/`media` is not a table or gives a known group a bad value. A single role with a bad value and every unknown name are ignored. In `media`, `highlight`, `thumb`, and `icon` work as groups (`icon` replaces every picture that LTT supplies, though a host icon still wins; a single role such as `"settings.media.coin"` is usually the better choice). LTT copies the table, so later edits have no effect. The nearest styled parent wins as a whole; styles do not merge. Call before you create child controls.
+- **Returns**: `true` or `nil, reason`.
+- **Common reasons**: `parent`, `style`.
+
+---
+
 ## `SetButtonStyle(root, style)`
 *Since minor 14*
 

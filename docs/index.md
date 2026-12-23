@@ -1,6 +1,6 @@
 # LibThatThat Documentation Hub
 
-Welcome to **LibThatThat-1.0** (`minor 19`), an embeddable UX framework for World of Warcraft addons on Classic Era (11509) and WoW Forever (16001).
+Welcome to **LibThatThat-1.0** (`minor 20`), an embeddable UX framework for World of Warcraft addons on Classic Era (11509) and WoW Forever (16001).
 
 ---
 
@@ -33,7 +33,7 @@ End-to-end patterns extracted from five real-world addons:
 
 ## API Reference
 
-All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grouped by UX domain with inline `since minor N` floors:
+All **67 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grouped by UX domain with inline `since minor N` floors:
 
 | Reference | Covers |
 | --- | --- |
@@ -42,7 +42,7 @@ All **65 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grou
 | [Lists, Tables & Collections](../skills/ltt-addon-quickstart/references/api/lists-and-collections.md) | `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar` |
 | [Charts, Cards & Status](../skills/ltt-addon-quickstart/references/api/charts-and-status.md) | `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewStatus` |
 | [Decisions, Alerts & Tutorials](../skills/ltt-addon-quickstart/references/api/decisions-and-alerts.md) | `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial` |
-| [Items, Surface, Color & Movement](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `SetButtonStyle` |
+| [Items, Surface, Color & Movement](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `NewThemes`, `SetStyle`, `SetButtonStyle` |
 | [Diagnostics, Copy & Logging](../skills/ltt-addon-quickstart/references/api/diagnostics-and-comms.md) | `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport` |
 
 ---

@@ -54,6 +54,8 @@
     {"role": "choice.card.selected-edge", "kind": "color", "group": "selection", "value": "0.78 0.63 0.29 1", "site": "Choices"},
     {"role": "choice.row.fill", "kind": "color", "group": "row", "value": "0.1 0.1 0.12 1", "site": "Choices"},
     {"role": "choice.row.selected", "kind": "color", "group": "selection", "value": "0.3 0.22 0.12 1", "site": "Choices"},
+    {"role": "choice.row.selected-text", "kind": "color", "group": "selection", "value": "1 0.87 0.6", "site": "Choices"},
+    {"role": "choice.row.text", "kind": "color", "group": "text", "value": "1 1 1", "site": "Choices"},
     {"role": "close.button.edge", "kind": "color", "group": "edge", "value": "0.59 0.46 0.29 1", "site": "Header"},
     {"role": "close.button.fill", "kind": "color", "group": "control", "value": "0.14 0.16 0.2 1", "site": "Header"},
     {"role": "close.button.glyph", "kind": "color", "group": "icon", "value": "1 0.95 0.84", "site": "Header"},
@@ -282,6 +284,13 @@
     {"role": "window.grip.size", "value": 18, "source": "grip:SetSize(18,18)"}
   ],
   "data": [
+    {"site": "Commands", "kind": "color", "value": "0 0 0", "why": "Mixed into a command color to darken it. Never drawn by default."},
+    {"site": "Commands", "kind": "color", "value": "1 1 1", "why": "Mixed into a command color to lighten it. Never drawn by default."},
+    {"site": "Commands", "kind": "color", "value": "0.03 0.04 0.06", "why": "Dark label on a light command color. Never drawn by default."},
+    {"site": "Commands", "kind": "color", "value": "1 0.97 0.92", "why": "Light label on a dark command color. Never drawn by default."},
+    {"site": "Commands", "kind": "color", "value": "0.055 0.059 0.067", "why": "The panel fill that group colors blend with when a style names no surface."},
+    {"site": "Commands", "kind": "color", "value": "0.635 0.886 1", "why": "The focus line that LTT compares with a styled outline."},
+    {"site": "Commands", "kind": "color", "value": "0.03 0.06 0.09", "why": "The focus outline that LTT compares with a styled line."},
     {"site": "Commands", "kind": "color", "value": "1 1 1 1", "why": "White base that gradients are tinted on. Another color would tint every button."},
     {"site": "Profiles", "kind": "color", "value": "0 0 0", "why": "Stand-in for a hidden value. Never drawn."}
   ]

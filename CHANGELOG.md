@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.20 (minor 20)
+
+- New: **[Addon styles](skills/ltt-addon-quickstart/references/styling.md#give-your-addon-its-own-look)** let an addon set colors, fonts, and textures for its own windows, popups, panels, and controls.
+- New: **Built-in themes** add five color themes: Hearthforge, Frostguard, Wildgrove, Arcane Spire, and Tidecaller.
+- New: **Addon themes** let an addon bring its own color themes without affecting other addons.
+- New: **[Theme picker](skills/ltt-addon-quickstart/references/styling.md#let-players-pick-a-theme)** lets players select a theme in an addon that offers the setting.
+- Changed: **Embedded library copies** share inherited addon styles from minor 20 on. Older copies ignore them and keep the default look.
+- Fixed: **Windows and settings windows** draw their page once with the final size when the size changes during a draw. Before, a window could draw its page again while it was still drawing it.
+
 ## 1.0.19 (minor 19)
 
 - New: **[Starter option checker](docs/TOOLING.md#catch-mistyped-options)** reports mistyped options, form rows, pages, tabs, and footer actions in offline tests. It suggests the nearest name. The checker stays out of the addon package.

@@ -124,10 +124,10 @@ ct.test("settings cost "..kind,function(ctx)
         local renders=dialog and counter(dialog,"Open")
         local refresh=view and counter(view,"Refresh")
         local pane=view and view.pane
-        local layout=gui and gui:GetLayout("LibThatThatRowsV5")
+        local layout=gui and gui:GetLayout("LibThatThatRowsV6")
         local rowCalls,rowMs,rowKiB=0,0,0
         if layout then
-            gui:RegisterLayout("LibThatThatRowsV5",function(...)
+            gui:RegisterLayout("LibThatThatRowsV6",function(...)
                 local t,b=clock(),gc("count")
                 layout(...)
                 rowCalls=rowCalls+1
@@ -154,7 +154,7 @@ ct.test("settings cost "..kind,function(ctx)
             end
         end
         gc("restart")
-        if layout then gui:RegisterLayout("LibThatThatRowsV5",layout) end
+        if layout then gui:RegisterLayout("LibThatThatRowsV6",layout) end
         local f,w=frames(),widgets and widgets() or 0
         local opened,refreshed=renders and renders() or 0,refresh and refresh() or 0
         file:write(("%s %s %-9s %.3f ms %5.0f KiB retained %+.1f KiB | dispatch %.3f drain %.3f | rows %d %.3f ms %.0f KiB | frames %d widgets %d dialog %d refresh %d\n"):format(

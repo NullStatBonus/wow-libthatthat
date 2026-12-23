@@ -188,6 +188,18 @@ ct.test("mixed/style a parent keeps its button style",function(ctx)
     end)
 end)
 
+ct.test("mixed/theme a parent keeps its style",function(ctx)
+    upgrade(ctx)
+    local function check(first,second)
+        local parent=CreateFrame("Frame",nil,UIParent)
+        assert(first.SetStyle(parent,{surface={.1,.2,.3}}))
+        ctx.eq(second.styles[parent].surface[2],.2)
+    end
+    check(ctx.ns.newer,ctx.ns.newer)
+    -- SetStyle is new in minor 20.
+    if ctx.ns.oldMinor>=20 then check(ctx.ns.old,ctx.ns.newer) end
+end)
+
 ct.test("mixed/escape a popup from the other copy closes first",function(ctx)
     both(ctx,"escape",function(first,second)
         local a=window(first,"A")

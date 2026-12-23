@@ -4,14 +4,14 @@ import rego.v1
 
 # Fixed, reviewed traces for the holdout. Do not regenerate these from a run.
 expected := {
-    "minor": "19",
+    "minor": "20",
     "localReply": "true",
     "logging": "true",
     "home": "nil,home",
     "optional": "nil,Ace3",
     "independent": "renderer,home,true,0",
     "form": "function,nil,binding,0",
-    "versions": "2,19,newer,missing,5,older",
+    "versions": "2,20,newer,missing,5,older",
     "duplicate": "true",
     "layers": "F-,B-,A-,T75,F-,B-,A-,T75,I25,F12.5,F+,B12.5,B+,A12.5,A+,T75,I25",
     "edge": "F-,B50,B+,A-,T75,I25,F100,F+,B-,A100,A+,T75,I25",

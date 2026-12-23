@@ -25,7 +25,7 @@ HELPERS = {
     "popLayer": "NewActionMenu", "coinArrow": "NewFieldRow", "escapeFrame": "NewWindow",
     "copyContainer": "NewCopyWindow", "nativeCopy": "NewCopyWindow",
     "form": "NewForm", "hint": "NewControl", "chartRows": "NewChart",
-    "rowPool": "NewList",
+    "rowPool": "NewList", "skin": "SetStyle",
 }
 HELPER = re.compile(r"^local function (\w+)\(|^(?:local )?(\w+)\s*=\s*(?:function\(|\{)")
 SITES = {

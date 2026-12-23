@@ -168,6 +168,13 @@ case("style",19,function(old,upgrade)
     assert(button(upgrade(),parent).buttons[1].buttonStyle=="gold","the button style was lost")
 end)
 
+case("theme",20,function(old,upgrade)
+    local parent=CreateFrame("Frame",nil,UIParent)
+    assert(old.SetStyle(parent,{focus={1,0,0}}))
+    local newer=upgrade()
+    assert(newer.styles[parent] and newer.styles[parent].focus[1]==1,"the style was lost")
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

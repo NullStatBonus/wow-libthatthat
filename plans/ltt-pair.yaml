@@ -39,7 +39,7 @@ sections:
     timeout: 15
     call: { addon: LTTPrior, entry: build }
     assertions:
-    - { kind: fact, source: facts, addon: LTTPrior, key: version, op: ge, value: 19, label: The test build is minor 19 or newer }
+    - { kind: fact, source: facts, addon: LTTPrior, key: version, op: ge, value: 20, label: The test build is minor 20 or newer }
     - { kind: fact, source: facts, addon: LTTPrior, key: entry.build, op: eq, value: ok, label: Both addons come from one build and are live }
   - id: pair.login
     title: UI that was open when the newer library loaded
@@ -57,6 +57,7 @@ sections:
     - { addon: LTTPrior, entry: login, args: [windows] }
     - { addon: LTTPrior, entry: login, args: [style] }
     - { addon: LTTPrior, entry: login, args: [formLayout] }
+    - { addon: LTTPrior, entry: login, args: [theme] }
     - { addon: LTTPrior, entry: login, args: [launcher] }
     - { addon: LTTPrior, entry: login, args: [profiles] }
     - { addon: LTTPrior, entry: login, args: [stale] }
@@ -74,6 +75,7 @@ sections:
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.windows, op: in, value: [ok, before 19], label: Login windows }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.style, op: in, value: [ok, before 19], label: Login style }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.formLayout, op: in, value: [ok, before 19], label: Login formLayout }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.theme, op: in, value: [ok, before 20], label: Login theme }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.launcher, op: in, value: [ok, before 19], label: Login launcher }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.profiles, op: in, value: [ok, before 19], label: Login profiles }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.stale, op: in, value: [ok, before 19], label: Login stale }
@@ -112,6 +114,7 @@ sections:
     - { addon: LTTPrior, entry: following, args: [windows] }
     - { addon: LTTPrior, entry: following, args: [style] }
     - { addon: LTTPrior, entry: following, args: [formLayout] }
+    - { addon: LTTPrior, entry: following, args: [theme] }
     - { addon: LTTPrior, entry: following, args: [launcher] }
     - { addon: LTTPrior, entry: following, args: [profiles] }
     - { addon: LTTPrior, entry: following, args: [stale] }
@@ -128,6 +131,7 @@ sections:
     - { kind: fact, source: facts, addon: LTTPrior, key: following.windows, op: eq, value: ok, label: Later windows }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.style, op: eq, value: ok, label: Later style }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.formLayout, op: eq, value: ok, label: Later formLayout }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.theme, op: eq, value: ok, label: Later theme }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.launcher, op: eq, value: ok, label: Later launcher }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.profiles, op: eq, value: ok, label: Later profiles }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.stale, op: eq, value: ok, label: Later stale }

@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewCopyWindow(gui, options)`
-*Since minor 2 · shared style since minor 13 · action states since minor 14 · `native = true` since minor 17 · `rgb` since minor 18*
+*Since minor 2 · shared style since minor 13 · action states since minor 14 · `native = true` since minor 17 · `rgb` since minor 18 · `style` since minor 20*
 
 Creates a reusable read-only copy/export window with Select All and Escape dismissal.
 
@@ -19,10 +19,11 @@ Creates a reusable read-only copy/export window with Select All and Escape dismi
     - `compactActions` (`boolean`, default `nil` / `NewWindow` default `true`, native mode only): Forwarded to `NewWindow`.
     - `closed` (`function()`, default `nil`, native mode only): Called after the window closes and clears text.
     - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`, native mode only, since minor 18): Backdrop color (`0..1`) for the native copy window and its multiline box. Default look is unchanged when absent. Passing `rgb` without `native = true` returns `nil, "rgb"` because the Ace window has no color option.
+    - `style` (`table` | `string`, default `nil`, native mode only, since minor 20): Style table of color groups, role names, `fonts`, and `media`, or a built-in theme id (such as `"frostguard"`), for the native copy window. AceGUI (non-native) `NewCopyWindow` ignores `style`; only `native = true` takes it. Explicit host options win over a style. An invalid `style` returns `nil, "style"` and creates no frame.
 - **Returns & controller**:
   - Both modes: `Show(kind, title, text, hint)` (`kind` is `"quick"` for single-line/no `\r`/`\n`, `"diagnostics"`, or `"export"`), `Close()`.
   - Native mode also exposes `IsOpen()` and `SelectAll()`.
-- **Common reasons**: `options`, `closeStyle`, `buttonStyle`, `rgb`, `selectTitle`, `compactActions`, `AceGUI`, `busy`, `kind`, `content`, `closed`.
+- **Common reasons**: `options`, `closeStyle`, `buttonStyle`, `rgb`, `style`, `selectTitle`, `compactActions`, `AceGUI`, `busy`, `kind`, `content`, `closed`.
 
 ---
 

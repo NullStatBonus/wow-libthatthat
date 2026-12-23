@@ -5,7 +5,7 @@ description: Build, integrate, audit or recommend LibThatThat (LTT) widgets for 
 
 # LibThatThat quickstart
 
-Follow these steps in order. All guides target **LibThatThat-1.0 minor 19 (`v1.0.19`)**.
+Follow these steps in order. All guides target **LibThatThat-1.0 minor 20 (`v1.0.20`)**.
 
 1. **Pick the task.** Read [player-tasks.md](references/player-tasks.md) to match each player goal to the smallest public widget and audit an existing addon before changing it.
 2. **Copy a recipe.** Start from [recipes.md](references/recipes.md) for settings, confirmations, custom form widgets, trackers, themed panels, or themed windows, or generate a full project with [first-addon.md](references/first-addon.md).
@@ -15,7 +15,7 @@ Follow these steps in order. All guides target **LibThatThat-1.0 minor 19 (`v1.0
    - [lists-and-collections.md](references/api/lists-and-collections.md) — `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar`
    - [charts-and-status.md](references/api/charts-and-status.md) — `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewStatus`
    - [decisions-and-alerts.md](references/api/decisions-and-alerts.md) — `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial`
-   - [items-surface-and-move.md](references/api/items-surface-and-move.md) — `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ItemTooltips.AttachWithShift`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `SetButtonStyle`
+   - [items-surface-and-move.md](references/api/items-surface-and-move.md) — `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ItemTooltips.AttachWithShift`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `NewThemes`, `SetStyle`, `SetButtonStyle`
    - [diagnostics-and-comms.md](references/api/diagnostics-and-comms.md) — `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport`
 4. **Match the addon's style.** Use [styling.md](references/styling.md) for supported tints, opacity, button palettes, and host-painted frame composition.
 5. **Handle `nil, reason`.** Check [errors.md](references/errors.md) for return reasons and safe fallbacks.

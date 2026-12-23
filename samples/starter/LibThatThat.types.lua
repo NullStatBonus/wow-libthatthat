@@ -26,6 +26,7 @@
 
 ---@class LibThatThat.NewActionMenu.Options
 ---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
+---@field style? table|string table | string, default inherits from parent, since minor 20
 
 ---@class LibThatThat.NewAppearanceEditor.Options
 ---@field fields? table table, default {}
@@ -121,12 +122,14 @@
 ---@field scrollStep? number number, default nil, >= 1
 ---@field settings? table {title, run}, default nil
 ---@field status? boolean boolean, default false
+---@field style? table|string table | string, default nil, since minor 20
 ---@field tabs? table {id, title}[], default nil
 ---@field title string string, required
 ---@field width number number, required, >= 320
 
 ---@class LibThatThat.NewConfirmation.Options
 ---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
+---@field style? table|string table | string, default inherits from parent, since minor 20
 
 ---@class LibThatThat.NewControl.Options
 ---@field accent? table {r, g, b} on "button"
@@ -185,6 +188,7 @@
 ---@field native? boolean boolean, default false
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}, native mode only, since minor 18
 ---@field selectTitle? string string, default nil, native mode only
+---@field style? table|string table | string, default nil, native mode only, since minor 20
 
 ---@class LibThatThat.NewDataTable.Options
 ---@field alternating? boolean boolean, default false
@@ -398,6 +402,7 @@
 ---@field recovery? table table, default nil; native mode enables default recovery {}
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}
 ---@field scope? (fun(): any) function(), default nil
+---@field style? table|string table | string, default nil, since minor 20
 ---@field title string string, required
 ---@field undo? any
 ---@field width? number number, default 940
@@ -434,6 +439,13 @@
 ---@field set? (fun(id: any): any) function(id), default nil
 ---@field tabs table[] table[], required
 ---@field title string string, required
+
+---@class LibThatThat.NewThemes.Options
+---@field builtin? boolean boolean, default true
+---@field get (fun(): any) function(), required
+---@field set (fun(id: any): any) function(id), required
+---@field strings? table table, optional
+---@field themes? table table, optional
 
 ---@class LibThatThat.NewToastQueue.Options
 ---@field appearance? (fun(): any) function(), default {}
@@ -486,6 +498,7 @@
 ---@field render (fun(body: any, width: any, view: any, availableHeight: any): any) function(body, width, view, availableHeight), required
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}
 ---@field status? (fun(): any) function(), default nil
+---@field style? table|string table | string, default nil, since minor 20
 ---@field title string string, required
 ---@field width? number number, default 940, min 340
 
@@ -895,6 +908,14 @@
 ---@field frame any
 ---@field spark any
 
+---@class LibThatThat.NewThemes.Controller
+---@field [string] any
+---@field Field function
+---@field Select function
+---@field Selected function
+---@field Style function
+---@field choices any
+
 ---@class LibThatThat.NewToastQueue.Controller
 ---@field [string] any
 ---@field Cancel function
@@ -1244,8 +1265,9 @@ function LibThatThat.NewNotificationPreview(parent, options) end
 ---Creates a dark-and-gold bordered container frame paired with a surface target table for ApplySurface.
 ---@param parent any
 ---@param rgb? any
+---@param style? any
 ---@return any ...
-function LibThatThat.NewPanel(parent, rgb) end
+function LibThatThat.NewPanel(parent, rgb, style) end
 
 ---Creates the standard six-row Profiles page descriptor (switch shortcut, reset, create, switch existing, copy from, delete unused) for NewSettingsWindow.
 ---@param host LibThatThat.NewProfilesPage.Options
@@ -1329,6 +1351,12 @@ function LibThatThat.NewSummaryCard(parent, options) end
 ---@return any ...
 function LibThatThat.NewTabbedPage(options) end
 
+---Lists the themes that one addon offers, reads its saved choice, and builds a settings field for it.
+---@param options LibThatThat.NewThemes.Options
+---@return LibThatThat.NewThemes.Controller? controller
+---@return string? reason
+function LibThatThat.NewThemes(options) end
+
 ---Manages a timed queue of toasts on top of NewToastStack with entry glide, fade-out, waiting limit, scope cancellation, and lifecycle callbacks.
 ---@param parent any
 ---@param width? any
@@ -1407,6 +1435,12 @@ function LibThatThat.SampleSeries(rows, key, limit) end
 ---@param style? any
 ---@return any ...
 function LibThatThat.SetButtonStyle(root, style) end
+
+---Sets or clears the inherited style for future LTT controls created under root.
+---@param root any
+---@param style? any
+---@return any ...
+function LibThatThat.SetStyle(root, style) end
 
 ---Builds a newline-separated plain-text diagnostic report from LibraryVersions(pins) suitable for NewCopyWindow exports.
 ---@param pins any

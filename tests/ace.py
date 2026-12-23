@@ -40,7 +40,7 @@ ns.beforeLoad,ns.reason=ns.LTTProvider(8,"NewSettingsWindow")
 function ns.loadNewer(...)
 """
     current = runtime.read_bytes()
-    for old in (8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18):
+    for old in (8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19):
         runtime.write_bytes(bundle()[VERSIONS] + f"\nns.frozen={old}\n".encode()
                             + bootstrap + current + b"\nend\n"
                             + Path(f"tests/fixtures/minor{old}.lua").read_bytes())
@@ -49,8 +49,8 @@ function ns.loadNewer(...)
     number = minor(current)
     newer = current
     for old, new in ((b'NewLibrary("LibThatThat-1.0", %d)' % number, b'NewLibrary("LibThatThat-1.0", %d)' % (number + 1)),
-                     (b'"LibThatThatSettingsPaneV5"', b'"LibThatThatSettingsPaneV5Next"'),
-                     (b'"LibThatThatRowsV5"', b'"LibThatThatRowsV5Next"')):
+                     (b'"LibThatThatSettingsPaneV6"', b'"LibThatThatSettingsPaneV6Next"'),
+                     (b'"LibThatThatRowsV6"', b'"LibThatThatRowsV6Next"')):
         assert newer.count(old) == 1, old
         newer = newer.replace(old, new)
     runtime.write_bytes(current)

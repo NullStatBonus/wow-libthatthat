@@ -61,7 +61,7 @@ Because another addon can supply the active LibStub copy, an embedded revision a
 
 ### Shared live state
 
-When two addons embed different LTT copies, UI built before the newer copy loaded keeps running the older code. From minor 19 on, all copies share live coordination state on the library table: window stacking order, keyboard focus, open confirmations, Escape layering over popups, inherited button styles, popup colors, form layouts, Game Settings launchers, settings registry claims, shared Profiles pages, and Shift tooltip refresh.
+When two addons embed different LTT copies, UI built before the newer copy loaded keeps running the older code. From minor 19 on, all copies share live coordination state on the library table: window stacking order, keyboard focus, open confirmations, Escape layering over popups, inherited button styles, popup colors, form layouts, Game Settings launchers, settings registry claims, shared Profiles pages, and Shift tooltip refresh. Inherited addon styles (`lib.styles`) are shared from minor 20 on; older copies ignore them and keep the default look.
 
 **Limit:** Shared live state works only between copies at minor 19 or later. Copies at minor 18 or earlier still keep their own state until their addon updates.
 

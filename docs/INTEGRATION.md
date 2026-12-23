@@ -1,4 +1,4 @@
-# Integrate LibThatThat-1.0 minor 19
+# Integrate LibThatThat-1.0 minor 20
 
 First, [audit the addon and record the findings](ADOPTION.md#start-with-an-audit). Use the audit to choose the APIs and identify which player tasks need a browser review.
 
@@ -6,7 +6,7 @@ Start a new addon with [the generator](TOOLING.md). Minor 17 adds [rendered sett
 
 Use [NewProfilesPage](PROFILES.md) for one consistent settings page and confirmation flow across addons. Require minor 16 for this descriptor.
 
-The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. For this release use the [reviewed minor 19 pin](ADOPTION.md#reviewed-pins-and-rollback) and verify the packaged copy against its SHA256SUMS.
+The [minor 15 gallery](GALLERY.md) maps eleven player tasks to public methods and runnable examples. Require minor 15 for these calls. For this release use the [reviewed minor 20 pin](ADOPTION.md#reviewed-pins-and-rollback) and verify the packaged copy against its SHA256SUMS.
 
 [Command styles and copy windows](BUTTONS.md) default to Raised Steel for every host. Authors can opt into a different style on their own windows. Use [action states](BUTTONS.md#action-states) for a single recommended next step and explicit keyboard focus.
 

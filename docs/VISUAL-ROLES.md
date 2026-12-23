@@ -14,7 +14,7 @@ Start on a 4-unit grid with 8 units inside compact rows, 12 inside a panel and 1
 
 ## Design contract
 
-[design-contract.json](design-contract.json) names every color, font and texture the library paints, plus the main sizes. Each role entry has a name, a group and the LTT Classic default. `data` lists fixed values that a theme never sets. A theme can set a whole group or one role, such as `table.row.selected`. Color groups include `surface`, `muted`, `currency` (coins) and `progress` (work under way). Font groups include `glyph` (characters used as button icons). The library does not read this file yet. It is the agreed vocabulary for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+[design-contract.json](design-contract.json) names every color, font and texture the library paints, plus the main sizes. Each role entry has a name, a group and the LTT Classic default. `data` lists fixed values that a theme never sets. A theme can set a whole group or one role, such as `table.row.selected`. Color groups include `surface`, `muted`, `currency` (coins) and `progress` (work under way). Font groups include `glyph` (characters used as button icons). From minor 20, addons can set these roles and groups with a style via `SetStyle` or a constructor `style` option, and offer a theme picker with `NewThemes`. Switching themes without a UI reload remains tracked in [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
 
 The contract status is `frozen`. Roles, groups and values are permanent from minor 19. We can only add. `tests/test_design.py` fails when the library paints something without a role. `site` is the widget family that the inventory reports, which can differ from the element name when a shared helper draws it.
 
@@ -24,7 +24,7 @@ Button roles use meaning names: `command.standard` is `"steel"`, `command.promin
 
 ## LTT Classic
 
-This is the appearance baseline for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89), measured against [minor 16](../tests/fixtures/minor16.lua). The name identifies the reference look. There is no theme selector or skin loader. [Compare the controls](foundation/style.html) with the same data in three layouts. [Button variants](BUTTONS.md) and the new secondary emphasis are separate choices.
+This is the appearance baseline for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89), measured against [minor 16](../tests/fixtures/minor16.lua). The name identifies the reference look. It is the default look when an addon sets no style or a player picks LTT Classic. [Compare the controls](foundation/style.html) with the same data in three layouts. [Button variants](BUTTONS.md) and the new secondary emphasis are separate choices.
 
 | Role or state | Reference treatment | What must survive a restyle |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ The table maps the entire library entry surface, including helpers with no frame
 | Local output | `FormatChatLine`, `NewLogger` | Mint 8ee6c2 bracketed header. Log storage has no visual treatment. | Preserve links and host header overrides. |
 | Surface | `ApplySurface`, `NewPanel` | Fill, edge, accent, text and icon. The four rim segments share one edge level. | Never fade a parent and its children twice. |
 | Placement | `CapturePosition`, `FitPosition`, `NewMove` | Parent-relative units and effective scale. No separate paint. | Restore original position on cancelled movement. |
-| Commands | `SetButtonStyle`, `NewActions` | Shared palette, one-unit edges, focus ring and 28-high action bar with 8-unit gaps. | Resolve style at creation. Remove borrowed decorations on release. |
+| Commands | `NewThemes`, `SetStyle`, `SetButtonStyle`, `NewActions` | Shared palette, one-unit edges, focus ring and 28-high action bar with 8-unit gaps. | Resolve style at creation. Remove borrowed decorations on release. |
 | Header | `NewCloseButton` | Slate × with localized Close tooltip. Optional `closeStyle="blizzard"`. Default standalone inset 4. | Dismiss only the owned GameTooltip. Closing a window leaves the activity running. |
 | Windows | `NewWindow` | DIALOG, default 940 × 620, minimum 340 × 270, size grip 18, measured 24 or 30 action rows. | Stack in 32-level increments. Preserve other windows’ focus. |
 | Companion | `NewCompanionWindow` | HIGH, minimum request 320 × 120, fill .06/.08/.11, 12-unit side padding. | Recalculate against Blizzard host and siblings. Keep the pinned footer clear of scrolling rows. |

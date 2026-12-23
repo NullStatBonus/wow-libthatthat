@@ -39,7 +39,7 @@ lib.NewForm({},{{actions={{title="Go",run=1,visible=1}}}})
 caller="Interface/AddOns/A/Libs/LibThatThat-1.0/LibThatThat-1.0.lua:1: in function"
 lib.NewForm({},{{hidden=1,blocked=1}})
 caller="Interface/AddOns/A/Main.lua:1: in function"
-assert(#watch(lib,19)==0)
+assert(#watch(lib,20)==0)
 table.sort(found)
 print(table.concat(found,"\n"))
 """
@@ -57,7 +57,7 @@ class ApiTests(unittest.TestCase):
 
     def test_annotations_describe_the_right_table(self):
         ref = api.Reference()
-        self.assertEqual(list(ref.options("NewConfirmation")), ["rgb"])
+        self.assertEqual(list(ref.options("NewConfirmation")), ["rgb", "style"])
         self.assertNotIn("close", ref.options("NewWindow"))
         self.assertLessEqual({"Open", "Close", "Select", "Reveal", "frame"}, set(ref.members("NewSettingsWindow")))
         self.assertNotIn("fill", ref.members("NewSettingsWindow"))

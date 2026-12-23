@@ -20,7 +20,7 @@ RGBA = re.compile(TRIPLE + rf"(?:,\s*({NUMBER})(?=\s*[,)]))?")
 HEX = re.compile(r"(?:\|cff|\")([0-9a-f]{6})(?=%|\"|\|)")
 FONT = re.compile(r'"((?:Game|Chat|Number|System)Font\w*)"')
 MEDIA = re.compile(r'"(Interface[^"]+|UI\w+|\w+Template)"|\b(134400)\b')
-PAINT = re.compile(r"Color|color\(|SetText\(|Add(?:Double)?Line\(|rgb|\{\s*[01.]")
+PAINT = re.compile(r"Color|skin\.(?:tone|hex|mark)\(|color\(|SetText\(|Add(?:Double)?Line\(|rgb|\{\s*[01.]")
 LABEL = re.compile(r"\blabel\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)")
 
 

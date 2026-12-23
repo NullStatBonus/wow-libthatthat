@@ -76,11 +76,11 @@ ct.test("pair/plan older UI survives the upgrade and both copies act as one",fun
     local clean=pcall(ctx.assertClean)
     walk(ctx,function(key,value)
         local case=key:match("^upgrading%.(%w+)$")
-        local promised=true
+        local promised,first=true
         for _,found in ipairs(LTTPrior.cases) do
-            if found.id==case then promised=LTTPrior.expected>=found.from end
+            if found.id==case then promised,first=LTTPrior.expected>=found.from,found.from end
         end
-        ctx.eq(value,want[key] or promised and "ok" or "before 19",key)
+        ctx.eq(value,want[key] or promised and "ok" or "before "..first,key)
     end)
     ctx.assertClean({allowTaint=not clean})
     ctx.reload()
