@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current runtime** [1.0.17](#1017-ux-foundation) · **Last tag** [v1.0.17](#1017-ux-foundation) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1) · Player messages, diagnostics and evidence
+**Current runtime** [1.0.19](CHANGELOG.md#1019-minor-19) (minor 19) · **Last tag** [v1.0.19](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.19) · [Master roadmap #119](https://github.com/NullStatBonus/wow-libthatthat/issues/119) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -115,10 +115,7 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 ## Current work
 
-**Future enhancement** · [Themes and optional skins #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89) preserves the current look as the default and explores alternative palettes, scales and styles across all widgets.
-
-1. **LTT reference work complete** · #50–59 delivered the [v1 contract](docs/UX-CONTRACT.md), examples and checks in PRs #60–67. The owner [tested the combined build](docs/COMBINED-REVIEW.md#native-results). The reference work used minor 12. Shared command palettes require minor 13. The focus and status refinements require 14. Reproduced host failures remain open.
-2. **Independent addon reviews** · Resume new integration requests only after the LTT readiness decision. Recheck the [contract checklist](docs/ADOPTION.md#contract-v1-in-each-integration) against each current host. Keep [settings parity #4](https://github.com/NullStatBonus/wow-libthatthat/issues/4) and the [communications pilots #45](https://github.com/NullStatBonus/wow-libthatthat/issues/45) distinct.
+Track planned library work in the [master roadmap (#119)](https://github.com/NullStatBonus/wow-libthatthat/issues/119). Track addon migrations and pins in [adoption issue #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1).
 
 ## 1.0.8 consolidation
 

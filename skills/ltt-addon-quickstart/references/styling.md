@@ -1,6 +1,6 @@
 # Styling and keeping your addon's look
 
-LibThatThat ships a dark charcoal and gold baseline on minor 17. Use the public options below to match your addon's visual identity without affecting other addons or Blizzard frames.
+LibThatThat ships a dark charcoal and gold baseline on minor 19. Use the public options below to match your addon's visual identity without affecting other addons or Blizzard frames.
 
 Never edit private child regions, internal textures, or pooled frames (such as `rows`, `buttons`, `edges`, or AceGUI pooled widgets). They are owned by LTT and can be recycled or replaced in future minors.
 

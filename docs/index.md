@@ -1,6 +1,6 @@
 # LibThatThat Documentation Hub
 
-Welcome to **LibThatThat-1.0** (`minor 17`), an embeddable UX framework for World of Warcraft addons on Classic Era (11509) and WoW Forever (16001).
+Welcome to **LibThatThat-1.0** (`minor 19`), an embeddable UX framework for World of Warcraft addons on Classic Era (11509) and WoW Forever (16001).
 
 ---
 

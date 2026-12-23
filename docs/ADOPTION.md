@@ -53,6 +53,8 @@ Home comes first. Keep feature pages in host order. End with one localized **Add
 
 ## Reviewed pins and rollback
 
+The current release is [v1.0.19](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.19) (LibStub minor 19). Its `LibThatThat-1.0.lua` SHA-256 is `8d919ffb1daff951ab329c948218df165ff68cc8b6f11a7b976dc3ed416e2efa`. Minor 19 is the compatibility floor for shared live state. See the [compatibility contract](../AGENTS.md#compatibility-contract).
+
 The original [v1.0.7 rollback baseline](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.7) is commit `06e198c875420d309f4d92053410b2b1fa3543a3`, SHA-256 `f4eda72841e5e593a4565fb21df0c31d2959b66349ae12f99ec369ce40833226`. Retain coverage with minor 7 still active and with minor 8 winning in both load orders.
 
 The first 1.0.17 qualification used commit `58845a4b` at merge. The owner retained private minor 17 for the popup and [compact layout fixes](LAYOUT.md). The updated runtime SHA-256 is `4b1cc7055a6ee2d61b7eb65f81a9f5832933bc9caa8498b9b67a475856e4f7f5`. LibStub keeps the first equal minor loaded. Replace all installed development copies together and restart before testing. A minor check alone cannot identify these fixes. Use the full merge commit from the adoption issue. Compare the embedded copy with the active provider and check every required method. Keep Raised Steel for normal actions. Tracker side buttons start borderless.
