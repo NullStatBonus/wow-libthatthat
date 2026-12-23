@@ -24,6 +24,8 @@ cp -R /absolute/path/to/wow-libthatthat/skills/ltt-addon-quickstart \
   .agents/skills/ltt-addon-quickstart
 ```
 
+For a user-level install, run `make install-skill` from a LibThatThat checkout ([Install the skill](../AGENT-GUIDE.md#install-the-skill)).
+
 Start a fresh agent session in your addon repo and try a read-only prompt (invoke `$ltt-addon-quickstart`, or point your agent at `.agents/skills/ltt-addon-quickstart/SKILL.md`):
 
 ```text
