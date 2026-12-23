@@ -35,7 +35,7 @@ Lays out a vertical column of headings, descriptions, `NewFieldRow` inputs, acti
 
 - **Arguments & options (`options`)** (unknown keys in `options` are ignored; invalid `NewFieldRow` items throw "NewForm row N (label): reason", using `title`, else `fieldKey`, else "untitled", and a custom `Refresh` returning `< 0` or non-number throws `"row height"`):
   - `parent` (required frame).
-  - `items` (`table[]`, required): Array of `{heading, rule?}`, `{description}`, `{actions = {{title, run, disabled?}}, disabled?, scope?}`, `{create(parent, reflow, advance)}`, or `NewFieldRow` descriptors (including `popupRgb`, since minor 18). Any item may set `visible()`; field/custom items may set unique `fieldKey`. Custom `create` returns `{frame, Refresh(width, disabledReason), Focus?, Commit?, leaveDraft?}` (`Refresh` returns height `>= 0`; `0` hides `frame`).
+  - `items` (`table[]`, required): Array of `{heading, rule?}`, `{description}`, `{actions = {{title, run, disabled?}}, disabled?, scope?}`, `{create(parent, reflow, advance)}`, or `NewFieldRow` descriptors (including `popupRgb`, since minor 18, and `look` / `opacity`, since minor 20). Any item may set `visible()`; field/custom items may set unique `fieldKey`. Custom `create` returns `{frame, Refresh(width, disabledReason), Focus?, Commit?, leaveDraft?}` (`Refresh` returns height `>= 0`; `0` hides `frame`).
   - `changed` (`function(height)`, default `nil`): Called after an internal reflow changes form height.
   - `options` (`table`, default inherits enclosing `NewSettingsWindow.formLayout` or `{}`):
     - `headings` (`"rule"` | `nil`, default `nil`): Renders section headings with `NewSectionHeading` and 24-unit spacing.
@@ -47,7 +47,7 @@ Lays out a vertical column of headings, descriptions, `NewFieldRow` inputs, acti
 ---
 
 ## `NewFieldRow(parent, options)`
-*Since minor 6 · `arrows = true` / `exact = true` since minor 9 · `pick = true` since minor 10 · `popupRgb` since minor 18*
+*Since minor 6 · `arrows = true` / `exact = true` since minor 9 · `pick = true` since minor 10 · `popupRgb` since minor 18 · `look` / `opacity` since minor 20*
 
 Creates a responsive labeled settings row (label left at `>= 400`, stacked below `400`) with validation errors, reset slot, and scoped draft handling.
 
@@ -62,15 +62,16 @@ Creates a responsive labeled settings row (label left at `>= 400`, stacked below
   - `escape` (`function()`, default `nil`), `enter` (`function()`, default `nil`, allowed only for `kind == nil` or `"text"`).
   - Number/range options: `min`, `max` (both required for `"range"` with `max > min`), `step` (default `1`, `>= 0.000001`), `integer` (`boolean`, `"number"` only), `exact` (`boolean`, adds numeric edit box to `"range"`), `unit` (`string`), `invalid` (`string`).
   - Money options: `arrows` (`boolean`, adds up/down coin steppers), `strings` (`{gold, silver, copper, invalidGold, invalidCoins, reset, invalid, unavailable}`).
+  - Check options: `look` (`"box"` | `"switch"`, default `"box"`, since minor 20; `"switch"` draws a 40×20 sliding switch where the knob side shows the state, with the same `get`, `set`, `disabled`, and label click as a check box).
   - Choice options: `choices` (`{id, title, disabledReason?}[]`, required for `"choice"`), `indicator` (`boolean`, default `true` on compact choice).
-  - Color options: `pick` (`true` for `PickColor` or `function(rgb, accept)`), `previewColor` (`function(rgb, done)` with `pick = true`).
-- **Returns & controller**: `{frame, inputs, error, control?, labelButton?, slider?, track?, amount?, menu?, swatch?, arrows?, unit?, reset?, Layout(width), Refresh(discard?), Commit(), Focus(key?)?, Blur()?, leaveDraft()?, InsertLink(link)?}`. `inputs` keys are `gold`, `silver`, `copper` for `kind = "money"` and `value` for other editable kinds (`"text"`, `"number"`, and `"range"` with `exact = true`). `control` is a `CheckButton` for `kind = "check"`, and a plain `Button` without `SetOpacity` for `kind = "choice"` and `kind = "color"`. `menu` is present only for `kind = "choice"` and is the `NewActionMenu` controller, which has `SetOpacity`. `Commit()` returns `false` when hidden, covered, disabled, stale, or already writing; `false, "clean"` when there is no unsaved draft; `nil, reason` (from `fail`, where `reason` may be `nil` if `options.invalid`, `validate`, or `set` supplies none) when the draft is invalid or rejected; and `true` when written or unchanged.
-- **Common reasons**: `field`, `compact`, `escape`, `enter`, `choices`, `range`, `kind`, `picker`, `buttonStyle`, `popupRgb`, `width`, `focus`.
+  - Color options: `pick` (`true` for `PickColor` or `function(rgb, accept)`; receives and may return a fourth alpha part when `opacity = true`), `previewColor` (`function(rgb, done)` with `pick = true`), `opacity` (`boolean`, default `false`, since minor 20; shows the game color picker's opacity bar and a percentage beside the swatch, reads `{r, g, b, a}` with missing `a` as `1`, and writes `{r, g, b, a}`; without it colors keep three parts; for separate background, text, and icon opacity use `NewAppearanceEditor`).
+- **Returns & controller**: `{frame, inputs, error, control?, labelButton?, slider?, track?, amount?, menu?, swatch?, percent?, arrows?, unit?, reset?, Layout(width), Refresh(discard?), Commit(), Focus(key?)?, Blur()?, leaveDraft()?, InsertLink(link)?}`. `inputs` keys are `gold`, `silver`, `copper` for `kind = "money"` and `value` for other editable kinds (`"text"`, `"number"`, and `"range"` with `exact = true`). `control` is a `CheckButton` for `kind = "check"`, and a plain `Button` without `SetOpacity` for `kind = "choice"` and `kind = "color"`. `menu` is present only for `kind = "choice"` and is the `NewActionMenu` controller, which has `SetOpacity`. `Commit()` returns `false` when hidden, covered, disabled, stale, or already writing; `false, "clean"` when there is no unsaved draft; `nil, reason` (from `fail`, where `reason` may be `nil` if `options.invalid`, `validate`, or `set` supplies none) when the draft is invalid or rejected; and `true` when written or unchanged.
+- **Common reasons**: `field`, `compact`, `escape`, `enter`, `choices`, `range`, `kind`, `picker`, `opacity`, `look`, `buttonStyle`, `popupRgb`, `width`, `focus`.
 
 ---
 
 ## `NewControl(parent, options)`
-*Since minor 7 · `emphasis` / `align` / `indicator` / `SetOpacity` since minor 17 · `popupRgb` since minor 18*
+*Since minor 7 · `emphasis` / `align` / `indicator` / `SetOpacity` since minor 17 · `popupRgb` since minor 18 · `look` / `opacity` since minor 20*
 
 Mounts a standalone interactive control directly on any host frame without a settings window or Ace3.
 
@@ -79,13 +80,13 @@ Mounts a standalone interactive control directly on any host frame without a set
   - `width` (`number`, default `228` for `"money"`, `32` cap for `"icon"`, `160` otherwise): Initial width passed to `Refresh`.
   - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default inherited): Palette override for this control.
   - `popupRgb` (`{r, g, b}`, default `nil`, since minor 18): Backdrop color (`0..1`) for popups created inside this control (such as `"dropdown"`, `"multi"`, and `"choice"` menus). The nearest owner setting `popupRgb` wins; an explicit `rgb` on the popup wins over `popupRgb`. An invalid `popupRgb` returns `nil, "popupRgb"` and creates no frame.
-  - Entry options (on entry kinds): Same as `NewFieldRow` (without required `title` or `reset`), plus `tip` (`string`), `step` (for `"stepper"`, default `1`, `>= 0.000001`), `live` (`boolean`, `"search"` default `true`), `searchDelay` (`number >= 0`, `"search"`), `itemDrop` (`{eligible(id, link, key), accept(id, link, key), cursor?, label?}`, `"search"`).
+  - Entry options (on entry kinds): Same as `NewFieldRow` (without required `title` or `reset`, including `look` on `"check"` and `opacity` on `"color"`; for separate background, text, and icon opacity use `NewAppearanceEditor`), plus `tip` (`string`), `step` (for `"stepper"`, default `1`, `>= 0.000001`), `live` (`boolean`, `"search"` default `true`), `searchDelay` (`number >= 0`, `"search"`), `itemDrop` (`{eligible(id, link, key), accept(id, link, key), cursor?, label?}`, `"search"`).
   - Selection/command options: `title` (`string`), `icon` (`string` | `number`, required for `"icon"`), `tip` (`string`), `id` (passed to `run(id)`), `run` (`function(id)`, required for `"button"`, `"icon"`, `"row"`), `get` and `set` (required for non-command kinds), `choices` (`{id, title, disabledReason?, section?, mark?, icon?, tip?}[]`, required for `"radio"`, `"segments"`, `"tabs"`, `"dropdown"`, `"multi"`), `selected` (`function()`, command kinds), `disabled` (`function()`), `scope` (`function()`), `emphasis` (`"secondary"` on `button`/`dropdown`/`multi`; `"quiet"` on `button`/`dropdown`; `"plain"` on `button`), `align` (`"left"` | `"right"` | `"center"` on `button`/`dropdown`/`multi`), `indicator` (`boolean` on `button`/`dropdown`/`multi`), `accent` (`{r, g, b}` on `"button"`), `tabStyle` (`"underline"` on `"tabs"`), `minWidth` (`number >= 24`, default `94`), `outline` (`boolean`, `"icon"` only, default `false`), `keepOpen` (`boolean`, `"multi"` only), `format` (`function(labels)` on `dropdown`/`multi`).
 - **Returns & controller**:
   - Common: `frame`, `Refresh(width?)`, `Clear()`, `Focus(indexOrKey?)`, `Blur()`.
-  - Entry kinds: `inputs`, `error`, `Layout(width)`, `Commit()`, `Discard()`, plus kind-specific `plus`, `minus`, `CancelSearch()`, `FlushSearch()`, `AcceptDrop()`, `InsertLink(link)`, `slider`, `track`, `amount`, `control`, `swatch`.
+  - Entry kinds: `inputs`, `error`, `Layout(width)`, `Commit()`, `Discard()`, plus kind-specific `plus`, `minus`, `CancelSearch()`, `FlushSearch()`, `AcceptDrop()`, `InsertLink(link)`, `slider`, `track`, `amount`, `control`, `swatch`, `percent`.
   - Selection/command kinds: `buttons`, `SetOpacity(background, text, icon, edge)` (no args resets), optional `menu`, `arrow`, `rule`; `"button"` adds `SetText(text)`, `GetText()`, `Resize(width, height)`, `SetDisabled(reason)`.
-- **Common reasons**: `control`, `buttonStyle`, `popupRgb`, `kind`, `binding`, `run`, `choices`, `tabStyle`, `accent`, `emphasis`, `align`, `indicator`, `minWidth`, `icon`, `outline`, `searchDelay`, `itemDrop`, `step`, `width`, `title`, `size`, `focus`, `opacity`.
+- **Common reasons**: `control`, `buttonStyle`, `popupRgb`, `kind`, `look`, `binding`, `run`, `choices`, `tabStyle`, `accent`, `emphasis`, `align`, `indicator`, `minWidth`, `icon`, `outline`, `searchDelay`, `itemDrop`, `step`, `width`, `title`, `size`, `focus`, `opacity`.
 
 ---
 

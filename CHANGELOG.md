@@ -6,8 +6,12 @@
 - New: **Built-in themes** add five color themes: Hearthforge, Frostguard, Wildgrove, Arcane Spire, and Tidecaller.
 - New: **Addon themes** let an addon bring its own color themes without affecting other addons.
 - New: **[Theme picker](skills/ltt-addon-quickstart/references/styling.md#let-players-pick-a-theme)** lets players select a theme in an addon that offers the setting.
+- New: **Switches** let an addon show a sliding on/off switch in place of a check box.
+- New: **Colors with opacity** let players pick an opacity level in the color picker and see the percentage.
+- Changed: **Check boxes** follow an addon style when the style sets box colors. Without one, they keep Blizzard art.
 - Changed: **Embedded library copies** share inherited addon styles from minor 20 on. Older copies ignore them and keep the default look.
 - Fixed: **Windows and settings windows** draw their page once with the final size when the size changes during a draw. Before, a window could draw its page again while it was still drawing it.
+- Fixed: **Color settings** save the new color on WoW Forever when players click OK in the game color picker. Before, the OK button did not save the color.
 
 ## 1.0.19 (minor 19)
 

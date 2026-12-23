@@ -4990,16 +4990,19 @@ end
 -- Native rows for custom screens. Existing AceConfig pages retain their own dispatch.
 -- Both Classic clients hide before dispatching the final swatch/cancel.
 -- Defer a bare Hide by one frame so it cannot be mistaken for OK.
-function lib.PickColor(original,accept,preview)
+function lib.PickColor(original,accept,preview,options)
     local p=_G.ColorPickerFrame
     if not rgb(original) or type(accept)~="function" or not p or not p.GetColorRGB
         or not (p.SetupColorPickerAndShow or p.SetColorRGB) then return nil,"picker" end
     if lib.cancelColor then lib.cancelColor() end
     if p:IsShown() then return nil,"busy" end
-    local before={original[1],original[2],original[3]}
+    -- Opacity is the fourth part of the color. The host asks for it, so old hosts keep three.
+    local clear=type(options)=="table" and options.opacity==true and type(p.GetColorAlpha)=="function"
+        and p.SetupColorPickerAndShow
+    local before={original[1],original[2],original[3],clear and (level(original[4]) and original[4] or 1) or nil}
     local focus=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
     if focus then focus:ClearFocus() end
-    local ready,change,cancel
+    local ready,change,cancel,last,at
     local function owns() return p.swatchFunc==change or p.func==change end
     local function finish(value)
         if lib.cancelColor~=cancel then return end
@@ -5008,6 +5011,7 @@ function lib.PickColor(original,accept,preview)
             if p.swatchFunc==change then p.swatchFunc=nil end
             if p.func==change then p.func=nil end
             if p.cancelFunc==cancel then p.cancelFunc=nil end
+            if p.opacityFunc==change then p.opacityFunc=nil end
             if p:IsShown() then p:Hide() end
         end
         if focus and focus:IsVisible() then focus:SetFocus() end
@@ -5018,12 +5022,24 @@ function lib.PickColor(original,accept,preview)
     change=function()
         if not ready or lib.cancelColor~=cancel or not owns() then return end
         local value={p:GetColorRGB()}
-        if not rgb(value) then return end
-        if not p:IsShown() then finish(value)
-        elseif preview then preview(value,false) end
+        local a=clear and p:GetColorAlpha()
+        -- Era's slider moves in steps. Keep the saved opacity when the player did not move it.
+        if level(a) then value[4]=math.abs(a-before[4])<.005 and before[4] or math.floor(a*100+.5)/100 end
+        if not rgb(value) or clear and not level(value[4]) then return end
+        if not p:IsShown() then finish(value) return end
+        last,at=value,GetTime()
+        if preview then preview(value,false) end
     end
     lib.cancelColor=cancel
+    -- Forever confirms and hides in one step, and calls cancelFunc first for every other way out.
+    lib.confirmColor=function()
+        if lib.cancelColor==cancel and p.OnOkay and last and at==GetTime() then finish(last) end
+    end
     local ok,why=pcall(function()
+        if lib.confirmHook~=p then
+            p:HookScript("OnHide",function() if lib.confirmColor then lib.confirmColor() end end)
+            lib.confirmHook=p
+        end
         if lib.colorHook~=p then
             p:HookScript("OnHide",function()
                 local stop=lib.cancelColor
@@ -5033,7 +5049,8 @@ function lib.PickColor(original,accept,preview)
         end
         if p.SetupColorPickerAndShow then
             p:SetupColorPickerAndShow({r=before[1],g=before[2],b=before[3],
-                hasOpacity=false,swatchFunc=change,cancelFunc=cancel})
+                hasOpacity=not not clear,opacity=before[4],opacityFunc=clear and change or nil,
+                swatchFunc=change,cancelFunc=cancel})
         else
             p.func,p.cancelFunc,p.hasOpacity=change,cancel,false
             p:SetColorRGB(unpack(before))
@@ -5097,6 +5114,57 @@ local function dropdownIndicator(b,o)
     return arrow
 end
 
+-- Blizzard's check box, or LTT's own when a style names its colors or the host wants a switch.
+function gallery.checkbox(parent,template,switch)
+    local style=skin.of(parent)
+    local own=switch or style and (style.control or style.edge or style.selection
+        or style["checkbox.box.fill"] or style["checkbox.box.edge"] or style["checkbox.mark.fill"] or style["checkbox.any.hover"])
+    local b=CreateFrame("CheckButton",nil,parent,not own and template or nil)
+    if not own then return b end
+    local w,h=switch and 40 or 18,switch and 20 or 18
+    local function layer(depth,dw,dh)
+        local t=b:CreateTexture(nil,"ARTWORK",nil,depth)
+        t:SetSize(dw,dh)
+        t:SetPoint("CENTER")
+        return t
+    end
+    local edge,fill,mark=layer(1,w,h),layer(2,w-2,h-2),layer(3,switch and 16 or 10,switch and 14 or 10)
+    local hover=b:CreateTexture(nil,"HIGHLIGHT")
+    hover:SetAllPoints(edge)
+    hover:SetColorTexture(skin.tone(hover,"state","checkbox.any.hover",.64,.85,1,.21))
+    local function paint()
+        local on=b:GetChecked()
+        if not switch then
+            edge:SetColorTexture(skin.tone(edge,"edge","checkbox.box.edge",.34,.44,.52,1))
+            local box={skin.tone(fill,"control","checkbox.box.fill",.067,.114,.161,1)}
+            local tick={skin.tone(mark,"selection","checkbox.mark.fill",.78,.63,.29,1)}
+            if not skin.clear(tick,box) then tick=skin.ink(box) end
+            fill:SetColorTexture(unpack(box))
+            mark:SetColorTexture(unpack(tick))
+            mark:SetShown(on)
+            return
+        end
+        edge:SetColorTexture(skin.tone(edge,"edge","switch.track.edge",.34,.44,.52,1))
+        local track
+        if on then track={skin.tone(fill,nil,"switch.track.on",.18,.42,.33,1)}
+        else track={skin.tone(fill,"control","switch.track.off",.067,.114,.161,1)} end
+        local named=skin.of(b)
+        if on and named and named.selection and not named["switch.track.on"] then track=named.selection end
+        fill:SetColorTexture(unpack(track))
+        -- The side shows the state. The knob always stands out from its track.
+        local knob={skin.tone(mark,"text","switch.knob.fill",1,.94,.81,1)}
+        if not skin.clear(knob,track) then knob=skin.ink(track) end
+        mark:SetColorTexture(unpack(knob))
+        mark:ClearAllPoints()
+        mark:SetPoint("CENTER",on and 10 or -10,0)
+    end
+    local check,enable=b.SetChecked,b.SetEnabled
+    function b:SetChecked(on) check(self,on);paint() end
+    function b:SetEnabled(on) enable(self,on);self:SetAlpha(on and 1 or .48) end
+    paint()
+    return b
+end
+
 local function field(parent,o,inline)
     if not widgetHost(parent,o) or (not inline and not validText(o.title)) then return nil,"field" end
     if o.compact~=nil and type(o.compact)~="boolean" then return nil,"compact" end
@@ -5112,6 +5180,8 @@ local function field(parent,o,inline)
         return nil,"kind"
     end
     if kind=="color" and o.pick~=true and type(o.pick)~="function" then return nil,"picker" end
+    if o.opacity~=nil and kind=="color" and type(o.opacity)~="boolean" then return nil,"opacity" end
+    if kind=="check" and o.look~=nil and o.look~="switch" and o.look~="box" then return nil,"look" end
     if o.buttonStyle~=nil and not palettes[o.buttonStyle] then return nil,"buttonStyle" end
     if o.popupRgb~=nil and not rgb(o.popupRgb) then return nil,"popupRgb" end
     local f=CreateFrame("Frame",nil,parent)
@@ -5325,7 +5395,7 @@ local function field(parent,o,inline)
         local function toggle()
             if not write(not o.get()) then view.control:SetChecked(not not o.get()) end
         end
-        view.control=CreateFrame("CheckButton",nil,controls,"UICheckButtonTemplate")
+        view.control=gallery.checkbox(controls,"UICheckButtonTemplate",o.look=="switch")
         view.labelButton=CreateFrame("Button",nil,f)
         view.control.restoreCheck=function()view.control:SetChecked(not not o.get())end
         view.control:SetScript("OnClick",toggle)
@@ -5365,12 +5435,15 @@ local function field(parent,o,inline)
                         if token~=picker or stale() or disabled(o) or not f:IsVisible() then return end
                         picker=nil
                         local old=o.get()
-                        if old[1]~=value[1] or old[2]~=value[2] or old[3]~=value[3] then write(value) end
+                        if old[1]~=value[1] or old[2]~=value[2] or old[3]~=value[3]
+                            or o.opacity and (old[4] or 1)~=value[4] then
+                            if not write(value) then view.paint(o.get()) end
+                        end
                     end,function(value,done)
                         if stale() then return end
-                        view.swatch:SetColorTexture(value[1],value[2],value[3],1)
+                        view.paint(value)
                         if o.previewColor then o.previewColor(value,done) end
-                    end)
+                    end,{opacity=o.opacity})
                     if ok then token.cancel=stop
                     else picker=nil; fail(tr("unavailable","Color picker unavailable")) end
                     return
@@ -5379,19 +5452,43 @@ local function field(parent,o,inline)
                 -- host can return true to identify a live picker.
                 local live=o.pick(o.get(),function(rgb)
                     if picker~=token or type(rgb)~="table" or not level(rgb[1]) or not level(rgb[2]) or not level(rgb[3]) then return end
+                    if o.opacity then
+                        if rgb[4]~=nil and not level(rgb[4]) then return end
+                        rgb={rgb[1],rgb[2],rgb[3],rgb[4] or 1}
+                    end
                     if stale() or disabled(o) or not f:IsVisible() then picker=nil;return end
                     if not token.live then
                         if token.answered then return end
                         token.answered=true
                     end
                     local old=o.get()
-                    if old[1]~=rgb[1] or old[2]~=rgb[2] or old[3]~=rgb[3] then write(rgb) end
+                    if old[1]~=rgb[1] or old[2]~=rgb[2] or old[3]~=rgb[3]
+                        or o.opacity and (old[4] or 1)~=rgb[4] then write(rgb) end
                 end)
                 token.live=live==true
                 if picker==token and (live==false or (not token.live and token.answered)) then picker=nil end
             end
         end)
-        if kind=="color" then view.swatch=color(view.control,skin.tone(view.control,"control","color-picker.swatch.empty",0,0,0,1)) end
+        if kind=="color" then
+            view.swatch=color(view.control,skin.tone(view.control,"control","color-picker.swatch.empty",0,0,0,1))
+            if o.opacity then
+                -- A clear color shows the two halves behind it, and the number says how clear it is.
+                view.swatch:SetDrawLayer("BORDER")
+                for i,half in ipairs({"LEFT","RIGHT"}) do
+                    local back=view.control:CreateTexture(nil,"BACKGROUND",nil,1)
+                    if i==1 then back:SetColorTexture(skin.tone(back,nil,"color-picker.back.dark",.12,.12,.12))
+                    else back:SetColorTexture(skin.tone(back,nil,"color-picker.back.light",.85,.85,.85)) end
+                    back:SetPoint("TOP"..half);back:SetPoint("BOTTOM"..half);back:SetWidth(18)
+                end
+                view.percent=label(controls,"GameFontHighlight","",0,0,44,"field")
+                view.percent:SetJustifyH("RIGHT")
+            end
+            function view.paint(value)
+                local alpha=o.opacity and (level(value[4]) and value[4] or 1) or 1
+                view.swatch:SetColorTexture(value[1],value[2],value[3],alpha)
+                if view.percent then view.percent:SetText(math.floor(alpha*100+.5).."%") end
+            end
+        end
     end
     if o.reset then
         view.reset=action(controls,tr("reset","Reset"),function() write(nil,true) end)
@@ -5477,10 +5574,12 @@ local function field(parent,o,inline)
             place(view.slider,controls,0,4,length,22)
             view.track:SetWidth(length)
         elseif kind=="check" then
-            place(view.control,controls,stacked and 0 or inner-28,0,28,28)
+            local cw=o.look=="switch" and 40 or 28
+            place(view.control,controls,stacked and 0 or inner-cw,0,cw,28)
             if inline then view.labelButton:Hide() else place(view.labelButton,f,0,0,tw,y) end
         elseif kind=="color" then
             place(view.control,controls,stacked and 0 or inner-36,0,36,28)
+            if view.percent then place(view.percent,controls,stacked and 44 or inner-88,7,44,14) end
         else place(view.control,controls,0,0,inner,28) end
         local bottom=math.max(y,cy+h)+(inline and 0 or 5)
         err:ClearAllPoints()
@@ -5551,7 +5650,7 @@ local function field(parent,o,inline)
                 for _,c in ipairs(o.choices) do if c.id==value then text=c.title end end
                 if reason then view.menu.Close() end
             elseif kind=="color" then
-                view.swatch:SetColorTexture(value[1],value[2],value[3],1)
+                view.paint(value)
             end
             view.control.title:SetText(text)
             view.control:Update(false,reason)
@@ -7445,7 +7544,7 @@ local function entryControl(parent,o)
         if type(w)=="boolean" then return refresh(w) end
         w=w or width or o.width or (kind=="money" and 228 or 160)
         local minimum=kind=="money" and 156 or stepper and 104 or search and 76
-            or (v.slider and 96 or kind=="color" and 36 or 28)
+            or (v.slider and 96 or kind=="color" and (o.opacity and 88 or 36) or kind=="check" and o.look=="switch" and 40 or 28)
         if not atLeast(w,minimum+(o.unit and not v.slider and unitSlot or 0)) then return nil,"width" end
         local h=refresh(false)
         if w==width then return h end
@@ -9985,7 +10084,7 @@ do
             if index==0 then row.toggle=b
             else
                 row.buttons[index]=b
-                b.check=CreateFrame("CheckButton",nil,b,"UICheckButtonTemplate")
+                b.check=gallery.checkbox(b,"UICheckButtonTemplate")
                 b.check:SetSize(24,24)
                 b.check:SetPoint("LEFT",3,0)
                 b.check:EnableMouse(false)

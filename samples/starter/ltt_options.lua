@@ -14,14 +14,14 @@ local known={
     NewCollectionPage={at=1,names="background categories children closeStyle detail getMark getMode groups matches rgb run scope searchDelay setMark setMode strings tabStyle",nested={}},
     NewCompanionWindow={at=2,names="actions background buttonStyle closeStyle detailHeight headerHeight height onClose onPage onTab rgb scroll scrollStep settings status style tabs title width",nested={tabs="id title",settings="run title",actions="id run title",}},
     NewConfirmation={at=2,names="rgb style",nested={}},
-    NewControl={at=2,names="accent align arrows buttonStyle choices compact disabled emphasis enter escape exact format get help icon id indicator integer invalid itemDrop keepOpen kind live max min minWidth nextField outline pick popupRgb previewColor reflow reset run scope searchDelay selected set step strings tabStyle tip title unit validate visible width",nested={}},
+    NewControl={at=2,names="accent align arrows buttonStyle choices compact disabled emphasis enter escape exact format get help icon id indicator integer invalid itemDrop keepOpen kind live look max min minWidth nextField opacity outline pick popupRgb previewColor reflow reset run scope searchDelay selected set step strings tabStyle tip title unit validate visible width",nested={}},
     NewCopyWindow={at=2,names="buttonStyle closeStyle closed compactActions native rgb selectTitle style",nested={}},
     NewDataTable={at=2,names="alternating bind columns disabled empty rowHeight rowSeparator select selected sort sorted",nested={}},
     NewDrawer={at=2,names="back closed minHeight minListWidth render rgb sideWidth",nested={}},
     NewFeaturePage={at=3,names="active available copyTitle embedded gettingStarted guide heading libraries library libraryHelp matching missing newer older onCopy purpose status unavailable",nested={}},
-    NewFieldRow={at=2,names="arrows buttonStyle choices compact disabled enter escape exact get help indicator integer invalid kind max min nextField pick popupRgb previewColor reflow reset scope set step strings title unit validate visible",nested={}},
-    NewForm={at=4,names="actions headings maxWidth",nested={buttons="disabled run title",items="actions arrows buttonStyle choices compact create description disabled enter escape exact fieldKey get heading help indicator integer invalid kind max min nextField pick popupRgb previewColor reflow reset rule scope set step strings title unit validate visible",}},
-    NewFormPage={at=1,names="app group id items onError registry scope strings targets title",nested={buttons="disabled run title",items="actions arrows bind buttonStyle choices choose compact confirmTitle create description disabled enter escape exact fieldKey get heading help indicator integer invalid kind layout max min nextField order pick popupRgb previewColor reason reflow reset rule scope set step strings target title unit validate visible",}},
+    NewFieldRow={at=2,names="arrows buttonStyle choices compact disabled enter escape exact get help indicator integer invalid kind look max min nextField opacity pick popupRgb previewColor reflow reset scope set step strings title unit validate visible",nested={}},
+    NewForm={at=4,names="actions headings maxWidth",nested={buttons="disabled run title",items="actions arrows buttonStyle choices compact create description disabled enter escape exact fieldKey get heading help indicator integer invalid kind look max min nextField opacity pick popupRgb previewColor reflow reset rule scope set step strings title unit validate visible",}},
+    NewFormPage={at=1,names="app group id items onError registry scope strings targets title",nested={buttons="disabled run title",items="actions arrows bind buttonStyle choices choose compact confirmTitle create description disabled enter escape exact fieldKey get heading help indicator integer invalid kind layout look max min nextField opacity order pick popupRgb previewColor reason reflow reset rule scope set step strings target title unit validate visible",}},
     NewIconOverlay={at=2,names="parent tintLayer tintSublevel",nested={}},
     NewInlineActions={at=2,names="cancel cancelTitle save saveTitle",nested={}},
     NewItemCue={at=2,names="itemDrop run select",nested={}},
@@ -42,6 +42,7 @@ local known={
     NewTracker={at=2,names="actionTitle empty expand expandIcon fit items match onDragStart onDragStop onQuery outline page rowHeight run scope search searchDelay secondary select selected",nested={items="detail disabledReason expand expanded icon id indent secondary separator tip title trailing",}},
     NewTutorial={at=4,names="back finish next skip",nested={}},
     NewWindow={at=1,names="actions buttonStyle closeStyle closed compactActions decision height minHeight parent popupRgb render rgb status style title width",nested={actions="disabled emphasis primary run settings title",}},
+    PickColor={at=4,names="opacity",nested={}},
 }
 -- End of generated names.
 local M={}

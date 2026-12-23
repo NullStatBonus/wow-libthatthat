@@ -139,12 +139,17 @@ Builds a standard appearance editor with optional live preview stage, color/opac
 
 ---
 
-## `PickColor(original, accept, preview)`
-*Since minor 10 · `nil, reason` on failure since minor 18*
+## `PickColor(original, accept, preview, options)`
+*Since minor 10 · `nil, reason` on failure since minor 18 · `options.opacity` since minor 20*
 
 Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever with single-session ownership.
 
-- **Arguments**: `original` (`{r, g, b}` in `0..1`, required), `accept` (`function(newRGB)`, required, called only on OK), `preview` (`function(rgb, done)`, default `nil`, called live with `done = false` and once on close with `done = true`).
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `original` (`{r, g, b}` | `{r, g, b, a}` in `0..1`, required): Starting color. A missing `a` means `1` when `options.opacity = true`.
+  - `accept` (`function(newRGB)`, required): Called only on OK; receives `{r, g, b}`, or `{r, g, b, a}` when `options.opacity = true`.
+  - `preview` (`function(rgb, done)`, default `nil`): Called live with `done = false` and once on close with `done = true`; receives `{r, g, b}`, or `{r, g, b, a}` when `options.opacity = true`.
+  - `options` (`table`, default `nil`):
+    - `opacity` (`boolean`, default `false`, since minor 20): Shows the game color picker's opacity bar and passes `{r, g, b, a}` to `accept` and `preview`.
 - **Returns**: `true, cancelFn` on open, or `nil, reason` (`"picker"`, `"busy"`, or a Lua error string).
 - **Common reasons**: `picker`, `busy`.
 

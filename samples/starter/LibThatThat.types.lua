@@ -155,12 +155,14 @@
 ---@field keepOpen? boolean boolean, "multi" only
 ---@field kind string string, required
 ---@field live? boolean boolean, "search" default true
+---@field look? "box"|"switch" "box" | "switch", default "box", since minor 20; "switch" draws a 40×20 sliding switch where the knob side shows the state, with the same get, set, disabled, and label click as a check box
 ---@field max? any both sometimes required for "range" with max > min
 ---@field min? any
 ---@field minWidth? any number >= 24, default 94
 ---@field nextField? (fun(step: any): any) function(step)
+---@field opacity? boolean boolean, default false, since minor 20; shows the game color picker's opacity bar and a percentage beside the swatch, reads {r, g, b, a} with missing a as 1, and writes {r, g, b, a}; without it colors keep three parts; for separate background, text, and icon opacity use NewAppearanceEditor
 ---@field outline? boolean boolean, "icon" only, default false
----@field pick? boolean true for PickColor or function(rgb, accept)
+---@field pick? boolean true for PickColor or function(rgb, accept); receives and may return a fourth alpha part when opacity = true
 ---@field popupRgb? table {r, g, b}, default nil, since minor 18
 ---@field previewColor? (fun(rgb: any, done: any): any) function(rgb, done) with pick = true
 ---@field reflow? (fun(): any) function()
@@ -247,10 +249,12 @@
 ---@field integer? boolean boolean, "number" only
 ---@field invalid? string string
 ---@field kind? "text"|"number"|"money"|"range"|"check"|"choice"|"color" "text" | "number" | "money" | "range" | "check" | "choice" | "color", default "text"
+---@field look? "box"|"switch" "box" | "switch", default "box", since minor 20; "switch" draws a 40×20 sliding switch where the knob side shows the state, with the same get, set, disabled, and label click as a check box
 ---@field max? any both required for "range" with max > min
 ---@field min? any
 ---@field nextField? (fun(step: any): any) function(step)
----@field pick? boolean true for PickColor or function(rgb, accept)
+---@field opacity? boolean boolean, default false, since minor 20; shows the game color picker's opacity bar and a percentage beside the swatch, reads {r, g, b, a} with missing a as 1, and writes {r, g, b, a}; without it colors keep three parts; for separate background, text, and icon opacity use NewAppearanceEditor
+---@field pick? boolean true for PickColor or function(rgb, accept); receives and may return a fourth alpha part when opacity = true
 ---@field popupRgb? table {r, g, b}, default nil, since minor 18
 ---@field previewColor? (fun(rgb: any, done: any): any) function(rgb, done) with pick = true
 ---@field reflow? (fun(): any) function()
@@ -502,6 +506,9 @@
 ---@field title string string, required
 ---@field width? number number, default 940, min 340
 
+---@class LibThatThat.PickColor.Options
+---@field opacity? boolean boolean, default false, since minor 20
+
 ---@class LibThatThat.NewAbout.Controller
 ---@field [string] any
 ---@field Refresh function
@@ -662,6 +669,7 @@
 ---@field inputs any
 ---@field menu any
 ---@field minus any
+---@field percent any
 ---@field plus any
 ---@field rule any
 ---@field slider any
@@ -717,6 +725,7 @@
 ---@field labelButton any
 ---@field leaveDraft function
 ---@field menu any
+---@field percent any
 ---@field reset any
 ---@field slider any
 ---@field swatch any
@@ -1407,8 +1416,9 @@ function LibThatThat.NewWindow(host) end
 ---@param original any
 ---@param accept? any
 ---@param preview? any
+---@param options? LibThatThat.PickColor.Options
 ---@return any ...
-function LibThatThat.PickColor(original, accept, preview) end
+function LibThatThat.PickColor(original, accept, preview, options) end
 
 ---Formats a stored profile key for display without changing the key, escaping | to || and optionally prettifying the current character's personal key.
 ---@param key any

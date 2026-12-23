@@ -351,3 +351,142 @@ ct.test("#116 arrows, input boxes and icon focus stay visible",function(ctx)
     for _,c in pairs(seen) do visible=visible or ratio(c,surface)>=3 and (c[4] or 1)==1 end
     ctx.ok(visible)
 end)
+
+ct.test("a switch moves its knob, saves, and shows a disabled state",function(ctx)
+    local lib=library()
+    local on,blocked,fail=false,false,false
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(500,100);host:SetPoint("CENTER")
+    local row=assert(lib.NewFieldRow(host,{title="Sell junk",kind="check",look="switch",get=function() return on end,
+        disabled=function() return blocked end,set=function(v) if fail then return false,"No" end;on=v end}))
+    row.frame:SetPoint("TOPLEFT");row.Refresh(500)
+    local function knob() return select(4,select(3,row.control:GetRegions()):GetPoint(1)) end
+    ctx.eq(knob(),-10)
+    ctx.click(row.control)
+    ctx.eq(on,true);ctx.eq(knob(),10)
+    fail=true
+    ctx.click(row.control)
+    ctx.eq(on,true);ctx.eq(knob(),10,"a rejected change moves the knob back")
+    fail=false
+    ctx.click(row.labelButton)
+    ctx.eq(on,false);ctx.eq(knob(),-10,"the label works too")
+    blocked=true;row.Refresh(500)
+    ctx.eq(row.control:IsEnabled(),false);ctx.ok(row.control:GetAlpha()<.6)
+    ctx.eq(select(2,lib.NewFieldRow(host,{title="A",kind="check",look="dial",get=print,set=print})),"look")
+end)
+
+ct.test("a check box keeps Blizzard's art without a style and follows a theme with one",function(ctx)
+    local lib=library()
+    local templates
+    local function make(style,look)
+        local create=CreateFrame
+        templates={}
+        CreateFrame=function(kind,name,parent,template,...)
+            if kind=="CheckButton" then templates[#templates+1]=template or "own" end
+            return create(kind,name,parent,template,...)
+        end
+        local row
+        local ok,why=pcall(function()
+            local host=create("Frame",nil,UIParent)
+            if style then assert(lib.SetStyle(host,style)) end
+            row=assert(lib.NewFieldRow(host,{title="A",kind="check",look=look,get=function() return true end,set=function() end}))
+            row.Refresh(500)
+        end)
+        CreateFrame=create
+        assert(ok,why)
+        return templates[1],row
+    end
+    ctx.eq(make(),"UICheckButtonTemplate")
+    ctx.eq(make(nil,"box"),"UICheckButtonTemplate")
+    ctx.eq(make({heading={1,1,1}}),"UICheckButtonTemplate","other colors leave it alone")
+    for _,theme in ipairs({"hearthforge","frostguard","wildgrove","arcane-spire","tidecaller"}) do
+        ctx.eq(make(theme),"own")
+        local row
+        local seen=painted(function() row=select(2,make(theme,"switch")) end)
+        local _,track,knob=row.control:GetRegions()
+        ctx.ok(ratio(seen[track],seen[knob])>=3,theme.." knob")
+    end
+end)
+
+-- Era hides the picker and then confirms. Forever confirms and then hides it.
+ct.test("the real OK button saves a color and Cancel restores it",function(ctx)
+    local lib=library()
+    local p,value,writes=ColorPickerFrame,{.2,.4,.6},0
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(500,100);host:SetPoint("CENTER")
+    local row=assert(lib.NewFieldRow(host,{title="Color",kind="color",pick=true,
+        get=function() return value end,set=function(c) value=c;writes=writes+1 end}))
+    row.frame:SetPoint("TOPLEFT");row.Refresh(500)
+    local ok=ColorPickerOkayButton or p.Footer.OkayButton
+    local cancel=ColorPickerCancelButton or p.Footer.CancelButton
+    ctx.ok(ok and cancel,"the client's own picker")
+    local select=ColorPickerOkayButton and p or p.Content.ColorPicker
+    ctx.click(row.control)
+    select:SetColorRGB(.1,.2,.3)
+    ctx.advance(1)
+    ctx.click(ok);ctx.advance(1)
+    ctx.eq(writes,1);ctx.ok(math.abs(value[1]-.1)<.01)
+    ctx.click(row.control)
+    select:SetColorRGB(.9,.9,.9)
+    ctx.advance(1)
+    ctx.click(cancel);ctx.advance(1)
+    ctx.eq(writes,1);ctx.ok(math.abs(value[1]-.1)<.01)
+    ctx.click(row.control)
+    ctx.advance(1)
+    p:Hide();ctx.advance(1)
+    ctx.eq(writes,1,"closing without OK keeps the color")
+end)
+
+ct.test("a color field can include opacity",function(ctx)
+    local lib=library()
+    local value,writes={.2,.4,.6,.5},0
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(500,100);host:SetPoint("CENTER")
+    local function row(opacity)
+        local v=assert(lib.NewFieldRow(host,{title="Color",kind="color",pick=true,opacity=opacity,
+            get=function() return value end,set=function(c) value=c;writes=writes+1 end}))
+        v.frame:SetPoint("TOPLEFT");v.Refresh(500)
+        return v
+    end
+    local info
+    local setup=ColorPickerFrame.SetupColorPickerAndShow
+    local read,shown,alpha=ColorPickerFrame.GetColorRGB,ColorPickerFrame.IsShown,ColorPickerFrame.GetColorAlpha
+    local open,pick=false,{.2,.4,.6,.5}
+    ColorPickerFrame.SetupColorPickerAndShow=function(self,i) info=i;self.swatchFunc,self.opacityFunc,self.cancelFunc=i.swatchFunc,i.opacityFunc,i.cancelFunc;open=true end
+    ColorPickerFrame.GetColorRGB=function() return pick[1],pick[2],pick[3] end
+    ColorPickerFrame.GetColorAlpha=function() return pick[4] end
+    ColorPickerFrame.IsShown=function() return open end
+    local ok,why=pcall(function()
+        local v=row(true)
+        ctx.eq(v.percent:GetText(),"50%")
+        v.control:Click()
+        ctx.ok(info.hasOpacity);ctx.eq(info.opacity,.5)
+        pick={.2,.4,.6,.25};info.opacityFunc()
+        ctx.eq(v.percent:GetText(),"25%","live preview");ctx.eq(writes,0)
+        open=false;info.swatchFunc()
+        ctx.eq(writes,1);ctx.eq(value[4],.25,"opacity alone is a change")
+        value={.2,.4,.6,.125};v.Refresh(500);writes=0
+        v.control:Click();pick={.2,.4,.6,.13};open=false;info.swatchFunc()
+        ctx.eq(writes,0,"OK without a change keeps the exact opacity")
+        local shut=assert(lib.NewFieldRow(host,{title="No",kind="color",pick=true,opacity=true,
+            get=function() return {1,1,1,.5} end,set=function() return false,"No" end}))
+        shut.frame:SetPoint("TOPLEFT");shut.Refresh(500);shut.control:Click()
+        pick={1,1,1,.25};open=false;info.swatchFunc()
+        ctx.eq(shut.percent:GetText(),"50%","a rejected color goes back")
+        local got
+        local own=assert(lib.NewFieldRow(host,{title="Own",kind="color",opacity=true,get=function() return {1,1,1,.5} end,
+            set=function(c) got=c end,pick=function(_,accept) accept({1,1,1,2});ctx.eq(got,nil);accept({1,1,1}) end}))
+        own.frame:SetPoint("TOPLEFT");own.Refresh(500);own.control:Click()
+        ctx.eq(got[4],1,"a missing opacity means solid")
+        value={.2,.4,.6,.5};writes=0
+        local plain=row()
+        ctx.eq(plain.percent,nil)
+        plain.control:Click()
+        ctx.eq(info.hasOpacity,false);ctx.eq(info.opacityFunc,nil)
+        pick={1,0,0,.1};open=false;info.swatchFunc()
+        ctx.eq(value[4],nil,"a plain color keeps three parts")
+    end)
+    ColorPickerFrame.SetupColorPickerAndShow,ColorPickerFrame.GetColorRGB=setup,read
+    ColorPickerFrame.IsShown,ColorPickerFrame.GetColorAlpha=shown,alpha
+    assert(ok,why)
+end)
