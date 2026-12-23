@@ -311,6 +311,11 @@
 ---@field select? (fun(id: any, row: any): any) function(id, row), default nil
 ---@field selected? (fun(): any) function(), default nil
 
+---@class LibThatThat.NewLoading.Options
+---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
+---@field style? table|string table | string, default inherits from parent
+---@field text? string string, default "Loading"
+
 ---@class LibThatThat.NewLogger.Options
 ---@field addon string string, required
 ---@field clock? (fun(): any) function(), default nil
@@ -445,6 +450,7 @@
 ---@field title string string, required
 
 ---@class LibThatThat.NewThemes.Options
+---@field applied? (fun(style: any): any) function(style), optional
 ---@field builtin? boolean boolean, default true
 ---@field get (fun(): any) function(), required
 ---@field set (fun(id: any): any) function(id), required
@@ -775,6 +781,12 @@
 ---@field frame any
 ---@field scroll any
 
+---@class LibThatThat.NewLoading.Controller
+---@field [string] any
+---@field Close function
+---@field Open function
+---@field frame any
+
 ---@class LibThatThat.NewLogger.Controller
 ---@field [string] any
 ---@field Add function
@@ -920,6 +932,7 @@
 ---@class LibThatThat.NewThemes.Controller
 ---@field [string] any
 ---@field Field function
+---@field Refresh function
 ---@field Select function
 ---@field Selected function
 ---@field Style function
@@ -1245,6 +1258,13 @@ function LibThatThat.NewItemCue(parent, options) end
 ---@return string? reason
 function LibThatThat.NewList(parent, options) end
 
+---Covers parent with a short blocking loading overlay while the host finishes brief work. Takes mouse clicks and wheel input, shows a small panel with a moving bar, frees keyboard focus inside parent, and leaves game keys alone. Use NewLoading for a short lock; use NewProgress when work has a known amount and needs no lock.
+---@param parent any
+---@param options? LibThatThat.NewLoading.Options
+---@return LibThatThat.NewLoading.Controller? controller
+---@return string? reason
+function LibThatThat.NewLoading(parent, options) end
+
 ---Creates a structured local logger (HH:MM:SS [Addon] [LEVEL] [Area] message) with retention trimming, optional host debug binding, and /log / /debug command handling.
 ---@param host LibThatThat.NewLogger.Options
 ---@return LibThatThat.NewLogger.Controller? controller
@@ -1283,7 +1303,7 @@ function LibThatThat.NewPanel(parent, rgb, style) end
 ---@return any ...
 function LibThatThat.NewProfilesPage(host) end
 
----Creates a compact progress indicator supporting indeterminate text-only scans, determinate filled bars, and multi-segment bar tracks.
+---Creates a compact progress indicator supporting indeterminate text-only scans, determinate filled bars, and multi-segment bar tracks. Use NewProgress when work has a known amount (or text-only status) and needs no lock; use NewLoading for a short blocking lock over a frame.
 ---@param parent any
 ---@return LibThatThat.NewProgress.Controller? controller
 ---@return string? reason
@@ -1360,7 +1380,7 @@ function LibThatThat.NewSummaryCard(parent, options) end
 ---@return any ...
 function LibThatThat.NewTabbedPage(options) end
 
----Lists the themes that one addon offers, reads its saved choice, and builds a settings field for it.
+---Lists the themes that one addon offers, reads its saved choice, changes every window made with Style() at once, and builds a settings field for it.
 ---@param options LibThatThat.NewThemes.Options
 ---@return LibThatThat.NewThemes.Controller? controller
 ---@return string? reason

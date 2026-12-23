@@ -2,7 +2,7 @@
 
 ![LibThatThat — Polished Windows for WoW Addons](docs/images/banner.jpg)
 
-Embeddable UI library for World of Warcraft addons on Classic Era (`11509`) and WoW Forever (`16001`). Ships as one Lua file via LibStub with 67 public exports and no required Ace3 dependency.
+Embeddable UI library for World of Warcraft addons on Classic Era (`11509`) and WoW Forever (`16001`). Ships as one Lua file via LibStub with 68 public exports and no required Ace3 dependency.
 
 **1.0.20** · [Homepage & Showcase](https://nullstatbonus.github.io/ltt/) · [Getting Started](docs/guide/getting-started.md) · [Documentation Hub](docs/index.md) · [API Reference](docs/index.md#api-reference)
 

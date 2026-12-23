@@ -5,7 +5,8 @@
 - New: **[Addon styles](skills/ltt-addon-quickstart/references/styling.md#give-your-addon-its-own-look)** let an addon set colors, fonts, and textures for its own windows, popups, panels, and controls.
 - New: **Built-in themes** add five color themes: Hearthforge, Frostguard, Wildgrove, Arcane Spire, and Tidecaller.
 - New: **Addon themes** let an addon bring its own color themes without affecting other addons.
-- New: **[Theme picker](skills/ltt-addon-quickstart/references/styling.md#let-players-pick-a-theme)** lets players select a theme in an addon that offers the setting.
+- New: **[Theme picker](skills/ltt-addon-quickstart/references/styling.md#let-players-pick-a-theme)** lets players select a theme and changes the addon colors at once.
+- New: **Loading cover** locks a frame with a moving bar during short work.
 - New: **Switches** let an addon show a sliding on/off switch in place of a check box.
 - New: **Colors with opacity** let players pick an opacity level in the color picker and see the percentage.
 - Changed: **Check boxes** follow an addon style when the style sets box colors. Without one, they keep Blizzard art.

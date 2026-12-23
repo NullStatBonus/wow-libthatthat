@@ -194,6 +194,20 @@ ct.test("mixed/theme a parent keeps its style",function(ctx)
         local parent=CreateFrame("Frame",nil,UIParent)
         assert(first.SetStyle(parent,{surface={.1,.2,.3}}))
         ctx.eq(second.styles[parent].surface[2],.2)
+        -- A theme chosen through one copy also recolors what the other copy drew.
+        local saved
+        local themes=assert(first.NewThemes({get=function() return saved end,set=function(id) saved=id end}))
+        local a=assert(first.NewWindow({title="A",style=themes.Style(),render=function() return 10 end}))
+        local menu=assert(second.NewActionMenu(a.frame))
+        local mark
+        for region,m in pairs(second.styleMarks) do
+            if region:GetParent()==menu.frame and m.role=="surface.panel.fill" then mark=m end
+        end
+        a.Open()
+        themes.Select("frostguard")
+        ctx.advance(1)
+        ctx.ok(mark and math.abs(mark.now[1]-46/255)<.002,"menu from the other copy")
+        a.Close()
     end
     check(ctx.ns.newer,ctx.ns.newer)
     -- SetStyle is new in minor 20.

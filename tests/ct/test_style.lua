@@ -271,7 +271,7 @@ ct.test("#89 an addon offers its own themes beside the built-in ones",function(c
     local mine={id="mine",title="My look",style={surface={.2,.1,.1},text={1,1,1}}}
     local themes=assert(lib.NewThemes({themes={mine},get=function() return saved end,set=function(id) saved=id;return true end}))
     ctx.eq(themes.choices[1].id,"classic");ctx.eq(#themes.choices,7);ctx.eq(themes.choices[7].title,"My look")
-    ctx.eq(themes.Style(),nil,"no choice keeps the default look")
+    ctx.eq(next(themes.Style()),nil,"no choice keeps the default look")
     local host=CreateFrame("Frame",nil,UIParent)
     host:SetSize(500,300);host:SetPoint("CENTER")
     local row=assert(lib.NewFieldRow(host,themes.Field()))
@@ -400,8 +400,9 @@ ct.test("a check box keeps Blizzard's art without a style and follows a theme wi
     ctx.eq(make(nil,"box"),"UICheckButtonTemplate")
     ctx.eq(make({heading={1,1,1}}),"UICheckButtonTemplate","other colors leave it alone")
     for _,theme in ipairs({"hearthforge","frostguard","wildgrove","arcane-spire","tidecaller"}) do
-        ctx.eq(make(theme),"own")
-        local row
+        local row=select(2,make(theme))
+        ctx.eq(row.control:GetNormalTexture():GetAlpha(),0,"Blizzard's art hides")
+        ctx.eq(select("#",row.control:GetRegions())>4,true)
         local seen=painted(function() row=select(2,make(theme,"switch")) end)
         local _,track,knob=row.control:GetRegions()
         ctx.ok(ratio(seen[track],seen[knob])>=3,theme.." knob")

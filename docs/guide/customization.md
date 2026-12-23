@@ -167,4 +167,4 @@ local form = assert(lib.NewForm(body, {
 | Custom button palettes | **Yes** *(minor 20)* | Set the `command` group or single `command.*` roles in a `style` table or theme. (`buttonStyle` itself still accepts only `"steel"`, `"outline"`, or `"gold"`.) See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md). |
 | Confirmation, Copy & Companion tint | **Yes** *(minor 18)* | Pass `rgb = {r, g, b}` (`0..1`) to `NewConfirmation(parent, options)`, `NewCopyWindow(nil, {native = true, rgb = ...})`, and `NewCompanionWindow(host, options)`. Confirmations also inherit `popupRgb` from an enclosing owner. Legacy Ace `NewCopyWindow` rejects `rgb` with `nil, "rgb"`, and these controllers do not expose `surface`. |
 
-See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md) for `style` tables, built-in themes, and `NewThemes`. Switching themes without a UI reload remains planned in [issue #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md) for `style` tables, built-in themes, and live theme switching with `NewThemes`.

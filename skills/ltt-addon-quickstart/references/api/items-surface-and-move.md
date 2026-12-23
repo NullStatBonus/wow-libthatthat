@@ -158,21 +158,24 @@ Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever wi
 ## `NewThemes(options)`
 *Since minor 20*
 
-Lists the themes that one addon offers, reads its saved choice, and builds a settings field for it.
+Lists the themes that one addon offers, reads its saved choice, changes every window made with `Style()` at once, and builds a settings field for it.
 
 - **Options (`options`)** (unknown keys are ignored):
   - `get` (`function()`, required): Returns the saved theme id or `nil`.
   - `set` (`function(id)`, required): Saves the chosen theme id.
   - `themes` (`table`, optional): List of `{id, title, style}` tables that this addon brings. Themes stay in this addon and never show in another addon.
   - `builtin` (`boolean`, default `true`): Set `false` to hide the five built-in themes. Built-in ids stay reserved even with `builtin = false`.
-  - `strings` (`table`, optional): Translated text `{title?, help?, classic?}` and any built-in theme id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, `"tidecaller"`). When passed, `strings` must be a table and each supplied text must not be empty.
-- **Returns & controller**: `{choices, Selected(), Style(), Select(id), Field()}`.
+  - `applied` (`function(style)`, optional): Runs after the windows changed, so the addon can recolor what it draws itself. Receives the style table from `Style()`. Wrong type returns `nil, "applied"`.
+  - `strings` (`table`, optional): Translated text `{title?, help?, classic?, applying?}` and any built-in theme id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, `"tidecaller"`). `applying` defaults to `"Applying theme"`. Default `help` is `"Changes the colors of this addon."`. When passed, `strings` must be a table and each supplied text must not be empty.
+- **Returns & controller**: `{choices, Selected(), Style(), Refresh(), Select(id), Field()}`.
   - `choices`: Ordered list of `{id, title}` entries, starting with `"classic"` (`"LTT Classic"`).
   - `Selected()`: Returns the current theme id, or `"classic"` when nothing valid is saved. An unknown saved id gives the default look and stays saved, so a theme that comes back works again.
-  - `Style()`: Returns a copied style table, or `nil` for LTT Classic. Pass it as the `style` option on windows, popups, panels, or `SetStyle`.
-  - `Select(id)`: Calls `set(id)` and returns what `set` returns, or `nil, "theme"` for an unknown id.
-  - `Field()`: Returns a form item (`kind = "choice"`) for `NewForm`, `NewFormPage`, or `NewFieldRow`. The choice applies when the addon creates its windows, so the player reloads the UI.
-- **Common reasons**: `themes`, `theme`, `strings`.
+  - `Style()`: Always returns a table (empty for LTT Classic). Pass it unchanged as `style`, or to `SetStyle`, so the window follows later choices. A copy, or a style with changes added, does not follow. Call `Style()` again for each window or pass the same table.
+  - `Refresh()`: Shows the saved theme now on every window made with `Style()`. Call it after the addon changes the saved choice itself, for example on a profile change. Returns `true`. Does nothing when the theme already shows. Open windows are locked for about half a second with an `"Applying theme"` popup, then unlock; popups opened from them follow.
+  - `Select(id)`: Calls `set(id)`, calls `Refresh()` when `set` does not return `false`, and returns what `set` returns, or `nil, "theme"` for an unknown id.
+  - `Field()`: Returns a form item (`kind = "choice"`) for `NewForm`, `NewFormPage`, or `NewFieldRow`. Default help is `"Changes the colors of this addon."`. A choice changes every window made with `Style()` at once, without `/reload`.
+- **Limits**: Colors change live. Fonts and textures (`fonts`, `media`) of a theme change for controls made later, or after a reload. Explicit `rgb` and `popupRgb` of the addon stay. Colors the addon paints itself need `applied`.
+- **Common reasons**: `themes`, `theme`, `strings`, `applied`.
 
 ---
 

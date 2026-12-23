@@ -33,14 +33,14 @@ End-to-end patterns extracted from five real-world addons:
 
 ## API Reference
 
-All **67 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grouped by UX domain with inline `since minor N` floors:
+All **68 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grouped by UX domain with inline `since minor N` floors:
 
 | Reference | Covers |
 | --- | --- |
 | [Windows & Navigation](../skills/ltt-addon-quickstart/references/api/windows-and-navigation.md) | `NewWindow`, `NewCompanionWindow`, `NewSettingsWindow`, `NewSettingsLauncher`, `NewDrawer`, `NewPanel`, `NewCloseButton`, `NewActions`, `NewFeaturePage`, `IntegrationPages`, `NewSettings` |
 | [Settings, Forms & Profiles](../skills/ltt-addon-quickstart/references/api/settings-and-forms.md) | `NewFormPage`, `NewForm`, `NewFieldRow`, `NewControl`, `NewChoiceCards`, `NewChoices`, `NewSettingsRegistry`, `NewProfilesPage`, `ProfileOptions`, `MoneyParts`, `MoneyCopper` |
 | [Lists, Tables & Collections](../skills/ltt-addon-quickstart/references/api/lists-and-collections.md) | `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar` |
-| [Charts, Cards & Status](../skills/ltt-addon-quickstart/references/api/charts-and-status.md) | `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewStatus` |
+| [Charts, Cards & Status](../skills/ltt-addon-quickstart/references/api/charts-and-status.md) | `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewLoading`, `NewStatus` |
 | [Decisions, Alerts & Tutorials](../skills/ltt-addon-quickstart/references/api/decisions-and-alerts.md) | `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial` |
 | [Items, Surface, Color & Movement](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `NewThemes`, `SetStyle`, `SetButtonStyle` |
 | [Diagnostics, Copy & Logging](../skills/ltt-addon-quickstart/references/api/diagnostics-and-comms.md) | `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport` |

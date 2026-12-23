@@ -13,6 +13,14 @@ local function weak() return setmetatable({},{__mode="k"}) end
 lib.buttonStyles=lib.buttonStyles or weak() -- [frame]=button style its children inherit
 lib.popupColors=lib.popupColors or weak() -- [frame]=rgb for the popups its children open
 lib.styles=lib.styles or weak() -- [frame]=style its children inherit: colors by group or role, fonts, media
+lib.styleOwners=lib.styleOwners or weak() -- [popup]=frame whose style it follows
+-- How each region got its color, so any copy can recolor it when a theme changes.
+lib.styleMarks=lib.styleMarks or weak() -- [region]={group,role,r,g,b,a,glyph,now={r,g,b}}
+lib.styleFonts=lib.styleFonts or weak() -- [text]={font,own={color},shadow={x,y},now={color},flat}
+lib.styleButtons=lib.styleButtons or weak() -- [button]=function that paints it again
+lib.stylePaint=lib.stylePaint or weak() -- [region]=function that paints a widget again
+lib.styleDraw=lib.styleDraw or weak() -- [window]=function that draws its page again
+lib.styleThemes=lib.styleThemes or weak() -- [style]={id=theme,roots={[frame]=theme id it shows},style=function that reads the choice}
 lib.formLayouts=lib.formLayouts or weak() -- [frame]=layout its forms inherit
 lib.focus=lib.focus or {} -- target=focused control, release=drops that focus
 lib.windows=lib.windows or {} -- open window frames, front last. clicks=frame that watches the mouse
@@ -26,7 +34,7 @@ lib.tooltipShift=lib.tooltipShift or {watched={}} -- watched[tip]={{redraw}}, do
 if lib.legacyRegistry==nil then lib.legacyRegistry=lib.NewSettingsRegistry or false end
 local roots,popupColors,formLayouts,focusState=lib.buttonStyles,lib.popupColors,lib.formLayouts,lib.focus
 local windows,layers=lib.windows,lib.layers
-local styles=lib.styles
+local styles,styleOwners=lib.styles,lib.styleOwners
 
 -- A style names groups or roles from docs/design-contract.json. Each paint site passes its
 -- default, so an addon that sets no style sees no change.
@@ -68,6 +76,7 @@ function skin.copy(style)
     if type(style)=="string" then style=skin.themes[style] end
     if type(style)~="table" then return end
     local copy={}
+    if skin.themed then skin.themed[copy]=skin.themed[style] end
     for name,value in pairs(style) do
         if name=="fonts" or name=="media" then
             copy[name]=names(value,name=="media")
@@ -122,11 +131,74 @@ end
 function skin.of(region)
     if not next(styles) then return end
     while region do
-        if styles[region] then return styles[region] end
+        -- An empty style is the default look.
+        if styles[region] then return next(styles[region]) and styles[region] or nil end
         -- The game blocks calls on a forbidden frame.
         if region==UIParent or type(region.GetParent)~="function"
             or region.IsForbidden and region:IsForbidden() then return end
-        region=region:GetParent()
+        region=styleOwners[region] or region:GetParent()
+    end
+end
+-- Remember how this copy colored each region, so a theme can change while a window is open.
+skin.marks,skin.dressed,skin.buttons=lib.styleMarks,lib.styleFonts,lib.styleButtons
+skin.redo,skin.redraw,skin.themed=lib.stylePaint,lib.styleDraw,lib.styleThemes
+function skin.note(region,group,role,r,g,b,a)
+    local m=skin.marks[region] or {}
+    skin.marks[region]=m
+    m.group,m.role,m.r,m.g,m.b,m.a,m.glyph=group,role,r,g,b,a,nil
+    return m
+end
+-- A color read for a frame belongs to the texture that the frame paints with it next.
+function skin.take(texture,frame,r,g,b)
+    local p=skin.pending
+    skin.pending=nil
+    if p and p.region==frame and p.now[1]==r and p.now[2]==g and p.now[3]==b then
+        skin.note(texture,p.group,p.role,p.r,p.g,p.b,p.a).now={r,g,b}
+        return p
+    end
+end
+function skin.put(frame,style)
+    local copy=skin.copy(style)
+    local before=styles[frame] and skin.themed[styles[frame]]
+    if before then before.roots[frame]=nil end
+    local theme=copy and skin.themed[copy]
+    if theme then
+        -- The choice can change after the host read this style.
+        copy=theme.style()
+        theme=skin.themed[copy]
+        theme.roots[frame]=theme.id
+    end
+    styles[frame]=copy
+end
+-- Popups follow the frame that opened them.
+function skin.under(region,root)
+    while region do
+        if region==root then return true end
+        if styles[region] or region==UIParent or type(region.GetParent)~="function"
+            or region.IsForbidden and region:IsForbidden() then return end
+        region=styleOwners[region] or region:GetParent()
+    end
+end
+local function same(now,r,g,b)
+    return now and r and math.abs(now[1]-r)<.004 and math.abs(now[2]-g)<.004 and math.abs(now[3]-b)<.004
+end
+-- Colors that a widget works out itself come last. The window then draws its page again.
+function skin.restyle(root)
+    for region,m in pairs(skin.marks) do
+        -- Something else colored this text since. Leave it to its widget.
+        if skin.under(region,root) and (not region.GetTextColor or same(m.now,region:GetTextColor())) then
+            local paint=region.SetColorTexture or region.SetTextColor
+            paint(region,(m.glyph and skin.mark or skin.tone)(region,m.group,m.role,m.r,m.g,m.b,m.a))
+        end
+    end
+    for region,d in pairs(skin.dressed) do
+        if skin.under(region,root) then skin.dress(region,d.font) end
+    end
+    for b,run in pairs(skin.buttons) do
+        if skin.under(b,root) then run(b) end
+    end
+    for region,run in pairs(skin.redo) do
+        if skin.under(region,root) then run() end
     end
 end
 function skin.tone(region,group,role,r,g,b,a)
@@ -139,7 +211,11 @@ function skin.tone(region,group,role,r,g,b,a)
             v=shade(v,style.surface or {.055,.059,.067},.7)
         end
     end
+    local note=r and region and (region.SetColorTexture or region.SetTextColor and region.SetFormattedText)
+        and skin.note(region,group,role,r,g,b,a)
+    skin.pending=r and region and not note and {region=region,group=group,role=role,r=r,g=g,b=b,a=a} or nil
     if v then r,g,b,a=v[1],v[2],v[3],v[4] or a end
+    if note or skin.pending then (note or skin.pending).now={r,g,b} end
     if a then return r,g,b,a end
     return r,g,b
 end
@@ -157,9 +233,14 @@ function skin.mark(region,group,role,...)
         local name,emphasis=skin.buttonOf(region)
         local p=emphasis=="secondary" and skin.command(region,skin.recessed,"secondary")
             or skin.command(region,skin.palettes[name],skin.commands[name])
-        if not skin.clear({skin.tone(region,group,role,...)},p.top) then return p.ink[1],p.ink[2],p.ink[3],1 end
+        if not skin.clear({skin.tone(region,group,role,...)},p.top) then
+            if skin.marks[region] then skin.marks[region].glyph=true end
+            return p.ink[1],p.ink[2],p.ink[3],1
+        end
     end
-    return skin.tone(region,group,role,...)
+    local r,g,b,a=skin.tone(region,group,role,...)
+    if skin.marks[region] then skin.marks[region].glyph=true end
+    return r,g,b,a
 end
 function skin.hex(region,group,role,hex)
     local r,g,b=skin.tone(region,group,role)
@@ -177,9 +258,24 @@ end
 function skin.dress(region,font)
     local style=skin.of(region)
     local color=style and style[fontColors[fontGroups[font]]]
+    local d=skin.dressed[region]
+    if not d and region.GetTextColor then
+        d={font=font,own={region:GetTextColor()},shadow=region.GetShadowOffset and {region:GetShadowOffset()}}
+        d.now=d.own
+        skin.dressed[region]=d
+    end
     -- The game's black text shadow blurs dark text.
-    if style and (color and light(color)<.18 or style.surface and light(style.surface)>.5) and region.SetShadowOffset then region:SetShadowOffset(0,0) end
-    if color then region:SetTextColor(color[1],color[2],color[3],color[4] or 1) end
+    local flat=style and (color and light(color)<.18 or style.surface and light(style.surface)>.5)
+    if region.SetShadowOffset then
+        if flat then region:SetShadowOffset(0,0)
+        elseif d and d.flat and d.shadow[1] then region:SetShadowOffset(d.shadow[1],d.shadow[2]) end
+    end
+    if not d then return end
+    d.flat=flat
+    if skin.marks[region] or not same(d.now,region:GetTextColor()) then return end
+    if color then region:SetTextColor(color[1],color[2],color[3],color[4] or 1)
+    elseif d.now~=d.own then region:SetTextColor(unpack(d.own)) end
+    d.now=color or d.own
 end
 function skin.media(region,group,role,path)
     local style=skin.of(region)
@@ -839,6 +935,7 @@ end
 
 local function color(frame, r, g, b, alpha)
     local region = frame:CreateTexture(nil, "BACKGROUND")
+    skin.take(region,frame,r,g,b)
     region:SetColorTexture(r, g, b, alpha)
     region:SetAllPoints(frame)
     return region
@@ -858,7 +955,8 @@ function lib.NewThemes(o)
     local strings=o.strings
     if strings==nil then strings={} end
     if type(strings)~="table" then return nil,"strings" end
-    for _,name in ipairs({"title","help","classic"}) do
+    if o.applied~=nil and type(o.applied)~="function" then return nil,"applied" end
+    for _,name in ipairs({"title","help","classic","applying"}) do
         if strings[name]~=nil and not validText(strings[name]) then return nil,"strings" end
     end
     for _,theme in ipairs(skin.themes) do
@@ -886,13 +984,67 @@ function lib.NewThemes(o)
         local id=o.get()
         return id~=nil and known[id]~=nil and id or "classic"
     end
-    function v.Style() return skin.copy(known[v.Selected()] or nil) end
+    local themed,covers,waiting,turn=weak(),weak(),false,0
+    -- Windows made with this style change with the theme.
+    function v.Style()
+        local id=v.Selected()
+        local style=skin.copy(known[id] or {})
+        skin.themed[style]={id=id,roots=themed,style=v.Style}
+        return style
+    end
+    -- Show the saved theme on every window made with Style(). Lock the open ones while they change.
+    function v.Refresh()
+        if waiting then return true end
+        local id,stale=v.Selected(),{}
+        for frame,shown in pairs(themed) do if shown~=id then stale[#stale+1]=frame end end
+        if #stale==0 then return true end
+        for _,frame in ipairs(stale) do
+            if frame:IsVisible() then
+                covers[frame]=covers[frame] or lib.NewLoading(frame,{text=strings.applying or "Applying theme"})
+                covers[frame].Open()
+            end
+        end
+        waiting,turn=true,turn+1
+        local mine=turn
+        -- Let the game draw the popup first.
+        C_Timer.After(.05,function()
+            waiting=false
+            C_Timer.After(.4,function()
+                if turn==mine then for _,cover in pairs(covers) do cover.Close() end end
+            end)
+            local failed
+            local function try(run)
+                local ok,why=pcall(run)
+                if not ok then failed=failed or why or "theme" end
+            end
+            try(function()
+                local now=v.Selected()
+                for _,frame in ipairs(stale) do
+                    -- The host can give a window another style while this waits.
+                    if themed[frame]~=nil and themed[frame]~=now then
+                        try(function()
+                            -- A window that fails tries again with the next choice.
+                            themed[frame],styles[frame]=false,v.Style()
+                            skin.restyle(frame)
+                            if skin.redraw[frame] then skin.redraw[frame]() end
+                            themed[frame]=now
+                        end)
+                    end
+                end
+            end)
+            if o.applied and not failed then try(function() o.applied(v.Style()) end) end
+            if failed then error(failed,0) end
+        end)
+        return true
+    end
     function v.Select(id)
         if id==nil or known[id]==nil then return nil,"theme" end
-        return o.set(id)
+        local ok,why=o.set(id)
+        if ok~=false then v.Refresh() end
+        return ok,why
     end
     function v.Field()
-        return {kind="choice",title=strings.title or "Theme",help=strings.help or "Applies after you reload the game UI.",
+        return {kind="choice",title=strings.title or "Theme",help=strings.help or "Changes the colors of this addon.",
             choices=v.choices,get=v.Selected,set=v.Select,validate=function(id)
                 -- A saved theme that is gone already shows as Classic. Save the player's own choice.
                 local saved=o.get()
@@ -907,7 +1059,7 @@ end
 function lib.SetStyle(root,style)
     if type(root)~="table" or root==UIParent or type(root.GetParent)~="function" then return nil,"parent" end
     if style~=nil and not skin.valid(style) then return nil,"style" end
-    styles[root]=skin.copy(style)
+    skin.put(root,style)
     return true
 end
 
@@ -972,11 +1124,15 @@ do
     function ring(b,shown)
         local first=shown and not b.focusRing
         draw(b,shown)
-        if not first or not skin.of(b) then return end
-        for i,t in ipairs(b.focusRing) do
-            if i<=4 then t:SetColorTexture(skin.tone(t,nil,"focus.ring.outline",.03,.06,.09,1))
-            else t:SetColorTexture(skin.tone(t,"focus","focus.ring.line",.635,.886,1,1)) end
+        if not first then return end
+        local function paint()
+            for i,t in ipairs(b.focusRing) do
+                if i<=4 then t:SetColorTexture(skin.tone(t,nil,"focus.ring.outline",.03,.06,.09,1))
+                else t:SetColorTexture(skin.tone(t,"focus","focus.ring.line",.635,.886,1,1)) end
+            end
         end
+        skin.redo[b.focusRing[1]]=paint
+        if skin.of(b) then paint() end
     end
 end
 
@@ -1046,6 +1202,11 @@ local function paintCommand(b,style,blocked)
     end
 end
 
+function skin.button(b)
+    -- An Ace button lends its face again when its page draws.
+    if b.GetParent and b.buttonStyle then paintCommand(b,b.buttonStyle,b.blocked) end
+end
+
 local function updateCommand(b)
     local blocked=not b:IsEnabled()
     if b.blocked~=blocked then paintCommand(b,b.buttonStyle,blocked) end
@@ -1084,6 +1245,7 @@ local function commandFace(b,parent,borrowed)
         pushed:SetColorTexture(skin.tone(pushed,"state","command.any.pressed",0,0,0,.22))
         b:SetPushedTexture(pushed)
     end
+    skin.buttons[b]=skin.button
     paintCommand(b,inheritedStyle(parent))
 end
 
@@ -1120,8 +1282,8 @@ local function buttons(parent, width, entries, read, choose, cards)
             button.mark:SetShown(id == selected)
             button.selected:SetShown(id == selected)
             if id == selected then
-                button.title:SetTextColor(skin.tone(button,"selection","choice.row.selected-text",1,.87,.6))
-            else button.title:SetTextColor(skin.tone(button,"text","choice.row.text",1,1,1)) end
+                button.title:SetTextColor(skin.tone(button.title,"selection","choice.row.selected-text",1,.87,.6))
+            else button.title:SetTextColor(skin.tone(button.title,"text","choice.row.text",1,1,1)) end
         end
     end
     for _, entry in ipairs(entries) do
@@ -1294,7 +1456,9 @@ function lib.NewToastStack(parent, width, capacity)
             if style or row.styled then
                 row:SetScale(scale)
                 row:SetWidth(width/scale)
-                if tint then row.fill:SetColorTexture(tint[1],tint[2],tint[3],1)
+                if tint then
+                    skin.marks[row.fill]=nil
+                    row.fill:SetColorTexture(tint[1],tint[2],tint[3],1)
                 else row.fill:SetColorTexture(skin.tone(row.fill,"surface","toast.panel.fill",0,0,0,1)) end
                 row.styled=style~=nil
             end
@@ -1304,6 +1468,7 @@ function lib.NewToastStack(parent, width, capacity)
             row.targets.accent = nil
             local accent=item.accent or (style and style.accent)
             if accent then
+                skin.marks[row.accent]=nil
                 row.accent:SetColorTexture(accent[1],accent[2],accent[3],1)
                 row.targets.accent = row.accent
             end
@@ -1978,7 +2143,8 @@ function lib.NewCompanionWindow(host, options)
 
     local group = companionGroup(host)
     local f = CreateFrame("Frame", nil, host)
-    roots[f],styles[f]=options.buttonStyle,style
+    roots[f]=options.buttonStyle
+    if style then skin.put(f,style) end
     f:Hide()
     f:SetSize(width, height)
     f:SetFrameStrata("HIGH")
@@ -2154,7 +2320,11 @@ function lib.NewPanel(parent, rgb, style)
         or not level(rgb[3])) then return nil, "panel" end
     if style~=nil and not skin.valid(style) then return nil, "style" end
     local frame = CreateFrame("Frame", nil, parent)
-    styles[frame]=skin.copy(style)
+    styleOwners[frame],skin.owner=skin.owner,nil
+    if style~=nil then skin.put(frame,style) end
+    -- Only a fill that LTT read from the style follows a new theme.
+    if skin.tint and skin.pending then skin.pending.region=frame else skin.pending=nil end
+    skin.tint=nil
     local own = rgb
     rgb = rgb or {.055, .059, .067}
     if not own then rgb = {skin.tone(frame,"surface","surface.panel.fill",unpack(rgb))} end
@@ -2176,7 +2346,10 @@ function lib.NewPanel(parent, rgb, style)
     end
     return frame, {fill=fill, SetEdgeColor=function(r,g,b)
         if not level(r) or not level(g) or not level(b) then return nil,"color" end
-        for _,edge in ipairs(edges) do edge:SetColorTexture(r,g,b,1) end
+        for _,edge in ipairs(edges) do
+            skin.marks[edge]=nil
+            edge:SetColorTexture(r,g,b,1)
+        end
         return true
     end, edge=function(alpha, visible)
         for _, edge in ipairs(edges) do
@@ -2258,8 +2431,8 @@ local function action(parent, title, run, plain, bareIcon)
         self.mark:SetShown(selected)
         if plain then
             self.fill:SetAlpha(selected and 1 or .32)
-            if selected then self.title:SetTextColor(skin.tone(self,"heading","text.accent",unpack(gold)))
-            else self.title:SetTextColor(skin.tone(self,"text","text.primary",unpack(cream))) end
+            if selected then self.title:SetTextColor(skin.tone(self.title,"heading","text.accent",unpack(gold)))
+            else self.title:SetTextColor(skin.tone(self.title,"text","text.primary",unpack(cream))) end
             self:SetAlpha(disabled and .48 or 1)
         else updateCommand(self) end
     end
@@ -2788,6 +2961,7 @@ local function windowFrame(host,view,minimum)
     local f,surface = lib.NewPanel(host.parent or UIParent,host.rgb,host.style)
     assert(f,surface)
     view.frame,view.surface = f,surface
+    skin.redraw[f]=function() if f:IsShown() then view.Refresh() end end
     roots[f]=host.buttonStyle
     popupColors[f]=host.popupRgb
     windowRoot(f)
@@ -3831,7 +4005,8 @@ function gallery.fill(own,...)
 end
 
 local function collectionPanel(parent,source,owner)
-    local f,surface = gallery.tinted(parent,owner and skin.copy(skin.of(owner.frame)),
+    skin.pending,skin.owner=nil,owner and owner.frame
+    local f,surface = gallery.tinted(parent,nil,
         gallery.fill(source.rgb,owner and owner.frame or parent,"surface","collection.panel.fill",.058,.061,.07))
     if source.background then assert(lib.ApplySurface(surface,source.background,1,1)) end
     f.surface = surface
@@ -3955,8 +4130,8 @@ local function newDetail(parent,owner,source)
             b.title:SetMaxLines(0)
             b.title:SetWidth(width-24)
             b.title:SetPoint("TOPLEFT",12,-6)
-            if kind=="header" then b.title:SetTextColor(skin.tone(b,"heading","text.accent",unpack(gold)))
-            else b.title:SetTextColor(skin.tone(b,"text","text.primary",unpack(cream))) end
+            if kind=="header" then b.title:SetTextColor(skin.tone(b.title,"heading","text.accent",unpack(gold)))
+            else b.title:SetTextColor(skin.tone(b.title,"text","text.primary",unpack(cream))) end
             b.fill:SetAlpha(run and .8 or 0)
             b:GetHighlightTexture():SetAlpha(run and 1 or 0)
             b:EnableMouse(run~=nil)
@@ -4731,20 +4906,31 @@ end
 
 local function inputBox(parent,framed)
     -- A style cannot recolor Blizzard's box. Draw LTT's own box when it names the box colors.
-    local style=skin.of(parent)
-    framed=framed or style and (style.control or style.edge or style["input.box.fill"]
-        or style["input.box.edge"] or style["input.box.focus-edge"]) and true
     local box=CreateFrame("EditBox",nil,parent,not framed and "InputBoxTemplate" or nil)
-    if framed then
-        local edge=color(box,skin.tone(box,"edge","input.box.edge",.34,.44,.52,1))
-        local fill=box:CreateTexture(nil,"BORDER")
-        fill:SetColorTexture(skin.tone(fill,"control","input.box.fill",.067,.114,.161,1))
-        fill:SetPoint("TOPLEFT",1,-1)
-        fill:SetPoint("BOTTOMRIGHT",-1,1)
-        box:SetTextInsets(5,4,0,0)
-        box:SetScript("OnEditFocusGained",function() edge:SetColorTexture(skin.tone(edge,"focus","input.box.focus-edge",1,.81,.42,1)) end)
-        box:SetScript("OnEditFocusLost",function() edge:SetColorTexture(skin.tone(edge,"edge","input.box.edge",.34,.44,.52,1)) end)
+    local edge,fill
+    local function paint()
+        local style=skin.of(box)
+        local own=framed or style and (style.control or style.edge or style["input.box.fill"]
+            or style["input.box.edge"] or style["input.box.focus-edge"]) and true
+        if not own and not edge then return end
+        if not edge then
+            edge=color(box,skin.tone(box,"edge","input.box.edge",.34,.44,.52,1))
+            fill=box:CreateTexture(nil,"BORDER")
+            fill:SetColorTexture(skin.tone(fill,"control","input.box.fill",.067,.114,.161,1))
+            fill:SetPoint("TOPLEFT",1,-1)
+            fill:SetPoint("BOTTOMRIGHT",-1,1)
+            box:HookScript("OnEditFocusGained",function() edge:SetColorTexture(skin.tone(edge,"focus","input.box.focus-edge",1,.81,.42,1)) end)
+            box:HookScript("OnEditFocusLost",function() edge:SetColorTexture(skin.tone(edge,"edge","input.box.edge",.34,.44,.52,1)) end)
+        end
+        edge:SetShown(own)
+        fill:SetShown(own)
+        box:SetTextInsets(own and 5 or 0,own and 4 or 0,0,0)
+        for _,name in ipairs({"Left","Middle","Right"}) do
+            if not framed and box[name] and box[name].SetAlpha then box[name]:SetAlpha(own and 0 or 1) end
+        end
     end
+    paint()
+    if not framed then skin.redo[box]=paint end
     gallery.edit(box)
     box:SetFontObject(skin.face(box,"form","GameFontHighlight"))
     skin.dress(box,"GameFontHighlight")
@@ -4826,7 +5012,8 @@ function lib.NewActionMenu(parent,options)
     local tint,why=gallery.popup(parent,options)
     if why then return nil,why end
     -- Keep popups outside nested scroll clips. Dismiss with the owning control.
-    local f,surface=assert(lib.NewPanel(UIParent,tint,options and options.style or skin.copy(skin.of(parent))))
+    if not (options and options.style) then skin.owner=parent end
+    local f,surface=assert(lib.NewPanel(UIParent,tint,options and options.style))
     if parent~=UIParent then
         parent:HookScript("OnHide",function() if not parent:IsVisible() then f:Hide() end end)
     end
@@ -5116,11 +5303,7 @@ end
 
 -- Blizzard's check box, or LTT's own when a style names its colors or the host wants a switch.
 function gallery.checkbox(parent,template,switch)
-    local style=skin.of(parent)
-    local own=switch or style and (style.control or style.edge or style.selection
-        or style["checkbox.box.fill"] or style["checkbox.box.edge"] or style["checkbox.mark.fill"] or style["checkbox.any.hover"])
-    local b=CreateFrame("CheckButton",nil,parent,not own and template or nil)
-    if not own then return b end
+    local b=CreateFrame("CheckButton",nil,parent,not switch and template or nil)
     local w,h=switch and 40 or 18,switch and 20 or 18
     local function layer(depth,dw,dh)
         local t=b:CreateTexture(nil,"ARTWORK",nil,depth)
@@ -5128,11 +5311,28 @@ function gallery.checkbox(parent,template,switch)
         t:SetPoint("CENTER")
         return t
     end
-    local edge,fill,mark=layer(1,w,h),layer(2,w-2,h-2),layer(3,switch and 16 or 10,switch and 14 or 10)
-    local hover=b:CreateTexture(nil,"HIGHLIGHT")
-    hover:SetAllPoints(edge)
-    hover:SetColorTexture(skin.tone(hover,"state","checkbox.any.hover",.64,.85,1,.21))
+    local edge,fill,mark,hover
     local function paint()
+        local style=skin.of(b)
+        local own=switch or style and (style.control or style.edge or style.selection or style["checkbox.box.fill"]
+            or style["checkbox.box.edge"] or style["checkbox.mark.fill"] or style["checkbox.any.hover"]) and true
+        if not own and not edge then return end
+        if not edge then
+            edge,fill,mark=layer(1,w,h),layer(2,w-2,h-2),layer(3,switch and 16 or 10,switch and 14 or 10)
+            hover=b:CreateTexture(nil,"HIGHLIGHT")
+            hover:SetAllPoints(edge)
+            hover:SetColorTexture(skin.tone(hover,"state","checkbox.any.hover",.64,.85,1,.21))
+        end
+        for _,t in ipairs({edge,fill,mark,hover}) do t:SetShown(own) end
+        b:SetAlpha(own and not b:IsEnabled() and .48 or 1)
+        if not switch then
+            for _,name in ipairs({"Normal","Pushed","Highlight","Checked","DisabledChecked"}) do
+                local get=b["Get"..name.."Texture"]
+                local t=get and get(b)
+                if t then t:SetAlpha(own and 0 or 1) end
+            end
+        end
+        if not own then return end
         local on=b:GetChecked()
         if not switch then
             edge:SetColorTexture(skin.tone(edge,"edge","checkbox.box.edge",.34,.44,.52,1))
@@ -5148,8 +5348,7 @@ function gallery.checkbox(parent,template,switch)
         local track
         if on then track={skin.tone(fill,nil,"switch.track.on",.18,.42,.33,1)}
         else track={skin.tone(fill,"control","switch.track.off",.067,.114,.161,1)} end
-        local named=skin.of(b)
-        if on and named and named.selection and not named["switch.track.on"] then track=named.selection end
+        if on and style and style.selection and not style["switch.track.on"] then track=style.selection end
         fill:SetColorTexture(unpack(track))
         -- The side shows the state. The knob always stands out from its track.
         local knob={skin.tone(mark,"text","switch.knob.fill",1,.94,.81,1)}
@@ -5160,7 +5359,11 @@ function gallery.checkbox(parent,template,switch)
     end
     local check,enable=b.SetChecked,b.SetEnabled
     function b:SetChecked(on) check(self,on);paint() end
-    function b:SetEnabled(on) enable(self,on);self:SetAlpha(on and 1 or .48) end
+    function b:SetEnabled(on)
+        enable(self,on)
+        paint()
+    end
+    skin.redo[b]=paint
     paint()
     return b
 end
@@ -5485,6 +5688,7 @@ local function field(parent,o,inline)
             end
             function view.paint(value)
                 local alpha=o.opacity and (level(value[4]) and value[4] or 1) or 1
+                skin.marks[view.swatch]=nil
                 view.swatch:SetColorTexture(value[1],value[2],value[3],alpha)
                 if view.percent then view.percent:SetText(math.floor(alpha*100+.5).."%") end
             end
@@ -5869,6 +6073,68 @@ acquireCopyFrame=function(gui,closeStyle)
     return gui:Create(copyType)
 end
 
+
+-- Cover a frame while the host works. The cover takes the mouse and leaves the keyboard to the
+-- game. It has no timer, so the host closes it.
+function lib.NewLoading(parent,options)
+    if not parent or parent==UIParent then return nil,"parent" end
+    local tint,why=gallery.popup(parent,options)
+    if why then return nil,why end
+    options=options or {}
+    if options.text~=nil and not validText(options.text) then return nil,"text" end
+    local f=CreateFrame("Frame",nil,parent)
+    f:Hide()
+    if options.style~=nil then skin.put(f,options.style) end
+    f:SetAllPoints()
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:EnableMouse(true)
+    f:EnableMouseWheel(true)
+    f:SetScript("OnMouseWheel",function() end)
+    color(f,skin.tone(f,nil,"loading.scrim.fill",0,0,0,.55))
+    local panel=lib.NewPanel(f,tint)
+    panel:SetPoint("CENTER")
+    local title=label(panel,"GameFontHighlight",options.text or "Loading",16,14,100,"status")
+    title:SetJustifyH("CENTER")
+    local track,bar=panel:CreateTexture(nil,"BORDER",nil,1),panel:CreateTexture(nil,"ARTWORK")
+    track:SetColorTexture(skin.tone(track,"control","loading.bar.track",.19,.24,.29,1))
+    bar:SetColorTexture(skin.tone(bar,"progress","loading.bar.fill",.51,.9,.68,1))
+    local view={frame=f}
+    local clock,travel=0,0
+    f:SetScript("OnUpdate",function(_,elapsed)
+        clock=clock+elapsed
+        bar:SetPoint("LEFT",track,"LEFT",travel*(.5-.5*math.cos(clock*4)),0)
+    end)
+    function view.Open(text)
+        if text~=nil and not validText(text) then return nil,"text" end
+        if not parent:IsVisible() then return nil,"hidden" end
+        if text then title:SetText(text) end
+        local w=math.max(80,math.min(240,parent:GetWidth()-24))
+        title:SetWidth(w-32)
+        local y=math.max(14,title:GetStringHeight())+24
+        panel:SetSize(w,y+20)
+        place(track,panel,16,y,w-32,4)
+        bar:SetSize((w-32)*.3,4)
+        travel,clock=(w-32)*.7,0
+        bar:ClearAllPoints()
+        bar:SetPoint("LEFT",track,"LEFT")
+        -- Nothing behind the cover keeps the keyboard.
+        local function inside(frame)
+            while frame and frame~=parent do frame=frame.GetParent and frame:GetParent() end
+            return frame~=nil
+        end
+        if inside(focusState.target) then clearFocus() end
+        local typing=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+        if inside(typing) then typing:ClearFocus() end
+        -- Leaving an editor can close the window.
+        if not parent:IsVisible() then return nil,"hidden" end
+        f:Show()
+        return true
+    end
+    function view.Close() f:Hide() end
+    -- A closed window never opens again with an old cover.
+    parent:HookScript("OnHide",function() if not parent:IsVisible() then view.Close() end end)
+    return view
+end
 
 -- A single line is reserved even for an unknown total. Updating the value
 -- never lays out the containing window or starts a timer.
@@ -7233,6 +7499,7 @@ end
 
 -- A faint grid stays outside the sample's opacity and scale. Reuse strips across resizes.
 function gallery.tinted(parent,style,r,g,b,a)
+    skin.tint=true
     local f,surface=lib.NewPanel(parent,{r,g,b},style)
     -- Only a style gives this fill an opacity.
     if a then surface.fill:SetColorTexture(r,g,b,a) end
@@ -7241,7 +7508,9 @@ end
 function gallery.previewFrame(parent,title)
     if not title then return parent end
     local frame,surface=gallery.tinted(parent,nil,skin.tone(parent,"surface","settings.group.fill",.063,.071,.086))
-    surface.SetEdgeColor(skin.tone(frame,"edge","settings.group.edge",.18,.20,.24))
+    local function edges() surface.SetEdgeColor(skin.tone(frame,"edge","settings.group.edge",.18,.20,.24)) end
+    skin.redo[frame]=edges
+    edges()
     frame:SetPoint("TOPLEFT")
     local caption=label(frame,"GameFontHighlightSmall",title,16,10,100,"form")
     caption:SetTextColor(skin.tone(caption,"muted","settings.group.caption",.68,.72,.78))
@@ -7994,14 +8263,21 @@ function lib.NewChart(parent,o)
     if o.inspectGap~=nil and type(o.inspectGap)~="function" then return nil,"inspectGap" end
     local bars,spark=o.kind=="bars",o.kind=="spark"
     if not bars and not spark and o.kind~="line" then return nil,"kind" end
-    local cream,gold={skin.tone(parent,"text","text.primary",unpack(cream))},
-        {skin.tone(parent,"heading","text.accent",unpack(gold))}
+    local plain,accent=cream,gold
+    local cream,gold
     local colors={}
-    for i,s in ipairs(o.series) do
+    for _,s in ipairs(o.series) do
         if s.color and not rgb(s.color) then return nil,"color" end
-        colors[s.id]=s.color or i==1 and {skin.tone(parent,nil,"chart.series.first",unpack(mint))}
-            or {skin.tone(parent,nil,"chart.series.second",unpack(violet))}
     end
+    local function tint()
+        cream,gold={skin.tone(parent,"text","text.primary",unpack(plain))},
+            {skin.tone(parent,"heading","text.accent",unpack(accent))}
+        for i,s in ipairs(o.series) do
+            colors[s.id]=s.color or i==1 and {skin.tone(parent,nil,"chart.series.first",unpack(mint))}
+                or {skin.tone(parent,nil,"chart.series.second",unpack(violet))}
+        end
+    end
+    tint()
     local f=CreateFrame("Frame",nil,parent)
     f:EnableMouse(false)
     local v={frame=f,marks={},lines={},hits={},labels={}}
@@ -8162,6 +8438,16 @@ function lib.NewChart(parent,o)
             end
         end
         return true
+    end
+    local render,clear,last=v.Render,v.Clear
+    function v.Clear() last=nil;return clear() end
+    function v.Render(...)
+        last={n=select("#",...),...}
+        return render(...)
+    end
+    skin.redo[f]=function()
+        tint()
+        if last and f:IsShown() then render(unpack(last,1,last.n)) end
     end
     return v
 end
@@ -8754,7 +9040,11 @@ function lib.NewCommandList(parent,entries)
     for i,v in ipairs(entries) do
         local row=CreateFrame("Frame",nil,f)
         if i%2==1 then color(row,skin.tone(row,"row","command-list.row.alternate",.05,.063,.075,1)) end
-        row.cmd=label(row,"GameFontHighlight",(v[1]:gsub("(<[^>]+>)","|cff"..skin.hex(row,"text","command-list.row.argument","86deed").."%1|r")),8,6,100,"settings")
+        local function text()
+            return (v[1]:gsub("(<[^>]+>)","|cff"..skin.hex(row,"text","command-list.row.argument","86deed").."%1|r"))
+        end
+        row.cmd=label(row,"GameFontHighlight",text(),8,6,100,"settings")
+        skin.redo[row]=function() row.cmd:SetText(text()) end
         row.help=label(row,"GameFontHighlightSmall",v[2],0,0,100,"settings")
         row.help:SetTextColor(skin.tone(row.help,"muted","command-list.row.help",.8,.8,.8))
         rows[i]=row

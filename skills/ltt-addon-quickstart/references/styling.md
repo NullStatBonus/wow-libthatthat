@@ -6,7 +6,7 @@ Never edit private child regions, internal textures, or pooled frames (such as `
 
 ## Give your addon its own look
 
-From minor 20, you can style your addon's colors, fonts, and textures with one table or a built-in theme id string (such as `style = "frostguard"`). Pass `style` to `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewActionMenu`, `NewConfirmation`, or native `NewCopyWindow`. AceGUI (non-native) `NewCopyWindow` ignores `style`; only the native copy window takes it. Pass `style` as the third argument to `NewPanel(parent, rgb, style)`. With a `style` and no `rgb`, `NewPanel` uses the style's surface color. For your own frame, call `lib.SetStyle(root, style)` before you create child controls. Call `lib.SetStyle(root, nil)` to clear it. `SetStyle` returns `true`, or `nil, "parent"` for a bad root (including `UIParent`). An invalid style or unknown theme id returns `nil, "style"` and creates no frame.
+From minor 20, you can style your addon's colors, fonts, and textures with one table or a built-in theme id string (such as `style = "frostguard"`). Pass `style` to `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewActionMenu`, `NewConfirmation`, `NewLoading`, or native `NewCopyWindow`. AceGUI (non-native) `NewCopyWindow` ignores `style`; only the native copy window takes it. Pass `style` as the third argument to `NewPanel(parent, rgb, style)`. With a `style` and no `rgb`, `NewPanel` uses the style's surface color. For your own frame, call `lib.SetStyle(root, style)` before you create child controls. Call `lib.SetStyle(root, nil)` to clear it. `SetStyle` returns `true`, or `nil, "parent"` for a bad root (including `UIParent`). An invalid style or unknown theme id returns `nil, "style"` and creates no frame.
 
 ```lua
 local lib, why = ns.LTTProvider(20, "NewWindow", "NewPanel", "SetStyle")
@@ -48,11 +48,11 @@ lib.SetStyle(rootFrame, nil)
 - **Light looks:** Dark text loses the game's black text shadow automatically. LTT draws its own input box when a style names `control`, `edge`, or an `input.box` role; otherwise input boxes and Blizzard scroll frames keep their dark look.
 - **Check boxes and switches:** For check boxes (including multiselect settings), LTT draws its own box in the style's colors when a style names `control`, `edge`, `selection`, or a `checkbox` role; without one, check boxes keep Blizzard's art. Check boxes on Ace pages always keep Ace's art. On `NewFieldRow`, `NewForm` items, and `NewControl` with `kind = "check"`, set `look = "switch"` (default `"box"`) to draw a 40×20 sliding switch whose knob side shows the state.
 - **Role-only and unstyled items:** Currency colors, chart series, tooltips, folder art, and the focus outline follow only their own roles, never a group. The save icon follows `success`, the cancel icon follows `error`, and the open state follows `selection`. Blizzard templates (native look) and the chat header color are not styled. `FormatChatLine` keeps its `color` option.
-- **Timing and limits:** LTT reads the style when it creates or paints a control. Existing controls keep their drawn colors, although some repaint later. Switching themes without a UI reload is not in minor 20 (issue #89). Embedded copies from minor 20 share `lib.styles`; older copies ignore it and keep the default look.
+- **Timing and limits:** Colors on windows made with `themes.Style()` change live when the player picks a theme. Fonts and textures (`fonts`, `media`) of a theme change for controls made later, or after a reload. Explicit `rgb` and `popupRgb` of the addon stay. Colors the addon paints itself need the `applied` callback on `NewThemes`. Embedded copies from minor 20 share `lib.styles`; older copies ignore it and keep the default look.
 
 ## Let players pick a theme
 
-Use `lib.NewThemes(options)` to offer the five built-in themes and any themes your addon brings. Themes change colors; sizes stay the same. Themes from your addon stay in your addon and never show in another addon.
+Use `lib.NewThemes(options)` to offer the five built-in themes and any themes your addon brings. Choosing a theme changes every window made with `themes.Style()` at once, without `/reload`. Themes change colors; sizes stay the same. Themes from your addon stay in your addon and never show in another addon.
 
 ```lua
 local lib, why = ns.LTTProvider(20, "NewThemes", "NewFormPage", "NewSettingsWindow")
@@ -99,8 +99,12 @@ local win, err = lib.NewSettingsWindow({
 if not win then return nil, err end
 ```
 
-- **Do not mix with `rgb`:** Explicit `rgb`, `popupRgb`, `titleColor`, `accent`, and `buttonStyle` still win over a theme. An addon that offers themes must not also set `rgb` on the same window.
-- **Reload to apply:** The choice applies when the addon creates its windows, so the player reloads the UI. The default help text on `Field()` says so.
+- **Applies at once:** Choosing a theme updates every window made with `themes.Style()` without `/reload`. Open windows lock for about half a second with an `"Applying theme"` popup (`strings.applying`), then unlock. Popups opened from those windows follow. The default help text on `Field()` is `"Changes the colors of this addon."`.
+- **Pass `Style()` unchanged:** `themes.Style()` always returns a table (empty for LTT Classic). Pass it unchanged as `style`, or to `SetStyle`, so the window follows later choices. A copy, or a style with changes added, does not follow. Call `Style()` again for each window or pass the same table.
+- **Profile changes (`Refresh`):** Call `themes.Refresh()` after the addon changes the saved choice itself, for example on a profile change. It returns `true` and does nothing when the saved theme already shows.
+- **Host-painted colors (`applied`):** Pass optional `applied = function(style)` to `NewThemes` to recolor anything your addon draws itself after the windows change.
+- **Do not mix with `rgb`:** Explicit `rgb`, `popupRgb`, `titleColor`, `accent`, and `buttonStyle` still win over a theme and stay when the theme changes. An addon that offers themes must not also set `rgb` on the same window.
+- **Limits:** Colors change live. Fonts and textures (`fonts`, `media`) of a theme change for controls made later, or after a reload.
 - **Unknown saved ids:** If a saved id is not in the list, LTT uses LTT Classic and leaves the saved id in place, so a theme that comes back works again.
 - **Built-in themes and credits:** You can also pass a built-in id directly as `style` (for example, `style = "frostguard"`). Built-in ids are permanent from 1.0.20. All five palettes are MIT licensed:
   - `"hearthforge"` — Hearthforge ([Gruvbox](https://github.com/morhetz/gruvbox) Dark, MIT)
@@ -134,7 +138,7 @@ Without a style, per-widget options have the limits below.
 
 ## What cannot change yet
 
-Blizzard templates (native look) and the chat header color are not styled by a style table. Switching themes without a UI reload is not in minor 20; it remains planned in [issue #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+Blizzard templates (native look) and the chat header color are not styled by a style table. Theme fonts and textures (`fonts`, `media`) change only for controls made later, or after a reload; colors change live.
 
 ## Black settings window, popups, and drawer (minor 18)
 
