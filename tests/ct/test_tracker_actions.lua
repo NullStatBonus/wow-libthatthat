@@ -177,6 +177,35 @@ ct.test("UX05 picker resets pending filters and selection without taking chat fo
     edit:ClearFocus();edit:Hide();v.frame:Hide()
 end)
 
+ct.test("late text events from the game send no second search and mark no edit",function(ctx)
+    local rows,sent=categories(3),{}
+    local v=assert(tracker({items=function()return rows end,searchDelay=.1,onQuery=function(q) sent[#sent+1]=q end}))
+    assert(v.Refresh(380,220))
+    -- The game sends OnTextChanged one frame after SetText.
+    local function late(box) box:GetScript("OnTextChanged")(box,false) end
+    v.search:SetText("Bag");late(v.search);ctx.advance(.2)
+    ctx.eq(table.concat(sent,","),"Bag")
+    v.Reset();late(v.search);ctx.advance(.2)
+    ctx.eq(#sent,1)
+    v.search:SetText("old");late(v.search)
+    rows[1].indent="no"
+    ctx.ok(not v.Refresh());late(v.search);ctx.advance(.2)
+    ctx.eq(#sent,1);ctx.eq(v.search:GetText(),"")
+    v.frame:Hide()
+    local saved="one"
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(400,100);host:SetPoint("CENTER")
+    local row=assert(LibStub("LibThatThat-1.0").NewFieldRow(host,{kind="text",title="Name",
+        get=function() return saved end,set=function(value) saved=value end}))
+    row.frame:SetPoint("TOPLEFT");row.Refresh(400)
+    late(row.inputs.value)
+    saved="two";row.Refresh()
+    ctx.eq(row.inputs.value:GetText(),"two","an outside change still shows")
+    ctx.type(row.inputs.value,"three");row.Refresh()
+    ctx.ok(row.inputs.value:GetText():find("three",1,true),"a real edit stays")
+    host:Hide()
+end)
+
 ct.test("UX06 page at the edge, recycle the row and let a declined wheel reach an outer list",function(ctx)
     local rows=categories(30)
     local pages=0
@@ -187,6 +216,7 @@ ct.test("UX06 page at the edge, recycle the row and let a declined wheel reach a
         page=function(delta) pages=pages+delta;return pages==1 end,
         expand=function(id)ctx.eq(id,"c2")end}))
     assert(v.Refresh(250,80))
+    ctx.advance(.05)
     local s=v.scroll
     local wheel=s:GetScript("OnMouseWheel")
     ctx.eq(v.rows[1].expand:GetScript("OnMouseWheel"),nil)

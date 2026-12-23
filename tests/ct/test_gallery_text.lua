@@ -111,7 +111,12 @@ ct.test("multiline paste uses byte bounds, never commits on validation or refres
     ctx.eq(v.Draft(),"")
     ctx.eq(cancelled,1)
     v.SetDraft("Tin")
+    ctx.advance(.05)
     ctx.ok(v.previewScroll:GetVerticalScrollRange()>0)
+    -- The event for the addon's own text arrives late and changes nothing.
+    local checks=validated
+    v.edit:GetScript("OnTextChanged")(v.edit,false)
+    ctx.eq(validated,checks);ctx.eq(v.Draft(),"Tin")
     local height=v.Refresh(270)
     ctx.eq(height,h)
     v.edit:GetScript("OnEscapePressed")(v.edit)

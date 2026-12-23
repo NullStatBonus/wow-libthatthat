@@ -154,7 +154,7 @@ ct.test("tracker and collection searches flush independently and dispose on clos
     v.Layout(420,290)
     local t=assert(lib.NewTracker(p,{searchDelay=.15,scope=scope,items=function()return {{id="x",title="ore"}} end}))
     t.Refresh(180,150)
-    local function edit(box,str)box:SetText(str);fire(box,"OnTextChanged",true)end
+    local function edit(box,str) box:SetFocus();box:HighlightText();ctx.type(box,str) end
     for i=1,20 do edit(t.search,"t"..i);edit(v.search,"c"..i) end
     ctx.eq(scans,1)
     ctx.eq(t.query,"")

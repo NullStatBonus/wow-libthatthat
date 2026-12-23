@@ -5406,10 +5406,16 @@ local function field(parent,o,inline)
         if old and old.cancel then old.cancel() end
     end
     local tr=function(k,default) return collectionText(o,k,default) end
+    -- The game sends OnTextChanged one frame after SetText. Remember our own text so that event is not an edit.
+    local shown={}
+    local function put(box,text)
+        box:SetText(text)
+        shown[box]=box:GetText()
+    end
     local function rangeValue(value)
         view.slider:SetValue(value)
         view.amount:SetText(tostring(value)..(o.unit or ""))
-        if view.inputs.value and not dirty then view.inputs.value:SetText(tostring(value)) end
+        if view.inputs.value and not dirty then put(view.inputs.value,tostring(value)) end
     end
     local function fail(why)
         if view.slider then
@@ -5570,7 +5576,9 @@ local function field(parent,o,inline)
                 captions[i]:SetMaxLines(1)
                 captions[i]:SetTextColor(skin.tone(captions[i],nil,"money."..coin:lower()..".caption",unpack(({{1,.8,.35},{.85,.9,1},{1,.65,.45}})[i])))
             end
-            box:SetScript("OnTextChanged",function() if not rendering then dirty=true end end)
+            box:SetScript("OnTextChanged",function(self)
+                if not rendering and self:GetText()~=shown[self] then dirty=true end
+            end)
             box:SetScript("OnEnterPressed",function(self)
                 if o.enter then
                     if available(self) and self:HasFocus() then o.enter() end
@@ -5830,7 +5838,9 @@ local function field(parent,o,inline)
                 if reason or changed then box:ClearFocus() end
                 box:SetAlpha(reason and .48 or 1)
                 local text=tostring(parts[i] or "")
-                if not dirty and box:GetText()~=text then box:SetText(text) end
+                if not dirty then
+                    if box:GetText()~=text then put(box,text) else shown[box]=text end
+                end
             end
         elseif kind=="check" then
             view.control:SetChecked(not not value)
@@ -7223,7 +7233,6 @@ function lib.NewTracker(parent,o)
         end)
         gallery.fixedCaption(view.action)
     end
-    local restoring
     if o.search~=false then
         view.search=inputBox(f)
         local function commit()
@@ -7233,15 +7242,13 @@ function lib.NewTracker(parent,o)
         end
         local change=commit
         if (o.searchDelay or 0)>0 then
-            change=gallery.delay(view,view.search,o,commit,function()
-                restoring=true
-                view.search:SetText(view.query)
-                restoring=nil
-            end)
+            change=gallery.delay(view,view.search,o,commit,function() view.search:SetText(view.query) end)
             view.search:SetScript("OnEnterPressed",view.FlushSearch)
         end
-        view.search:SetScript("OnTextChanged",function()
-            if not restoring then change() end
+        -- The game sends this event one frame after SetText. Text that already is the query needs no search.
+        view.search:SetScript("OnTextChanged",function(self)
+            if self:GetText()~=view.query then change()
+            elseif view.CancelSearch then view.CancelSearch() end
         end)
         view.search:SetScript("OnEscapePressed",function(box)
             if view.CancelSearch then view.CancelSearch() end
@@ -7258,19 +7265,20 @@ function lib.NewTracker(parent,o)
     end
     function view.Reset()
         if view.CancelSearch then view.CancelSearch() end
+        view.query,view.selected="",nil
         if view.search then
-            restoring=true
             view.search:SetText("")
-            restoring=nil
             view.search:ClearFocus()
         end
-        view.query,view.selected="",nil
         filter(0)
     end
     -- A failed rebind must not leave the previous owner's actions live.
     local function reject(why)
         if view.CancelSearch then view.CancelSearch() end
-        if view.search then view.search:ClearFocus() end
+        if view.search then
+            view.search:SetText(view.query)
+            view.search:ClearFocus()
+        end
         view.items,view.filtered,view.current={},{},nil
         paint()
         return nil,why
@@ -9946,7 +9954,8 @@ do
             end)
         end
         edit:SetScript("OnTextChanged",function(self)
-            if writing then return end
+            -- The event for our own text comes one frame later.
+            if writing or self:GetText()==text then return end
             if paste then v.SetDraft(self:GetText()) else write(text) end
         end)
         edit:SetScript("OnTabPressed",function(self)

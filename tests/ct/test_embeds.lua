@@ -290,6 +290,7 @@ ct.test("merchant list scrolls independently within the host height", function(c
     ctx.eq(panel.frame:GetHeight(),400,"requested maximum")
     ctx.eq(list:GetHeight(),5*32,"five visible rows")
     ctx.eq(list.scrollStep,32,"one row per wheel step")
+    ctx.advance(.05) -- The game knows the scroll range one frame after the layout.
     ctx.eq(list:GetVerticalScrollRange(),12*32,"last stack reachable")
     local detail, action = panel.detail:GetTop(), panel.actions.refresh:GetBottom()
     list:SetVerticalScroll(12*32)

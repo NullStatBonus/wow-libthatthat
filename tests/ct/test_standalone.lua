@@ -249,6 +249,7 @@ ct.test("nested sale rows hand wheel to window only at scroll limits",function(c
         ctx.eq(outer.frame:GetVerticalScroll(),parent)
     end
     t.Render({rows[1],rows[2],rows[3]},300,168,{sale="Total"})
+    ctx.advance(.05)
     wheel(-1,0,132)
     wheel(1,0,100)
     t.Render(rows,300,168,{sale="Total"})

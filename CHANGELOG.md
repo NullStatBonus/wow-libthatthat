@@ -13,6 +13,9 @@
 - Changed: **Embedded library copies** share inherited addon styles from minor 20 on. Older copies ignore them and keep the default look.
 - Fixed: **Windows and settings windows** draw their page once with the final size when the size changes during a draw. Before, a window could draw its page again while it was still drawing it.
 - Fixed: **Color settings** save the new color on WoW Forever when players click OK in the game color picker. Before, the OK button did not save the color.
+- Fixed: **Tracker search boxes** do not send an extra search after a reset or a rejected refresh. Before, a late text event from the game could send an extra search to the addon. It could also send that search to the previous owner.
+- Fixed: **Text, number, and money settings** show a value that changes outside the field on the next refresh. Before, a field could treat its own text as a player edit and keep the old value.
+- Fixed: **Paste boxes** check pasted text once. Before, they could check the addon's own text a second time.
 
 ## 1.0.19 (minor 19)
 
