@@ -161,10 +161,10 @@ local form = assert(lib.NewForm(body, {
 | Opacity | **Yes** | Independent 4-channel `fill`, `text`, `icon`, `edge` (`0..1`) via `ApplySurface` and `SetOpacity(...)` on supported controllers; `background` on `NewCompanionWindow` and `NewCollectionBrowser`. |
 | Close button style | **Yes** | `closeStyle = "slate"` (default 24×24 ×) or `"blizzard"` (`UIPanelCloseButton`) on `NewCloseButton`, `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewCopyWindow`, and `NewCollectionBrowser` inspector. |
 | Disclosure icons | **Yes** | `expandIcon` (`"box"`, `"plain"`, `"chevron"`, or `"folder"`) and `outline` / `SetOutline(bool)` on `NewTracker`. |
-| Fonts | **No** *(except toasts)* | Hardcoded Blizzard font objects (`GameFontNormal`, `GameFontHighlight`, `ChatFontNormal`, etc.). Only `NewToastStack` / `NewToastQueue` accept `titleFont` and `subtitleFont`. |
-| Text color | **No** *(except toasts)* | Hardcoded cream/gold/muted palette colors. Only `NewToastStack` / `NewToastQueue` accept `titleColor` and `subtitleColor`. |
-| Selection stripe | **No** | Hardcoded gold (`{0.95, 0.75, 0.35}`) across navigation, lists, trackers, choice cards, and companion tabs. (Toasts accept `accent`; `NewStatus` uses fixed severity colors.) |
-| Custom button palettes | **No** | `buttonStyle` only accepts `"steel"`, `"outline"`, or `"gold"`; custom RGB tables are rejected. |
+| Fonts | **Yes** *(minor 20)* | Set `fonts` in a `style` table or theme via `style` or `SetStyle` (`NewToastStack` / `NewToastQueue` also accept `titleFont` and `subtitleFont`). See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md). |
+| Text color | **Yes** *(minor 20)* | Set text color groups or single roles in a `style` table or theme (`NewToastStack` / `NewToastQueue` also accept `titleColor` and `subtitleColor`). See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md). |
+| Selection stripe | **Yes** *(minor 20)* | Set the `selection` group or single selection roles in a `style` table or theme (toasts also accept `accent`; `NewStatus` follows status roles). See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md). |
+| Custom button palettes | **Yes** *(minor 20)* | Set the `command` group or single `command.*` roles in a `style` table or theme. (`buttonStyle` itself still accepts only `"steel"`, `"outline"`, or `"gold"`.) See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md). |
 | Confirmation, Copy & Companion tint | **Yes** *(minor 18)* | Pass `rgb = {r, g, b}` (`0..1`) to `NewConfirmation(parent, options)`, `NewCopyWindow(nil, {native = true, rgb = ...})`, and `NewCompanionWindow(host, options)`. Confirmations also inherit `popupRgb` from an enclosing owner. Legacy Ace `NewCopyWindow` rejects `rgb` with `nil, "rgb"`, and these controllers do not expose `surface`. |
 
-Full theme support is planned in [issue #89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+See the [Styling guide](../../skills/ltt-addon-quickstart/references/styling.md) for `style` tables, built-in themes, and live theme switching with `NewThemes`.

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.20 (minor 20)
+
+- New: **[Addon styles](skills/ltt-addon-quickstart/references/styling.md#give-your-addon-its-own-look)** let an addon set colors, fonts, and textures for its own windows, popups, panels, and controls.
+- New: **Built-in themes** add five color themes: Hearthforge, Frostguard, Wildgrove, Arcane Spire, and Tidecaller.
+- New: **Addon themes** let an addon bring its own color themes without affecting other addons.
+- New: **[Theme picker](skills/ltt-addon-quickstart/references/styling.md#let-players-pick-a-theme)** lets players select a theme and changes the addon colors at once.
+- New: **Loading cover** locks a frame with a moving bar during short work.
+- New: **Switches** let an addon show a sliding on/off switch in place of a check box.
+- New: **Colors with opacity** let players pick an opacity level in the color picker and see the percentage.
+- Changed: **Check boxes** follow an addon style when the style sets box colors. Without one, they keep Blizzard art.
+- Changed: **Embedded library copies** share inherited addon styles from minor 20 on. Older copies ignore them and keep the default look.
+- Fixed: **Windows and settings windows** draw their page once with the final size when the size changes during a draw. Before, a window could draw its page again while it was still drawing it.
+- Fixed: **Color settings** save the new color on WoW Forever when players click OK in the game color picker. Before, the OK button did not save the color.
+- Fixed: **Tracker search boxes** do not send an extra search after a reset or a rejected refresh. Before, a late text event from the game could send an extra search to the addon. It could also send that search to the previous owner.
+- Fixed: **Text, number, and money settings** show a value that changes outside the field on the next refresh. Before, a field could treat its own text as a player edit and keep the old value.
+- Fixed: **Paste boxes** check pasted text once. Before, they could check the addon's own text a second time.
+
 ## 1.0.19 (minor 19)
 
 - New: **[Starter option checker](docs/TOOLING.md#catch-mistyped-options)** reports mistyped options, form rows, pages, tabs, and footer actions in offline tests. It suggests the nearest name. The checker stays out of the addon package.

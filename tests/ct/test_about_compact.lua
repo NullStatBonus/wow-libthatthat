@@ -1,5 +1,5 @@
 local ct=...
-local pins={{major="LibThatThat-1.0",minor=19},{major="LibStub",minor=2}}
+local pins={{major="LibThatThat-1.0",minor=20},{major="LibStub",minor=2}}
 local function labels()
     return {libraries="Library versions",embedded="Embedded",active="Active",missing="Missing",
         older="Older",newer="Newer",matching="Matching"}

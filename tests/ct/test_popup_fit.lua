@@ -5,6 +5,7 @@ local encoded=string.rep("Ab1c+/dE",480).."END"
 local function checkWrap(ctx,field,scroll)
     ctx.ok(field.edit:IsMultiLine())
     ctx.eq(field.edit:GetText(),encoded)
+    ctx.advance(.05)
     local limit=math.floor(scroll:GetVerticalScrollRange())
     ctx.ok(limit>0 and limit+scroll:GetHeight()>=field.edit:GetHeight()+4)
     local wheel=assert(scroll:GetScript("OnMouseWheel"))

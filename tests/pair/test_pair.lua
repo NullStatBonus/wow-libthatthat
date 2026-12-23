@@ -63,7 +63,16 @@ local function walk(ctx,judge)
         ctx.advance(.1)
     end
     read("escape.order")
+    -- An installed addon can join any item tooltip. KeepThat does.
+    local tips=LTTLatest.copy.ItemTooltips
+    local attach=tips.AttachWithShift
+    tips.AttachWithShift=function(tip,redraw)
+        tips.AttachWithShift=attach
+        assert(attach(tip,redraw))
+        return attach(tip,redraw)
+    end
     entry("shift")
+    tips.AttachWithShift=attach
     ctx.advance(1)
     ctx.modifier("shift",true);ctx.advance(1)
     ctx.modifier("shift",false);ctx.advance(1)
@@ -76,11 +85,11 @@ ct.test("pair/plan older UI survives the upgrade and both copies act as one",fun
     local clean=pcall(ctx.assertClean)
     walk(ctx,function(key,value)
         local case=key:match("^upgrading%.(%w+)$")
-        local promised=true
+        local promised,first=true
         for _,found in ipairs(LTTPrior.cases) do
-            if found.id==case then promised=LTTPrior.expected>=found.from end
+            if found.id==case then promised,first=LTTPrior.expected>=found.from,found.from end
         end
-        ctx.eq(value,want[key] or promised and "ok" or "before 19",key)
+        ctx.eq(value,want[key] or promised and "ok" or "before "..first,key)
     end)
     ctx.assertClean({allowTaint=not clean})
     ctx.reload()

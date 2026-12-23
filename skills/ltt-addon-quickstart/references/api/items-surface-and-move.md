@@ -139,14 +139,54 @@ Builds a standard appearance editor with optional live preview stage, color/opac
 
 ---
 
-## `PickColor(original, accept, preview)`
-*Since minor 10 · `nil, reason` on failure since minor 18*
+## `PickColor(original, accept, preview, options)`
+*Since minor 10 · `nil, reason` on failure since minor 18 · `options.opacity` since minor 20*
 
 Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever with single-session ownership.
 
-- **Arguments**: `original` (`{r, g, b}` in `0..1`, required), `accept` (`function(newRGB)`, required, called only on OK), `preview` (`function(rgb, done)`, default `nil`, called live with `done = false` and once on close with `done = true`).
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `original` (`{r, g, b}` | `{r, g, b, a}` in `0..1`, required): Starting color. A missing `a` means `1` when `options.opacity = true`.
+  - `accept` (`function(newRGB)`, required): Called only on OK; receives `{r, g, b}`, or `{r, g, b, a}` when `options.opacity = true`.
+  - `preview` (`function(rgb, done)`, default `nil`): Called live with `done = false` and once on close with `done = true`; receives `{r, g, b}`, or `{r, g, b, a}` when `options.opacity = true`.
+  - `options` (`table`, default `nil`):
+    - `opacity` (`boolean`, default `false`, since minor 20): Shows the game color picker's opacity bar and passes `{r, g, b, a}` to `accept` and `preview`.
 - **Returns**: `true, cancelFn` on open, or `nil, reason` (`"picker"`, `"busy"`, or a Lua error string).
 - **Common reasons**: `picker`, `busy`.
+
+---
+
+## `NewThemes(options)`
+*Since minor 20*
+
+Lists the themes that one addon offers, reads its saved choice, changes every window made with `Style()` at once, and builds a settings field for it.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `get` (`function()`, required): Returns the saved theme id or `nil`.
+  - `set` (`function(id)`, required): Saves the chosen theme id.
+  - `themes` (`table`, optional): List of `{id, title, style}` tables that this addon brings. Themes stay in this addon and never show in another addon.
+  - `builtin` (`boolean`, default `true`): Set `false` to hide the five built-in themes. Built-in ids stay reserved even with `builtin = false`.
+  - `applied` (`function(style)`, optional): Runs after the windows changed, so the addon can recolor what it draws itself. Receives the style table from `Style()`. Wrong type returns `nil, "applied"`.
+  - `strings` (`table`, optional): Translated text `{title?, help?, classic?, applying?}` and any built-in theme id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, `"tidecaller"`). `applying` defaults to `"Applying theme"`. Default `help` is `"Changes the colors of this addon."`. When passed, `strings` must be a table and each supplied text must not be empty.
+- **Returns & controller**: `{choices, Selected(), Style(), Refresh(), Select(id), Field()}`.
+  - `choices`: Ordered list of `{id, title}` entries, starting with `"classic"` (`"LTT Classic"`).
+  - `Selected()`: Returns the current theme id, or `"classic"` when nothing valid is saved. An unknown saved id gives the default look and stays saved, so a theme that comes back works again.
+  - `Style()`: Always returns a table (empty for LTT Classic). Pass it unchanged as `style`, or to `SetStyle`, so the window follows later choices. A copy, or a style with changes added, does not follow. Call `Style()` again for each window or pass the same table.
+  - `Refresh()`: Shows the saved theme now on every window made with `Style()`. Call it after the addon changes the saved choice itself, for example on a profile change. Returns `true`. Does nothing when the theme already shows. Open windows are locked for about half a second with an `"Applying theme"` popup, then unlock; popups opened from them follow.
+  - `Select(id)`: Calls `set(id)`, calls `Refresh()` when `set` does not return `false`, and returns what `set` returns, or `nil, "theme"` for an unknown id.
+  - `Field()`: Returns a form item (`kind = "choice"`) for `NewForm`, `NewFormPage`, or `NewFieldRow`. Default help is `"Changes the colors of this addon."`. A choice changes every window made with `Style()` at once, without `/reload`.
+- **Limits**: Colors change live. Fonts and textures (`fonts`, `media`) of a theme change for controls made later, or after a reload. Explicit `rgb` and `popupRgb` of the addon stay. Colors the addon paints itself need `applied`.
+- **Common reasons**: `themes`, `theme`, `strings`, `applied`.
+
+---
+
+## `SetStyle(root, style)`
+*Since minor 20*
+
+Sets or clears the inherited style for future LTT controls created under `root`.
+
+- **Arguments**: `root` (frame with `GetParent`, cannot be `UIParent`), `style` (`table` | `string` | `nil` to clear). A string selects a built-in theme by id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, or `"tidecaller"`); an unknown string returns `nil, "style"`. Style keys are color groups or single role names from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.20/docs/design-contract.json), plus optional `fonts` and `media` tables. Returns `nil, "style"` when `style` is not a table or built-in id, a color group has a bad color, or `fonts`/`media` is not a table or gives a known group a bad value. A single role with a bad value and every unknown name are ignored. In `media`, `highlight`, `thumb`, and `icon` work as groups (`icon` replaces every picture that LTT supplies, though a host icon still wins; a single role such as `"settings.media.coin"` is usually the better choice). LTT copies the table, so later edits have no effect. The nearest styled parent wins as a whole; styles do not merge. Call before you create child controls.
+- **Returns**: `true` or `nil, reason`.
+- **Common reasons**: `parent`, `style`.
 
 ---
 

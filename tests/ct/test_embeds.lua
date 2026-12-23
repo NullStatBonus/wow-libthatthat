@@ -3,7 +3,7 @@ local major = "LibThatThat-1.0"
 
 ct.test("standalone host embeds the pinned library without CheckThat", {checkThat="missing"}, function(ctx)
     local lib, minor = LibStub:GetLibrary(major)
-    ctx.eq(minor, 19, "minor")
+    ctx.eq(minor, 20, "minor")
     ctx.ok(ctx.ns.bind and ctx.ns.paint, "consumer loaded")
     ctx.ok(type(lib.NewCopyWindow)=="function", "copy capability")
     ctx.ok(not lib.NewCopyWindow(nil), "missing GUI stays a host decision")
@@ -290,6 +290,7 @@ ct.test("merchant list scrolls independently within the host height", function(c
     ctx.eq(panel.frame:GetHeight(),400,"requested maximum")
     ctx.eq(list:GetHeight(),5*32,"five visible rows")
     ctx.eq(list.scrollStep,32,"one row per wheel step")
+    ctx.advance(.05) -- The game knows the scroll range one frame after the layout.
     ctx.eq(list:GetVerticalScrollRange(),12*32,"last stack reachable")
     local detail, action = panel.detail:GetTop(), panel.actions.refresh:GetBottom()
     list:SetVerticalScroll(12*32)

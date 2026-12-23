@@ -14,7 +14,7 @@ Start on a 4-unit grid with 8 units inside compact rows, 12 inside a panel and 1
 
 ## Design contract
 
-[design-contract.json](design-contract.json) names every color, font and texture the library paints, plus the main sizes. Each role entry has a name, a group and the LTT Classic default. `data` lists fixed values that a theme never sets. A theme can set a whole group or one role, such as `table.row.selected`. Color groups include `surface`, `muted`, `currency` (coins) and `progress` (work under way). Font groups include `glyph` (characters used as button icons). The library does not read this file yet. It is the agreed vocabulary for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89).
+[design-contract.json](design-contract.json) names every color, font and texture the library paints, plus the main sizes. Each role entry has a name, a group and the LTT Classic default. `data` lists fixed values that a theme never sets. A theme can set a whole group or one role, such as `table.row.selected`. Color groups include `surface`, `muted`, `currency` (coins) and `progress` (work under way). Font groups include `glyph` (characters used as button icons). From minor 20, addons can set these roles and groups with a style via `SetStyle` or a constructor `style` option, and offer a theme picker with `NewThemes` that changes window colors live.
 
 The contract status is `frozen`. Roles, groups and values are permanent from minor 19. We can only add. `tests/test_design.py` fails when the library paints something without a role. `site` is the widget family that the inventory reports, which can differ from the element name when a shared helper draws it.
 
@@ -24,7 +24,7 @@ Button roles use meaning names: `command.standard` is `"steel"`, `command.promin
 
 ## LTT Classic
 
-This is the appearance baseline for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89), measured against [minor 16](../tests/fixtures/minor16.lua). The name identifies the reference look. There is no theme selector or skin loader. [Compare the controls](foundation/style.html) with the same data in three layouts. [Button variants](BUTTONS.md) and the new secondary emphasis are separate choices.
+This is the appearance baseline for [#89](https://github.com/NullStatBonus/wow-libthatthat/issues/89), measured against [minor 16](../tests/fixtures/minor16.lua). The name identifies the reference look. It is the default look when an addon sets no style or a player picks LTT Classic. [Compare the controls](foundation/style.html) with the same data in three layouts. [Button variants](BUTTONS.md) and the new secondary emphasis are separate choices.
 
 | Role or state | Reference treatment | What must survive a restyle |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ The table maps the entire library entry surface, including helpers with no frame
 | Local output | `FormatChatLine`, `NewLogger` | Mint 8ee6c2 bracketed header. Log storage has no visual treatment. | Preserve links and host header overrides. |
 | Surface | `ApplySurface`, `NewPanel` | Fill, edge, accent, text and icon. The four rim segments share one edge level. | Never fade a parent and its children twice. |
 | Placement | `CapturePosition`, `FitPosition`, `NewMove` | Parent-relative units and effective scale. No separate paint. | Restore original position on cancelled movement. |
-| Commands | `SetButtonStyle`, `NewActions` | Shared palette, one-unit edges, focus ring and 28-high action bar with 8-unit gaps. | Resolve style at creation. Remove borrowed decorations on release. |
+| Commands | `NewThemes`, `SetStyle`, `SetButtonStyle`, `NewActions` | Shared palette, one-unit edges, focus ring and 28-high action bar with 8-unit gaps. | Resolve style at creation. Remove borrowed decorations on release. |
 | Header | `NewCloseButton` | Slate × with localized Close tooltip. Optional `closeStyle="blizzard"`. Default standalone inset 4. | Dismiss only the owned GameTooltip. Closing a window leaves the activity running. |
 | Windows | `NewWindow` | DIALOG, default 940 × 620, minimum 340 × 270, size grip 18, measured 24 or 30 action rows. | Stack in 32-level increments. Preserve other windows’ focus. |
 | Companion | `NewCompanionWindow` | HIGH, minimum request 320 × 120, fill .06/.08/.11, 12-unit side padding. | Recalculate against Blizzard host and siblings. Keep the pinned footer clear of scrolling rows. |
@@ -55,14 +55,14 @@ The table maps the entire library entry surface, including helpers with no frame
 | Settings | `NewSettings`, `NewSettingsWindow`, `NewSettingsLauncher`, `NewSettingsRegistry`, `NewFeaturePage`, `NewTabbedPage`, `NewCommandList`, `NewSectionHeading`, `ProfileDisplayName`, `IntegrationPages` | Legacy navigation 160 wide. Shell uses 32-unit icon, measured headings, compact picker and scope. | Restore keyed edits, menu, reveal mark and retry. Release legacy pane styling with its Ace lease. |
 | Profiles | `NewProfilesPage`, `ProfileOptions` | Six rows in three .133/.157/.176 groups. Stack below 460. Success .55/.9/.72, failure 1/.55/.61. | Native confirmation and profile menus. The legacy option table supplies no visible Profiles screen. |
 | Diagnostics | `LibraryVersions`, `VersionReport`, `NewAbout` | Expandable list with 26-high toggle. Preserve which module is active. | Refresh details from the current provider without reusing another host’s pins. |
-| Controls | `NewControl` | Button, icon, row, toggle, disclosure, check, segments, tabs, radio, dropdown, multi, text, number, money, search, stepper, range and color. Group width defaults to 94, disclosure art 12 × 6. | Rebind mark, arrow, disabled help, focus and menu. Keep the full target when the indicator is omitted. |
-| Fields | `NewFieldRow`, `NewForm`, `NewFormPage`, `NewInlineActions`, `MoneyParts`, `MoneyCopper`, `PickColor` | InputBoxTemplate, UICheckButtonTemplate, 22-unit slider thumb, 12-unit coin icons, 24 × 16 arrows. Inline errors 1/.58/.48. | Exact entry, reset, unit, validation and native picker preview. Cancel restores the prior color. |
+| Controls | `NewControl` | Button, icon, row, toggle, disclosure, check (box or 40 × 20 switch), segments, tabs, radio, dropdown, multi, text, number, money, search, stepper, range and color. Group width defaults to 94, disclosure art 12 × 6. | Rebind mark, arrow, disabled help, focus and menu. Keep the full target when the indicator is omitted. |
+| Fields | `NewFieldRow`, `NewForm`, `NewFormPage`, `NewInlineActions`, `MoneyParts`, `MoneyCopper`, `PickColor` | InputBoxTemplate, UICheckButtonTemplate (or styled box / 40 × 20 switch), 22-unit slider thumb, 12-unit coin icons, 24 × 16 arrows. Inline errors 1/.58/.48. | Exact entry, reset, unit, validation and native picker preview. Cancel restores the prior color. |
 | Appearance | `NewAppearanceEditor`, `NewNotificationPreview` | Default width 320. Default scale range 75–125%, separate visibility levels. | Reuse one preview per host. Keep the movement sample separate from live notices. |
 | Sound | `NewSoundPicker` | Default width 320. Highlight label, small reason, menu and Play command. | Clear stale choices and availability. Playback stays with the host. |
 | Menu | `NewActionMenu` | FULLSCREEN_DIALOG, default width 220, 160 minimum request, scroll region up to 360 high. | Anchored to UIParent. Close on second click, Escape or owner hide. Rebind recycled items and headings. |
 | Approval | `NewConfirmation` | FULLSCREEN_DIALOG, body up to 420 wide, measured heading, detail and status above fixed actions. | Recheck eligibility, top-layer Escape and one decision per request. |
 | Guidance | `NewTutorial` | DIALOG, .045/.065/.09 fill at .98 alpha, two-unit outline 5 outside the target. | Return focus and remove the target outline on exit. |
-| Feedback | `NewProgress`, `NewStatus` | Six-unit .19/.24/.29 track, .51/.9/.68 fill. Status has a measured message and optional 28-high action. | Keep the progress caption independent. Unknown progress has no fraction. |
+| Feedback | `NewProgress`, `NewLoading`, `NewStatus` | Six-unit .19/.24/.29 track, .51/.9/.68 fill. Loading covers its parent with a .55 black scrim, centered panel and moving bar. Status has a measured message and optional 28-high action. | Keep the progress caption independent. Unknown progress has no fraction. Loading closes when its parent hides and leaves game keys alone. |
 | History | `NewMultiline` | ChatFontNormal, 6 × 4 text inset, default paste height 112, preview 48. | Keep selection, rejected drafts, inline reasons and Cancel usable. Clear retired content. |
 | Scrolling | `NewScrollArea`, `NewScrollbar` | UIPanelScrollFrameTemplate or 16-wide custom track with 16 × 22 knob. | Forward the wheel over focused and recycled rows. Clamp after reflow. |
 | Tracker | `NewTracker` | Default row height 46. Compact rows use GameFontHighlightSmall. | Recheck focus, search, selection, detail and row actions after reuse. |

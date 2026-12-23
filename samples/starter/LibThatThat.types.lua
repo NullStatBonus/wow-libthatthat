@@ -26,6 +26,7 @@
 
 ---@class LibThatThat.NewActionMenu.Options
 ---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
+---@field style? table|string table | string, default inherits from parent, since minor 20
 
 ---@class LibThatThat.NewAppearanceEditor.Options
 ---@field fields? table table, default {}
@@ -121,12 +122,14 @@
 ---@field scrollStep? number number, default nil, >= 1
 ---@field settings? table {title, run}, default nil
 ---@field status? boolean boolean, default false
+---@field style? table|string table | string, default nil, since minor 20
 ---@field tabs? table {id, title}[], default nil
 ---@field title string string, required
 ---@field width number number, required, >= 320
 
 ---@class LibThatThat.NewConfirmation.Options
 ---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
+---@field style? table|string table | string, default inherits from parent, since minor 20
 
 ---@class LibThatThat.NewControl.Options
 ---@field accent? table {r, g, b} on "button"
@@ -152,12 +155,14 @@
 ---@field keepOpen? boolean boolean, "multi" only
 ---@field kind string string, required
 ---@field live? boolean boolean, "search" default true
+---@field look? "box"|"switch" "box" | "switch", default "box", since minor 20; "switch" draws a 40×20 sliding switch where the knob side shows the state, with the same get, set, disabled, and label click as a check box
 ---@field max? any both sometimes required for "range" with max > min
 ---@field min? any
 ---@field minWidth? any number >= 24, default 94
 ---@field nextField? (fun(step: any): any) function(step)
+---@field opacity? boolean boolean, default false, since minor 20; shows the game color picker's opacity bar and a percentage beside the swatch, reads {r, g, b, a} with missing a as 1, and writes {r, g, b, a}; without it colors keep three parts; for separate background, text, and icon opacity use NewAppearanceEditor
 ---@field outline? boolean boolean, "icon" only, default false
----@field pick? boolean true for PickColor or function(rgb, accept)
+---@field pick? boolean true for PickColor or function(rgb, accept); receives and may return a fourth alpha part when opacity = true
 ---@field popupRgb? table {r, g, b}, default nil, since minor 18
 ---@field previewColor? (fun(rgb: any, done: any): any) function(rgb, done) with pick = true
 ---@field reflow? (fun(): any) function()
@@ -185,6 +190,7 @@
 ---@field native? boolean boolean, default false
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}, native mode only, since minor 18
 ---@field selectTitle? string string, default nil, native mode only
+---@field style? table|string table | string, default nil, native mode only, since minor 20
 
 ---@class LibThatThat.NewDataTable.Options
 ---@field alternating? boolean boolean, default false
@@ -243,10 +249,12 @@
 ---@field integer? boolean boolean, "number" only
 ---@field invalid? string string
 ---@field kind? "text"|"number"|"money"|"range"|"check"|"choice"|"color" "text" | "number" | "money" | "range" | "check" | "choice" | "color", default "text"
+---@field look? "box"|"switch" "box" | "switch", default "box", since minor 20; "switch" draws a 40×20 sliding switch where the knob side shows the state, with the same get, set, disabled, and label click as a check box
 ---@field max? any both required for "range" with max > min
 ---@field min? any
 ---@field nextField? (fun(step: any): any) function(step)
----@field pick? boolean true for PickColor or function(rgb, accept)
+---@field opacity? boolean boolean, default false, since minor 20; shows the game color picker's opacity bar and a percentage beside the swatch, reads {r, g, b, a} with missing a as 1, and writes {r, g, b, a}; without it colors keep three parts; for separate background, text, and icon opacity use NewAppearanceEditor
+---@field pick? boolean true for PickColor or function(rgb, accept); receives and may return a fourth alpha part when opacity = true
 ---@field popupRgb? table {r, g, b}, default nil, since minor 18
 ---@field previewColor? (fun(rgb: any, done: any): any) function(rgb, done) with pick = true
 ---@field reflow? (fun(): any) function()
@@ -302,6 +310,11 @@
 ---@field navigation? boolean boolean, default false
 ---@field select? (fun(id: any, row: any): any) function(id, row), default nil
 ---@field selected? (fun(): any) function(), default nil
+
+---@class LibThatThat.NewLoading.Options
+---@field rgb? table {r, g, b}, default inherits nearest owner's popupRgb, else {0.055, 0.059, 0.067}
+---@field style? table|string table | string, default inherits from parent
+---@field text? string string, default "Loading"
 
 ---@class LibThatThat.NewLogger.Options
 ---@field addon string string, required
@@ -398,6 +411,7 @@
 ---@field recovery? table table, default nil; native mode enables default recovery {}
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}
 ---@field scope? (fun(): any) function(), default nil
+---@field style? table|string table | string, default nil, since minor 20
 ---@field title string string, required
 ---@field undo? any
 ---@field width? number number, default 940
@@ -434,6 +448,14 @@
 ---@field set? (fun(id: any): any) function(id), default nil
 ---@field tabs table[] table[], required
 ---@field title string string, required
+
+---@class LibThatThat.NewThemes.Options
+---@field applied? (fun(style: any): any) function(style), optional
+---@field builtin? boolean boolean, default true
+---@field get (fun(): any) function(), required
+---@field set (fun(id: any): any) function(id), required
+---@field strings? table table, optional
+---@field themes? table table, optional
 
 ---@class LibThatThat.NewToastQueue.Options
 ---@field appearance? (fun(): any) function(), default {}
@@ -486,8 +508,12 @@
 ---@field render (fun(body: any, width: any, view: any, availableHeight: any): any) function(body, width, view, availableHeight), required
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}
 ---@field status? (fun(): any) function(), default nil
+---@field style? table|string table | string, default nil, since minor 20
 ---@field title string string, required
 ---@field width? number number, default 940, min 340
+
+---@class LibThatThat.PickColor.Options
+---@field opacity? boolean boolean, default false, since minor 20
 
 ---@class LibThatThat.NewAbout.Controller
 ---@field [string] any
@@ -649,6 +675,7 @@
 ---@field inputs any
 ---@field menu any
 ---@field minus any
+---@field percent any
 ---@field plus any
 ---@field rule any
 ---@field slider any
@@ -704,6 +731,7 @@
 ---@field labelButton any
 ---@field leaveDraft function
 ---@field menu any
+---@field percent any
 ---@field reset any
 ---@field slider any
 ---@field swatch any
@@ -752,6 +780,12 @@
 ---@field buttons any
 ---@field frame any
 ---@field scroll any
+
+---@class LibThatThat.NewLoading.Controller
+---@field [string] any
+---@field Close function
+---@field Open function
+---@field frame any
 
 ---@class LibThatThat.NewLogger.Controller
 ---@field [string] any
@@ -894,6 +928,15 @@
 ---@field SetOpacity function
 ---@field frame any
 ---@field spark any
+
+---@class LibThatThat.NewThemes.Controller
+---@field [string] any
+---@field Field function
+---@field Refresh function
+---@field Select function
+---@field Selected function
+---@field Style function
+---@field choices any
 
 ---@class LibThatThat.NewToastQueue.Controller
 ---@field [string] any
@@ -1215,6 +1258,13 @@ function LibThatThat.NewItemCue(parent, options) end
 ---@return string? reason
 function LibThatThat.NewList(parent, options) end
 
+---Covers parent with a short blocking loading overlay while the host finishes brief work. Takes mouse clicks and wheel input, shows a small panel with a moving bar, frees keyboard focus inside parent, and leaves game keys alone. Use NewLoading for a short lock; use NewProgress when work has a known amount and needs no lock.
+---@param parent any
+---@param options? LibThatThat.NewLoading.Options
+---@return LibThatThat.NewLoading.Controller? controller
+---@return string? reason
+function LibThatThat.NewLoading(parent, options) end
+
 ---Creates a structured local logger (HH:MM:SS [Addon] [LEVEL] [Area] message) with retention trimming, optional host debug binding, and /log / /debug command handling.
 ---@param host LibThatThat.NewLogger.Options
 ---@return LibThatThat.NewLogger.Controller? controller
@@ -1244,15 +1294,16 @@ function LibThatThat.NewNotificationPreview(parent, options) end
 ---Creates a dark-and-gold bordered container frame paired with a surface target table for ApplySurface.
 ---@param parent any
 ---@param rgb? any
+---@param style? any
 ---@return any ...
-function LibThatThat.NewPanel(parent, rgb) end
+function LibThatThat.NewPanel(parent, rgb, style) end
 
 ---Creates the standard six-row Profiles page descriptor (switch shortcut, reset, create, switch existing, copy from, delete unused) for NewSettingsWindow.
 ---@param host LibThatThat.NewProfilesPage.Options
 ---@return any ...
 function LibThatThat.NewProfilesPage(host) end
 
----Creates a compact progress indicator supporting indeterminate text-only scans, determinate filled bars, and multi-segment bar tracks.
+---Creates a compact progress indicator supporting indeterminate text-only scans, determinate filled bars, and multi-segment bar tracks. Use NewProgress when work has a known amount (or text-only status) and needs no lock; use NewLoading for a short blocking lock over a frame.
 ---@param parent any
 ---@return LibThatThat.NewProgress.Controller? controller
 ---@return string? reason
@@ -1329,6 +1380,12 @@ function LibThatThat.NewSummaryCard(parent, options) end
 ---@return any ...
 function LibThatThat.NewTabbedPage(options) end
 
+---Lists the themes that one addon offers, reads its saved choice, changes every window made with Style() at once, and builds a settings field for it.
+---@param options LibThatThat.NewThemes.Options
+---@return LibThatThat.NewThemes.Controller? controller
+---@return string? reason
+function LibThatThat.NewThemes(options) end
+
 ---Manages a timed queue of toasts on top of NewToastStack with entry glide, fade-out, waiting limit, scope cancellation, and lifecycle callbacks.
 ---@param parent any
 ---@param width? any
@@ -1379,8 +1436,9 @@ function LibThatThat.NewWindow(host) end
 ---@param original any
 ---@param accept? any
 ---@param preview? any
+---@param options? LibThatThat.PickColor.Options
 ---@return any ...
-function LibThatThat.PickColor(original, accept, preview) end
+function LibThatThat.PickColor(original, accept, preview, options) end
 
 ---Formats a stored profile key for display without changing the key, escaping | to || and optionally prettifying the current character's personal key.
 ---@param key any
@@ -1407,6 +1465,12 @@ function LibThatThat.SampleSeries(rows, key, limit) end
 ---@param style? any
 ---@return any ...
 function LibThatThat.SetButtonStyle(root, style) end
+
+---Sets or clears the inherited style for future LTT controls created under root.
+---@param root any
+---@param style? any
+---@return any ...
+function LibThatThat.SetStyle(root, style) end
 
 ---Builds a newline-separated plain-text diagnostic report from LibraryVersions(pins) suitable for NewCopyWindow exports.
 ---@param pins any

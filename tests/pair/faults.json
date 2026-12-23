@@ -35,7 +35,7 @@
     "symptom": "a held click approved"
   },
   "upgrading.look": {
-    "find": "    title:SetTextColor(unpack(cream))\n    surface.text=title",
+    "find": "    title:SetTextColor(skin.tone(title,\"text\",\"text.primary\",unpack(cream)))\n    surface.text=title",
     "change": "    title:SetTextColor(1,0,0)\n    surface.text=title",
     "symptom": "became"
   },
@@ -64,6 +64,11 @@
     "change": "lib.buttonStyles=weak()",
     "symptom": "the button style was lost"
   },
+  "following.theme": {
+    "find": "lib.styles=lib.styles or weak()",
+    "change": "lib.styles=weak()",
+    "symptom": "the style was lost"
+  },
   "following.formLayout": {
     "find": "lib.formLayouts=lib.formLayouts or weak()",
     "change": "lib.formLayouts=weak()",
@@ -90,8 +95,8 @@
     "symptom": "was replaced"
   },
   "following.stale/emptied": {
-    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 19)\nif not lib then return end\n",
-    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 19)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
+    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 20)\nif not lib then return end\n",
+    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 20)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
     "symptom": "levels above"
   },
   "front.click": {
@@ -150,8 +155,8 @@
     "symptom": "0 down, 0 up"
   },
   "upgrading.look/part": {
-    "find": "captions[i]:SetTextColor(unpack(({{1,.8,.35}",
-    "change": "captions[i]:SetTextColor(unpack(({{1,0,0}",
+    "find": ".caption\",unpack(({{1,.8,.35}",
+    "change": ".caption\",unpack(({{1,0,0}",
     "symptom": "became"
   }
 }

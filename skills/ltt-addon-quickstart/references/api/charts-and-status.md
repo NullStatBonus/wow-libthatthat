@@ -78,7 +78,7 @@ Creates a selectable KPI summary card showing a title, primary amount, secondary
 ## `NewProgress(parent)`
 *Since minor 15 · `RenderSegments` / `SetOpacity` since minor 17*
 
-Creates a compact progress indicator supporting indeterminate text-only scans, determinate filled bars, and multi-segment bar tracks.
+Creates a compact progress indicator supporting indeterminate text-only scans, determinate filled bars, and multi-segment bar tracks. Use `NewProgress` when work has a known amount (or text-only status) and needs no lock; use `NewLoading` for a short blocking lock over a frame.
 
 - **Arguments**: `parent` (required frame).
 - **Returns & controller**: `{frame, label, track, fill}` with methods:
@@ -88,6 +88,24 @@ Creates a compact progress indicator supporting indeterminate text-only scans, d
   - `Clear()`: Hides the frame and clears stored width/fraction.
   - `SetOpacity(background, text, icon, edge)`: Overrides opacity (no args resets).
 - **Common reasons**: `parent`, `size`, `progress`, `segments`, `opacity`.
+
+---
+
+## `NewLoading(parent, options)`
+*Since minor 20*
+
+Covers `parent` with a short blocking loading overlay while the host finishes brief work. Takes mouse clicks and wheel input, shows a small panel with a moving bar, frees keyboard focus inside `parent`, and leaves game keys alone. Use `NewLoading` for a short lock; use `NewProgress` when work has a known amount and needs no lock.
+
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `parent` (`frame`, required): Frame to cover (cannot be `nil` or `UIParent`).
+  - `options` (`table`, default `{}`):
+    - `text` (`string`, default `"Loading"`): Nonempty label shown above the moving bar.
+    - `rgb` (`{r, g, b}`, default inherits nearest owner's `popupRgb`, else `{0.055, 0.059, 0.067}`): Panel backdrop color (`0..1`).
+    - `style` (`table` | `string`, default inherits from `parent`): Style table or built-in theme id (such as `"frostguard"`).
+- **Returns & controller**: `{frame, Open(text?), Close()}`.
+  - `Open(text?)`: Shows the cover over `parent`, optionally updating the label with nonempty `text`. Returns `true`, or `nil, "hidden"` when `parent` is not visible, or `nil, "text"` when `text` is invalid.
+  - `Close()`: Hides the cover. `NewLoading` has no timer; the host must call `Close()`. It also closes automatically when `parent` hides.
+- **Common reasons**: `parent`, `options`, `text`, `rgb`, `style`, `hidden`.
 
 ---
 

@@ -2,9 +2,9 @@
 
 ![LibThatThat — Polished Windows for WoW Addons](docs/images/banner.jpg)
 
-Embeddable UI library for World of Warcraft addons on Classic Era (`11509`) and WoW Forever (`16001`). Ships as one Lua file via LibStub with 65 public exports and no required Ace3 dependency.
+Embeddable UI library for World of Warcraft addons on Classic Era (`11509`) and WoW Forever (`16001`). Ships as one Lua file via LibStub with 68 public exports and no required Ace3 dependency.
 
-**1.0.19** · [Homepage & Showcase](https://nullstatbonus.github.io/ltt/) · [Getting Started](docs/guide/getting-started.md) · [Documentation Hub](docs/index.md) · [API Reference](docs/index.md#api-reference)
+**1.0.20** · [Homepage & Showcase](https://nullstatbonus.github.io/ltt/) · [Getting Started](docs/guide/getting-started.md) · [Documentation Hub](docs/index.md) · [API Reference](docs/index.md#api-reference)
 
 See the [homepage](https://nullstatbonus.github.io/ltt/) for rendered previews of settings, charts, tables, companion docking, collection browsers, trackers, confirmations, alerts, and copy windows.
 
@@ -72,8 +72,8 @@ Supports native startup (default), `--preset ace3`, `--preset foundry`, or a zer
 Pin a reviewed commit and stage the embed into a fresh directory (add `--ace /path/to/Libs` if your addon loads Ace3 modules):
 
 ```sh
-git checkout v1.0.19
-PIN="$(git rev-parse v1.0.19^{commit})"
+git checkout v1.0.20
+PIN="$(git rev-parse v1.0.20^{commit})"
 python3 tools/embed.py build/embed --revision "$PIN"
 ```
 
