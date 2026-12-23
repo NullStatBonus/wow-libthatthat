@@ -409,33 +409,54 @@ ct.test("a check box keeps Blizzard's art without a style and follows a theme wi
     end
 end)
 
--- Era hides the picker and then confirms. Forever confirms and then hides it.
-ct.test("the real OK button saves a color and Cancel restores it",function(ctx)
+-- Follow the picker scripts of each client. Era hides and then confirms. Forever confirms and
+-- then hides. Era has no OnOkay.
+ct.test("OK saves a color and Cancel restores it in both picker orders",function(ctx)
     local lib=library()
-    local p,value,writes=ColorPickerFrame,{.2,.4,.6},0
-    local host=CreateFrame("Frame",nil,UIParent)
-    host:SetSize(500,100);host:SetPoint("CENTER")
-    local row=assert(lib.NewFieldRow(host,{title="Color",kind="color",pick=true,
-        get=function() return value end,set=function(c) value=c;writes=writes+1 end}))
-    row.frame:SetPoint("TOPLEFT");row.Refresh(500)
-    local ok=ColorPickerOkayButton or p.Footer.OkayButton
-    local cancel=ColorPickerCancelButton or p.Footer.CancelButton
-    ctx.ok(ok and cancel,"the client's own picker")
-    local select=ColorPickerOkayButton and p or p.Content.ColorPicker
-    ctx.click(row.control)
-    select:SetColorRGB(.1,.2,.3)
-    ctx.advance(1)
-    ctx.click(ok);ctx.advance(1)
-    ctx.eq(writes,1);ctx.ok(math.abs(value[1]-.1)<.01)
-    ctx.click(row.control)
-    select:SetColorRGB(.9,.9,.9)
-    ctx.advance(1)
-    ctx.click(cancel);ctx.advance(1)
-    ctx.eq(writes,1);ctx.ok(math.abs(value[1]-.1)<.01)
-    ctx.click(row.control)
-    ctx.advance(1)
-    p:Hide();ctx.advance(1)
-    ctx.eq(writes,1,"closing without OK keeps the color")
+    local kept=ColorPickerFrame
+    local function run(forever)
+        local p,now=CreateFrame("Frame",nil,UIParent),{}
+        p:Hide()
+        ColorPickerFrame=p
+        if forever then p.OnOkay=function() end end
+        function p:GetColorRGB() return now[1],now[2],now[3] end
+        function p:SetColorRGB(...) now={...};if self.swatchFunc then self.swatchFunc() end end
+        function p:SetupColorPickerAndShow(info)
+            self.swatchFunc,self.cancelFunc=info.swatchFunc,info.cancelFunc
+            self:SetColorRGB(info.r,info.g,info.b)
+            self:Show()
+        end
+        local function ok()
+            if not forever then p:Hide() end
+            p.swatchFunc()
+            if forever then p:Hide() end
+        end
+        local function cancel()
+            if not forever then p:Hide() end
+            if p.cancelFunc then p.cancelFunc() end
+            if forever then p:Hide() end
+        end
+        local value,writes={.2,.4,.6},0
+        local host=CreateFrame("Frame",nil,UIParent)
+        host:SetSize(500,100);host:SetPoint("CENTER")
+        local row=assert(lib.NewFieldRow(host,{title="Color",kind="color",pick=true,
+            get=function() return value end,set=function(c) value=c;writes=writes+1 end}))
+        row.frame:SetPoint("TOPLEFT");row.Refresh(500)
+        local function pick(r,finish)
+            ctx.click(row.control)
+            p:SetColorRGB(r,.2,.3)
+            ctx.advance(1)
+            finish();ctx.advance(1)
+            ctx.eq(p:IsShown(),false)
+        end
+        pick(.1,ok);ctx.eq(writes,1);ctx.eq(value[1],.1)
+        pick(.9,cancel);ctx.eq(writes,1);ctx.eq(value[1],.1)
+        pick(.9,function() p:Hide() end);ctx.eq(writes,1,"closing without OK keeps the color")
+        host:Hide()
+    end
+    local ok,why=pcall(function() run(false);run(true) end)
+    ColorPickerFrame=kept
+    assert(ok,why)
 end)
 
 ct.test("a color field can include opacity",function(ctx)
@@ -450,8 +471,8 @@ ct.test("a color field can include opacity",function(ctx)
         return v
     end
     local info
-    local setup=ColorPickerFrame.SetupColorPickerAndShow
-    local read,shown,alpha=ColorPickerFrame.GetColorRGB,ColorPickerFrame.IsShown,ColorPickerFrame.GetColorAlpha
+    local kept=ColorPickerFrame
+    ColorPickerFrame=CreateFrame("Frame",nil,UIParent)
     local open,pick=false,{.2,.4,.6,.5}
     ColorPickerFrame.SetupColorPickerAndShow=function(self,i) info=i;self.swatchFunc,self.opacityFunc,self.cancelFunc=i.swatchFunc,i.opacityFunc,i.cancelFunc;open=true end
     ColorPickerFrame.GetColorRGB=function() return pick[1],pick[2],pick[3] end
@@ -487,7 +508,6 @@ ct.test("a color field can include opacity",function(ctx)
         pick={1,0,0,.1};open=false;info.swatchFunc()
         ctx.eq(value[4],nil,"a plain color keeps three parts")
     end)
-    ColorPickerFrame.SetupColorPickerAndShow,ColorPickerFrame.GetColorRGB=setup,read
-    ColorPickerFrame.IsShown,ColorPickerFrame.GetColorAlpha=shown,alpha
+    ColorPickerFrame=kept
     assert(ok,why)
 end)
