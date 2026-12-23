@@ -19,6 +19,17 @@ Copy the entire `ltt-addon-quickstart` directory so the agent has [SKILL.md](../
 
 Start a fresh agent session in your addon repository. If your tool does not auto-discover `.agents/skills`, point the agent directly at `.agents/skills/ltt-addon-quickstart/SKILL.md` and the reference file for your task.
 
+To install the skill once for all projects, run `make install-skill` from your LibThatThat checkout. The command copies `ltt-addon-quickstart` into your user-level skills folder and replaces any earlier copy. It removes any local edits in that copy.
+
+```sh
+make install-skill                    # Claude Code: ~/.claude/skills/
+make install-skill AGENT=codex        # Codex: ${CODEX_HOME:-~/.codex}/skills/
+make install-skill AGENT=agy          # Antigravity: ~/.gemini/config/skills/
+make install-skill AGENT=all          # all three
+make install-skill AGENT=codex,agy    # a comma- or space-separated list
+make install-skill SKILL_DIR=<dir>    # an explicit folder outside the checkout, overrides AGENT
+```
+
 ## Try a recommendation
 
 Start with a small, read-only prompt so you can judge the agent's advice before it touches any files.

@@ -79,6 +79,12 @@ setup:
 	for preset in ace3 foundry; do python3 -B tools/starter.py Probe "$$d/$$preset" --preset $$preset; done
 	@for tool in luajit conftest "$(CT)"; do command -v "$$tool" >/dev/null || echo "make ci also needs $$tool"; done
 
+# Copy the agent skill to a user-scope skills folder. AGENT is claude (default), codex, agy, all or a list.
+# SKILL_DIR overrides AGENT with an explicit folder.
+.PHONY: install-skill
+install-skill:
+	@AGENT="$(AGENT)" SKILL_DIR="$(SKILL_DIR)" sh tools/install-skill.sh
+
 test-browser:
 	@set -e; for script in ux/browser quickstart/browser foundation/browser foundation/style foundation/settings foundation/tracker foundation/report foundation/decision; do \
 		node tests/$$script.cjs; \
