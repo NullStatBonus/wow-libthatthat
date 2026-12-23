@@ -32,7 +32,7 @@ ct.test("Ace settings survive minor 20 upgrade and a fresh login with the previo
         local copy=assert(lib.NewCopyWindow(gui))
         assert(copy.Show("quick","Old","old","Copy"))
         assert(copy.Close())
-        ctx.ok(gui:GetWidgetVersion("LTT"..math.min(14,ctx.ns.frozen).."Copy"))
+        ctx.ok(gui:GetWidgetVersion("LTT"..(ctx.ns.frozen>=19 and 19 or math.min(14,ctx.ns.frozen)).."Copy"))
     end
     local stale,provider
     if ctx.ns.frozen>=16 then
@@ -54,7 +54,8 @@ ct.test("Ace settings survive minor 20 upgrade and a fresh login with the previo
             shell.Close()
             return mounted
         end
-        ctx.ok(not mount(stale))
+        -- Copies share Profiles pages from minor 19. An earlier page does not mount.
+        ctx.eq(mount(stale),ctx.ns.frozen>=19)
         ctx.ok(mount(assert(active.NewProfilesPage(provider))))
     end
     if ctx.ns.frozen>=13 then
