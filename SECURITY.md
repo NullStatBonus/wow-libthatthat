@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest minor release of `LibThatThat-1.0` (currently `1.0.17`, LibStub minor `17`) is supported. Earlier minors are not patched in place; fixes ship in a new integer minor.
+Only the latest minor release of `LibThatThat-1.0` (currently `1.0.19`, LibStub minor `19`) is supported. Earlier minors are not patched in place; fixes ship in a new integer minor.
 
 ## Reporting a vulnerability
 

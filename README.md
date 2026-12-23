@@ -72,8 +72,8 @@ Supports native startup (default), `--preset ace3`, `--preset foundry`, or a zer
 Pin a reviewed commit and stage the embed into a fresh directory (add `--ace /path/to/Libs` if your addon loads Ace3 modules):
 
 ```sh
-git checkout v1.0.17
-PIN="$(git rev-parse v1.0.17^{commit})"
+git checkout v1.0.19
+PIN="$(git rev-parse v1.0.19^{commit})"
 python3 tools/embed.py build/embed --revision "$PIN"
 ```
 

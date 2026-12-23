@@ -1,6 +1,6 @@
 # Copyable Lua recipes
 
-Each recipe is one self-contained function for **LibThatThat-1.0 minor 17** (`v1.0.17`). Every function uses only WoW APIs, `ns`, `name` (addon name), and `L` (a locale table returning the key for unknown keys), uses `L["..."]` for visible text, and returns `nil, reason` when `ns.LTTProvider` or a constructor fails.
+Each recipe is one self-contained function for **LibThatThat-1.0 minor 19** (`v1.0.19`). Every function uses only WoW APIs, `ns`, `name` (addon name), and `L` (a locale table returning the key for unknown keys), uses `L["..."]` for visible text, and returns `nil, reason` when `ns.LTTProvider` or a constructor fails.
 
 ## Native settings window
 

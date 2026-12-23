@@ -25,7 +25,7 @@ Expect one choice per player task, the supporting evidence, callback and ownersh
 
 The browser mock and approval wait apply only to visual changes the owner has not already specified.
 
-1. Complete the [audit](player-tasks.md#audit-first). Check the [UX contract](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/docs/UX-CONTRACT.md) and [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50). Record findings and any unknowns.
+1. Complete the [audit](player-tasks.md#audit-first). Check the [UX contract](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.19/docs/UX-CONTRACT.md) and [#50](https://github.com/NullStatBonus/wow-libthatthat/issues/50). Record findings and any unknowns.
 2. After authorization to prototype, copy [review.html](../assets/review.html) outside the addon. From the installed skill use `cp .agents/skills/ltt-addon-quickstart/assets/review.html ./trail-review.html`. Keep the affected task, edit its sample data and handlers, and make every visible control work with fictional data. Simulate any write, transaction or protected action locally.
 3. Open `trail-review.html` in a browser by double-clicking it or running `open ./trail-review.html` on macOS. Try a click, Tab, Enter, Escape and typing in another field. Exercise success, empty, invalid, unavailable and cancelled states at widths 340, 580 and 940 and a short height. For example, choose Scan, advance from unknown to known counts and cancel. Check that the meter disappears.
 4. Ask the owner to approve the exact file revision, states and changes. Record explicit approval in the authorized issue or PR. **Wait before implementing visual changes.** Reopen material changes for review. This example and offline tests alone grant no approval.
@@ -34,15 +34,15 @@ The browser mock and approval wait apply only to visual changes the owner has no
 
 **Remember a preference per profile.** The generated Home page includes a working Show greeting toggle. Toggle it on, create a second profile, check that it starts off and switch back. Cancel Reset, reload, then verify the original preference. The default needs no service choice or handwritten profile code.
 
-Use Git, Python 3.9+, LuaJIT, a fresh working folder and [CheckThat 1.5.0](https://github.com/NullStatBonus/wow-checkthat/tree/806f51ec482719320e281de100aca0445d0fbcfd) with its Python environment and both UI sources prepared. See [the pinned CI setup](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/.github/workflows/verify.yml) for exact sources, Ace modules, licenses and `CT_UI_SOURCE_ERA` / `CT_UI_SOURCE_FOREVER`. The commands use a POSIX shell. Set absolute paths, including the executable in `CT`. No development tools ship to players.
+Use Git, Python 3.9+, LuaJIT, a fresh working folder and [CheckThat 1.5.0](https://github.com/NullStatBonus/wow-checkthat/tree/806f51ec482719320e281de100aca0445d0fbcfd) with its Python environment and both UI sources prepared. See [the pinned CI setup](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.19/.github/workflows/verify.yml) for exact sources, Ace modules, licenses and `CT_UI_SOURCE_ERA` / `CT_UI_SOURCE_FOREVER`. The commands use a POSIX shell. Set absolute paths, including the executable in `CT`. No development tools ship to players.
 
-Use an isolated checkout of the approved 1.0.17 build or its verified successor. Pin the full reviewed commit. The starter defaults to native startup and fetches only checksum-pinned archives. Set `LTT` and `CT` to absolute paths. Start in a blank workspace. Stop if a command fails.
+Use an isolated checkout of the approved 1.0.19 build or its verified successor. Pin the full reviewed commit. The starter defaults to native startup and fetches only checksum-pinned archives. Set `LTT` and `CT` to absolute paths. Start in a blank workspace. Stop if a command fails.
 
 ```sh
 LTT=/absolute/path/to/reviewed/wow-libthatthat
 CT=/absolute/path/to/ct
-git -C "$LTT" checkout v1.0.17
-PIN="$(git -C "$LTT" rev-parse v1.0.17^{commit})"
+git -C "$LTT" checkout v1.0.19
+PIN="$(git -C "$LTT" rev-parse v1.0.19^{commit})"
 test "$(git -C "$LTT" rev-parse HEAD)" = "$PIN" || exit 1
 OUT="$PWD/TrailKitProject"
 python3 "$LTT/tools/starter.py" TrailKit "$OUT" --revision "$PIN"
@@ -84,7 +84,7 @@ Locales.lua
 Main.lua
 ```
 
-Preserve the host's single LibStub, Ace3 modules, licenses, localized strings, both manifests, version pins, diagnostics, profile handlers and data. Verify the actual packaged addon with `tools/inventory.py`. Try it alone and with older and newer providers in both load orders. See [embedding and inventory](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/docs/TOOLING.md) and [load order](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.17/docs/INTEGRATION.md) for extra options.
+Preserve the host's single LibStub, Ace3 modules, licenses, localized strings, both manifests, version pins, diagnostics, profile handlers and data. Verify the actual packaged addon with `tools/inventory.py`. Try it alone and with older and newer providers in both load orders. See [embedding and inventory](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.19/docs/TOOLING.md) and [load order](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.19/docs/INTEGRATION.md) for extra options.
 
 ## Temporary tracker
 

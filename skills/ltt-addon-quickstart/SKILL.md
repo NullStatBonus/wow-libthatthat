@@ -5,7 +5,7 @@ description: Build, integrate, audit or recommend LibThatThat (LTT) widgets for 
 
 # LibThatThat quickstart
 
-Follow these steps in order. All guides target **LibThatThat-1.0 minor 17 (`v1.0.17`)**.
+Follow these steps in order. All guides target **LibThatThat-1.0 minor 19 (`v1.0.19`)**.
 
 1. **Pick the task.** Read [player-tasks.md](references/player-tasks.md) to match each player goal to the smallest public widget and audit an existing addon before changing it.
 2. **Copy a recipe.** Start from [recipes.md](references/recipes.md) for settings, confirmations, custom form widgets, trackers, themed panels, or themed windows, or generate a full project with [first-addon.md](references/first-addon.md).
