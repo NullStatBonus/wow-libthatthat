@@ -95,8 +95,8 @@
     "symptom": "was replaced"
   },
   "following.stale/emptied": {
-    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 20)\nif not lib then return end\n",
-    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 20)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
+    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 21)\nif not lib then return end\n",
+    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 21)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
     "symptom": "levels above"
   },
   "front.click": {
