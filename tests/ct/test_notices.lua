@@ -84,7 +84,7 @@ test("order is level, then fair between sources",function(ctx,_,source,take)
     send(a,"high","high")
     ctx.advance(.1)
     ctx.eq(take(),"waited high")
-    ctx.advance(5.8)
+    ctx.advance(2.9)
     ctx.eq(take(),"expired A1, expired B1, expired A2, shown high, shown low")
 end)
 
@@ -203,7 +203,7 @@ test("a notice that returns does not push another out",function(ctx,_,source,tak
     send(a,"back","emergency",{key=1})
     ctx.advance(.1)
     ctx.eq(take(),"updated back")
-    ctx.advance(5.8)
+    ctx.advance(2.9)
     ctx.eq(take(),"expired n1, expired n2, expired n3")
 end)
 
@@ -724,11 +724,11 @@ settled("more urgent notices stay longer, and the fade comes on top",function(ct
         ctx.ok(left>before,level.." does not stay longer than the level below")
         before=left
         local row=lib.notices.root.places.shared.rows[1]
-        ctx.advance(left-.85)
+        ctx.advance(left-.45)
         ctx.eq(row:GetAlpha(),1,level.." fades while it is still being read")
-        ctx.advance(.45)
+        ctx.advance(.25)
         ctx.ok(row:GetAlpha()>.3 and row:GetAlpha()<.7)
-        ctx.advance(.45)
+        ctx.advance(.25)
         ctx.eq(shows(lib,"shared"),"")
     end
     send(a,"mine","low",{duration=2})

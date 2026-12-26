@@ -48,7 +48,7 @@
 
 ## 7. Mockup approval and author docs
 - [ ] 7.1 Present the interactive mockup and live `LTTNoticesDemo` (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
-- [ ] 7.2 Confirm starting reading times (`very_low` 3s, `low` 4s, `normal` 5s, `high` 7s, `emergency` 10s, `duration` capped at 15s), 0.8s fade-out, queue limit and side bar roles with the owner.
+- [ ] 7.2 Confirm starting reading times (`very_low` 1.5s, `low` 2s, `normal` 2.5s, `high` 3.5s, `emergency` 5s, `duration` capped at 15s), 0.4s fade-out, queue limit and side bar roles with the owner.
 - [ ] 7.3 Update `skills/ltt-addon-quickstart` and addon author docs to cover joining the bus and falling back on older LTT copies.
 - [ ] 7.4 Run `make pair`, live `!LTTLatest` + `LTTPrior` verification on both clients and `make test-compat`.
 

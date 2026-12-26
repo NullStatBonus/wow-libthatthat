@@ -87,8 +87,8 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 
 ### Timing and layout
 
-- **Reading time**: Default reading time depends on urgency: `very_low` 3 seconds, `low` 4, `normal` 5, `high` 7, and `emergency` 10. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
-- **Fade-out**: After the reading time, every notice fades out for 0.8 seconds. The fade is added to the reading time and never shortens it.
+- **Reading time**: Default reading time depends on urgency: `very_low` 1.5 seconds, `low` 2, `normal` 2.5, `high` 3.5, and `emergency` 5. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
+- **Fade-out**: After the reading time, every notice fades out for 0.4 seconds. The fade is added to the reading time and never shortens it.
 - **Repeats**: A repeat does not change the remaining time.
 - **Rows**: `saved.notices.shared.rows`, and `rows` in a display entry, is a whole number from 1 to 20 for how many notices show at once. The default is 3, a display without `rows` uses the shared value, and LTT shows fewer when the screen has no room. A detached addon still shows one.
 - **Placement and growth**: The saved place marks the first notice. More notices grow down from it, or up when it is in the lower half of the screen, and the stack moves only as far as needed to stay on the screen.
@@ -299,4 +299,4 @@ The owner decided on 2026-12-26 that `!LTTLatest` and `LTTPrior` always stay cle
 
 ## Open points
 
-- **Starting durations and queue limit**: Confirm starting reading times (`very_low` 3 seconds, `low` 4, `normal` 5, `high` 7, `emergency` 10, `duration` capped at 15), 0.8-second fade-out added after reading time, and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.
+- **Starting durations and queue limit**: Confirm starting reading times (`very_low` 1.5 seconds, `low` 2, `normal` 2.5, `high` 3.5, `emergency` 5, `duration` capped at 15), 0.4-second fade-out added after reading time, and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.

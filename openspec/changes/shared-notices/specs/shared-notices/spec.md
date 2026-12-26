@@ -58,11 +58,11 @@ The bus SHALL support five urgency levels in ascending order: `very_low`, `low`,
 - **THEN** LTT keeps the notice at `low` and records `urgency = "low"` and `requested = "low"`
 
 ### Requirement: Reading time and fade-out
-Default reading time SHALL depend on urgency: `very_low` 3 seconds, `low` 4, `normal` 5, `high` 7 and `emergency` 10 (starting values for owner testing). An addon MAY pass `duration`, capped at 15 seconds. After reading time, every notice SHALL fade out for 0.8 seconds; the fade SHALL add to reading time and never shorten it. A repeat SHALL NOT change the remaining time.
+Default reading time SHALL depend on urgency: `very_low` 1.5 seconds, `low` 2, `normal` 2.5, `high` 3.5 and `emergency` 5 (starting values for owner testing). An addon MAY pass `duration`, capped at 15 seconds. After reading time, every notice SHALL fade out for 0.4 seconds; the fade SHALL add to reading time and never shorten it. A repeat SHALL NOT change the remaining time.
 
 #### Scenario: Apply urgency reading time, duration cap and additive fade
 - **WHEN** notices are sent at each urgency without `duration` and another notice passes `duration = 25`
-- **THEN** default reading times are 3, 4, 5, 7 and 10 seconds, the explicit `duration` caps at 15 seconds, and each notice fades out for 0.8 seconds after its full reading time
+- **THEN** default reading times are 1.5, 2, 2.5, 3.5 and 5 seconds, the explicit `duration` caps at 15 seconds, and each notice fades out for 0.4 seconds after its full reading time
 
 #### Scenario: Keep remaining time on a keyed repeat
 - **WHEN** an active keyed notice receives a repeat while shown or waiting

@@ -432,7 +432,7 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     send(a,"fire","emergency")
     ctx.advance(.1)
     ctx.eq(take(),"shown fire, waited a1, waited b1")
-    ctx.advance(4) -- a2 and a3 keep the second they had used
+    ctx.advance(1.3) -- a2 and a3 keep the second they had used
     ctx.eq(take(),"expired a2, expired a3, shown b1")
     ctx.advance(.1)
     a.Release();b.Release()
