@@ -2928,6 +2928,16 @@ local function forgetWindow(f)
     if #windows<2 and windows.clicks then windows.clicks:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
 end
 
+-- The highest level that a frame and its visible children draw on.
+local function topLevel(f)
+    local level=f:GetFrameLevel()
+    for _,child in ipairs({f:GetChildren()}) do
+        if not (child.IsForbidden and child:IsForbidden()) and child:IsVisible() and child:GetFrameStrata()==f:GetFrameStrata() then
+            level=math.max(level,topLevel(child))
+        end
+    end
+    return level
+end
 local function raiseWindow(f)
     if not f:IsVisible() or windows[#windows]==f then return end
     clearFocus()
@@ -2937,21 +2947,25 @@ local function raiseWindow(f)
     forgetWindow(f)
     windows[#windows+1]=f
     f:Raise()
-    -- Move only this window. Lowering the others would put them under any
-    -- other addon on the same layer. Start again before the client's limit.
-    local need=1
-    for i=1,#windows-1 do need=math.max(need,windows[i]:GetFrameLevel()+32) end
-    if need>5000 then
-        -- Stay above every other addon on this layer.
-        local ours,level={},1
-        for _,w in ipairs(windows) do ours[w]=true end
-        for _,w in ipairs({UIParent:GetChildren()}) do
-            if not ours[w] and not (w.IsForbidden and w:IsForbidden()) and w:IsVisible()
-                and w:GetFrameStrata()==f:GetFrameStrata() then level=math.max(level,w:GetFrameLevel()+1) end
+    -- This window goes above every other addon on its layer. The others keep
+    -- their order against those addons. Use the lowest levels that do this,
+    -- so they do not grow each time the player switches windows.
+    local ours,others,layer={},{},f:GetFrameStrata()
+    for _,w in ipairs(windows) do ours[w]=true end
+    for _,w in ipairs({UIParent:GetChildren()}) do
+        if not ours[w] and not (w.IsForbidden and w:IsForbidden()) and w:IsVisible() and w:GetFrameStrata()==layer then
+            others[#others+1]={w:GetFrameLevel(),topLevel(w)}
         end
-        level=math.min(level,9900-32*#windows) -- the client stops at 10000
-        for i,w in ipairs(windows) do w:SetFrameLevel(level+(i-1)*32) end
-    elseif f:GetFrameLevel()<need then f:SetFrameLevel(need) end
+    end
+    local level=-31
+    for i,w in ipairs(windows) do
+        level=level+32
+        for _,other in ipairs(others) do
+            if w==f or other[1]<=w:GetFrameLevel() then level=math.max(level,other[2]+1) end
+        end
+        level=math.min(level,9900-32*(#windows-i)) -- the client stops at 10000
+        w:SetFrameLevel(level)
+    end
     if #windows==2 then
         if not windows.clicks then
             windows.clicks=CreateFrame("Frame")

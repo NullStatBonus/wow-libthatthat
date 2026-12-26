@@ -39,7 +39,6 @@ ct.test("stacking/ Opening a second window does not drop the first one below ano
     local other=foreign(200,"DIALOG")
     a.frame:SetFrameLevel(300)
     local b=open("B")
-    ctx.eq(a.frame:GetFrameLevel(),300,"the first window moved")
     ctx.ok(a.frame:GetFrameLevel()>other:GetFrameLevel())
     ctx.ok(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
     local below
@@ -48,10 +47,17 @@ ct.test("stacking/ Opening a second window does not drop the first one below ano
         below=below or math.min(a.frame:GetFrameLevel(),b.frame:GetFrameLevel())<=other:GetFrameLevel()
     end
     ctx.ok(not below,"a window dropped below another addon")
+    ctx.ok(b.frame:GetFrameLevel()<300,"levels grow when the player switches windows")
     other:SetFrameLevel(4500)
     a.frame:SetFrameLevel(4990)
     b.frame:Hide(); b.frame:Show()
     ctx.ok(math.min(a.frame:GetFrameLevel(),b.frame:GetFrameLevel())>4500,"a high addon covers the windows")
+    -- An addon over a background window stays over it, with all of its parts under the raised one.
+    local part=CreateFrame("Frame",nil,other)
+    other:SetFrameLevel(6000)
+    part:SetFrameLevel(6050)
+    b.frame:Hide(); b.frame:Show()
+    ctx.ok(a.frame:GetFrameLevel()<6000 and b.frame:GetFrameLevel()>6050,"the order against another addon changed")
     ctx.ok(b.frame:GetFrameLevel()<9000,"levels grow without a limit")
     ctx.ok(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
 end)

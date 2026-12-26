@@ -298,9 +298,11 @@ case("stale",19,function(old,upgrade)
     local before={}
     for k,v in pairs(lib) do before[k]=v end
     for _,load in ipairs({ns.loadOlder,function() ns.load(minor) end}) do
+        local open=#lib.windows
         load()
         local same,now=LibStub("LibThatThat-1.0")
         assert(same==lib and now==minor,"an older copy took over")
+        assert(#lib.windows==open,"the open windows were forgotten")
         for k,v in pairs(lib) do assert(before[k]==v,k.." was replaced") end
         for k in pairs(before) do assert(lib[k]~=nil,k.." was removed") end
         local b=window(lib)
