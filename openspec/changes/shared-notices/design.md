@@ -87,7 +87,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 
 ### Timing and layout
 
-- **Reading time**: Default reading time depends on urgency: `very_low` 1.8 seconds, `low` 2.32, `normal` 2.8, `high` 3.78, and `emergency` 5.2. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
+- **Reading time**: Default reading time depends on urgency: `very_low` 1.8 seconds, `low` 2.3, `normal` 2.75, `high` 3.15, and `emergency` 3.5. Each level adds less time than the level before it. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
 - **Fade-out**: After the reading time, every notice fades out for 0.4 seconds. The fade is added to the reading time and never shortens it.
 - **Repeats**: A repeat does not change the remaining time.
 - **Rows**: `saved.notices.shared.rows`, and `rows` in a display entry, is a whole number from 1 to 20 for how many notices show at once. The default is 3, a display without `rows` uses the shared value, and LTT shows fewer when the screen has no room. A detached addon still shows one.
@@ -299,4 +299,4 @@ The owner decided on 2026-12-26 that `!LTTLatest` and `LTTPrior` always stay cle
 
 ## Open points
 
-- **Starting durations and queue limit**: Confirm starting reading times (`very_low` 1.8 seconds, `low` 2.32, `normal` 2.8, `high` 3.78, `emergency` 5.2, `duration` capped at 15), 0.4-second fade-out added after reading time, and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.
+- **Starting durations and queue limit**: Confirm starting reading times (`very_low` 1.8 seconds, `low` 2.3, `normal` 2.75, `high` 3.15, `emergency` 3.5, `duration` capped at 15), 0.4-second fade-out added after reading time, and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.

@@ -117,7 +117,7 @@ local function items()
     local list={
         {heading="Send one notice"},{actions=one},
         {description="In a fight, Very low and Low wait until it ends."},
-        {description="Seconds to read: Very low 1.8, Low 2.32, Normal 2.8, High 3.78, Emergency 5.2. Each then fades for 0.4 seconds."},
+        {description="Seconds to read: Very low 1.8, Low 2.3, Normal 2.75, High 3.15, Emergency 3.5. Each then fades for 0.4 seconds."},
         {heading="Where and how many"},
         {title="How many show at once",kind="range",min=1,max=20,step=1,exact=true,get=function() return chosen("rows",3) end,
             set=function(v) look({rows=v}) end},

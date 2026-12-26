@@ -716,12 +716,16 @@ end)
 
 settled("more urgent notices stay longer, and the fade comes on top",function(ctx,lib,source)
     local a=source("A")
-    local before=0
+    local before,step=0,math.huge
     for _,level in ipairs({"very_low","low","normal","high","emergency"}) do
         send(a,level,level)
         ctx.advance(.01)
         local left=lib.notices.shown.shared[1].left
         ctx.ok(left>before,level.." does not stay longer than the level below")
+        if before>0 then
+            ctx.ok(left-before<step-.001,level.." adds as much time as the level below did")
+            step=left-before
+        end
         before=left
         local row=lib.notices.root.places.shared.rows[1]
         ctx.advance(left-.45)
