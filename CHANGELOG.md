@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.21 (minor 21)
+
+- Changed: **Panels** on the screen come to the front when they open or when players click them.
+- Fixed: **Panels, side windows, and tutorial tips** stay in one piece beside other addons. Before, art from another addon could show through them.
+- Fixed: **Open windows** stay above other addons when a second LTT window opens. Before, the first window dropped behind them.
+
 ## 1.0.20 (minor 20)
 
 - New: **[Addon styles](skills/ltt-addon-quickstart/references/styling.md#give-your-addon-its-own-look)** let an addon set colors, fonts, and textures for its own windows, popups, panels, and controls.
