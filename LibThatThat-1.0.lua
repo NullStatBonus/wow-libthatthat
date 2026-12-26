@@ -10274,7 +10274,9 @@ end
     end
     local function writable(h)
         if not h.live then return nil,"released" end
-        if newerSaved(h) then return nil,newerSaved(h) end
+        local why=newerSaved(h)
+        if why=="version" then return nil,"version" end
+        if why then return nil,"protected" end
         return true
     end
     function impl.Change(h,kind,id,values)

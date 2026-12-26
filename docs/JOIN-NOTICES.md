@@ -96,7 +96,7 @@ end
 Add one button in your addon's options that opens the shared **Shared notices** window:
 
 ```lua
-{
+local noticeSettings = {
     actions = {
         {
             title = "Shared notices",
