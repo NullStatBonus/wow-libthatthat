@@ -9472,7 +9472,7 @@ do
     local impl={}
     -- Seconds to read a notice. The fade comes after them.
     -- Each step up adds a little less: .5, .45, .4, .35.
-    local times={very_low=1.8,low=2.3,normal=2.75,high=3.15,emergency=3.5}
+    local times={very_low=2,low=2.5,normal=2.95,high=3.35,emergency=3.7}
     local fade=.4
     bus.dirty=true -- something changed since the last drawing
     local order={"very_low","low","normal","high","emergency"}
@@ -9749,7 +9749,9 @@ do
         local extra,first=(#sorted-1)*64,0
         if top and bottom and #sorted>0 then
             local height=UIParent:GetHeight()/p:GetScale()
-            if (top+bottom)/2<height/2 then first=extra+math.min(0,height-top-extra)
+            -- The player's choice, or away from the nearer screen edge.
+            local grow=look(place,"grow",function(v) return v=="up" or v=="down" end)
+            if grow=="up" or not grow and (top+bottom)/2<height/2 then first=extra+math.min(0,height-top-extra)
             else first=math.max(0,extra-bottom) end
         end
         for i,e in ipairs(sorted) do

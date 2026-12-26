@@ -58,11 +58,11 @@ The bus SHALL support five urgency levels in ascending order: `very_low`, `low`,
 - **THEN** LTT keeps the notice at `low` and records `urgency = "low"` and `requested = "low"`
 
 ### Requirement: Reading time and fade-out
-Default reading time SHALL depend on urgency: `very_low` 1.8 seconds, `low` 2.3, `normal` 2.75, `high` 3.15 and `emergency` 3.5 (starting values for owner testing). An addon MAY pass `duration`, capped at 15 seconds. After reading time, every notice SHALL fade out for 0.4 seconds; the fade SHALL add to reading time and never shorten it. A repeat SHALL NOT change the remaining time.
+Default reading time SHALL depend on urgency: `very_low` 2 seconds, `low` 2.5, `normal` 2.95, `high` 3.35 and `emergency` 3.7 (starting values for owner testing). An addon MAY pass `duration`, capped at 15 seconds. After reading time, every notice SHALL fade out for 0.4 seconds; the fade SHALL add to reading time and never shorten it. A repeat SHALL NOT change the remaining time.
 
 #### Scenario: Apply urgency reading time, duration cap and additive fade
 - **WHEN** notices are sent at each urgency without `duration` and another notice passes `duration = 25`
-- **THEN** default reading times are 1.8, 2.3, 2.75, 3.15 and 3.5 seconds, the explicit `duration` caps at 15 seconds, and each notice fades out for 0.4 seconds after its full reading time
+- **THEN** default reading times are 2, 2.5, 2.95, 3.35 and 3.7 seconds, the explicit `duration` caps at 15 seconds, and each notice fades out for 0.4 seconds after its full reading time
 
 #### Scenario: Keep remaining time on a keyed repeat
 - **WHEN** an active keyed notice receives a repeat while shown or waiting
@@ -212,11 +212,11 @@ A side bar SHALL show urgency by both color and thickness, and `emergency` SHALL
 - **THEN** each notice shows its urgency through side bar color and thickness, `emergency` adds a full border, and every new visual token uses a role in `docs/design-contract.json`
 
 ### Requirement: Separate display storage and look
-`shared.displays` SHALL store caller-chosen stable string display IDs with `{title, point, x, y, rows, scale, opacity, color}`. A display SHALL use the shared `rows`, `scale`, `opacity` and `color` unless it has its own. A separate display (`"display:<display id>"`) SHALL show up to its configured `rows` (1 to 20, default 3 via `shared.rows`, fewer when the screen has no room).
+`shared.displays` SHALL store caller-chosen stable string display IDs with `{title, point, x, y, rows, grow, scale, opacity, color}`. A display SHALL use the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own. A separate display (`"display:<display id>"`) SHALL show up to its configured `rows` (1 to 20, default 3 via `shared.rows`, fewer when the screen has no room).
 
 #### Scenario: Route a category to a separate display and inherit shared look
-- **WHEN** a category points to display `"raid"` with its own `scale` and no `rows` or `color`, and a joined source sends a notice in that category
-- **THEN** the notice renders in `"display:raid"` using `"raid"`'s `scale` and the shared `rows`, `opacity` and `color`
+- **WHEN** a category points to display `"raid"` with its own `scale` and no `rows`, `grow` or `color`, and a joined source sends a notice in that category
+- **THEN** the notice renders in `"display:raid"` using `"raid"`'s `scale` and the shared `rows`, `grow`, `opacity` and `color`
 
 ### Requirement: Missing display fallback
 A missing display SHALL fall back to the shared stack.
@@ -247,11 +247,15 @@ Every joined source SHALL use its category's saved display when one exists, or t
 - **THEN** the shared stack and the display without `rows` show up to 5 notices (fewer when the screen has no room), the 2-row display shows up to 2, and the detached source shows one at a time
 
 ### Requirement: Stack placement and growth direction
-The saved place SHALL mark the first notice. Additional notices SHALL grow downward from the first notice, or upward when the saved place is in the lower half of the screen. The stack SHALL move only as far as needed to stay on the screen.
+The saved place SHALL mark the first notice. `saved.notices.shared.grow` and display `grow` SHALL accept `"up"` or `"down"` for the direction in which more notices stack from the first one; a display without `grow` SHALL use the shared value. Without `grow`, or with any other value, the stack SHALL grow up in the lower half of the screen and down in the upper half. The stack SHALL move only as far as needed to stay on the screen.
 
 #### Scenario: Grow down from upper half, up from lower half, and clamp minimally
 - **WHEN** a stack's saved place is in the upper half of the screen, later moved to the lower half, or placed near a screen edge
 - **THEN** the saved place marks the first notice, additional notices grow down in the upper half and up in the lower half, and the stack moves only as far as needed to stay on screen
+
+#### Scenario: Override growth direction with grow and fall back on other values
+- **WHEN** `shared.grow` is `"up"` for a stack in the upper half, a separate display sets `grow = "down"`, another omits `grow`, and later `shared.grow` is set to an unknown value
+- **THEN** the shared stack and the display without `grow` stack upward, the display with `"down"` stacks downward, the unknown `shared.grow` falls back to screen-half growth, and each stack moves only as far as needed to stay on screen
 
 ### Requirement: Detaching, moving and rejoining places
 The player SHALL be able to detach, move via a separate preview frame, reset and rejoin a source by button, by dropping it on the stack, or for all sources at once. A rejoined source SHALL remember its detached place. An addon that the player detached SHALL keep its own place even when its category changes. Combat SHALL cancel a move without saving. Saved custom places SHALL be kept even when two detached sources overlap.
@@ -333,7 +337,7 @@ A player change SHALL create a new stamp with `changed` never below the winning 
 - **THEN** LTT creates a new stamp with rising `revision` and `changed` not below the winning value, saves the chosen position, and writes it to both sources
 
 ### Requirement: Saved table boundaries and schema safety
-Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write only under `saved.notices` (`version` staying `1`, `shared` including `rows`, `displays` and `categories`, and `scopes` including `category`). LTT SHALL keep unknown fields, stop writing to a source's table after `Release`, and never overwrite a newer `version` (using defaults for the session and writing nothing instead).
+Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write only under `saved.notices` (`version` staying `1`, `shared` including `rows`, `grow`, `displays` and `categories`, and `scopes` including `category`). LTT SHALL keep unknown fields, stop writing to a source's table after `Release`, and never overwrite a newer `version` (using defaults for the session and writing nothing instead).
 
 #### Scenario: Preserve a newer schema version
 - **WHEN** an addon registers with `saved.notices.version` higher than the loaded LTT supports

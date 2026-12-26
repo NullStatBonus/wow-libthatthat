@@ -774,3 +774,25 @@ settled("the first notice stays where the player put it when more arrive",functi
         ctx.advance(.1)
     end
 end)
+
+settled("the player chooses if the stack grows up or down",function(ctx,lib,source)
+    local stamp=0
+    for _,case in ipairs({{"TOP",-300,"up",1},{"TOP",-300,"down",-1},{"TOP",-300,"auto",-1},{"BOTTOM",300,"up",1},
+            {"BOTTOM",300,"down",-1},{"BOTTOM",300,nil,1},{"TOP",0,"up",0},{"BOTTOM",0,"down",0}}) do
+        stamp=stamp+1
+        local a=source("A"..stamp,{saved=shared(stamp,{point=case[1],x=0,y=case[2],grow=case[3]})})
+        send(a,"one")
+        ctx.advance(.1)
+        local rows=lib.notices.root.places.shared.rows
+        local top=rows[1]:GetTop()
+        send(a,"two")
+        ctx.advance(.1)
+        local high,low=rows[1]:GetTop(),rows[2]:GetTop()
+        -- At a screen edge the stack must turn back to stay visible.
+        local up=case[4]==1 or case[4]==0 and case[2]==0 and case[1]=="BOTTOM"
+        ctx.ok(math.abs((up and low or high)-top)<.01,stamp.." moved the first notice")
+        ctx.ok(high<=UIParent:GetTop()+.01 and rows[2]:GetBottom()>=-.01,stamp.." left the screen")
+        a.Cancel()
+        ctx.advance(.1)
+    end
+end)

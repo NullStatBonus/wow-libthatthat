@@ -117,11 +117,13 @@ local function items()
     local list={
         {heading="Send one notice"},{actions=one},
         {description="In a fight, Very low and Low wait until it ends."},
-        {description="Seconds to read: Very low 1.8, Low 2.3, Normal 2.75, High 3.15, Emergency 3.5. Each then fades for 0.4 seconds."},
+        {description="Seconds to read: Very low 2, Low 2.5, Normal 2.95, High 3.35, Emergency 3.7. Each then fades for 0.4 seconds."},
         {heading="Where and how many"},
         {title="How many show at once",kind="range",min=1,max=20,step=1,exact=true,get=function() return chosen("rows",3) end,
             set=function(v) look({rows=v}) end},
         {description=("Your screen has room for %d."):format(math.min(20,math.floor((UIParent:GetHeight()+8)/64)))},
+        {title="More notices go",kind="choice",choices={{id="auto",title="Up or down, by position"},{id="up",title="Up"},{id="down",title="Down"}},
+            get=function() return chosen("grow","auto") end,set=function(v) look({grow=v}) end},
         {title="Show the box to drag",kind="check",get=function() return box~=nil and box:IsShown() end,set=moving},
         {actions={{title="Back to the top center",run=function()
             look({point="TOP",x=0,y=-140})

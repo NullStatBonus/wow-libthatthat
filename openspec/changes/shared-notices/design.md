@@ -87,11 +87,11 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 
 ### Timing and layout
 
-- **Reading time**: Default reading time depends on urgency: `very_low` 1.8 seconds, `low` 2.3, `normal` 2.75, `high` 3.15, and `emergency` 3.5. Each level adds less time than the level before it. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
+- **Reading time**: Default reading time depends on urgency: `very_low` 2 seconds, `low` 2.5, `normal` 2.95, `high` 3.35, and `emergency` 3.7. Each level adds less time than the level before it. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
 - **Fade-out**: After the reading time, every notice fades out for 0.4 seconds. The fade is added to the reading time and never shortens it.
 - **Repeats**: A repeat does not change the remaining time.
 - **Rows**: `saved.notices.shared.rows`, and `rows` in a display entry, is a whole number from 1 to 20 for how many notices show at once. The default is 3, a display without `rows` uses the shared value, and LTT shows fewer when the screen has no room. A detached addon still shows one.
-- **Placement and growth**: The saved place marks the first notice. More notices grow down from it, or up when it is in the lower half of the screen, and the stack moves only as far as needed to stay on the screen.
+- **Placement and growth**: The saved place marks the first notice. `saved.notices.shared.grow`, and `grow` in a display entry, can be `"up"` or `"down"` for the direction in which more notices stack from the first one. A display without `grow` uses the shared value. Without it, or with any other value, the stack grows up in the lower half of the screen and down in the upper half. The stack still moves only as far as needed to stay on the screen.
 
 ### Sound
 
@@ -145,7 +145,7 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 - `fields` holds the whole entry. A known field left out is cleared. Unknown saved fields are kept. Callers start from `Get()`.
 - The caller chooses `displayId`, a stable string.
 - A new display without a place starts clear of the other displays where the screen has room.
-- A display uses the shared `rows`, `scale`, `opacity` and `color` unless it has its own.
+- A display uses the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own.
 - `changed()` runs on the next update after any settings change.
 - When a newer library wrote the settings, `readOnly` is `true` and every change returns `nil, "version"`.
 - `Move` returns `true`, or `nil` with `"combat"`, `"display"`, `"busy"` or `"version"`.
@@ -183,8 +183,8 @@ Each addon passes an account-wide `saved` table. All settings are account-wide, 
 saved.notices = {
   version = 1,
   shared = {
-    point, x, y, rows, scale, opacity, color, changed, revision, writer,
-    displays = {[displayId] = {title, point, x, y, rows, scale, opacity, color}},
+    point, x, y, rows, grow, scale, opacity, color, changed, revision, writer,
+    displays = {[displayId] = {title, point, x, y, rows, grow, scale, opacity, color}},
     categories = {[category] = {display, muted, maximum}},
   },
   scopes = {[scope] = {own = {point, x, y}, detached, locked, maximum, muted, category, migrated}},
@@ -201,7 +201,7 @@ Rules:
 - `revision` is one more than the highest `revision` seen. `writer` is the source `id`.
 - LTT compares copies on every registration, including late ones, and deep-copies the whole winning `shared` table (keeping its stamp) to every registered source. It never merges `shared` tables, so a removed display cannot return from an old copy.
 - A player change creates a new stamp where `changed` never goes below the winning value, and writes to every registered source at once.
-- A display uses the shared `rows`, `scale`, `opacity` and `color` unless it has its own.
+- A display uses the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own.
 - `Release` stops writes to that source's table.
 - LTT keeps unknown fields and never writes over a newer `version`.
 - LTT saves the place the player chose, never the place after fitting it to the screen.
@@ -299,4 +299,4 @@ The owner decided on 2026-12-26 that `!LTTLatest` and `LTTPrior` always stay cle
 
 ## Open points
 
-- **Starting durations and queue limit**: Confirm starting reading times (`very_low` 1.8 seconds, `low` 2.3, `normal` 2.75, `high` 3.15, `emergency` 3.5, `duration` capped at 15), 0.4-second fade-out added after reading time, and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.
+- **Starting durations and queue limit**: Confirm starting reading times (`very_low` 2 seconds, `low` 2.5, `normal` 2.95, `high` 3.35, `emergency` 3.7, `duration` capped at 15), 0.4-second fade-out added after reading time, and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.

@@ -407,7 +407,7 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     local sounds=0
     PlaySound=function() sounds=sounds+1 end
     local function send(source,title,urgency)
-        return source.Send({type="t",title=title,urgency=urgency,sound={id=1}})
+        return source.Send({type="t",title=title,urgency=urgency,duration=2,sound={id=1}})
     end
     old.notices.settings=nil
     local split={notices={version=1,shared={changed=1,revision=1,writer="A",displays={mid={}},categories={combat={display="mid"}}}}}
