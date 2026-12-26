@@ -215,7 +215,13 @@ case("notices",21,function(old,upgrade)
     source.Cancel("two")
     events={}
     local left,newest=entry.left,bus.nextNotice
+    -- Put the player's own settings back before anything else can read these.
+    local settings,mark=bus.settings,{displays={}}
+    bus.settings=mark
     local newer=upgrade()
+    local kept=bus.settings==mark
+    bus.settings=settings
+    assert(kept,"the notice settings were lost")
     assert(newer.notices==bus,"the notice bus was replaced")
     local function late()
         local count=0

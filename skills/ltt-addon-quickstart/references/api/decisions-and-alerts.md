@@ -53,26 +53,29 @@ Manages a timed queue of toasts on top of `NewToastStack` with entry glide, fade
 ## `RegisterNotices(id, options)`
 *Since minor 21*
 
-Registers a notice source on the shared notice bus with a unique, stable string `id` (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. A notice with `sound` plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
+Registers a notice source on the shared notice bus with a unique, stable string `id` (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. By default every category shows in the one shared stack. Saved player settings can give a category its own display, mute it, or set its maximum level; there is no public call to change those settings yet. A notice with `sound` plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
 
 - **Options (`options`)** (unknown keys are ignored):
   - `title` (`string`, required): Display name for the source.
   - `saved` (`table`, required): The addon's account-wide saved table.
   - `icon` (`string` | `number`, default `nil`): Optional source icon path or file ID.
   - `scope` (`string`, default `"default"`): Active scope name for this source.
+  - `category` (`string`, default `"other"`): Optional default category for this source. Known categories: `"combat"`, `"group"`, `"loot"`, `"money"`, `"quests"`, `"world"`, `"skills"`, `"supplies"`, `"addons"`, `"other"`. Missing means `"other"`. An unknown name is kept in the record and never rejected.
   - `valid` (`function(record)`, default `nil`): Called after combat before a held notice shows or returns. Return `true` to keep it. A protected answer counts as no. If `valid` sends newer content for the same key, LTT keeps the newer content.
-  - `notify` (`function(event, record)`, default `nil`): Receives events for this source (`"shown"`, `"updated"`, `"waited"`, `"skipped"`, `"muted"`, `"cancelled"`, or `"expired"`). Everyone hears the same batch of events in one update. Events caused by a callback go out on the next update.
+  - `notify` (`function(event, record)`, default `nil`): Receives events for this source (`"shown"`, `"updated"`, `"waited"`, `"skipped"`, `"muted"`, `"cancelled"`, or `"expired"`). Each `record` includes `category`, `origin` (id), and `originTitle`; `source` stays the addon that called `Send`. Everyone hears the same batch of events in one update. Events caused by a callback go out on the next update.
 - **Notice (`Send(notice)`)** (unknown keys are ignored):
   - `type` (`string`, required): Stable, untranslated notice kind. A keyed repeat with a different `type` returns `nil, "type"`.
   - `title` (`string`, required): Notice title.
   - `key` (`string` | `number`, default `nil`): Updates an active notice in place instead of adding a new one.
   - `detail` (`string`, default `nil`): Optional detail text.
   - `image` (`string` | `number`, default `nil`): Optional image path or file ID.
+  - `category` (`string`, default source `category` or `"other"`): Optional category override for this notice. Missing means the source default (or `"other"`). An unknown name is kept in the record and never rejected.
+  - `origin` (`{id (string), title (string)}`, default `nil`): Optional addon that the notice is sent for. `source` stays the addon that called `Send`.
   - `urgency` (`"very_low"` | `"low"` | `"normal"` | `"high"` | `"emergency"`, default `"normal"`): Urgency level. A shown `low` or `very_low` notice steps aside when combat starts, keeps its remaining time, and returns after combat without a sound or a second `"shown"` event. A shown notice lowered to `"very_low"` by a repeat expires if other notices share its place.
   - `duration` (`number`, default `5` or `8` for `"emergency"`, `> 0`, capped at `15`): Display time in seconds.
   - `sound` (`{id? (number), file? (string), channel? (string, default "Master")}`, default `nil`): Optional sound table (`id` or `file` required; if both are set, both must be valid). A notice with `sound` plays it when shown.
-- **Returns & controller**: `{Send(notice), Cancel(key?), SetScope(scope?), SetEnabled(enabled), Release()}` (`Send` returns `true`, `false, reason` when dropped by `"disabled"`, `"muted"`, or `"full"`, or `nil, reason` on error; `Cancel`, `SetScope`, and `SetEnabled` return `true` or `nil, reason`; `Release` returns `true` and is safe to call twice).
-- **Common reasons**: `id`, `title`, `saved`, `icon`, `scope`, `valid`, `notify`, `registered`, `protected`, `released`, `type`, `key`, `detail`, `image`, `urgency`, `duration`, `sound`, `disabled`, `muted`, `full`.
+- **Returns & controller**: `{Send(notice), Cancel(key?), SetScope(scope?), SetEnabled(enabled), Release()}` (`RegisterNotices` returns `controller, "version"` when `saved.notices` was written by a newer library, using defaults and writing nothing; `Send` returns `true`, `false, reason` when dropped by `"disabled"`, `"muted"`, or `"full"`, or `nil, reason` on error; `Cancel`, `SetScope`, and `SetEnabled` return `true` or `nil, reason`; `Release` returns `true` and is safe to call twice).
+- **Common reasons**: `id`, `title`, `saved`, `icon`, `scope`, `category`, `valid`, `notify`, `registered`, `protected`, `released`, `version`, `type`, `key`, `detail`, `image`, `origin`, `urgency`, `duration`, `sound`, `disabled`, `muted`, `full`.
 
 ---
 
@@ -83,7 +86,7 @@ Registers a session history listener on the shared notice bus. A new listener he
 
 - **Arguments**:
   - `id` (`string`, required): Unique, stable listener name.
-  - `callback` (`function(event, record)`, required): Receives each event name and a copy of the notice record.
+  - `callback` (`function(event, record)`, required): Receives each event name and a copy of the notice record (including `category`, `origin` (id), and `originTitle`; `source` stays the addon that called `Send`).
 - **Returns & controller**: `{Release()}` (`Release` returns `true` and is safe to call twice).
 - **Common reasons**: `id`, `callback`, `registered`, `protected`.
 

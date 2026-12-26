@@ -4,6 +4,7 @@
 
 - New: **Shared notices** put notices from every joined addon in one fair order. Urgent notices go first. Players cannot move them yet.
 - New: **Notice history** lets an addon read the last 100 notice events of the session.
+- New: **Notice categories** group notices by kind in the shared stack or in their own display. An addon can also name the addon a notice belongs to.
 
 ## 1.0.20 (minor 20)
 

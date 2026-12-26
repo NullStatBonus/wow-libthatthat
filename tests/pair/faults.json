@@ -204,6 +204,11 @@
     "change": "    bus.impl=impl\n    bus.nextNotice=bus.nextNotice-1\n",
     "symptom": "two notices share an ID"
   },
+  "upgrading.notices/settings": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    bus.settings=nil\n",
+    "symptom": "the notice settings were lost"
+  },
   "following.notices/delivered": {
     "find": "    bus.impl=impl\n",
     "change": "    bus.impl=impl\n    bus.delivered=0\n",

@@ -11,12 +11,16 @@
 - [x] 2.4 Implement the 100-event session ring, isolated record copies, error isolation and live takeover for newer copies while ignoring equal or older copies.
 - [x] 2.5 Update API reference, failure reasons, generated annotations (`python3 tools/api.py`), mixed tests in `tests/mixed`, and pair tests, faults and plan entries in `tests/pair` and `plans/ltt-pair.yaml` (including candidate to next minor).
 - [x] 2.6 Run focused tests on simulated Classic Era and WoW Forever and run `make test-compat`.
+- [x] 2.7 Implement the `category` field on `RegisterNotices` and `Send`, category precedence (player choice, `Send`, `RegisterNotices`, `other`), unknown category handling, category mute and lower-maximum rules, optional `origin = {id, title}` recording (`origin`, `originTitle` and protected-value check), keyed repeats staying in their starting display, and per-display scheduling (`"display:<display id>"`) with at most one sound per update across all displays.
+- [ ] 2.8 Add API docs, generated annotations (`python3 tools/api.py`), tests on simulated Classic Era and WoW Forever, mixed tests in `tests/mixed`, pair tests with planted faults in `tests/pair` and `plans/ltt-pair.yaml`, and run `make test-compat`.
 
 ## 3. Saved settings
 - [ ] 3.1 Implement `saved.notices` schema reading and writing (`version`, `shared`, `scopes`), preserving unknown fields and refusing writes on a newer `version`.
 - [ ] 3.2 Implement shared copy winner selection (`changed`, `revision`, `writer`), sync on every registration, write-through on player change and stop-writing on `Release`.
 - [ ] 3.3 Implement first-login per-scope migration helpers and verify moved, locked, default, disabled, silent and Warning-style rules.
 - [ ] 3.4 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+- [x] 3.5 Extend `saved.notices` with `shared.displays`, `shared.categories` and `scopes[scope].category`; deep-copy the whole `shared` table under one stamp without merging so removed displays cannot return; and ensure unstamped copies never win and joining does not create a stamp.
+- [x] 3.6 Add tests on simulated Classic Era and WoW Forever (including empty saved tables in both login orders and removed displays with old copies), mixed tests, and pair tests with planted faults for displays, categories and deep copy.
 
 ## 4. Standard notice and shared stack
 - [x] 4.1 Add design roles for notice surface, side bar colors/thickness and emergency border to `docs/design-contract.json`.
@@ -24,16 +28,23 @@
 - [ ] 4.3 Build the shared stack layout (up to 3 notices, clamped for scale and screen fit) and single-slot detached display, leaving `NewToastStack` and `NewToastQueue` unchanged. Scale comes with saved settings.
 - [x] 4.4 Implement at most one sound per update on the chosen channel with no fallback for silence, mute or missing sound.
 - [ ] 4.5 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+- [ ] 4.6 Support separate displays (`"display:<display id>"`) holding up to 3 notices clamped for scale and screen fit, per-display `scale`, `opacity` and `color` overrides falling back to the shared look, missing display fallback to the shared stack, and clear initial placement for new displays without a place.
+- [ ] 4.7 Add tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for per-display look, limits and fallback.
 
 ## 5. Move, detach, reset and rejoin
 - [ ] 5.1 Reuse `NewMove`, `CapturePosition` and `FitPosition` with a separate preview frame for moving the shared stack and detached sources.
 - [ ] 5.2 Implement detach, reset, rejoin by button, rejoin by dropping on the stack, rejoin all, remembered detached places and combat move cancellation without saving.
 - [ ] 5.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+- [ ] 5.4 Support moving separate displays with sample notices (`Move(displayId or nil)`), keeping a detached addon's place when its category changes, and returning `"combat"`, `"display"`, `"busy"` or `"version"` when a move cannot start.
+- [ ] 5.5 Add tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for display move and detached place preservation across category changes.
 
 ## 6. Control panel
 - [ ] 6.1 Implement `source.OpenSettings()` opening one shared control panel from any registered source.
 - [ ] 6.2 Add source list, per-source maximum urgency level, detach/rejoin controls, shared look controls via `ApplySurface` and `NewAppearanceEditor`, and the session missed-notice list.
 - [ ] 6.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+- [ ] 6.4 Implement `lib.NoticeSettings(id, {saved, changed?})` (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `Release`) with whole-entry replacement preserving unknown fields, next-update `changed()` delivery, and `readOnly` (`nil, "version"`) on a newer schema.
+- [ ] 6.5 Add the LTT control panel button that puts everything back in one display when saved displays exist without MissedThat (showing no category choices and keeping mutes, maximums and the shared look).
+- [ ] 6.6 Add API docs, generated annotations (`python3 tools/api.py`), tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for `NoticeSettings` and the one-display button.
 
 ## 7. Mockup approval and author docs
 - [ ] 7.1 Present the interactive mockup and live `LTTNoticesDemo` (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.

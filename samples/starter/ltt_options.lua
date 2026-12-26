@@ -44,7 +44,7 @@ local known={
     NewTutorial={at=4,names="back finish next skip",nested={}},
     NewWindow={at=1,names="actions buttonStyle closeStyle closed compactActions decision height minHeight parent popupRgb render rgb status style title width",nested={actions="disabled emphasis primary run settings title",}},
     PickColor={at=4,names="opacity",nested={}},
-    RegisterNotices={at=2,names="icon notify saved scope title valid",nested={}},
+    RegisterNotices={at=2,names="category icon notify saved scope title valid",nested={}},
 }
 -- End of generated names.
 local M={}

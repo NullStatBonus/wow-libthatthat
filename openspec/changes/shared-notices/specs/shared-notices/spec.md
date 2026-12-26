@@ -15,17 +15,17 @@
 - **THEN** LTT cancels only that source's notices and leaves notices from other sources untouched
 
 ### Requirement: Notice input validation
-`source.Send(notice)` SHALL require a stable, untranslated `type` and a string `title`. It SHALL default `urgency` to `normal` and ignore unknown options. It SHALL return `true` when accepted, and `nil, reason` for bad input or a value the game marks as protected (`nil, "protected"`).
+`source.Send(notice)` SHALL require a stable, untranslated `type` and a string `title`. It SHALL default `urgency` to `normal` and ignore unknown options. It SHALL NOT reject a notice for an unknown `category`. It SHALL return `true` when accepted, and `nil, reason` for bad input or a value the game marks as protected (`nil, "protected"`), including `category`, `sound`, and `origin` `id` and `title`.
 
 #### Scenario: Accept valid input and reject protected or invalid input
 - **WHEN** a source sends a valid notice and later sends a notice with a protected value or missing title
 - **THEN** the valid send returns `true`, the protected value returns `nil, "protected"`, and the missing title returns `nil, "title"`
 
 ### Requirement: Dropping notices on rules or full queues
-`source.Send` SHALL return `false, reason` when a rule or a full queue drops the notice. This includes a disabled source (`"disabled"`), a muted source (`"muted"`), and a source that already holds 20 notices across shown and waiting (`"full"`).
+`source.Send` SHALL return `false, reason` when a rule or a full queue drops the notice. This includes a disabled source (`"disabled"`), a muted source or category (`"muted"`), and a source that already holds 20 notices across shown and waiting (`"full"`).
 
 #### Scenario: Drop a notice when disabled, muted or full
-- **WHEN** a source is disabled, is muted, or already holds 20 shown and waiting notices and calls `source.Send`
+- **WHEN** a source is disabled, is muted by addon or category choice, or already holds 20 shown and waiting notices and calls `source.Send`
 - **THEN** `source.Send` returns `false, "disabled"`, `false, "muted"`, or `false, "full"` and queues no notice
 
 ### Requirement: Cancelling notices
@@ -64,12 +64,63 @@ The player SHALL be able to mute each source independently from its maximum leve
 - **WHEN** the player mutes a source in the active scope and the addon calls `source.Send`
 - **THEN** nothing shows, no sound plays, LTT records a `"muted"` event with `requested` preserved, and `source.Send` returns `false, "muted"`
 
+### Requirement: Original sender
+`source.Send` SHALL accept an optional `origin = {id, title}` table. The notice record SHALL store `origin` and `originTitle`, while `source` SHALL stay the addon that called `Send`. `origin` `id` and `title` SHALL receive the same protected-value check as `sound` fields and return `nil, "protected"` when protected.
+
+#### Scenario: Record original sender separately from caller
+- **WHEN** an addon calls `source.Send` with `origin = {id = "Helper", title = "Helper Addon"}`
+- **THEN** the notice record stores `origin = "Helper"` and `originTitle = "Helper Addon"` while `source` stays the addon that called `Send`
+
+#### Scenario: Reject a protected origin field
+- **WHEN** an addon calls `source.Send` with a protected `origin.id` or `origin.title`
+- **THEN** `source.Send` returns `nil, "protected"` and queues no notice
+
+### Requirement: Standard notice categories
+LTT SHALL define standard categories in order: `combat`, `group`, `loot`, `money`, `quests`, `world`, `skills`, `supplies`, `addons`, then `other`.
+
+#### Scenario: Provide standard categories in fixed order
+- **WHEN** LTT provides the standard notice categories
+- **THEN** they appear in order: `combat`, `group`, `loot`, `money`, `quests`, `world`, `skills`, `supplies`, `addons`, then `other`
+
+### Requirement: Notice category precedence
+A notice's category SHALL come from the player's choice for the addon (`saved.notices.scopes[scope].category`), then `Send`, then `RegisterNotices`, then `other`.
+
+#### Scenario: Resolve category by precedence
+- **WHEN** an addon registers with category `"world"`, sends a notice with category `"loot"`, and the player sets the addon's category to `"quests"`
+- **THEN** the notice uses `"quests"`; without the player choice it uses `"loot"`; without `Send.category` it uses `"world"`; without any category it uses `"other"`
+
+### Requirement: Unknown and protected notice categories
+An unknown category SHALL stay in the record as sent, SHALL NOT reject the notice, and SHALL follow its own saved entry or `other` when it has none. A protected `category` value SHALL return `nil, "protected"`.
+
+#### Scenario: Keep an unknown category in the record
+- **WHEN** a source sends a notice with category `"custom_events"` that has no saved entry in `shared.categories`
+- **THEN** LTT accepts the notice, stores `"custom_events"` in the record, and applies the `"other"` category settings
+
+#### Scenario: Reject a protected category value
+- **WHEN** a source sends a notice with a protected `category` value
+- **THEN** `source.Send` returns `nil, "protected"` and queues no notice
+
+### Requirement: Category mute and maximum
+`shared.categories[category]` SHALL store `{display, muted, maximum}`. Mute by either the addon choice (`scopes[scope].muted`) or the category SHALL mute the notice. When both the addon and the category set a maximum level, the lower maximum SHALL win. Category mute and maximum SHALL still apply when the addon is detached.
+
+#### Scenario: Mute a notice through its category
+- **WHEN** a category is muted and an unmuted or detached addon sends a notice in that category
+- **THEN** nothing shows, no sound plays, LTT records a `"muted"` event, and `source.Send` returns `false, "muted"`
+
+#### Scenario: Apply the lower maximum between addon and category
+- **WHEN** a detached addon has maximum `high`, its category has maximum `low`, and the addon sends a `high` notice
+- **THEN** LTT lowers the notice to `low` for order, combat waiting, look and sound, and records `urgency = "low"` and `requested = "high"`
+
 ### Requirement: Fair ordering within a place
-For each place (the shared stack or a detached source), LTT SHALL collect sends until its next update and fill free slots from the highest level down. Within a level, LTT SHALL pick the earliest notice from a source other than the last source served at that place and level.
+For each place (the shared stack, a separate display, or a detached source), LTT SHALL collect sends until its next update and fill free slots from the highest level down. Within a level, LTT SHALL pick the earliest notice from a source other than the last source served at that place and level. Order, urgency, combat waiting and emergency rules SHALL apply inside each display.
 
 #### Scenario: Order by urgency and alternate sources within a level
 - **WHEN** sources send `A1`, `A2` and `B1` at `normal` urgency in one update while a `high` notice also arrives
 - **THEN** LTT shows the `high` notice first and orders the `normal` notices as `A1`, `B1`, `A2`
+
+#### Scenario: Apply ordering and combat rules inside each display
+- **WHEN** two separate displays each receive notices and combat starts
+- **THEN** each display orders its own notices, enforces its own emergency replacement and holds its own `low` and `very_low` notices during combat
 
 ### Requirement: Very low urgency behavior
 A `very_low` notice SHALL show only when its place is empty and no higher-level notice waits. Otherwise LTT SHALL skip it and record a `skipped` event in session history. When a higher-level notice arrives while a `very_low` notice is shown, the `very_low` notice SHALL expire first and SHALL NOT return to waiting. A shown notice lowered to `very_low` by a repeat SHALL expire if other notices share its place.
@@ -125,10 +176,10 @@ In combat, `low` and `very_low` notices SHALL wait without losing time. Shown on
 - **THEN** LTT keeps the newer content for the updated key and cancels the notice whose `valid` answer was protected
 
 ### Requirement: One sound per update
-An addon SHALL pass the player's chosen sound on each notice as `sound = {id = number, channel = string}` or `sound = {file = path, channel = string}`, while hosts keep resolving their own saved sound choices. Omitting `sound` SHALL mean silence. LTT SHALL play at most one sound per update from the highest newly shown level and SHALL never substitute another sound.
+An addon SHALL pass the player's chosen sound on each notice as `sound = {id = number, channel = string}` or `sound = {file = path, channel = string}`, while hosts keep resolving their own saved sound choices. Omitting `sound` SHALL mean silence. LTT SHALL play at most one sound per update across all displays from the highest newly shown level and SHALL never substitute another sound.
 
 #### Scenario: Play one sound for a multi-notice update
-- **WHEN** a `normal` notice and a `high` notice both appear in the same update with `sound` tables set
+- **WHEN** a `normal` notice on one display and a `high` notice on another display both appear in the same update with `sound` tables set
 - **THEN** LTT plays only the `high` notice's sound (`id` or `file`) on its given `channel`
 
 #### Scenario: Keep omitted, silent and muted sounds silent
@@ -136,7 +187,7 @@ An addon SHALL pass the player's chosen sound on each notice as `sound = {id = n
 - **THEN** LTT plays no sound and does not fall back to another sound
 
 ### Requirement: Standard notice layout and shared look
-Every standard notice SHALL render at 280 by 56 whether attached or detached. It SHALL show a one-line title, up to two lines of detail with ellipsis truncation, an optional 32 by 32 left image, and one shared scale, opacity and background. It SHALL have no buttons, pass clicks through and omit the sender's name.
+Every standard notice SHALL render at 280 by 56 whether attached, in a separate display or detached. It SHALL show a one-line title, up to two lines of detail with ellipsis truncation, an optional 32 by 32 left image, and the shared scale, opacity and background unless its separate display overrides scale, opacity or color. It SHALL have no buttons, pass clicks through and omit the sender's name.
 
 #### Scenario: Keep uniform geometry with or without an image
 - **WHEN** one notice includes a 32 by 32 image and another omits the image with long translated text
@@ -149,30 +200,112 @@ A side bar SHALL show urgency by both color and thickness, and `emergency` SHALL
 - **WHEN** LTT renders notices at different urgency levels including `emergency`
 - **THEN** each notice shows its urgency through side bar color and thickness, `emergency` adds a full border, and every new visual token uses a role in `docs/design-contract.json`
 
-### Requirement: Shared stack and detached slot limits
-Every joined source SHALL use the shared stack by default so moving the stack moves every joined source. The shared stack SHALL show at most three notices, and fewer when the scaled stack would not fit the screen. Each detached source SHALL show one notice at a time.
+### Requirement: Separate display storage and look
+`shared.displays` SHALL store caller-chosen stable string display IDs with `{title, point, x, y, scale, opacity, color}`. A display SHALL use the shared `scale`, `opacity` and `color` unless it has its own. A separate display (`"display:<display id>"`) SHALL hold up to three notices like the shared stack.
 
-#### Scenario: Clamp shared stack slots and limit detached places to one
-- **WHEN** four notices arrive for the shared stack and two notices arrive for a detached source
-- **THEN** the shared stack shows at most three notices (fewer if scale limits screen fit) and the detached source shows one notice at a time
+#### Scenario: Route a category to a separate display and inherit shared look
+- **WHEN** a category points to display `"raid"` with its own `scale` and no `color`, and a joined source sends a notice in that category
+- **THEN** the notice renders in `"display:raid"` using `"raid"`'s `scale` and the shared `opacity` and `color`
+
+### Requirement: Missing display fallback
+A missing display SHALL fall back to the shared stack.
+
+#### Scenario: Fall back to the shared stack when a display is missing
+- **WHEN** a category points to a display ID that does not exist in `shared.displays`
+- **THEN** LTT shows the notice in the shared stack
+
+### Requirement: Keyed repeat display stickiness
+A repeat with the same key SHALL stay in the display where the notice started.
+
+#### Scenario: Keep a keyed repeat in its starting display
+- **WHEN** a notice with `key = "boss-1"` starts in `"display:raid"` and the category moves to another display before a repeat arrives with `key = "boss-1"`
+- **THEN** the repeat updates in place inside `"display:raid"`
+
+### Requirement: Initial placement of a new display
+A new display without a place SHALL start clear of the other displays where the screen has room.
+
+#### Scenario: Place a new display clear of existing displays
+- **WHEN** a new separate display has no saved place and the screen has room
+- **THEN** LTT starts it clear of the other displays
+
+### Requirement: Shared stack, separate display and detached slot limits
+Every joined source SHALL use its category's saved display when one exists, or the shared stack by default so moving the stack moves every joined source without a separate display. Both the shared stack and each separate display SHALL show at most three notices, and fewer when the scaled stack would not fit the screen. Each detached source SHALL show one notice at a time.
+
+#### Scenario: Clamp stack slots and limit detached places to one
+- **WHEN** four notices arrive for the shared stack, four notices arrive for a separate display, and two notices arrive for a detached source
+- **THEN** the shared stack and the separate display each show at most three notices (fewer if scale limits screen fit) and the detached source shows one notice at a time
 
 ### Requirement: Detaching, moving and rejoining places
-The player SHALL be able to detach, move via a separate preview frame, reset and rejoin a source by button, by dropping it on the stack, or for all sources at once. A rejoined source SHALL remember its detached place. Combat SHALL cancel a move without saving. Saved custom places SHALL be kept even when two detached sources overlap.
+The player SHALL be able to detach, move via a separate preview frame, reset and rejoin a source by button, by dropping it on the stack, or for all sources at once. A rejoined source SHALL remember its detached place. An addon that the player detached SHALL keep its own place even when its category changes. Combat SHALL cancel a move without saving. Saved custom places SHALL be kept even when two detached sources overlap.
 
 #### Scenario: Detach, move, rejoin and remember place
 - **WHEN** the player detaches a source, moves its preview, commits the move, rejoins the stack and later detaches again
 - **THEN** the source returns to its remembered detached place across `/reload` and login
 
+#### Scenario: Keep detached place when changing an addon's category
+- **WHEN** a detached addon's category changes to a category that routes to a separate display
+- **THEN** the addon keeps its detached place and still obeys the new category's mute and maximum
+
 #### Scenario: Cancel an active move on combat
-- **WHEN** the player is moving the stack or a detached preview and combat starts
+- **WHEN** the player is moving the stack, a separate display or a detached preview and combat starts
 - **THEN** LTT cancels the move and leaves the saved position unchanged
 
+### Requirement: Settings handle creation and reading
+`lib.NoticeSettings(id, {saved, changed?})` SHALL return a settings handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`. `Get()` SHALL return a copy of `shared` with defaults filled in, `displays`, `categories`, `order` (category IDs), `sources` and `readOnly`.
+
+#### Scenario: Open a settings handle and read current settings
+- **WHEN** a caller calls `lib.NoticeSettings(id, {saved = saved, changed = changed})` and calls `Get()`
+- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`, and `Get()` returns a copy of `shared` with defaults filled in, `displays`, `categories`, `order`, `sources` and `readOnly`
+
+### Requirement: Updating settings through the handle
+`SetLook`, `SetDisplay`, `SetCategory` and `SetAddon` SHALL take a whole `fields` entry, clear omitted known fields and keep unknown saved fields. `SetAddon(sourceId, fields)` SHALL change only `category`, `muted`, `maximum` and `detached`, and SHALL never change the saved place. `changed()` SHALL run on the next update after any settings change.
+
+#### Scenario: Update displays, categories and addon choices through NoticeSettings
+- **WHEN** a caller reads `Get()`, adds a display with `SetDisplay`, assigns a category with `SetCategory`, and updates an addon with `SetAddon`
+- **THEN** LTT saves the whole entries while keeping unknown saved fields, leaves the addon's saved place untouched, and invokes `changed()` on the next update
+
+### Requirement: Settings handle move previews and release
+`Move(displayId or nil)` SHALL start the move preview with sample notices (`nil` for the shared stack) and return `true`, or `nil` with `"combat"`, `"display"`, `"busy"` or `"version"`. `Release()` SHALL end the handle and cancel any move that it started.
+
+#### Scenario: Start and guard display move previews
+- **WHEN** a caller calls `Move("raid")`, calls `Move` for a missing display, calls `Move` during combat or while another move is active, or calls `Release()` during a move
+- **THEN** a valid `Move` returns `true` with sample notices, blocked moves return `nil` with `"display"`, `"combat"` or `"busy"`, and `Release()` cancels the move it started
+
+### Requirement: Settings handle reset
+`Reset()` SHALL put everything back in one display while keeping mutes, maximums and the shared look.
+
+#### Scenario: Reset displays through the settings handle
+- **WHEN** a caller calls `Reset()` on a settings handle while separate displays and custom mutes, maximums and shared look exist
+- **THEN** LTT puts everything back in one display while keeping mutes, maximums and the shared look
+
+### Requirement: Settings handle read-only version guard
+When a newer library wrote the settings, `readOnly` SHALL be `true` and every change SHALL return `nil, "version"`.
+
+#### Scenario: Enforce read-only mode on a newer schema version
+- **WHEN** `saved.notices` was written by a newer library and a caller opens `NoticeSettings`
+- **THEN** `Get().readOnly` is `true` and `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move` and `Reset` each return `nil, "version"`
+
+### Requirement: Return to one display
+Without MissedThat, players SHALL see no category choices in the LTT control panel, and saved displays SHALL keep working. When saved displays exist, the LTT control panel SHALL show one button that puts everything back in one display while keeping mutes, maximums and the shared look.
+
+#### Scenario: Reset displays from the LTT control panel without MissedThat
+- **WHEN** saved displays exist without MissedThat and the player clicks the one-display button in the LTT control panel
+- **THEN** LTT puts all notices back in one display and keeps mutes, maximums and the shared look
+
 ### Requirement: Winning shared settings copy
-LTT SHALL pick the winning `shared` copy by highest `changed`, then highest `revision`, then highest `writer`. It SHALL compare copies on every registration, including late ones, and copy the winner with its stamp to every registered source.
+A copy without a stamp SHALL never win, and joining the bus SHALL NOT create a stamp; only a player change SHALL create a stamp. Among stamped copies, LTT SHALL pick the winning `shared` copy by highest `changed`, then highest `revision`, then highest `writer`. It SHALL compare copies on every registration, including late ones, and deep-copy the whole winning `shared` table with its stamp to every registered source without merging.
 
 #### Scenario: Sync shared settings across addons and late logins
 - **WHEN** Addon A has a newer `shared` stamp than Addon B and Addon B registers before or after Addon A
 - **THEN** Addon A's copy wins and LTT copies it with its stamp into Addon B's `saved.notices.shared`
+
+#### Scenario: Keep existing displays when an addon with an empty saved table logs in
+- **WHEN** Addon A has saved displays with a stamp and Addon B has an empty saved table, and they register in either login order
+- **THEN** Addon B's unstamped table never wins, Addon A's displays stay intact, and LTT copies Addon A's stamped `shared` table to Addon B
+
+#### Scenario: Prevent a removed display from returning from an old copy
+- **WHEN** the player removes a display while Addon B is disabled, and Addon B later logs in with an older stamped copy that still contains that display
+- **THEN** the newer stamp wins, LTT replaces Addon B's whole `shared` table without merging, and the removed display does not return
 
 ### Requirement: Writing player setting changes
 A player change SHALL create a new stamp with `changed` never below the winning value and `revision` one more than the highest seen. LTT SHALL write the change to all registered sources at once and SHALL save the player's chosen position rather than the screen-fitted position.
@@ -182,7 +315,7 @@ A player change SHALL create a new stamp with `changed` never below the winning 
 - **THEN** LTT creates a new stamp with rising `revision` and `changed` not below the winning value, saves the chosen position, and writes it to both sources
 
 ### Requirement: Saved table boundaries and schema safety
-Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write only under `saved.notices` (`version`, `shared`, `scopes`). LTT SHALL keep unknown fields, stop writing to a source's table after `Release`, and never overwrite a newer `version` (using defaults for the session and writing nothing instead).
+Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write only under `saved.notices` (`version` staying `1`, `shared` including `displays` and `categories`, and `scopes` including `category`). LTT SHALL keep unknown fields, stop writing to a source's table after `Release`, and never overwrite a newer `version` (using defaults for the session and writing nothing instead).
 
 #### Scenario: Preserve a newer schema version
 - **WHEN** an addon registers with `saved.notices.version` higher than the loaded LTT supports

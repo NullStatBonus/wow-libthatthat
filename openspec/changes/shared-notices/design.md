@@ -1,10 +1,10 @@
 ## API
 
-Signatures from issue #110:
+Signatures from issues #110 and #135:
 
 ```text
-source, reason = lib.RegisterNotices(id, {title, icon?, saved, scope?, valid?, notify?})
-ok, reason = source.Send({type, key?, title, detail?, image?, urgency?, duration?, sound?})
+source, reason = lib.RegisterNotices(id, {title, icon?, category?, saved, scope?, valid?, notify?})
+ok, reason = source.Send({type, key?, title, detail?, image?, urgency?, duration?, sound?, category?, origin?})
 source.Cancel(key?)
 source.SetScope(scope)
 source.SetEnabled(enabled)
@@ -13,9 +13,19 @@ source.Release()
 
 listener, reason = lib.ObserveNotices(id, callback)
 listener.Release()
+
+settings, reason = lib.NoticeSettings(id, {saved, changed?})
+settings.Get()
+settings.SetLook(fields)
+settings.SetDisplay(displayId, fields?)
+settings.SetCategory(category, fields?)
+settings.SetAddon(sourceId, fields)
+settings.Move(displayId?)
+settings.Reset()
+settings.Release()
 ```
 
-Every return value and failure reason (items marked `(proposed)` are not named in issue #110):
+Every return value and failure reason (items marked `(proposed)` are not named in issue #110 or #135):
 
 | Call | Value | Reason | Meaning |
 | --- | --- | --- | --- |
@@ -24,18 +34,18 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `lib.RegisterNotices` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
 | `lib.RegisterNotices` | `nil` | `"saved"` (proposed) | `saved` is missing or not a table. |
 | `lib.RegisterNotices` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
-| `lib.RegisterNotices` | `nil` | `"icon"`, `"scope"`, `"valid"`, `"notify"` (proposed) | Optional field is present with an invalid type or blank string. |
+| `lib.RegisterNotices` | `nil` | `"icon"`, `"category"`, `"scope"`, `"valid"`, `"notify"` (proposed) | Optional field is present with an invalid type or blank string. Unknown `category` names are not rejected. |
 | `lib.RegisterNotices` | `nil` | `"registered"` | A live source with that `id` already exists. |
 | `source.Send` | `true` | `nil` | Notice accepted for scheduling or updated in place. |
 | `source.Send` | `false` | `"disabled"` (proposed) | Source is currently off. |
-| `source.Send` | `false` | `"muted"` | Source is muted by the player; nothing shows, nothing plays, and LTT records a `"muted"` event. |
+| `source.Send` | `false` | `"muted"` | Source or category is muted by the player; nothing shows, nothing plays, and LTT records a `"muted"` event. |
 | `source.Send` | `false` | `"full"` (proposed) | Source already holds 20 notices across shown and waiting. |
 | `source.Send` | `nil` | `"released"` | Handle was released. |
 | `source.Send` | `nil` | `"type"` | `type` is missing or invalid, or a keyed repeat used a different `type`. |
 | `source.Send` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
 | `source.Send` | `nil` | `"urgency"` (proposed) | `urgency` is not one of the five known levels. |
-| `source.Send` | `nil` | `"key"`, `"detail"`, `"image"`, `"duration"`, `"sound"` (proposed) | Optional field is present with an invalid type or value. |
-| `source.Send` | `nil` | `"protected"` | One or more notice values are marked as protected by the game. |
+| `source.Send` | `nil` | `"key"`, `"detail"`, `"image"`, `"duration"`, `"sound"`, `"category"`, `"origin"` (proposed) | Optional field is present with an invalid type or value. Unknown `category` names are not rejected. |
+| `source.Send` | `nil` | `"protected"` | One or more notice values are marked as protected by the game (including `category`, `sound`, and `origin` `id` and `title`). |
 | `source.Cancel` | `true` | `nil` | Matching notice or all notices for the source cancelled. |
 | `source.Cancel` | `nil` | `"released"` | Handle was released. |
 | `source.SetScope` | `true` | `nil` | Active notices cancelled and new scope loaded. |
@@ -50,12 +60,30 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `lib.ObserveNotices` | `nil` | `"callback"` (proposed) | `callback` is missing or not a function. |
 | `lib.ObserveNotices` | `nil` | `"registered"` | A live listener with that `id` already exists. |
 | `listener.Release` | `true` | `nil` | Listener removed; safe to call twice. |
+| `lib.NoticeSettings` | `settings` | `nil` | Settings handle registered and active. |
+| `lib.NoticeSettings` | `settings` | `"version"` (proposed) | Registered in read-only mode because `saved.notices` comes from a newer schema (`readOnly` is `true`). |
+| `lib.NoticeSettings` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
+| `lib.NoticeSettings` | `nil` | `"saved"` (proposed) | `saved` is missing or not a table. |
+| `lib.NoticeSettings` | `nil` | `"changed"` (proposed) | Optional `changed` field is present and not a function. |
+| `lib.NoticeSettings` | `nil` | `"registered"` (proposed) | A live settings handle with that `id` already exists. |
+| `settings.Get` | `table` | `nil` | Copy of `shared` with defaults filled in, `displays`, `categories`, `order`, `sources` and `readOnly`. |
+| `settings.Get` | `nil` | `"released"` (proposed) | Handle was released. |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `true` | `nil` | Setting updated and written to registered sources. |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings. |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"released"` (proposed) | Handle was released. |
+| `settings.Move` | `true` | `nil` | Move preview started with sample notices. |
+| `settings.Move` | `nil` | `"combat"` | Move cannot start during combat. |
+| `settings.Move` | `nil` | `"display"` | Named `displayId` does not exist. |
+| `settings.Move` | `nil` | `"busy"` | Another move is already active. |
+| `settings.Move` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings. |
+| `settings.Move` | `nil` | `"released"` (proposed) | Handle was released. |
+| `settings.Release` | `true` | `nil` | Handle ended and any move it started is cancelled; safe to call twice. |
 
 ### Maximum level, mute and notice record
 
-- **Maximum level**: A player's maximum level for a source lowers a notice and never hides it. A notice above the maximum counts as the maximum level for order, combat waiting, look and sound. A maximum never raises a notice. The default is no maximum.
-- **Mute**: Mute is a separate player choice for each source, stored in `scopes[scope].muted`. When a source is muted, nothing shows and nothing plays. LTT records a `"muted"` event and `source.Send` returns `false, "muted"`.
-- **Record fields**: Each notice record stores the lowered level in `urgency` and the addon's own level in `requested`.
+- **Maximum level**: A player's maximum level for a source or its category lowers a notice and never hides it. When both exist, the lower maximum wins. A notice above the winning maximum counts as that level for order, combat waiting, look and sound. A maximum never raises a notice. The default is no maximum.
+- **Mute**: Mute is a separate player choice for each source (`scopes[scope].muted`) and each category (`shared.categories[category].muted`). Mute by either the addon choice or the category mutes the notice. When muted, nothing shows and nothing plays. LTT records a `"muted"` event and `source.Send` returns `false, "muted"`.
+- **Record fields**: Each notice record stores the lowered level in `urgency`, the addon's own level in `requested`, and the resolved `category` (an unknown category stays in the record as sent). When `Send` passes `origin = {id, title}`, the record also stores `origin` and `originTitle`, while `source` stays the addon that called `Send`.
 
 ### Sound
 
@@ -66,15 +94,53 @@ sound = {id = soundKitID, channel = "Master"}
 sound = {file = path, channel = "SFX"}
 ```
 
-No `sound` field means silence. LTT plays at most one sound per update and never substitutes another sound. Hosts keep resolving their own saved sound choices.
+No `sound` field means silence. LTT plays at most one sound per update across all displays and never substitutes another sound. Hosts keep resolving their own saved sound choices.
 
 ### Emergency bursts
 
-Only a new emergency replaces a notice, only in its first update, and never one that first appeared in that same update. A waiting notice that a repeat raises to emergency counts as new. It gets one chance to replace a notice, in its first update as an emergency. A notice that already appeared, stepped aside and later becomes an emergency waits for a free place. Four emergencies in one update show three, and the fourth waits.
+Order, urgency, combat waiting and emergency rules apply inside each display. Only a new emergency replaces a notice, only in its first update, and never one that first appeared in that same update. A waiting notice that a repeat raises to emergency counts as new. It gets one chance to replace a notice, in its first update as an emergency. A notice that already appeared, stepped aside and later becomes an emergency waits for a free place. Four emergencies in one update show three, and the fourth waits.
 
 ### Combat
 
-A `low` or `very_low` notice on screen steps aside when the game reports combat start, even when combat ends before the next update. It waits, keeps its remaining time, and is checked again after combat. When it returns, it follows the normal order, including fairness between sources, with no sound or second `shown` event. Only a notice that an emergency replaced goes before others of its level.
+Combat waiting applies inside each display. A `low` or `very_low` notice on screen steps aside when the game reports combat start, even when combat ends before the next update. It waits, keeps its remaining time, and is checked again after combat. When it returns, it follows the normal order, including fairness between sources, with no sound or second `shown` event. Only a notice that an emergency replaced goes before others of its level.
+
+## Categories
+
+The standard category order is `combat`, `group`, `loot`, `money`, `quests`, `world`, `skills`, `supplies`, `addons`, then `other`.
+
+- The category comes from the player's choice for the addon (`saved.notices.scopes[scope].category`), then `Send`, then `RegisterNotices`, then `other`.
+- An unknown category stays in the record as sent. It follows its own saved entry, or `other` when it has none. `Send` does not reject a notice for an unknown category; a protected value still returns `nil, "protected"`.
+- An addon that the player detached keeps its own place (`"own:<source id>"`). Category mute and maximum still apply to it.
+- Otherwise, a notice goes to the display named in its category's saved entry (`"display:<display id>"`). A separate display holds up to three notices like the shared stack.
+- A missing display falls back to `"shared"` (the shared stack).
+- A repeat with the same key stays in the display where the notice started.
+- Mute by the addon choice or the category mutes the notice. The lower maximum wins.
+- Without MissedThat, players see no category choices. Saved displays keep working, and the LTT control panel shows one button that puts everything in one display when displays exist.
+
+## Settings handle
+
+```lua
+settings, reason = lib.NoticeSettings(id, {saved, changed?})
+```
+
+| Call | Result |
+| --- | --- |
+| `Get()` | A copy of `shared` with defaults filled in, `displays`, `categories`, `order` (category IDs), `sources` and `readOnly` |
+| `SetLook(fields)` | Changes the shared look |
+| `SetDisplay(displayId, fields or nil)` | Creates, changes or removes a display |
+| `SetCategory(category, fields or nil)` | Changes or clears a category |
+| `SetAddon(sourceId, fields)` | Changes only `category`, `muted`, `maximum` and `detached`. Never changes the saved place |
+| `Move(displayId or nil)` | Starts the move preview with sample notices. `nil` means the shared stack |
+| `Reset()` | Puts everything back in one display. Keeps mutes, maximums and the shared look |
+| `Release()` | Ends the handle and cancels any move that it started |
+
+- `fields` holds the whole entry. A known field left out is cleared. Unknown saved fields are kept. Callers start from `Get()`.
+- The caller chooses `displayId`, a stable string.
+- A new display without a place starts clear of the other displays where the screen has room.
+- A display uses the shared `scale`, `opacity` and `color` unless it has its own.
+- `changed()` runs on the next update after any settings change.
+- When a newer library wrote the settings, `readOnly` is `true` and every change returns `nil, "version"`.
+- `Move` returns `true`, or `nil` with `"combat"`, `"display"`, `"busy"` or `"version"`.
 
 ## Shared state
 
@@ -86,13 +152,14 @@ The bus lives on `lib.notices = lib.notices or {}`. The field names below are **
 | `frame` | Frame | Single shared event and `OnUpdate` frame for scheduling and combat state. |
 | `root` | Frame | Frame that holds the drawn notices. Default place is top center, 140 below the top edge. A newer copy hides it and draws its own. |
 | `sources` | `{[id] = registration}` | Live registered notice sources. |
-| `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"` or `"own:<source id>"`). |
+| `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"`, `"display:<display id>"` or `"own:<source id>"`). Each `"display:<display id>"` holds up to three notices like the shared stack. |
 | `waiting` | list | Queued, replaced and combat-held notices. |
-| `served` | `{[place] = {[level] = sourceId}}` | Last source served for each place (`"shared"` or `"own:<source id>"`) and urgency level. |
+| `served` | `{[place] = {[level] = sourceId}}` | Last source served for each place (`"shared"`, `"display:<display id>"` or `"own:<source id>"`) and urgency level. |
 | `events` | list of the last 100 records | Session event buffer for late listeners. |
 | `pending` | list | Events not yet delivered to live listeners and source callbacks. |
 | `listeners` | `{[id] = listener}` | Live history listeners. |
 | `settings` | table | Winning shared settings copy for the session. |
+| `dirty` | boolean | Something changed since the last drawing. |
 | `nextNotice` | integer | Rising session ID for notices. |
 | `nextEvent` | integer | Rising `sequence` number for session events. |
 | `nextArrival` | integer | Rising arrival counter for fair ordering. |
@@ -102,25 +169,31 @@ A handle holds only its registration table (and its released state) and dispatch
 
 ## Saved settings
 
-Each addon passes an account-wide `saved` table. LTT writes only under `saved.notices`:
+Each addon passes an account-wide `saved` table. All settings are account-wide, and `version` stays `1`. LTT writes only under `saved.notices`:
 
-```text
+```lua
 saved.notices = {
-  version,
-  shared = {point, x, y, scale, opacity, color, changed, revision, writer},
-  scopes = {[scope] = {own = {point, x, y}, detached, locked, maximum, muted, migrated}}
+  version = 1,
+  shared = {
+    point, x, y, scale, opacity, color, changed, revision, writer,
+    displays = {[displayId] = {title, point, x, y, scale, opacity, color}},
+    categories = {[category] = {display, muted, maximum}},
+  },
+  scopes = {[scope] = {own = {point, x, y}, detached, locked, maximum, muted, category, migrated}},
 }
 ```
 
 Winner rule:
-1. Highest `changed` wins.
-2. If `changed` is equal, highest `revision` wins.
-3. If `revision` is also equal, highest `writer` (source `id`) wins.
+1. A copy without a stamp never wins. Joining the bus does not create a stamp. Only a player change does.
+2. Highest `changed` wins.
+3. If `changed` is equal, highest `revision` wins.
+4. If `revision` is also equal, highest `writer` (source `id`) wins.
 
 Rules:
 - `revision` is one more than the highest `revision` seen. `writer` is the source `id`.
-- LTT compares copies on every registration, including late ones, and copies the winner (keeping its stamp) to every registered source.
+- LTT compares copies on every registration, including late ones, and deep-copies the whole winning `shared` table (keeping its stamp) to every registered source. It never merges `shared` tables, so a removed display cannot return from an old copy.
 - A player change creates a new stamp where `changed` never goes below the winning value, and writes to every registered source at once.
+- A display uses the shared `scale`, `opacity` and `color` unless it has its own.
 - `Release` stops writes to that source's table.
 - LTT keeps unknown fields and never writes over a newer `version`.
 - LTT saves the place the player chose, never the place after fitting it to the screen.
@@ -144,7 +217,7 @@ Rules:
 
 Rule for all addons: read raw saved values before applying defaults. Place a frame exactly as the addon does today, then use `CapturePosition` to store parent units. Migrate each profile once.
 
-Consequence of shared look: old per-addon scale and opacity no longer apply to joined or detached standard notices, because one shared look replaces them. LTT leaves the old values saved so an addon can go back.
+Consequence of shared look: old per-addon scale and opacity no longer apply to joined or detached standard notices, because the shared look (or a separate display's own look) replaces them. LTT leaves the old values saved so an addon can go back.
 
 ### KeepThat
 Storage: AceDB profile. Fields: `toast` (default `false`), `toastPosition` `{point, x, y}` (default `TOP 0 -140`), `toastLocked` (default `false`), `toastScale` (default `1`), `toastSound` (default `"auction"`), `toastSoundChannel` (default `"Master"`). AceDB omits values equal to their default, so a missing or default position means not moved. `toastLocked = true` means detached and locked, even at the default place.

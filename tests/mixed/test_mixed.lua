@@ -409,7 +409,9 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     local function send(source,title,urgency)
         return source.Send({type="t",title=title,urgency=urgency,sound={id=1}})
     end
-    local a=assert(old.RegisterNotices("A",{title="A",saved={}}))
+    old.notices.settings=nil
+    local split={notices={version=1,shared={changed=1,revision=1,writer="A",displays={mid={}},categories={combat={display="mid"}}}}}
+    local a=assert(old.RegisterNotices("A",{title="A",saved=split}))
     local listener=assert(old.ObserveNotices("L",function(event,r) log[#log+1]=event.." "..r.title end))
     local function take() local text=table.concat(log,", "); log={}; return text end
     for i=1,4 do send(a,"a"..i,"low") end
@@ -436,6 +438,16 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     a.Release();b.Release()
     ctx.advance(.1)
     ctx.eq(take(),"cancelled fire, cancelled a1, cancelled a4, cancelled b1")
+    -- Both copies follow the display that the player chose.
+    local late={}
+    local c=assert(old.RegisterNotices("C",{title="C",saved=late,category="combat"}))
+    ctx.eq(late.notices.shared.categories.combat.display,"mid")
+    send(c,"c1","normal")
+    ctx.advance(.1)
+    ctx.eq(old.notices.shown["display:mid"][1].title,"c1")
+    c.Release()
+    ctx.advance(.1)
     listener.Release()
+    old.notices.settings=nil
     ctx.eq(next(old.notices.sources),nil)
 end)

@@ -516,6 +516,7 @@
 ---@field opacity? boolean boolean, default false, since minor 20
 
 ---@class LibThatThat.RegisterNotices.Options
+---@field category? string string, default "other"
 ---@field icon? string|number string | number, default nil
 ---@field notify? (fun(event: any, record: any): any) function(event, record), default nil
 ---@field saved table table, required
@@ -1480,7 +1481,7 @@ function LibThatThat.ProfileDisplayName(key, character, names) end
 ---@return any ...
 function LibThatThat.ProfileOptions(db, noDefaultProfiles) end
 
----Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. A notice with sound plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
+---Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. By default every category shows in the one shared stack. Saved player settings can give a category its own display, mute it, or set its maximum level; there is no public call to change those settings yet. A notice with sound plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
 ---@param id any
 ---@param options? LibThatThat.RegisterNotices.Options
 ---@return LibThatThat.RegisterNotices.Controller? controller

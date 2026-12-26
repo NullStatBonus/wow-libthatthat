@@ -9452,6 +9452,7 @@ do
     for _,name in ipairs({"sources","shown","waiting","served","events","pending","listeners"}) do bus[name]=bus[name] or {} end
     for _,name in ipairs({"nextNotice","nextEvent","nextArrival","delivered"}) do bus[name]=bus[name] or 0 end
     local impl={}
+    bus.dirty=true -- something changed since the last drawing
     local order={"very_low","low","normal","high","emergency"}
     local rank={very_low=1,low=2,normal=3,high=4,emergency=5}
 
@@ -9467,10 +9468,11 @@ do
             and (v.file==nil or validText(v.file)) and validText(v.channel)
     end
     local sourceFields={{"title",validText,true},{"saved",function(v) return type(v)=="table" end,true},
-        {"icon",word},{"scope",validText},{"valid",callable},{"notify",callable}}
+        {"icon",word},{"category",validText},{"scope",validText},{"valid",callable},{"notify",callable}}
     local noticeFields={{"type",validText,true},{"title",validText,true},{"key",word},
         {"detail",function(v) return type(v)=="string" end},{"image",word},{"urgency",function(v) return rank[v] end},
-        {"duration",function(v) return finite(v) and v>0 end},{"sound",playable}}
+        {"duration",function(v) return finite(v) and v>0 end},{"sound",playable},{"category",validText},
+        {"origin",function(v) return validText(v.id) and validText(v.title) end}}
     -- Return a copy of the known fields, or nil and the first bad one.
     local function read(o,fields)
         local copy={}
@@ -9485,6 +9487,10 @@ do
                 v={id=v.id,file=v.file,channel=v.channel}
                 if secret(v.id) or secret(v.file) or secret(v.channel) then return nil,"protected" end
                 if v.channel==nil then v.channel="Master" end
+            elseif name=="origin" and v~=nil then
+                if type(v)~="table" then return nil,name end
+                v={id=v.id,title=v.title}
+                if secret(v.id) or secret(v.title) then return nil,"protected" end
             end
             if v==nil and needed or v~=nil and not good(v) then return nil,name end
             copy[name]=v
@@ -9498,14 +9504,91 @@ do
         local v=t[key]
         if not secret(v) then return v end
     end
-    local function choice(source,key) return at(at(at(at(source.saved,"notices"),"scopes"),source.scope),key) end
-    -- A maximum lowers a notice. It never raises or hides one.
-    local function levelOf(source,requested)
-        local most=rank[choice(source,"maximum")]
-        return most and most<rank[requested] and order[most] or requested
+    local function choice(source,key)
+        if not source.newer then return at(at(at(at(source.saved,"notices"),"scopes"),source.scope),key) end
     end
-    local function placeOf(source) return choice(source,"detached") and "own:"..source.id or "shared" end
-    local function limit(place) return place=="shared" and 3 or 1 end
+    -- Players can split, mute and limit these. Any other name follows "other" unless it has its own entry.
+    local categories={"combat","group","loot","money","quests","world","skills","supplies","addons","other"}
+    local known={}
+    for _,name in ipairs(categories) do known[name]=true end
+    local function categoryOf(source,sent)
+        local own=choice(source,"category")
+        return validText(own) and own or sent or source.category or "other"
+    end
+    local function rule(category,key)
+        local all=at(bus.settings,"categories")
+        local mine=at(all,category)
+        if type(mine)~="table" and not known[category] then mine=at(all,"other") end
+        return at(mine,key)
+    end
+    local function muted(source,category) return choice(source,"muted") or rule(category,"muted") end
+    -- A maximum lowers a notice. It never raises or hides one. The lower of the two counts.
+    local function levelOf(source,requested,category)
+        local most=math.min(rank[choice(source,"maximum")] or 5,rank[rule(category,"maximum")] or 5)
+        return order[math.min(most,rank[requested])]
+    end
+    local function displayOf(place)
+        local id=place:match("^display:(.+)$")
+        return id and at(at(bus.settings,"displays"),id)
+    end
+    -- The addon that the player moved, then the display of the category, then the shared stack.
+    local function placeOf(e)
+        if choice(e.source,"detached") then return "own:"..e.source.id end
+        local id=rule(e.category,"display")
+        local place=validText(id) and "display:"..id
+        return place and type(displayOf(place))=="table" and place or "shared"
+    end
+    -- One look for all notices. A display can have its own.
+    local function look(place,key,good)
+        local v=at(displayOf(place),key)
+        if v==nil or not good(v) then v=at(bus.settings,key) end
+        if v~=nil and good(v) then return v end
+    end
+    local function scaleOf(place)
+        return look(place,"scale",function(v) return finite(v) and v>=.5 and v<=2 end) or 1
+    end
+    local function limit(place)
+        if place:find("^own:") then return 1 end
+        return math.max(1,math.min(3,math.floor((UIParent:GetHeight()/scaleOf(place)+8)/64)))
+    end
+
+    -- Every addon keeps a copy of the shared settings. The newest player change wins.
+    local function clone(t)
+        local copy={}
+        for k,v in pairs(t) do
+            if not secret(v) then copy[k]=type(v)=="table" and clone(v) or v end
+        end
+        return copy
+    end
+    -- Settings that no player changed have no stamp, so they never win.
+    local function newer(a,b)
+        if type(a)~="table" or not finite(at(a,"changed")) then return false end
+        if not b then return true end
+        for _,key in ipairs({"changed","revision"}) do
+            local x,y=at(a,key),at(b,key)
+            x,y=finite(x) and x or 0,finite(y) and y or 0
+            if x~=y then return x>y end
+        end
+        return tostring(at(a,"writer"))>tostring(at(b,"writer"))
+    end
+    local function store(source)
+        local saved=source.saved
+        if source.newer or not bus.settings or secret(saved.notices) then return end
+        if type(saved.notices)~="table" then saved.notices={version=1} end
+        saved.notices.shared=clone(bus.settings)
+    end
+    local function join(source)
+        local mine=at(source.saved,"notices")
+        local version=at(mine,"version")
+        source.newer=finite(version) and version>1 or nil
+        if source.newer then return end
+        local shared=at(mine,"shared")
+        if newer(shared,bus.settings) then
+            bus.settings=clone(shared)
+            for _,other in pairs(bus.sources) do if other~=source then store(other) end end
+            bus.dirty=true
+        elseif not bus.settings or newer(bus.settings,type(shared)=="table" and shared or nil) then store(source) end
+    end
     local function blocked(e) return rank[e.urgency]<=2 and InCombatLockdown() end
     local function drop(list,e)
         for i,other in ipairs(list) do if other==e then table.remove(list,i); return i end end
@@ -9536,7 +9619,6 @@ do
     end
 
     -- One fixed-size row for each notice, so every addon's notices look alike. Rows take no clicks.
-    local dirty=true -- something changed since the last drawing
     local bars={
         very_low=function(t) return 2,skin.tone(t,"muted","notice.bar.very-low",.45,.48,.53) end,
         low=function(t) return 3,skin.tone(t,"info","notice.bar.low",.35,.66,.9) end,
@@ -9548,7 +9630,6 @@ do
         local row=CreateFrame("Frame",nil,parent)
         row:SetSize(280,56)
         row.fill=color(row,skin.tone(row,"surface","toast.panel.fill",0,0,0,1))
-        row.fill:SetAlpha(.85)
         row.edges={}
         for i,points in ipairs({{"TOPLEFT","BOTTOMLEFT"},{"TOPLEFT","TOPRIGHT"},
                 {"BOTTOMLEFT","BOTTOMRIGHT"},{"TOPRIGHT","BOTTOMRIGHT"}}) do
@@ -9570,8 +9651,12 @@ do
         row.detail:SetJustifyV("TOP")
         return row
     end
-    local function paintRow(row,e)
+    local function paintRow(row,e,place)
         row.notice=e
+        local tint=look(place,"color",function(v) return type(v)=="table" and rgb(v) end)
+        if tint then row.fill:SetColorTexture(tint[1],tint[2],tint[3],1)
+        else row.fill:SetColorTexture(skin.tone(row.fill,"surface","toast.panel.fill",0,0,0,1)) end
+        row.fill:SetAlpha(look(place,"opacity",level) or .85)
         for i,t in ipairs(row.edges) do
             local width,r,g,b=bars[e.urgency](t)
             t:SetColorTexture(r,g,b,1)
@@ -9612,16 +9697,22 @@ do
         if not p then
             if #live==0 then return end
             p=CreateFrame("Frame",nil,bus.root)
-            p:SetSize(280,limit(place)*64-8)
             p.rows={}
             bus.root.places[place]=p
         end
         if #live>0 then
-            local own=place~="shared" and choice(live[1].source,"own")
-            local spot=own and lib.FitPosition(p,UIParent,{point=at(own,"point"),x=at(own,"x"),y=at(own,"y")})
-                or lib.FitPosition(p,UIParent,{point="TOP",x=0,y=-140})
-            p:ClearAllPoints()
-            p:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
+            local own=bus.settings
+            if place:find("^own:") then own=choice(live[1].source,"own")
+            elseif place~="shared" then own=displayOf(place) end
+            -- A removed display keeps its place until its last notice ends.
+            if type(own)=="table" or place=="shared" or not p:GetPoint() then
+                p:SetScale(scaleOf(place))
+                p:SetSize(280,limit(place)*64-8)
+                local spot=type(own)=="table" and lib.FitPosition(p,UIParent,{point=at(own,"point"),x=at(own,"x"),y=at(own,"y")})
+                    or lib.FitPosition(p,UIParent,{point="TOP",x=0,y=-140})
+                p:ClearAllPoints()
+                p:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
+            end
         end
         -- The most important notice is on top. In the lower half of the screen the stack grows up.
         local sorted={unpack(live)}
@@ -9636,7 +9727,7 @@ do
             p.rows[i]=row
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT",0,-(i-1+empty)*64)
-            paintRow(row,e)
+            paintRow(row,e,place)
         end
         for i=#sorted+1,#p.rows do
             p.rows[i].notice=nil
@@ -9644,8 +9735,8 @@ do
         end
     end
     local function draw()
-        if dirty then
-            dirty=false
+        if bus.dirty then
+            bus.dirty=false
             if not bus.root then
                 bus.root=CreateFrame("Frame",nil,UIParent)
                 bus.root:SetFrameStrata("HIGH")
@@ -9662,10 +9753,11 @@ do
 
     local function record(e,result)
         return {id=e.id,source=e.source.id,sourceTitle=e.source.title,type=e.type,key=e.key,title=e.title,
-            detail=e.detail,image=e.image,urgency=e.urgency,requested=e.requested,at=e.at,count=e.count,result=result}
+            detail=e.detail,image=e.image,urgency=e.urgency,requested=e.requested,at=e.at,count=e.count,result=result,
+            category=e.category,origin=e.origin and e.origin.id,originTitle=e.origin and e.origin.title}
     end
     local function emit(e,result)
-        dirty=true
+        bus.dirty=true
         local r=record(e,result)
         bus.nextEvent=bus.nextEvent+1
         r.sequence=bus.nextEvent
@@ -9725,7 +9817,7 @@ do
             -- An earlier callback can finish this notice, or send newer content for it.
             if e.held and not e.done then
                 e.held=nil
-                local count,good=e.count,not choice(e.source,"muted")
+                local count,good=e.count,not muted(e.source,e.category)
                 if good and e.source.valid then
                     local ok,answer=pcall(e.source.valid,record(e))
                     good=ok and not secret(answer) and answer
@@ -9752,7 +9844,7 @@ do
         local function show(e,slot)
             drop(bus.waiting,e)
             drop(ready,e)
-            dirty=true
+            bus.dirty=true
             live[slot]=e
             if not e.replaced then served[e.urgency]=e.source.id end
             e.turn,e.replaced,e.held=turn(),nil,nil
@@ -9843,7 +9935,7 @@ do
                 end
             end
         end
-        for _,e in ipairs(bus.waiting) do e.urgency=levelOf(e.source,e.requested) end
+        for _,e in ipairs(bus.waiting) do e.urgency=levelOf(e.source,e.requested,e.category) end
         recheck()
         local places,ready={},{}
         for _,e in ipairs(bus.waiting) do
@@ -9851,7 +9943,7 @@ do
                 e.held=true
                 waits(e)
             else
-                local place=placeOf(e.source)
+                local place=placeOf(e)
                 if not ready[place] then ready[place]={}; places[#places+1]=place end
                 table.insert(ready[place],e)
             end
@@ -9873,9 +9965,9 @@ do
         if not o then return nil,why end
         if not source.enabled then return false,"disabled" end
         local requested=o.urgency or "normal"
-        local urgency=levelOf(source,requested)
-        local e={source=source,type=o.type,key=o.key,requested=requested,urgency=urgency,at=time(),count=1}
-        local muted=choice(source,"muted")
+        local category=categoryOf(source,o.category)
+        local e={source=source,type=o.type,key=o.key,category=category,at=time(),count=1}
+        local muted=muted(source,category)
         local mine=each(source)
         for _,old in ipairs(mine) do
             if not muted and o.key~=nil and old.key==o.key then
@@ -9883,7 +9975,9 @@ do
                 old.count,e=old.count+1,old
             end
         end
-        e.title,e.detail,e.image,e.sound=o.title,o.detail,o.image,o.sound
+        -- A repeat keeps the category it started with, so it stays in its display.
+        local urgency=levelOf(source,requested,e.category)
+        e.title,e.detail,e.image,e.sound,e.origin=o.title,o.detail,o.image,o.sound,o.origin
         e.requested,e.urgency=requested,urgency
         -- A repeat keeps the combat hold unless it raises the level.
         e.held=blocked(e) or e.held and rank[urgency]<=2 or nil
@@ -9944,6 +10038,7 @@ do
         if bus.sources[id] then return nil,"registered" end
         source.id,source.live,source.enabled,source.heard=id,true,true,bus.nextEvent
         source.scope=source.scope or "default"
+        join(source)
         bus.sources[id]=source
         local v={}
         function v.Send(notice) return bus.impl.Send(source,notice) end
@@ -9951,7 +10046,7 @@ do
         function v.SetScope(scope) return bus.impl.SetScope(source,scope) end
         function v.SetEnabled(enabled) return bus.impl.SetEnabled(source,enabled) end
         function v.Release() return bus.impl.Release(source) end
-        return v
+        return v,source.newer and "version" or nil
     end
     -- A new listener first hears the stored events of this session, oldest first.
     function lib.ObserveNotices(id,callback)

@@ -547,3 +547,167 @@ test("a detached source draws in its own place",function(ctx,lib,source)
     ctx.advance(.1)
     ctx.eq(titles(rows(lib,"own:A")),"again")
 end)
+
+-- Shared settings as a player change would save them.
+local function shared(changed,more)
+    local s={changed=changed,revision=1,writer="W"}
+    for k,v in pairs(more or {}) do s[k]=v end
+    return {notices={version=1,shared=s}}
+end
+local function shows(lib,place)
+    local titles={}
+    for _,e in ipairs(lib.notices.shown[place] or {}) do titles[#titles+1]=e.title end
+    return table.concat(titles,",")
+end
+local function settled(name,run)
+    test(name,function(ctx,lib,...)
+        lib.notices.settings=nil
+        lib.notices.impl.Wake()
+        run(ctx,lib,...)
+        lib.notices.settings=nil
+    end)
+end
+
+settled("every category shares one display until the player splits them",function(ctx,lib,source)
+    local a=source("A")
+    send(a,"Fight","normal",{category="combat"})
+    send(a,"Item","normal",{category="loot"})
+    send(a,"Odd","normal",{category="weather"})
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"shared"),"Fight,Item,Odd")
+end)
+
+settled("a split category gets its own display, look and one sound for all",function(ctx,lib,source)
+    local a=source("A",{category="loot",saved=shared(1,{
+        displays={mid={point="CENTER",x=0,y=50,scale=1.5,opacity=.4,color={.2,.1,0}}},
+        categories={combat={display="mid"},quests={display="gone"}}})})
+    send(a,"Fight","normal",{category="combat",sound={id=1}})
+    send(a,"Item","normal",{sound={id=2}})
+    send(a,"Quest","normal",{category="quests"})
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"display:mid"),"Fight")
+    ctx.eq(shows(lib,"shared"),"Item,Quest","a missing display falls back")
+    ctx.eq(#sounds,1)
+    local places=lib.notices.root.places
+    ctx.eq(places["display:mid"]:GetScale(),1.5)
+    ctx.eq(places.shared:GetScale(),1)
+    ctx.ok(math.abs(places["display:mid"].rows[1].fill:GetAlpha()-.4)<.001)
+    ctx.ok(math.abs(places.shared.rows[1].fill:GetAlpha()-.85)<.001)
+end)
+
+settled("an unknown category follows other but keeps its name in the history",function(ctx,lib,source)
+    local a=source("A",{saved=shared(1,{displays={rest={}},categories={other={display="rest"}}})})
+    send(a,"Odd","normal",{category="weather"})
+    send(a,"Plain")
+    send(a,"Item","normal",{category="loot"})
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"display:rest"),"Odd,Plain")
+    ctx.eq(shows(lib,"shared"),"Item")
+    local e=lib.notices.events
+    ctx.eq(e[#e-2].category,"weather")
+    ctx.eq(e[#e-1].category,"other")
+end)
+
+settled("the player's category wins, and a moved addon keeps its place",function(ctx,lib,source)
+    local saved=shared(1,{displays={mid={}},categories={combat={display="mid"},loot={muted=true}}})
+    saved.notices.scopes={default={category="combat"}}
+    local a=source("A",{category="loot",saved=saved})
+    ctx.eq((send(a,"One","normal",{category="loot"})),true)
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"display:mid"),"One")
+    local moved={notices={version=1,scopes={default={detached=true}}}}
+    local b=source("B",{saved=moved})
+    send(b,"Two","normal",{category="combat"})
+    local ok,why=send(b,"Three","normal",{category="loot"})
+    ctx.eq(ok,false); ctx.eq(why,"muted")
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"own:B"),"Two")
+end)
+
+settled("the lower maximum of the addon and the category counts",function(ctx,lib,source)
+    local saved=shared(1,{categories={combat={maximum="normal"},loot={maximum="high"}}})
+    saved.notices.scopes={default={maximum="high"}}
+    local a=source("A",{saved=saved})
+    for _,c in ipairs({"combat","loot"}) do send(a,c,"emergency",{category=c}) end
+    ctx.advance(.1)
+    local live=lib.notices.shown.shared
+    local got={}
+    for _,e in ipairs(live) do got[e.title]=e.urgency end
+    ctx.eq(got.combat,"normal"); ctx.eq(got.loot,"high")
+end)
+
+settled("a repeat stays in the display where it started",function(ctx,lib,source)
+    local a=source("A",{saved=shared(1,{displays={mid={}},categories={combat={display="mid"}}})})
+    send(a,"One","normal",{key="k",category="combat"})
+    ctx.advance(.1)
+    send(a,"Again","normal",{key="k",category="loot"})
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"display:mid"),"Again")
+    ctx.eq(shows(lib,"shared"),"")
+end)
+
+settled("removing a display loses no waiting notice",function(ctx,lib,source)
+    local a=source("A",{saved=shared(1,{displays={mid={}},categories={combat={display="mid"}}})})
+    for i=1,5 do send(a,"N"..i,"normal",{category="combat"}) end
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"display:mid"),"N1,N2,N3")
+    source("B",{saved=shared(2)})
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"shared"),"N4,N5")
+end)
+
+settled("the newest player change wins in both login orders and nothing is merged",function(ctx,lib,source)
+    for _,first in ipairs({"old","new"}) do
+        lib.notices.settings=nil
+        local old=shared(1,{displays={gone={title="Gone"}}})
+        local new=shared(2,{displays={kept={title="Kept",later={5}}}})
+        source(first.."1",{saved=first=="old" and old or new})
+        source(first.."2",{saved=first=="old" and new or old})
+        local empty={}
+        source(first.."3",{saved=empty})
+        for _,saved in ipairs({old,new,empty}) do
+            local s=saved.notices.shared
+            ctx.eq(s.changed,2)
+            ctx.eq(s.displays.gone,nil)
+            ctx.eq(s.displays.kept.later[1],5,"unknown fields travel along")
+        end
+        ctx.ok(old.notices.shared.displays~=new.notices.shared.displays,"copies share a table")
+    end
+end)
+
+settled("an empty saved table never wins, first or last",function(ctx,lib,source)
+    local first,last={},{}
+    source("First",{saved=first})
+    ctx.eq(first.notices,nil,"joining alone changed the saved table")
+    local kept=shared(1,{displays={mid={title="Mid"}}})
+    source("Kept",{saved=kept})
+    source("Last",{saved=last})
+    ctx.eq(kept.notices.shared.displays.mid.title,"Mid")
+    ctx.eq(first.notices.shared.displays.mid.title,"Mid")
+    ctx.eq(last.notices.shared.displays.mid.title,"Mid")
+end)
+
+settled("settings from a newer library are left alone",function(ctx,lib,source)
+    local saved=shared(9,{displays={mid={}}})
+    saved.notices.version=2
+    local v,why=lib.RegisterNotices("Later",{title="L",saved=saved})
+    ctx.ok(v); ctx.eq(why,"version")
+    ctx.eq(lib.notices.settings,nil)
+    source("A",{saved=shared(1)})
+    ctx.eq(saved.notices.shared.changed,9)
+    v.Release()
+end)
+
+settled("the original sender is recorded and the real sender stays",function(ctx,lib,source)
+    local a=source("A")
+    send(a,"One","normal",{origin={id="X",title="Addon X"}})
+    ctx.advance(.1)
+    local e=lib.notices.events[#lib.notices.events]
+    ctx.eq(e.source,"A"); ctx.eq(e.origin,"X"); ctx.eq(e.originTitle,"Addon X")
+    for _,bad in ipairs({1,{},{id="X"},{id="X",title=5}}) do
+        local ok,why=a.Send({type="t",title="T",origin=bad})
+        ctx.eq(ok,nil); ctx.eq(why,"origin")
+    end
+    local ok,why=a.Send({type="t",title="T",category=5})
+    ctx.eq(ok,nil); ctx.eq(why,"category")
+end)
