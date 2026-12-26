@@ -84,7 +84,7 @@ test("order is level, then fair between sources",function(ctx,_,source,take)
     send(a,"high","high")
     ctx.advance(.1)
     ctx.eq(take(),"waited high")
-    ctx.advance(2.9)
+    ctx.advance(3.3)
     ctx.eq(take(),"expired A1, expired B1, expired A2, shown high, shown low")
 end)
 
@@ -203,7 +203,7 @@ test("a notice that returns does not push another out",function(ctx,_,source,tak
     send(a,"back","emergency",{key=1})
     ctx.advance(.1)
     ctx.eq(take(),"updated back")
-    ctx.advance(2.9)
+    ctx.advance(3.3)
     ctx.eq(take(),"expired n1, expired n2, expired n3")
 end)
 

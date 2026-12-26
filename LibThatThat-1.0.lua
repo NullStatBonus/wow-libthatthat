@@ -9471,7 +9471,7 @@ do
     for _,name in ipairs({"nextNotice","nextEvent","nextArrival","delivered"}) do bus[name]=bus[name] or 0 end
     local impl={}
     -- Seconds to read a notice. The fade comes after them.
-    local times={very_low=1.5,low=2,normal=2.5,high=3.5,emergency=5}
+    local times={very_low=1.8,low=2.32,normal=2.8,high=3.78,emergency=5.2}
     local fade=.4
     bus.dirty=true -- something changed since the last drawing
     local order={"very_low","low","normal","high","emergency"}
