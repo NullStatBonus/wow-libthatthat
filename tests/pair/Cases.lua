@@ -191,6 +191,12 @@ case("notices",21,function(old,upgrade)
     end)).Release})
     local other=assert(old.RegisterNotices(id.."other",{title="LTT test",saved={}}))
     ns.track({Close=other.Release})
+    local chooser=assert(old.NoticeSettings(id,{saved={}}))
+    ns.track({Close=chooser.Release})
+    -- The player's own settings must not change this test. Put them back at every exit.
+    local mine,plain=bus.settings,{rows=3}
+    bus.settings=plain
+    ns.track({Close=function() if bus.settings==plain then bus.settings=mine end end})
     local function send(title,urgency,from)
         assert((from or source).Send({type="t",title=title,key=title,urgency=urgency}))
         for _,e in ipairs(bus.waiting) do if e.title==title then e.left=1000 end end
@@ -223,6 +229,7 @@ case("notices",21,function(old,upgrade)
     bus.settings=settings
     assert(kept,"the notice settings were lost")
     assert(newer.notices==bus,"the notice bus was replaced")
+    assert(select(2,newer.NoticeSettings(id,{saved={}}))=="registered","an open settings handle was lost")
     local function late()
         local count=0
         assert(newer.ObserveNotices(id.."late",function(_,r)

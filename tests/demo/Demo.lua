@@ -5,7 +5,7 @@ local lib=LibStub("LibThatThat-1.0")
 ns.after=lib.NewWindow
 local icons="Interface\\Icons\\"
 local addons={
-    {id="LTTDemoLoot",title="Loot Helper",text="Arcanite Bar x1",detail="Goes with your Blacksmithing.",image=icons.."INV_Misc_Bag_08"},
+    {id="LTTDemoLoot",title="Loot Helper",category="loot",text="Arcanite Bar x1",detail="Goes with your Blacksmithing.",image=icons.."INV_Misc_Bag_08"},
     {id="LTTDemoQuest",title="Quest Guide",text="Next: Blackrock Depths",detail="Burning Steppes",image=icons.."INV_Misc_Map_01"},
     {id="LTTDemoCoach",title="Coach",text="Save your gold",detail="This rank costs 50s. The guide says to buy only the first rank."},
 }
@@ -38,65 +38,23 @@ local function heard(event,r)
     if view and view.frame:IsShown() then view.Refresh() end
 end
 
--- Where notices show and how many. A new registration hands these to LTT like a player's own choice.
+-- The settings controls that any addon can offer. A left-out field is cleared, so start from Get.
 local settings
+local function chosen(key) return settings.Get()[key] end
 local function look(changes)
-    local saved=LTTNoticesDemoDB.look or {notices={version=1,shared={revision=0}}}
-    LTTNoticesDemoDB.look=saved
-    local s=saved.notices.shared
-    for k,v in pairs(changes) do s[k]=v end
-    s.changed,s.revision,s.writer=math.max(time(),s.changed or 0),(s.revision or 0)+1,"LTTDemoSettings"
-    if settings then settings.Release() end
-    settings=assert(lib.RegisterNotices("LTTDemoSettings",{title="Demo settings",saved=saved}))
+    local all=settings.Get()
+    for k,v in pairs(changes) do if v=="auto" then all[k]=nil else all[k]=v end end
+    assert(settings.SetLook(all))
 end
-local function chosen(key,default)
-    local saved=LTTNoticesDemoDB.look
-    local v=saved and saved.notices.shared[key]
-    if v==nil then return default end
-    return v
-end
-local box
-local function placeBox()
-    local spot=lib.FitPosition(box,UIParent,{point=chosen("point","TOP"),x=chosen("x",0),y=chosen("y",-140)})
-    box:ClearAllPoints()
-    box:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
-end
-local function moving(on)
-    if not box then
-        if not on then return end
-        box=assert(lib.NewPanel(UIParent,{.1,.25,.4}))
-        box:SetSize(280,56)
-        box:SetFrameStrata("FULLSCREEN_DIALOG")
-        box:EnableMouse(true)
-        box:SetMovable(true)
-        box:SetClampedToScreen(true)
-        box:RegisterForDrag("LeftButton")
-        local text=box:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-        text:SetPoint("CENTER")
-        text:SetText("Drag me. Notices start here.")
-        box:SetScript("OnDragStart",box.StartMoving)
-        box:SetScript("OnDragStop",function()
-            box:StopMovingOrSizing()
-            local _,y=box:GetCenter()
-            local spot=lib.CapturePosition(box,UIParent,y<UIParent:GetHeight()/2 and "BOTTOM" or "TOP")
-            if spot then look(spot) end
-        end)
-    end
-    if on then placeBox() end
-    box:SetShown(on)
-end
-
-local function choices(a)
-    local saved=LTTNoticesDemoDB[a.id]
-    saved.notices=saved.notices or {version=1}
-    saved.notices.scopes=saved.notices.scopes or {}
-    saved.notices.scopes.default=saved.notices.scopes.default or {}
-    return saved.notices.scopes.default
+local function move(display)
+    local ok,why=settings.Move(display)
+    if not ok then print("Shared notices demo: cannot move now ("..why..").") end
 end
 local function choice(a,title,key,value)
-    return {title=title,kind="check",get=function() return choices(a)[key]~=nil end,set=function(on)
-        choices(a)[key]=on and value or nil
-        a.source.Cancel()
+    return {title=title,kind="check",get=function() return settings.Get().sources[a.id][key]==value end,set=function(on)
+        local mine=settings.Get().sources[a.id]
+        mine[key]=on and value or nil
+        assert(settings.SetAddon(a.id,mine))
     end}
 end
 local function logLines(parent)
@@ -119,16 +77,19 @@ local function items()
         {description="In a fight, Very low and Low wait until it ends."},
         {description="Seconds to read: Very low 2, Low 2.5, Normal 2.95, High 3.35, Emergency 3.7. Each then fades for 0.4 seconds."},
         {heading="Where and how many"},
-        {title="How many show at once",kind="range",min=1,max=20,step=1,exact=true,get=function() return chosen("rows",3) end,
+        {title="How many show at once",kind="range",min=1,max=20,step=1,exact=true,get=function() return chosen("rows") end,
             set=function(v) look({rows=v}) end},
         {description=("Your screen has room for %d."):format(math.min(20,math.floor((UIParent:GetHeight()+8)/64)))},
         {title="More notices go",kind="choice",choices={{id="auto",title="Up or down, by position"},{id="up",title="Up"},{id="down",title="Down"}},
-            get=function() return chosen("grow","auto") end,set=function(v) look({grow=v}) end},
-        {title="Show the box to drag",kind="check",get=function() return box~=nil and box:IsShown() end,set=moving},
-        {actions={{title="Back to the top center",run=function()
-            look({point="TOP",x=0,y=-140})
-            if box then placeBox() end
-        end}}},
+            get=function() return chosen("grow") or "auto" end,set=function(v) look({grow=v}) end},
+        {actions={{title="Move the notices",run=function() move() end},
+            {title="Back to the top center",run=function() look({point="TOP",x=0,y=-140}) end}}},
+        {title="Loot in its own stack",kind="check",get=function() return settings.Get().displays.loot~=nil end,set=function(on)
+            assert(settings.SetDisplay("loot",on and {title="Loot"} or nil))
+            assert(settings.SetCategory("loot",on and {display="loot"} or nil))
+        end},
+        {actions={{title="Move the loot stack",run=function() move("loot") end},
+            {title="Put everything in one stack",run=function() assert(settings.Reset()) end}}},
         {heading="Try a situation"},
         {actions={
             {title="Six at once",run=function()
@@ -149,15 +110,11 @@ local function items()
             {title="Clear all",run=function() for _,a in ipairs(addons) do a.source.Cancel() end end},
         }},
     }
-    for i,a in ipairs(addons) do
+    for _,a in ipairs(addons) do
         list[#list+1]={heading=a.title}
         list[#list+1]=choice(a,"Treat as less important","maximum","low")
         list[#list+1]=choice(a,"Mute","muted",true)
-        list[#list+1]={title="Show in its own place",kind="check",get=function() return choices(a).detached==true end,
-            set=function(on)
-                choices(a).detached,choices(a).own=on or nil,on and {point="TOPRIGHT",x=-40,y=-160-i*80} or nil
-                a.source.Cancel()
-            end}
+        list[#list+1]=choice(a,"Show in its own place","detached",true)
     end
     list[#list+1]={heading="What happened, newest first"}
     list[#list+1]={create=logLines}
@@ -195,10 +152,14 @@ f:SetScript("OnEvent",function()
             .." appear, turn off !LTTLatest and reload.")
     end
     LTTNoticesDemoDB=LTTNoticesDemoDB or {}
-    look({})
+    LTTNoticesDemoDB.settings=LTTNoticesDemoDB.settings or LTTNoticesDemoDB.look or {}
+    LTTNoticesDemoDB.look=nil
+    settings=assert(lib.NoticeSettings("LTTDemoSettings",{saved=LTTNoticesDemoDB.settings,
+        changed=function() if view and view.frame:IsShown() then view.Refresh() end end}))
+    ns.settings=settings
     for _,a in ipairs(addons) do
         LTTNoticesDemoDB[a.id]=LTTNoticesDemoDB[a.id] or {}
-        a.source=assert(lib.RegisterNotices(a.id,{title=a.title,icon=a.image,saved=LTTNoticesDemoDB[a.id]}))
+        a.source=assert(lib.RegisterNotices(a.id,{title=a.title,icon=a.image,category=a.category,saved=LTTNoticesDemoDB[a.id]}))
     end
     assert(lib.ObserveNotices(name,heard))
     ns.addons=addons

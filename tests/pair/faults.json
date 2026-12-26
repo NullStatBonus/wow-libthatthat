@@ -204,6 +204,11 @@
     "change": "    bus.impl=impl\n    bus.nextNotice=bus.nextNotice-1\n",
     "symptom": "two notices share an ID"
   },
+  "upgrading.notices/handles": {
+    "find": "    local bus=lib.notices\n",
+    "change": "    local bus=lib.notices\n    bus.handles={}\n",
+    "symptom": "an open settings handle was lost"
+  },
   "upgrading.notices/settings": {
     "find": "    bus.impl=impl\n",
     "change": "    bus.impl=impl\n    bus.settings=nil\n",

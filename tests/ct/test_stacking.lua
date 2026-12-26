@@ -42,9 +42,12 @@ ct.test("stacking/ Opening a second window does not drop the first one below ano
     ctx.eq(a.frame:GetFrameLevel(),300,"the first window moved")
     ctx.ok(a.frame:GetFrameLevel()>other:GetFrameLevel())
     ctx.ok(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
+    local below
     for _=1,400 do
         a.frame:Hide(); a.frame:Show(); b.frame:Hide(); b.frame:Show()
+        below=below or math.min(a.frame:GetFrameLevel(),b.frame:GetFrameLevel())<=other:GetFrameLevel()
     end
+    ctx.ok(not below,"a window dropped below another addon")
     ctx.ok(b.frame:GetFrameLevel()<9000,"levels grow without a limit")
     ctx.ok(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
 end)

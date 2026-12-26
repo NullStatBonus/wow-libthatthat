@@ -35,14 +35,14 @@
 - [ ] 5.1 Reuse `NewMove`, `CapturePosition` and `FitPosition` with a separate preview frame for moving the shared stack and detached sources.
 - [ ] 5.2 Implement detach, reset, rejoin by button, rejoin by dropping on the stack, rejoin all, remembered detached places and combat move cancellation without saving.
 - [ ] 5.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
-- [ ] 5.4 Support moving separate displays with sample notices (`Move(displayId or nil)`), keeping a detached addon's place when its category changes, and returning `"combat"`, `"display"`, `"busy"` or `"version"` when a move cannot start.
+- [x] 5.4 Support moving separate displays with sample notices (`Move(displayId or nil)`), keeping a detached addon's place when its category changes, and returning `"combat"`, `"display"`, `"busy"` or `"version"` when a move cannot start.
 - [ ] 5.5 Add tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for display move and detached place preservation across category changes.
 
 ## 6. Control panel
 - [ ] 6.1 Implement `source.OpenSettings()` opening one shared control panel from any registered source.
 - [ ] 6.2 Add source list, per-source maximum urgency level, detach/rejoin controls, shared look controls via `ApplySurface` and `NewAppearanceEditor`, and the session missed-notice list.
 - [ ] 6.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
-- [ ] 6.4 Implement `lib.NoticeSettings(id, {saved, changed?})` (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `Release`) with whole-entry replacement preserving unknown fields, next-update `changed()` delivery, and `readOnly` (`nil, "version"`) on a newer schema.
+- [x] 6.4 Implement `lib.NoticeSettings(id, {saved, changed?})` (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `Release`) with whole-entry replacement preserving unknown fields, next-update `changed()` delivery, and `readOnly` (`nil, "version"`) on a newer schema.
 - [ ] 6.5 Add the LTT control panel button that puts everything back in one display when saved displays exist without MissedThat (showing no category choices and keeping mutes, maximums and the shared look).
 - [ ] 6.6 Add API docs, generated annotations (`python3 tools/api.py`), tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for `NoticeSettings` and the one-display button.
 

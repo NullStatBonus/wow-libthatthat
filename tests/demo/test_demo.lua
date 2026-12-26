@@ -14,6 +14,22 @@ local function find(frame,text)
         end
     end
 end
+local function check(frame,text)
+    local function box(f)
+        if f:GetObjectType()=="CheckButton" then return f end
+        for _,child in ipairs({f:GetChildren()}) do
+            local found=box(child)
+            if found then return found end
+        end
+    end
+    for _,region in ipairs({frame:GetRegions()}) do
+        if region:GetObjectType()=="FontString" and region:GetText()==text then return box(frame) end
+    end
+    for _,child in ipairs({frame:GetChildren()}) do
+        local found=check(child,text)
+        if found then return found end
+    end
+end
 local function shown(place)
     local out,root={},LibStub("LibThatThat-1.0").notices.root
     for _,row in ipairs(root and root.places[place or "shared"] and root.places[place or "shared"].rows or {}) do
@@ -76,5 +92,32 @@ ct.test("demo/the slider and the box change where and how many",function(ctx)
     ctx.advance(.1)
     local _,commas=shown():gsub(",","")
     ctx.eq(commas+1,10)
-    ctx.eq(LTTNoticesDemoDB.look.notices.shared.rows,10)
+    ctx.eq(LTTNoticesDemoDB.settings.notices.shared.rows,10)
+end)
+ct.test("demo/loot moves to its own stack and back",function(ctx)
+    UIParent:SetSize(1920,1080)
+    SlashCmdList.LTTNOTICES("")
+    local lib=LibStub("LibThatThat-1.0")
+    local window=lib.windows[#lib.windows]
+    ctx.click(assert(find(window,"Move the notices")))
+    ctx.ok(lib.notices.move)
+    local p
+    for _,f in ipairs({UIParent:GetChildren()}) do if f.rows and f.buttons and f:IsShown() then p=f end end
+    p:ClearAllPoints()
+    p:SetPoint("TOP",UIParent,"TOP",0,-300)
+    ctx.click(assert(find(p,"Done")))
+    ctx.eq(lib.notices.move,nil)
+    ctx.eq(LTTNoticesDemoDB.settings.notices.shared.y,-300)
+    local b=assert(check(window,"Loot in its own stack") or nil,"no loot check")
+    ctx.click(b)
+    ctx.eq(LTTNoticesDemoDB.settings.notices.shared.categories.loot.display,"loot")
+    ctx.click(assert(find(window,"High")))
+    ctx.advance(.1)
+    ctx.eq(shown("display:loot"),"Arcanite Bar x1")
+    ctx.click(assert(find(window,"Move the loot stack")))
+    ctx.click(assert(find(p,CANCEL)))
+    ctx.eq(lib.notices.move,nil)
+    ctx.click(assert(find(window,"Clear all")))
+    ctx.click(assert(find(window,"Put everything in one stack")))
+    ctx.eq(next(LTTNoticesDemoDB.settings.notices.shared.displays or {}),nil)
 end)

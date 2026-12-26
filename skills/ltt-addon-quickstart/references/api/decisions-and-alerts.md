@@ -53,7 +53,7 @@ Manages a timed queue of toasts on top of `NewToastStack` with entry glide, fade
 ## `RegisterNotices(id, options)`
 *Since minor 21*
 
-Registers a notice source on the shared notice bus with a unique, stable string `id` (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with up to `saved.notices.shared.rows` notices in the shared stack (whole number 1 to 20, default 3; a display entry's `rows` overrides it or uses the shared value; fewer when the screen has no room; a detached addon still shows one). The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). `saved.notices.shared.grow` (and `grow` in a display entry, falling back to the shared value) can be `"up"` or `"down"`; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. Saved player settings can give a category its own display, mute it, or set its maximum level; there is no public call to change those settings yet. A notice with `sound` plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
+Registers a notice source on the shared notice bus with a unique, stable string `id` (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with up to `saved.notices.shared.rows` notices in the shared stack (whole number 1 to 20, default 3; a display entry's `rows` overrides it or uses the shared value; fewer when the screen has no room; a detached addon still shows one). When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second `"shown"` event. The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). `saved.notices.shared.grow` (and `grow` in a display entry, falling back to the shared value) can be `"up"` or `"down"`; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. `NoticeSettings` lets an addon give a category its own display, mute it, set its maximum level, and move displays. A notice that has already appeared returns to the same display while that display exists, even if its category moved. A notice with `sound` plays it. The LTT control panel is still to come, so do not ship an addon on it yet.
 
 - **Options (`options`)** (unknown keys are ignored):
   - `title` (`string`, required): Display name for the source.
@@ -82,13 +82,35 @@ Registers a notice source on the shared notice bus with a unique, stable string 
 ## `ObserveNotices(id, callback)`
 *Since minor 21*
 
-Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with up to `saved.notices.shared.rows` notices in the shared stack (1 to 20, default 3; fewer when the screen has no room; a detached addon shows one), growing down from the saved place or up in the lower half of the screen. Moving and the control panel are still to come, so do not ship an addon on it yet.
+Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with up to `saved.notices.shared.rows` notices in the shared stack (1 to 20, default 3; fewer when the screen has no room; a detached addon shows one), growing down from the saved place or up in the lower half of the screen. The LTT control panel is still to come, so do not ship an addon on it yet.
 
 - **Arguments**:
   - `id` (`string`, required): Unique, stable listener name.
   - `callback` (`function(event, record)`, required): Receives each event name and a copy of the notice record (including `category`, `origin` (id), and `originTitle`; `source` stays the addon that called `Send`).
 - **Returns & controller**: `{Release()}` (`Release` returns `true` and is safe to call twice).
 - **Common reasons**: `id`, `callback`, `registered`, `protected`.
+
+---
+
+## `NoticeSettings(id, options)`
+*Since minor 21*
+
+Registers a settings handle on the shared notice bus with a unique, stable string `id`. The handle reads and updates shared look settings, separate displays, category rules, and registered addon choices, and starts interactive move previews. A new display without a saved place gets one clear of the shared stack, other displays, and detached addons (trying the screen edges too) when the screen has room, and saves it; a detached addon without its own place also starts clear. New settings take effect at once for shown and waiting notices, including changes synced from another addon's saved copy: mutes cancel them (emitting `"cancelled"` events) and maximums change their level. Every write through `SetLook`, `SetDisplay`, `SetCategory`, or `SetAddon` replaces the known fields of that entry and keeps unknown saved fields, so start from `Get()`. Player changes write a new stamp (`changed` never goes down, `revision` is one more than the winning revision, `writer` is the handle `id`) to every registered source and settings handle. LTT reads the saved version again before each write, because an addon can load another profile. The LTT control panel is still to come, so do not ship an addon on it yet.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `saved` (`table`, required): The addon's account-wide saved table.
+  - `changed` (`function()`, default `nil`): Called once on the next update after any settings change, including changes synced from another addon's saved copy. If a callback changes settings during an update, `changed()` runs on the next update.
+- **Snapshot (`Get()`)**: Returns one flat copy with `point`, `x`, `y`, `rows`, `scale`, and `opacity` filled with defaults (`"TOP"`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` present only when chosen by the player, `displays`, `categories`, `order` (array of standard category IDs), `sources` (`{[id] = {title, icon, scope, defaultCategory, readOnly, category, muted, maximum, detached}}`), and `readOnly` (`boolean`).
+- **Write, move, and reset methods**:
+  - `SetLook(fields)`: Replaces shared look fields: `point`, `x`, `y`, `rows` (integer `1..20`), `grow` (`"up"` | `"down"`), `scale` (`0.5..2`), `opacity` (`0..1`), `color` (`{r, g, b}` in `0..1`).
+  - `SetDisplay(displayId, fields?)`: Creates or updates display `displayId` (`title` plus the `SetLook` fields), or removes it when `fields` is `nil`.
+  - `SetCategory(category, fields?)`: Updates category `category` (`display`, `muted`, `maximum`), or clears it when `fields` is `nil`.
+  - `SetAddon(sourceId, fields)`: Updates a registered source in its active scope (`category`, `muted`, `maximum`, `detached`). Never changes the addon's saved place.
+  - `Move(displayId?)`: Shows sample notices for the shared stack (`nil`) or `displayId` with Done and Cancel buttons next to them; every sample can be dragged. Done saves the place measured from `"TOP"` or `"BOTTOM"`, whichever is nearer. Combat, removing the display, releasing the handle, or a newer library copy cancels the move without saving.
+  - `Reset()`: Removes displays, clears each category's `display` choice, and rejoins registered detached addons. Keeps mutes, maximums, the shared look, and each addon's own place.
+  - `Release()`: Ends the handle and cancels any move it started without saving. Safe to call twice.
+- **Returns & controller**: `{Get(), SetLook(fields), SetDisplay(displayId, fields?), SetCategory(category, fields?), SetAddon(sourceId, fields), Move(displayId?), Reset(), Release()}` (`NoticeSettings` returns `handle, "version"` when `saved.notices` was written by a newer library, leaving the handle read-only; `Get` returns the snapshot or `nil, "released"`; write methods, `Move`, and `Reset` return `true` or `nil, reason`; `Release` returns `true`).
+- **Common reasons**: `id`, `saved`, `changed`, `registered`, `protected`, `released`, `version`, `display`, `category`, `addon`, `fields`, `combat`, `busy`, plus invalid field names (`title`, `point`, `x`, `y`, `rows`, `grow`, `scale`, `opacity`, `color`, `muted`, `maximum`, `detached`).
 
 ---
 

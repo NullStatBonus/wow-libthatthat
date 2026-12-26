@@ -418,7 +418,12 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     ctx.advance(1)
     ctx.eq(take(),"shown a1, shown a2, shown a3, waited a4")
     local impl,root=old.notices.impl,old.notices.root
+    local stored,calls={},0
+    local settings=assert(old.NoticeSettings("S",{saved=stored,changed=function() calls=calls+1 end}))
+    assert(settings.Move())
     local newer=upgrade(ctx)
+    ctx.eq(newer.notices.move,nil) -- the older copy's samples are gone
+    ctx.eq(select(2,newer.NoticeSettings("S",{saved={}})),"registered")
     ctx.ok(newer.notices==old.notices and newer.notices.impl~=impl)
     ctx.advance(.1)
     ctx.eq(take(),"") -- no replay
@@ -446,7 +451,14 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     ctx.advance(.1)
     ctx.eq(old.notices.shown["display:mid"][1].title,"c1")
     c.Release()
+    -- The older settings handle changes what the newer copy draws.
+    assert(settings.Reset())
+    ctx.eq(newer.notices.settings.displays,nil)
+    ctx.eq(late.notices.shared.displays.mid~=nil,true) -- a released addon gets no more changes
+    ctx.eq(stored.notices.shared.writer,"S")
     ctx.advance(.1)
+    ctx.eq(calls,1)
+    settings.Release()
     listener.Release()
     old.notices.settings=nil
     ctx.eq(next(old.notices.sources),nil)

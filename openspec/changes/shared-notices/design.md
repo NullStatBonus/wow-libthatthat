@@ -61,23 +61,29 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `lib.ObserveNotices` | `nil` | `"registered"` | A live listener with that `id` already exists. |
 | `listener.Release` | `true` | `nil` | Listener removed; safe to call twice. |
 | `lib.NoticeSettings` | `settings` | `nil` | Settings handle registered and active. |
-| `lib.NoticeSettings` | `settings` | `"version"` (proposed) | Registered in read-only mode because `saved.notices` comes from a newer schema (`readOnly` is `true`). |
-| `lib.NoticeSettings` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
-| `lib.NoticeSettings` | `nil` | `"saved"` (proposed) | `saved` is missing or not a table. |
-| `lib.NoticeSettings` | `nil` | `"changed"` (proposed) | Optional `changed` field is present and not a function. |
-| `lib.NoticeSettings` | `nil` | `"registered"` (proposed) | A live settings handle with that `id` already exists. |
-| `settings.Get` | `table` | `nil` | Copy of `shared` with defaults filled in, `displays`, `categories`, `order`, `sources` and `readOnly`. |
-| `settings.Get` | `nil` | `"released"` (proposed) | Handle was released. |
-| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `true` | `nil` | Setting updated and written to registered sources. |
-| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings. |
-| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"released"` (proposed) | Handle was released. |
-| `settings.Move` | `true` | `nil` | Move preview started with sample notices. |
+| `lib.NoticeSettings` | `settings` | `"version"` | Registered in read-only mode because `saved.notices` comes from a newer schema (`readOnly` is `true`). |
+| `lib.NoticeSettings` | `nil` | `"protected"` | `id`, `options`, `saved`, or `changed` is marked as protected by the game. |
+| `lib.NoticeSettings` | `nil` | `"id"` | `id` is missing or not a string. |
+| `lib.NoticeSettings` | `nil` | `"saved"` | `saved` is missing or not a table. |
+| `lib.NoticeSettings` | `nil` | `"changed"` | Optional `changed` field is present and not a function. |
+| `lib.NoticeSettings` | `nil` | `"registered"` | A live settings handle with that `id` already exists. |
+| `settings.Get` | `table` | `nil` | Flat copy: `point`, `x`, `y`, `rows`, `scale`, `opacity` with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen by the player, `displays`, `categories`, `order`, `sources` and `readOnly`. |
+| `settings.Get` | `nil` | `"released"` | Handle was released. |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `true` | `nil` | Setting updated and synced to registered sources and settings handles. |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings (or, for `SetAddon`, that source's saved table is from a newer library). |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"released"` | Handle was released. |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"protected"` | Target ID, `fields`, a field value, or (for `SetAddon`) `source.saved.notices` is marked as protected by the game. |
+| `settings.SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"display"`, `"category"`, `"addon"` | Target ID is invalid (or, for `SetAddon`, that source is not registered). |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"fields"` | `fields` is not a table (or `nil` for `SetLook` or `SetAddon`). |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | field name | Name of the first invalid field in `fields`. |
+| `settings.Move` | `true` | `nil` | Move preview started with draggable sample notices and Done / Cancel buttons. |
 | `settings.Move` | `nil` | `"combat"` | Move cannot start during combat. |
-| `settings.Move` | `nil` | `"display"` | Named `displayId` does not exist. |
+| `settings.Move` | `nil` | `"display"` | Named `displayId` is invalid or does not exist. |
 | `settings.Move` | `nil` | `"busy"` | Another move is already active. |
+| `settings.Move` | `nil` | `"protected"` | `displayId` is marked as protected by the game. |
 | `settings.Move` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings. |
-| `settings.Move` | `nil` | `"released"` (proposed) | Handle was released. |
-| `settings.Release` | `true` | `nil` | Handle ended and any move it started is cancelled; safe to call twice. |
+| `settings.Move` | `nil` | `"released"` | Handle was released. |
+| `settings.Release` | `true` | `nil` | Handle ended and any move it started is cancelled without saving; safe to call twice. |
 
 ### Maximum level, mute and notice record
 
@@ -90,7 +96,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 - **Reading time**: Default reading time depends on urgency: `very_low` 2 seconds, `low` 2.5, `normal` 2.95, `high` 3.35, and `emergency` 3.7. Each level adds less time than the level before it. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
 - **Fade-out**: After the reading time, every notice fades out for 0.4 seconds. The fade is added to the reading time and never shortens it.
 - **Repeats**: A repeat does not change the remaining time.
-- **Rows**: `saved.notices.shared.rows`, and `rows` in a display entry, is a whole number from 1 to 20 for how many notices show at once. The default is 3, a display without `rows` uses the shared value, and LTT shows fewer when the screen has no room. A detached addon still shows one.
+- **Rows**: `saved.notices.shared.rows`, and `rows` in a display entry, is a whole number from 1 to 20 for how many notices show at once. The default is 3, a display without `rows` uses the shared value, and LTT shows fewer when the screen has no room. A detached addon still shows one. When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second `"shown"` event.
 - **Placement and growth**: The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows. When the stack grows up, the most urgent notice is at the bottom; when it grows down, it is at the top. `saved.notices.shared.grow`, and `grow` in a display entry, can be `"up"` or `"down"`. A display without `grow` uses the shared value. Without it, or with any other value, LTT picks the direction (up in the lower half of the screen, down in the upper half) and keeps the same urgency order from the saved place. Only a stack that would leave the screen moves from the saved place, and only as far as needed to stay on the screen.
 
 ### Sound
@@ -122,6 +128,7 @@ The standard category order is `combat`, `group`, `loot`, `money`, `quests`, `wo
 - Otherwise, a notice goes to the display named in its category's saved entry (`"display:<display id>"`). A separate display holds up to its configured `rows` (1 to 20, falling back to `shared.rows`, default 3; fewer when the screen has no room) like the shared stack.
 - A missing display falls back to `"shared"` (the shared stack).
 - A repeat with the same key stays in the display where the notice started.
+- A notice that has already appeared returns to the same display while that display exists, even if its category moved.
 - Mute by the addon choice or the category mutes the notice. The lower maximum wins.
 - Without MissedThat, players see no category choices. Saved displays keep working, and the LTT control panel shows one button that puts everything in one display when displays exist.
 
@@ -133,22 +140,24 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 
 | Call | Result |
 | --- | --- |
-| `Get()` | A copy of `shared` with defaults filled in, `displays`, `categories`, `order` (category IDs), `sources` and `readOnly` |
-| `SetLook(fields)` | Changes the shared look |
-| `SetDisplay(displayId, fields or nil)` | Creates, changes or removes a display |
-| `SetCategory(category, fields or nil)` | Changes or clears a category |
-| `SetAddon(sourceId, fields)` | Changes only `category`, `muted`, `maximum` and `detached`. Never changes the saved place |
-| `Move(displayId or nil)` | Starts the move preview with sample notices. `nil` means the shared stack |
-| `Reset()` | Puts everything back in one display. Keeps mutes, maximums and the shared look |
-| `Release()` | Ends the handle and cancels any move that it started |
+| `Get()` | One flat copy: `point`, `x`, `y`, `rows`, `scale`, `opacity` with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when the player chose them, `displays`, `categories`, `order` (category IDs), `sources` (`{[id] = {title, icon, scope, defaultCategory, readOnly, category, muted, maximum, detached}}`) and `readOnly` |
+| `SetLook(fields)` | Changes shared `point`, `x`, `y`, `rows`, `grow`, `scale` (`0.5` to `2`), `opacity` and `color` |
+| `SetDisplay(displayId, fields or nil)` | Creates, changes (`title` plus the `SetLook` fields) or removes a display |
+| `SetCategory(category, fields or nil)` | Changes (`display`, `muted`, `maximum`) or clears a category |
+| `SetAddon(sourceId, fields)` | Changes only `category`, `muted`, `maximum` and `detached` on a registered source. Never changes the saved place |
+| `Move(displayId or nil)` | Shows draggable sample notices with Done and Cancel buttons next to them. `nil` means the shared stack. Does not use `NewMove`, because the bus has one simple move at a time |
+| `Reset()` | Removes displays and each category's display choice, and rejoins detached addons that are registered now. Keeps mutes, maximums, the shared look and each addon's own place |
+| `Release()` | Ends the handle and cancels any move that it started without saving |
 
 - `fields` holds the whole entry. A known field left out is cleared. Unknown saved fields are kept. Callers start from `Get()`.
 - The caller chooses `displayId`, a stable string.
-- A new display without a place starts clear of the other displays where the screen has room.
+- A new display without a place gets one clear of the shared stack, other displays and detached addons, trying the screen edges too, when the screen has room, and it is saved. A detached addon without its own place also starts clear.
+- New settings take effect at once for shown and waiting notices, including changes synced from another addon's saved copy: mutes cancel them (emitting `"cancelled"` events) and maximums change their level.
+- Every sample can be dragged during a move. Done saves the place, measured from `"TOP"` or `"BOTTOM"` of the screen, whichever is nearer. Combat, removing the display, releasing the handle or a newer library copy cancels the move without saving.
 - A display uses the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own.
-- `changed()` runs on the next update after any settings change.
+- `changed()` runs once on the next update after any settings change, including changes from another addon's saved copy. If a callback changes settings during an update, `changed()` runs on the next update.
 - When a newer library wrote the settings, `readOnly` is `true` and every change returns `nil, "version"`.
-- `Move` returns `true`, or `nil` with `"combat"`, `"display"`, `"busy"` or `"version"`.
+- Failure reasons: `"released"`, `"version"`, `"protected"`, `"display"` / `"category"` / `"addon"` for a bad ID (or an unregistered source), `"fields"` when `fields` is not a table, or the name of the first bad field. `Move` also returns `"combat"`, `"display"` and `"busy"`.
 
 ## Shared state
 
@@ -166,6 +175,8 @@ The bus lives on `lib.notices = lib.notices or {}`. The field names below are **
 | `events` | list of the last 100 records | Session event buffer for late listeners. |
 | `pending` | list | Events not yet delivered to live listeners and source callbacks. |
 | `listeners` | `{[id] = listener}` | Live history listeners. |
+| `handles` | `{[id] = handle}` | Live notice settings handles. |
+| `move` | table or `nil` | The one unfinished move preview, or `nil`. |
 | `settings` | table | Winning shared settings copy for the session. |
 | `dirty` | boolean | Something changed since the last drawing. |
 | `nextNotice` | integer | Rising session ID for notices. |
@@ -192,18 +203,18 @@ saved.notices = {
 ```
 
 Winner rule:
-1. A copy without a stamp never wins. Joining the bus does not create a stamp. Only a player change does.
+1. A stamp must have a finite `changed`, a finite `revision` and a non-empty `writer`, or that copy never wins. Joining the bus does not create a stamp. Only a player change does.
 2. Highest `changed` wins.
 3. If `changed` is equal, highest `revision` wins.
-4. If `revision` is also equal, highest `writer` (source `id`) wins.
+4. If `revision` is also equal, highest `writer` (handle `id`) wins.
 
 Rules:
-- `revision` is one more than the highest `revision` seen. `writer` is the source `id`.
-- LTT compares copies on every registration, including late ones, and deep-copies the whole winning `shared` table (keeping its stamp) to every registered source. It never merges `shared` tables, so a removed display cannot return from an old copy.
-- A player change creates a new stamp where `changed` never goes below the winning value, and writes to every registered source at once.
+- `revision` is one more than the winning `revision` (not the highest `revision` seen). `writer` is the handle `id`.
+- LTT compares copies on every registration, including late ones, and deep-copies the whole winning `shared` table (keeping its stamp) to every registered source and settings handle. It never merges `shared` tables, so a removed display cannot return from an old copy.
+- A player change creates a new stamp where `changed` never goes down (never below the winning value), `revision` is one more than the winning `revision`, and `writer` is the handle `id`, and writes to every registered source and settings handle at once.
 - A display uses the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own.
 - `Release` stops writes to that source's table.
-- LTT keeps unknown fields and never writes over a newer `version`.
+- LTT keeps unknown fields, reads the saved `version` again before each write (because an addon can load another profile), and never writes over a newer `version`.
 - LTT saves the place the player chose, never the place after fitting it to the screen.
 - If the game hides a saved setting, LTT uses the default for it and keeps going.
 

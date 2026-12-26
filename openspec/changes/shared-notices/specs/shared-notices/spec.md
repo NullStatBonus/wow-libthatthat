@@ -233,11 +233,11 @@ A repeat with the same key SHALL stay in the display where the notice started.
 - **THEN** the repeat updates in place inside `"display:raid"`
 
 ### Requirement: Initial placement of a new display
-A new display without a place SHALL start clear of the other displays where the screen has room.
+A new display without a place SHALL receive and save a place clear of the shared stack, other displays and detached addons (trying the screen edges too) when the screen has room. A detached addon without its own place SHALL also start clear.
 
 #### Scenario: Place a new display clear of existing displays
 - **WHEN** a new separate display has no saved place and the screen has room
-- **THEN** LTT starts it clear of the other displays
+- **THEN** LTT places it clear of the shared stack and other displays and saves that place
 
 ### Requirement: Shared stack, separate display and detached slot limits
 Every joined source SHALL use its category's saved display when one exists, or the shared stack by default. `saved.notices.shared.rows` and display `rows` SHALL be a whole number from 1 to 20 (default 3); a display without `rows` SHALL use `shared.rows`, and LTT SHALL show fewer when the screen has no room. Each detached addon SHALL still show one notice at a time.
@@ -273,32 +273,36 @@ The player SHALL be able to detach, move via a separate preview frame, reset and
 - **THEN** LTT cancels the move and leaves the saved position unchanged
 
 ### Requirement: Settings handle creation and reading
-`lib.NoticeSettings(id, {saved, changed?})` SHALL return a settings handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`. `Get()` SHALL return a copy of `shared` with defaults filled in, `displays`, `categories`, `order` (category IDs), `sources` and `readOnly`.
+`lib.NoticeSettings(id, {saved, changed?})` SHALL return a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`, or `nil` with `"protected"`, `"id"`, `"saved"`, `"changed"` or `"registered"`. `Get()` SHALL return one flat copy with defaults for `point`, `x`, `y`, `rows`, `scale` and `opacity`, `grow` and `color` only when set, `displays`, `categories`, `order`, `sources` and `readOnly`.
 
 #### Scenario: Open a settings handle and read current settings
 - **WHEN** a caller calls `lib.NoticeSettings(id, {saved = saved, changed = changed})` and calls `Get()`
-- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`, and `Get()` returns a copy of `shared` with defaults filled in, `displays`, `categories`, `order`, `sources` and `readOnly`
+- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`, and `Get()` returns one flat copy with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen, `displays`, `categories`, `order`, `sources` and `readOnly`
 
 ### Requirement: Updating settings through the handle
-`SetLook`, `SetDisplay`, `SetCategory` and `SetAddon` SHALL take a whole `fields` entry, clear omitted known fields and keep unknown saved fields. `SetAddon(sourceId, fields)` SHALL change only `category`, `muted`, `maximum` and `detached`, and SHALL never change the saved place. `changed()` SHALL run on the next update after any settings change.
+`SetLook`, `SetDisplay`, `SetCategory` and `SetAddon` SHALL replace known fields, keep unknown saved fields, and reject invalid IDs, non-table `fields` or bad field values. `SetAddon` SHALL update only `category`, `muted`, `maximum` and `detached` on a registered source without changing its place. Muting SHALL cancel shown and waiting notices (`"cancelled"`). `changed()` SHALL run once on the next update after any settings change, including another addon's copy.
 
 #### Scenario: Update displays, categories and addon choices through NoticeSettings
 - **WHEN** a caller reads `Get()`, adds a display with `SetDisplay`, assigns a category with `SetCategory`, and updates an addon with `SetAddon`
-- **THEN** LTT saves the whole entries while keeping unknown saved fields, leaves the addon's saved place untouched, and invokes `changed()` on the next update
+- **THEN** LTT saves the whole entries while keeping unknown saved fields, leaves the addon's saved place untouched, and invokes `changed()` once on the next update
+
+#### Scenario: Cancel active notices when muting through NoticeSettings
+- **WHEN** a caller mutes a registered addon or category while its notices are shown or waiting
+- **THEN** LTT removes those shown and waiting notices and emits `"cancelled"` events for them
 
 ### Requirement: Settings handle move previews and release
-`Move(displayId or nil)` SHALL start the move preview with sample notices (`nil` for the shared stack) and return `true`, or `nil` with `"combat"`, `"display"`, `"busy"` or `"version"`. `Release()` SHALL end the handle and cancel any move that it started.
+`Move(displayId or nil)` SHALL show draggable sample notices with Done and Cancel buttons, returning `true` or `nil` with `"released"`, `"version"`, `"protected"`, `"display"`, `"combat"` or `"busy"`. Done SHALL save the place from the nearer of `"TOP"` or `"BOTTOM"`. Combat, removing the display, `Release()` or a newer library copy SHALL cancel the move without saving.
 
 #### Scenario: Start and guard display move previews
 - **WHEN** a caller calls `Move("raid")`, calls `Move` for a missing display, calls `Move` during combat or while another move is active, or calls `Release()` during a move
-- **THEN** a valid `Move` returns `true` with sample notices, blocked moves return `nil` with `"display"`, `"combat"` or `"busy"`, and `Release()` cancels the move it started
+- **THEN** a valid `Move` returns `true` with draggable sample notices and Done / Cancel buttons, blocked moves return `nil` with `"display"`, `"combat"` or `"busy"`, and `Release()` cancels the move without saving
 
 ### Requirement: Settings handle reset
-`Reset()` SHALL put everything back in one display while keeping mutes, maximums and the shared look.
+`Reset()` SHALL remove all displays, clear each category's display choice, and rejoin registered detached addons, while keeping mutes, maximums, the shared look and each addon's own saved place.
 
 #### Scenario: Reset displays through the settings handle
-- **WHEN** a caller calls `Reset()` on a settings handle while separate displays and custom mutes, maximums and shared look exist
-- **THEN** LTT puts everything back in one display while keeping mutes, maximums and the shared look
+- **WHEN** a caller calls `Reset()` on a settings handle while separate displays, detached addons, and custom mutes, maximums and shared look exist
+- **THEN** LTT removes displays, clears category display choices, rejoins registered detached addons, and keeps mutes, maximums, the shared look and each addon's own place
 
 ### Requirement: Settings handle read-only version guard
 When a newer library wrote the settings, `readOnly` SHALL be `true` and every change SHALL return `nil, "version"`.
@@ -330,7 +334,7 @@ A copy without a stamp SHALL never win, and joining the bus SHALL NOT create a s
 - **THEN** the newer stamp wins, LTT replaces Addon B's whole `shared` table without merging, and the removed display does not return
 
 ### Requirement: Writing player setting changes
-A player change SHALL create a new stamp with `changed` never below the winning value and `revision` one more than the highest seen. LTT SHALL write the change to all registered sources at once and SHALL save the player's chosen position rather than the screen-fitted position.
+A player change SHALL create a new stamp with `changed` never going down, `revision` one more than the winning revision, and `writer` set to the handle ID. LTT SHALL write the change to all registered sources and handles at once and SHALL save the player's chosen position rather than the screen-fitted position.
 
 #### Scenario: Stamp and broadcast a player setting change
 - **WHEN** the player moves the shared stack while two sources are registered
