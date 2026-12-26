@@ -8,6 +8,7 @@ ok, reason = source.Send({type, key?, title, detail?, image?, urgency?, duration
 source.Cancel(key?)
 source.SetScope(scope)
 source.SetEnabled(enabled)
+source.Migrate(old)
 source.OpenSettings()
 source.Release()
 
@@ -31,6 +32,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | --- | --- | --- | --- |
 | `lib.RegisterNotices` | `source` | `nil` | Source registered and active. |
 | `lib.RegisterNotices` | `source` | `"version"` (proposed) | Registered, but `saved.notices` comes from a newer schema, so LTT uses defaults for the session and writes nothing. |
+| `lib.RegisterNotices` | `source` | `"protected"` | Registered in read-only mode because the game hides `saved.notices` or its version, so LTT uses defaults for the session and writes nothing. |
 | `lib.RegisterNotices` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
 | `lib.RegisterNotices` | `nil` | `"saved"` (proposed) | `saved` is missing or not a table. |
 | `lib.RegisterNotices` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
@@ -52,6 +54,13 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `source.SetScope` | `nil` | `"released"` | Handle was released. |
 | `source.SetEnabled` | `true` | `nil` | Source enabled state updated (cancels active notices when set to `false`). |
 | `source.SetEnabled` | `nil` | `"released"` | Handle was released. |
+| `source.Migrate` | `true` | `nil` | Scope marked migrated; old place (`{point, x, y, locked?}`) saved if provided and no player choice exists. |
+| `source.Migrate` | `false` | `"migrated"` | This scope was already migrated. |
+| `source.Migrate` | `nil` | `"released"` | Handle was released. |
+| `source.Migrate` | `nil` | `"version"` | `saved.notices` comes from a newer library. |
+| `source.Migrate` | `nil` | `"protected"` | `old`, a field of `old`, or `saved.notices` (or its version) is marked as protected by the game. |
+| `source.Migrate` | `nil` | `"place"` | `old` is not `nil` and not a table. |
+| `source.Migrate` | `nil` | field name | Name of the first bad field in `old` (`"point"`, `"x"`, `"y"`, or `"locked"`). |
 | `source.OpenSettings` | `true` | `nil` | Shared notice control panel opened. |
 | `source.OpenSettings` | `nil` | `"released"` | Handle was released. |
 | `source.Release` | `true` | `nil` | Source released and writes stopped; safe to call twice. |
@@ -62,17 +71,18 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `listener.Release` | `true` | `nil` | Listener removed; safe to call twice. |
 | `lib.NoticeSettings` | `settings` | `nil` | Settings handle registered and active. |
 | `lib.NoticeSettings` | `settings` | `"version"` | Registered in read-only mode because `saved.notices` comes from a newer schema (`readOnly` is `true`). |
+| `lib.NoticeSettings` | `settings` | `"protected"` | Registered in read-only mode because the game hides `saved.notices` or its version (`readOnly` is `true`). |
 | `lib.NoticeSettings` | `nil` | `"protected"` | `id`, `options`, `saved`, or `changed` is marked as protected by the game. |
 | `lib.NoticeSettings` | `nil` | `"id"` | `id` is missing or not a string. |
 | `lib.NoticeSettings` | `nil` | `"saved"` | `saved` is missing or not a table. |
 | `lib.NoticeSettings` | `nil` | `"changed"` | Optional `changed` field is present and not a function. |
-| `lib.NoticeSettings` | `nil` | `"registered"` | A live settings handle with that `id` already exists. |
+| `lib.NoticeSettings` | `nil` | `"registered"` | A live settings handle with that `id` already exists, or `id` is the reserved `"LibThatThat"`. |
 | `settings.Get` | `table` | `nil` | Flat copy: `point`, `x`, `y`, `rows`, `scale`, `opacity` with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen by the player, `displays`, `categories`, `order`, `sources` and `readOnly`. |
 | `settings.Get` | `nil` | `"released"` | Handle was released. |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `true` | `nil` | Setting updated and synced to registered sources and settings handles. |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings (or, for `SetAddon`, that source's saved table is from a newer library). |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"released"` | Handle was released. |
-| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"protected"` | Target ID, `fields`, a field value, or (for `SetAddon`) `source.saved.notices` is marked as protected by the game. |
+| `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"protected"` | `readOnly` is `true` because the game hides the saved version, or target ID, `fields`, a field value, or (for `SetAddon`) `source.saved.notices` is marked as protected by the game. |
 | `settings.SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"display"`, `"category"`, `"addon"` | Target ID is invalid (or, for `SetAddon`, that source is not registered). |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"fields"` | `fields` is not a table (or `nil` for `SetLook` or `SetAddon`). |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | field name | Name of the first invalid field in `fields`. |
@@ -80,7 +90,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `settings.Move` | `nil` | `"combat"` | Move cannot start during combat. |
 | `settings.Move` | `nil` | `"display"` | Named `displayId` is invalid or does not exist. |
 | `settings.Move` | `nil` | `"busy"` | Another move is already active. |
-| `settings.Move` | `nil` | `"protected"` | `displayId` is marked as protected by the game. |
+| `settings.Move` | `nil` | `"protected"` | `displayId` is protected, or `readOnly` is `true` because the game hides the saved version. |
 | `settings.Move` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings. |
 | `settings.Move` | `nil` | `"released"` | Handle was released. |
 | `settings.Release` | `true` | `nil` | Handle ended and any move it started is cancelled without saving; safe to call twice. |
@@ -130,7 +140,7 @@ The standard category order is `combat`, `group`, `loot`, `money`, `quests`, `wo
 - A repeat with the same key stays in the display where the notice started.
 - A notice that has already appeared returns to the same display while that display exists, even if its category moved.
 - Mute by the addon choice or the category mutes the notice. The lower maximum wins.
-- Without MissedThat, players see no category choices. Saved displays keep working, and the LTT control panel shows one button that puts everything in one display when displays exist.
+- Without MissedThat, players see no category choices. Saved displays keep working, and the LTT control panel shows a `Put everything in one stack` button only when separate displays exist or an addon is in its own place.
 
 ## Settings handle
 
@@ -156,8 +166,17 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 - Every sample can be dragged during a move. Done saves the place, measured from `"TOP"` or `"BOTTOM"` of the screen, whichever is nearer. Combat, removing the display, releasing the handle or a newer library copy cancels the move without saving.
 - A display uses the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own.
 - `changed()` runs once on the next update after any settings change, including changes from another addon's saved copy. If a callback changes settings during an update, `changed()` runs on the next update.
-- When a newer library wrote the settings, `readOnly` is `true` and every change returns `nil, "version"`.
+- When a newer library wrote the settings or the game hides the saved version, `readOnly` is `true`, `NoticeSettings` returns `handle, "version"` or `handle, "protected"`, and every change returns `nil, "version"` or `nil, "protected"`.
+- The settings handle ID `"LibThatThat"` is reserved for LTT's `Shared notices` window opened by `source.OpenSettings()`; `NoticeSettings("LibThatThat", ...)` returns `nil, "registered"`.
 - Failure reasons: `"released"`, `"version"`, `"protected"`, `"display"` / `"category"` / `"addon"` for a bad ID (or an unregistered source), `"fields"` when `fields` is not a table, or the name of the first bad field. `Move` also returns `"combat"`, `"display"` and `"busy"`.
+
+## Control panel (`source.OpenSettings`)
+
+- Any joined addon opens one shared `NewWindow` titled `Shared notices`, built with `NewForm` (not `NewAppearanceEditor`, and with no color control). It returns `true`, or `nil, "released"` if the source was released.
+- Shared controls: how many show (`1` to `20`), direction (`Up or down, by position`, `Up`, `Down`), size (`50%` to `200%`), background opacity (`0%` to `100%`), `Move`, `Back to the top center`, and `Put everything in one stack` (visible only when separate displays exist or a writable addon is in its own place). It has no category choices.
+- Per registered addon: highest level, `Mute`, `Show in its own place`, `Lock its place` (visible when in its own place), and `Move` (visible when in its own place). A locked place cannot be moved until the player turns off `Lock its place` in the `Shared notices` window. Moving an addon uses the bus's own simple draggable sample preview (not `NewMove`); dropping it on the shared stack joins it again and keeps its remembered own place.
+- Recent notices: the last 10 notices of this session, including muted ones and ones that were not shown.
+- Its internal handle uses the reserved ID `"LibThatThat"` and stays alive when the window closes, so closing the window does not cancel a move. Changing scope, releasing the source, or combat cancels an active move without saving. A newer library copy closes the window (`lib.notices.panel`).
 
 ## Shared state
 
@@ -177,6 +196,7 @@ The bus lives on `lib.notices = lib.notices or {}`. The field names below are **
 | `listeners` | `{[id] = listener}` | Live history listeners. |
 | `handles` | `{[id] = handle}` | Live notice settings handles. |
 | `move` | table or `nil` | The one unfinished move preview, or `nil`. |
+| `panel` | window view or `nil` | The open `Shared notices` window view, or `nil`. A newer copy closes it and clears the field. |
 | `settings` | table | Winning shared settings copy for the session. |
 | `dirty` | boolean | Something changed since the last drawing. |
 | `nextNotice` | integer | Rising session ID for notices. |
@@ -234,7 +254,7 @@ Rules:
 
 ## Migration
 
-Rule for all addons: read raw saved values before applying defaults. Place a frame exactly as the addon does today, then use `CapturePosition` to store parent units. Migrate each profile once.
+Rule for all addons: read raw saved values before applying defaults. Place a frame exactly as the addon does today, then use `CapturePosition(frame, UIParent, "TOP")` to store screen units and call `source.Migrate(old)` once per scope (`old` is `nil` when not moved or locked, else `{point, x, y, locked?}`). A choice the player already made wins. `source.Migrate` returns `true`, `false, "migrated"` when this scope is done, or `nil` plus `"released"`, `"version"`, `"protected"`, `"place"`, or the first bad field (`"point"`, `"x"`, `"y"`, `"locked"`).
 
 Consequence of shared look: old per-addon scale and opacity no longer apply to joined or detached standard notices, because the shared look (or a separate display's own look) replaces them. LTT leaves the old values saved so an addon can go back.
 

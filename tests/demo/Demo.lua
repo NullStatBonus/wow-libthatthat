@@ -82,6 +82,7 @@ local function items()
         {description=("Your screen has room for %d."):format(math.min(20,math.floor((UIParent:GetHeight()+8)/64)))},
         {title="More notices go",kind="choice",choices={{id="auto",title="Up or down, by position"},{id="up",title="Up"},{id="down",title="Down"}},
             get=function() return chosen("grow") or "auto" end,set=function(v) look({grow=v}) end},
+        {actions={{title="Open the notice settings",run=function() addons[1].source.OpenSettings() end}}},
         {actions={{title="Move the notices",run=function() move() end},
             {title="Back to the top center",run=function() look({point="TOP",x=0,y=-140}) end}}},
         {title="Loot in its own stack",kind="check",get=function() return settings.Get().displays.loot~=nil end,set=function(on)

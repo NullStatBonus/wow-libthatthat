@@ -421,7 +421,13 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     local stored,calls={},0
     local settings=assert(old.NoticeSettings("S",{saved=stored,changed=function() calls=calls+1 end}))
     assert(settings.Move())
+    assert(a.OpenSettings())
+    local panel=old.notices.panel
     local newer=upgrade(ctx)
+    ctx.ok(not panel.frame:IsShown() and old.notices.panel==nil)
+    assert(a.OpenSettings()) -- the older handle opens the newer window
+    ctx.ok(old.notices.panel~=panel and old.notices.panel.frame:IsShown())
+    old.notices.panel.Close()
     ctx.eq(newer.notices.move,nil) -- the older copy's samples are gone
     ctx.eq(select(2,newer.NoticeSettings("S",{saved={}})),"registered")
     ctx.ok(newer.notices==old.notices and newer.notices.impl~=impl)

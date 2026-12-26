@@ -1,0 +1,116 @@
+# Joining Shared Notices
+
+Shared notices put alerts from every joined addon into one fair stack so addons do not overlap on screen. Every notice uses the same 280 by 56 layout, shared scale, and shared opacity, while each addon keeps control of its own triggers, text, and sound choices.
+
+## 1. Check that shared notices exist
+
+An older copy of `LibThatThat-1.0` may load if another addon embeds a lower minor. Check `lib.RegisterNotices` before joining, and keep your old toast fallback when it is missing.
+
+```lua
+local LTT = LibStub("LibThatThat-1.0")
+local notices = nil
+
+local function ShowOldToast(title, detail, sound)
+    -- Your existing NewToastQueue / NewToastStack code stays here.
+end
+```
+
+## 2. Register once
+
+Call `lib.RegisterNotices` once after your SavedVariables load. Pass a stable `id` (normally your addon folder name), a display `title`, an **account-wide** `saved` table (LTT writes only under `saved.notices`), a default `category`, and the active `scope` (such as your current profile name).
+
+Standard categories: `"combat"`, `"group"`, `"loot"`, `"money"`, `"quests"`, `"world"`, `"skills"`, `"supplies"`, `"addons"`, `"other"`.
+
+```lua
+if LTT.RegisterNotices then
+    notices = LTT.RegisterNotices("MyAddon", {
+        title = "My Addon",
+        saved = MyAddonDB, -- account-wide SavedVariables table
+        category = "loot",
+        scope = db:GetCurrentProfile(),
+    })
+end
+```
+
+If `saved.notices` was written by a newer library or hidden by the game, `RegisterNotices` returns `notices, "version"` or `notices, "protected"`. The handle still works for sending notices, and LTT writes nothing to `saved.notices`.
+
+## 3. Send notices
+
+Pass a stable, untranslated `type` and a player-facing `title`. Add `key` to update an active notice in place, `urgency` (`"very_low"`, `"low"`, `"normal"`, `"high"`, or `"emergency"`), and `sound` (`{id = soundKitID, channel = "Master"}` or `{file = path, channel = "SFX"}`; omit `sound` for silence).
+
+```lua
+local function NotifyDrop(itemID, itemName)
+    if not notices then
+        return ShowOldToast(itemName, "Added to your collection")
+    end
+    notices.Send({
+        type = "item_collected",
+        key = "item-" .. itemID,
+        title = itemName,
+        detail = "Added to your collection",
+        urgency = "normal",
+        sound = { id = SOUNDKIT.AUCTION_WINDOW_OPEN, channel = "Master" },
+    })
+end
+```
+
+## 4. Cancel, change scope, and toggle on or off
+
+- `notices.Cancel(key)` cancels one keyed notice; `notices.Cancel()` cancels all notices for your addon.
+- `notices.SetScope(profileName)` cancels active notices and loads settings for the new profile scope. Call it whenever the player switches profiles.
+- `notices.SetEnabled(enabled)` turns your addon's notices on or off (turning them off cancels active notices).
+
+## 5. Migrate old positions on first login
+
+Call `notices.Migrate(old)` once per profile scope on first login and after `SetScope`. Read your **raw** saved table before defaults apply:
+
+- Pass `nil` if the player never moved or locked the old toast (so it joins the shared stack).
+- Otherwise, place a temporary frame where your old toast appeared, capture `{point, x, y}` with `LTT.CapturePosition(frame, UIParent, "TOP")`, add `locked = true` if locked, and pass that table.
+
+`Migrate` runs once per scope (later calls return `false, "migrated"`), and a choice the player already made for shared notices always wins. A locked place cannot be moved until the player turns off **Lock its place** in the **Shared notices** window.
+
+```lua
+local function MigrateScope(rawProfile)
+    if not notices then return end
+    local oldPos = rawProfile and rawProfile.toastPosition
+    local oldLocked = rawProfile and rawProfile.toastLocked == true
+    if not oldPos and not oldLocked then
+        notices.Migrate(nil)
+        return
+    end
+    local f = CreateFrame("Frame", nil, UIParent)
+    f:SetSize(280, 56)
+    local p = oldPos or { point = "TOP", x = 0, y = -140 }
+    f:SetPoint(p.point, UIParent, p.point, p.x, p.y)
+    local spot = LTT.CapturePosition(f, UIParent, "TOP")
+    f:Hide()
+    if spot then
+        spot.locked = oldLocked or nil
+        notices.Migrate(spot)
+    end
+end
+```
+
+## 6. Add a button to open Shared notices
+
+Add one button in your addon's options that opens the shared **Shared notices** window:
+
+```lua
+{
+    actions = {
+        {
+            title = "Shared notices",
+            run = function() notices.OpenSettings() end,
+        },
+    },
+}
+```
+
+## What not to do
+
+- **Do not draw your own toast stack** for joined notices.
+- **Do not keep size, opacity, or position settings** for joined notices in your options; players control those in **Shared notices**.
+- **Do not pass a per-character table** to `saved`; `saved` must be account-wide so shared settings sync across addons.
+- **Do not guess or invent a fallback sound** when the player chose silence; omit `sound` instead.
+
+See [Decisions, Alerts & Tutorials](../skills/ltt-addon-quickstart/references/api/decisions-and-alerts.md#registernoticesid-options) for the full API reference.

@@ -6,6 +6,8 @@
 - New: **Notice history** lets an addon read the last 100 notice events of the session.
 - New: **Notice categories** group notices by kind in the shared stack or in their own display. An addon can also name the addon a notice belongs to.
 - New: **Notice settings** let an addon give players controls to move notices and pick how many show. Players can also choose which way notices stack and mute or split them.
+- New: **Shared notices window** lets any joined addon open one settings window for all notices. Players can move, mute, limit, and review recent notices there.
+- New: **Notice migration** keeps the place and lock of an addon's old notices on first login.
 - Changed: **Panels** on the screen come to the front when they open or when players click them.
 - Fixed: **Panels, side windows, and tutorial tips** stay in one piece beside other addons. Before, art from another addon could show through them.
 - Fixed: **Open windows** stay above other addons when a second LTT window opens. Before, the first window dropped behind them.

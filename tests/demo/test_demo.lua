@@ -99,6 +99,9 @@ ct.test("demo/loot moves to its own stack and back",function(ctx)
     SlashCmdList.LTTNOTICES("")
     local lib=LibStub("LibThatThat-1.0")
     local window=lib.windows[#lib.windows]
+    ctx.click(assert(find(window,"Open the notice settings")))
+    ctx.ok(lib.notices.panel.frame:IsVisible())
+    lib.notices.panel.Close()
     ctx.click(assert(find(window,"Move the notices")))
     ctx.ok(lib.notices.move)
     local p

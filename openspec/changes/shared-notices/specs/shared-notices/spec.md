@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Source registration and identity
-`lib.RegisterNotices(id, options)` SHALL register a notice source with a caller-supplied unique, stable string `id` and SHALL never guess the sender. A second live registration for the same `id` SHALL return `nil, "registered"`. Invalid required arguments SHALL return `nil` and a reason. Unknown options SHALL be ignored.
+`lib.RegisterNotices(id, options)` SHALL register a notice source with a caller-supplied unique, stable string `id` and SHALL never guess the sender. A second live registration for the same `id` SHALL return `nil, "registered"`. Invalid required arguments SHALL return `nil` and a reason. Unknown options SHALL be ignored. When `saved.notices` is from a newer library or hidden by the game, it SHALL return `source, "version"` or `source, "protected"` and write nothing.
 
 #### Scenario: Register a source and reject a duplicate ID
 - **WHEN** an addon calls `lib.RegisterNotices("KeepThat", options)` and another caller registers `"KeepThat"` while the first handle is still live
@@ -258,7 +258,7 @@ The most urgent notice SHALL always sit at the saved place, with other notices f
 - **THEN** the shared stack and the display without `grow` stack upward, the display with `"down"` stacks downward, the unknown `shared.grow` falls back to screen-half growth, and each stack moves only as far as needed to stay on screen
 
 ### Requirement: Detaching, moving and rejoining places
-The player SHALL be able to detach, move via a separate preview frame, reset and rejoin a source by button, by dropping it on the stack, or for all sources at once. A rejoined source SHALL remember its detached place. An addon that the player detached SHALL keep its own place even when its category changes. Combat SHALL cancel a move without saving. Saved custom places SHALL be kept even when two detached sources overlap.
+The player SHALL be able to detach, move via a simple draggable preview, reset and rejoin a source by toggle, by dropping it on the shared stack, or for all at once. A rejoined source SHALL remember its own place and keep it when its category changes. Closing the settings window SHALL NOT cancel a move; combat, scope change or source release SHALL cancel it without saving. Saved custom places SHALL stay even if they overlap.
 
 #### Scenario: Detach, move, rejoin and remember place
 - **WHEN** the player detaches a source, moves its preview, commits the move, rejoins the stack and later detaches again
@@ -273,7 +273,7 @@ The player SHALL be able to detach, move via a separate preview frame, reset and
 - **THEN** LTT cancels the move and leaves the saved position unchanged
 
 ### Requirement: Settings handle creation and reading
-`lib.NoticeSettings(id, {saved, changed?})` SHALL return a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`, or `nil` with `"protected"`, `"id"`, `"saved"`, `"changed"` or `"registered"`. `Get()` SHALL return one flat copy with defaults for `point`, `x`, `y`, `rows`, `scale` and `opacity`, `grow` and `color` only when set, `displays`, `categories`, `order`, `sources` and `readOnly`.
+`lib.NoticeSettings(id, {saved, changed?})` SHALL return a handle (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `Release`) or `nil` with `"protected"`, `"id"`, `"saved"`, `"changed"` or `"registered"`. `NoticeSettings("LibThatThat", ...)` SHALL return `nil, "registered"`. `Get()` SHALL return defaults for `point`, `x`, `y`, `rows`, `scale` and `opacity`, optional `grow` and `color`, `displays`, `categories`, `order`, `sources` and `readOnly`.
 
 #### Scenario: Open a settings handle and read current settings
 - **WHEN** a caller calls `lib.NoticeSettings(id, {saved = saved, changed = changed})` and calls `Get()`
@@ -305,14 +305,21 @@ The player SHALL be able to detach, move via a separate preview frame, reset and
 - **THEN** LTT removes displays, clears category display choices, rejoins registered detached addons, and keeps mutes, maximums, the shared look and each addon's own place
 
 ### Requirement: Settings handle read-only version guard
-When a newer library wrote the settings, `readOnly` SHALL be `true` and every change SHALL return `nil, "version"`.
+When a newer library wrote the settings or the game hides the saved version, `readOnly` SHALL be `true`, `RegisterNotices` and `NoticeSettings` SHALL return the handle plus `"version"` or `"protected"`, and every change (`SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`) SHALL return `nil, "version"` or `nil, "protected"`.
 
-#### Scenario: Enforce read-only mode on a newer schema version
-- **WHEN** `saved.notices` was written by a newer library and a caller opens `NoticeSettings`
-- **THEN** `Get().readOnly` is `true` and `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move` and `Reset` each return `nil, "version"`
+#### Scenario: Enforce read-only mode on a newer schema or protected version
+- **WHEN** `saved.notices` was written by a newer library or its version is hidden by the game and a caller opens `RegisterNotices` or `NoticeSettings`
+- **THEN** registration returns the handle plus `"version"` or `"protected"`, `Get().readOnly` is `true`, and `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move` and `Reset` each return `nil, "version"` or `nil, "protected"`
+
+### Requirement: Shared notices settings window
+`source.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer how many show, direction, size, background opacity (no color), Move, Back to the top center, per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 session notices. A locked place SHALL NOT move until `Lock its place` is turned off. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
+
+#### Scenario: Open the shared notices window from any joined source
+- **WHEN** a joined source calls `source.OpenSettings()`, and a released source calls `source.OpenSettings()`
+- **THEN** the live source opens the one `Shared notices` window and returns `true`, the released source returns `nil, "released"`, and the window shows shared look controls (without color), registered addon controls and the last 10 session notices
 
 ### Requirement: Return to one display
-Without MissedThat, players SHALL see no category choices in the LTT control panel, and saved displays SHALL keep working. When saved displays exist, the LTT control panel SHALL show one button that puts everything back in one display while keeping mutes, maximums and the shared look.
+Without MissedThat, the `Shared notices` window SHALL show no category choices, and saved displays SHALL keep working. When separate displays exist or a writable addon is in its own place, the window SHALL show a `Put everything in one stack` button that puts all notices back in one stack while keeping mutes, maximums, the shared look and remembered addon places.
 
 #### Scenario: Reset displays from the LTT control panel without MissedThat
 - **WHEN** saved displays exist without MissedThat and the player clicks the one-display button in the LTT control panel
@@ -348,11 +355,11 @@ Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write 
 - **THEN** LTT returns the handle with reason `"version"`, uses defaults for the session and writes nothing to `saved.notices`
 
 ### Requirement: First login position migration
-On first login after updating, each addon SHALL read raw saved values before defaults and migrate each profile scope once. A locked notice (even at the default place) SHALL stay detached and locked. A moved notice SHALL stay detached with Rejoin available. An unmoved, unlocked notice SHALL join the stack.
+`source.Migrate(old)` SHALL move an addon's old notice place into shared settings once per scope. `old` SHALL be `nil` (not moved or locked) or `{point, x, y, locked?}` in screen units from `CapturePosition(frame, UIParent, "TOP")`. A player choice already made SHALL win. It SHALL return `true`, `false, "migrated"` when done, or `nil` with `"released"`, `"version"`, `"protected"`, `"place"` or the first bad field (`point`, `x`, `y`, `locked`).
 
 #### Scenario: Preserve moved and locked positions on first login
-- **WHEN** a player updates with one addon moved, one locked at its default position and one untouched
-- **THEN** the moved addon stays detached with Rejoin available, the locked addon stays detached and locked, and the untouched addon joins the shared stack
+- **WHEN** a player updates with one addon moved, one locked at its default position, and one untouched, and each calls `source.Migrate(old)`
+- **THEN** the moved addon stays detached with Rejoin available, the locked addon stays detached and locked until `Lock its place` is turned off, the untouched addon joins the shared stack, a second call returns `false, "migrated"`, and an existing player choice wins
 
 ### Requirement: First login state, sound and warning migration
 During first-login migration, a disabled notice SHALL stay off. A chosen sound or silence SHALL stay unchanged with no substitute. A Warning-style source SHALL keep Warning and stay out of the stack until warnings are supported.
@@ -392,7 +399,7 @@ LTT SHALL keep the last 100 session events (`shown`, `updated`, `waited`, `skipp
 - **THEN** `lib.ObserveNotices` returns `nil, "callback"` and registers no listener
 
 ### Requirement: Live takeover by a newer copy
-The bus SHALL store shared session state on `lib.notices = lib.notices or {}` with one scheduler, clock and event frame. When a newer LTT minor loads, it SHALL take over live sources, shown and waiting notices, remaining display time, ordering state, session events and listeners in place without replaying events or repeating sounds. When an equal or older LTT minor loads, it SHALL change nothing.
+The bus SHALL store shared state on `lib.notices = lib.notices or {}` with one scheduler, clock and event frame. When a newer LTT minor loads, it SHALL take over live sources, shown and waiting notices, remaining time, ordering, events and listeners without replaying events or sounds, and SHALL close any open `lib.notices.panel`. An equal or older minor SHALL change nothing.
 
 #### Scenario: Upgrade in place while notices are active
 - **WHEN** a newer LTT minor loads while notices are shown and waiting and a listener has already received events
