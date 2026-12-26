@@ -85,6 +85,14 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 - **Mute**: Mute is a separate player choice for each source (`scopes[scope].muted`) and each category (`shared.categories[category].muted`). Mute by either the addon choice or the category mutes the notice. When muted, nothing shows and nothing plays. LTT records a `"muted"` event and `source.Send` returns `false, "muted"`.
 - **Record fields**: Each notice record stores the lowered level in `urgency`, the addon's own level in `requested`, and the resolved `category` (an unknown category stays in the record as sent). When `Send` passes `origin = {id, title}`, the record also stores `origin` and `originTitle`, while `source` stays the addon that called `Send`.
 
+### Timing and layout
+
+- **Reading time**: Default reading time depends on urgency: `very_low` 3 seconds, `low` 4, `normal` 5, `high` 7, and `emergency` 10. The addon may still pass `duration`, capped at 15 seconds. These times are starting values for the owner to test.
+- **Fade-out**: After the reading time, every notice fades out for 0.8 seconds. The fade is added to the reading time and never shortens it.
+- **Repeats**: A repeat does not change the remaining time.
+- **Rows**: `saved.notices.shared.rows`, and `rows` in a display entry, is a whole number from 1 to 20 for how many notices show at once. The default is 3, a display without `rows` uses the shared value, and LTT shows fewer when the screen has no room. A detached addon still shows one.
+- **Placement and growth**: The saved place marks the first notice. More notices grow down from it, or up when it is in the lower half of the screen, and the stack moves only as far as needed to stay on the screen.
+
 ### Sound
 
 The addon passes the player's chosen sound with each notice:
@@ -98,7 +106,7 @@ No `sound` field means silence. LTT plays at most one sound per update across al
 
 ### Emergency bursts
 
-Order, urgency, combat waiting and emergency rules apply inside each display. Only a new emergency replaces a notice, only in its first update, and never one that first appeared in that same update. A waiting notice that a repeat raises to emergency counts as new. It gets one chance to replace a notice, in its first update as an emergency. A notice that already appeared, stepped aside and later becomes an emergency waits for a free place. Four emergencies in one update show three, and the fourth waits.
+Order, urgency, combat waiting and emergency rules apply inside each display. Only a new emergency replaces a notice, only in its first update, and never one that first appeared in that same update. A waiting notice that a repeat raises to emergency counts as new. It gets one chance to replace a notice, in its first update as an emergency. A notice that already appeared, stepped aside and later becomes an emergency waits for a free place. Four emergencies in one update show three at the default 3 rows, and the fourth waits.
 
 ### Combat
 
@@ -110,8 +118,8 @@ The standard category order is `combat`, `group`, `loot`, `money`, `quests`, `wo
 
 - The category comes from the player's choice for the addon (`saved.notices.scopes[scope].category`), then `Send`, then `RegisterNotices`, then `other`.
 - An unknown category stays in the record as sent. It follows its own saved entry, or `other` when it has none. `Send` does not reject a notice for an unknown category; a protected value still returns `nil, "protected"`.
-- An addon that the player detached keeps its own place (`"own:<source id>"`). Category mute and maximum still apply to it.
-- Otherwise, a notice goes to the display named in its category's saved entry (`"display:<display id>"`). A separate display holds up to three notices like the shared stack.
+- An addon that the player detached keeps its own place (`"own:<source id>"`) and still shows one notice at a time. Category mute and maximum still apply to it.
+- Otherwise, a notice goes to the display named in its category's saved entry (`"display:<display id>"`). A separate display holds up to its configured `rows` (1 to 20, falling back to `shared.rows`, default 3; fewer when the screen has no room) like the shared stack.
 - A missing display falls back to `"shared"` (the shared stack).
 - A repeat with the same key stays in the display where the notice started.
 - Mute by the addon choice or the category mutes the notice. The lower maximum wins.
@@ -137,7 +145,7 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 - `fields` holds the whole entry. A known field left out is cleared. Unknown saved fields are kept. Callers start from `Get()`.
 - The caller chooses `displayId`, a stable string.
 - A new display without a place starts clear of the other displays where the screen has room.
-- A display uses the shared `scale`, `opacity` and `color` unless it has its own.
+- A display uses the shared `rows`, `scale`, `opacity` and `color` unless it has its own.
 - `changed()` runs on the next update after any settings change.
 - When a newer library wrote the settings, `readOnly` is `true` and every change returns `nil, "version"`.
 - `Move` returns `true`, or `nil` with `"combat"`, `"display"`, `"busy"` or `"version"`.
@@ -152,7 +160,7 @@ The bus lives on `lib.notices = lib.notices or {}`. The field names below are **
 | `frame` | Frame | Single shared event and `OnUpdate` frame for scheduling and combat state. |
 | `root` | Frame | Frame that holds the drawn notices. Default place is top center, 140 below the top edge. A newer copy hides it and draws its own. |
 | `sources` | `{[id] = registration}` | Live registered notice sources. |
-| `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"`, `"display:<display id>"` or `"own:<source id>"`). Each `"display:<display id>"` holds up to three notices like the shared stack. |
+| `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"`, `"display:<display id>"` or `"own:<source id>"`). Each `"display:<display id>"` holds up to its configured `rows` (1 to 20, falling back to `shared.rows`, default 3; fewer when the screen has no room) like the shared stack; each detached `"own:<source id>"` holds one. |
 | `waiting` | list | Queued, replaced and combat-held notices. |
 | `served` | `{[place] = {[level] = sourceId}}` | Last source served for each place (`"shared"`, `"display:<display id>"` or `"own:<source id>"`) and urgency level. |
 | `events` | list of the last 100 records | Session event buffer for late listeners. |
@@ -175,8 +183,8 @@ Each addon passes an account-wide `saved` table. All settings are account-wide, 
 saved.notices = {
   version = 1,
   shared = {
-    point, x, y, scale, opacity, color, changed, revision, writer,
-    displays = {[displayId] = {title, point, x, y, scale, opacity, color}},
+    point, x, y, rows, scale, opacity, color, changed, revision, writer,
+    displays = {[displayId] = {title, point, x, y, rows, scale, opacity, color}},
     categories = {[category] = {display, muted, maximum}},
   },
   scopes = {[scope] = {own = {point, x, y}, detached, locked, maximum, muted, category, migrated}},
@@ -193,7 +201,7 @@ Rules:
 - `revision` is one more than the highest `revision` seen. `writer` is the source `id`.
 - LTT compares copies on every registration, including late ones, and deep-copies the whole winning `shared` table (keeping its stamp) to every registered source. It never merges `shared` tables, so a removed display cannot return from an old copy.
 - A player change creates a new stamp where `changed` never goes below the winning value, and writes to every registered source at once.
-- A display uses the shared `scale`, `opacity` and `color` unless it has its own.
+- A display uses the shared `rows`, `scale`, `opacity` and `color` unless it has its own.
 - `Release` stops writes to that source's table.
 - LTT keeps unknown fields and never writes over a newer `version`.
 - LTT saves the place the player chose, never the place after fitting it to the screen.
@@ -291,4 +299,4 @@ The owner decided on 2026-12-26 that `!LTTLatest` and `LTTPrior` always stay cle
 
 ## Open points
 
-- **Starting durations and queue limit**: Confirm 5 seconds default, 8 seconds for `emergency`, 15 seconds maximum and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.
+- **Starting durations and queue limit**: Confirm starting reading times (`very_low` 3 seconds, `low` 4, `normal` 5, `high` 7, `emergency` 10, `duration` capped at 15), 0.8-second fade-out added after reading time, and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.

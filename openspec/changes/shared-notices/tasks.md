@@ -25,10 +25,10 @@
 ## 4. Standard notice and shared stack
 - [x] 4.1 Add design roles for notice surface, side bar colors/thickness and emergency border to `docs/design-contract.json`.
 - [x] 4.2 Build the separate fixed-size 280 by 56 click-through renderer with optional 32 by 32 image, ellipsis truncation and side bar/border urgency cues.
-- [ ] 4.3 Build the shared stack layout (up to 3 notices, clamped for scale and screen fit) and single-slot detached display, leaving `NewToastStack` and `NewToastQueue` unchanged. Scale comes with saved settings.
+- [ ] 4.3 Build the shared stack layout (`saved.notices.shared.rows` from 1 to 20, default 3, fewer when the screen has no room; saved place marks the first notice, growing down or up in the lower half, moving only as far as needed to stay on screen) and single-slot detached display, leaving `NewToastStack` and `NewToastQueue` unchanged. Scale comes with saved settings.
 - [x] 4.4 Implement at most one sound per update on the chosen channel with no fallback for silence, mute or missing sound.
 - [ ] 4.5 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
-- [ ] 4.6 Support separate displays (`"display:<display id>"`) holding up to 3 notices clamped for scale and screen fit, per-display `scale`, `opacity` and `color` overrides falling back to the shared look, missing display fallback to the shared stack, and clear initial placement for new displays without a place.
+- [ ] 4.6 Support separate displays (`"display:<display id>"`) holding up to their configured `rows` (1 to 20, falling back to `shared.rows`, default 3, fewer when the screen has no room), per-display `rows`, `scale`, `opacity` and `color` overrides falling back to the shared settings, saved place marking the first notice (growing down, or up in the lower half, moving only as far as needed to stay on screen), missing display fallback to the shared stack, and clear initial placement for new displays without a place.
 - [ ] 4.7 Add tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for per-display look, limits and fallback.
 
 ## 5. Move, detach, reset and rejoin
@@ -48,7 +48,7 @@
 
 ## 7. Mockup approval and author docs
 - [ ] 7.1 Present the interactive mockup and live `LTTNoticesDemo` (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
-- [ ] 7.2 Confirm starting durations, queue limit and side bar roles with the owner.
+- [ ] 7.2 Confirm starting reading times (`very_low` 3s, `low` 4s, `normal` 5s, `high` 7s, `emergency` 10s, `duration` capped at 15s), 0.8s fade-out, queue limit and side bar roles with the owner.
 - [ ] 7.3 Update `skills/ltt-addon-quickstart` and addon author docs to cover joining the bus and falling back on older LTT copies.
 - [ ] 7.4 Run `make pair`, live `!LTTLatest` + `LTTPrior` verification on both clients and `make test-compat`.
 

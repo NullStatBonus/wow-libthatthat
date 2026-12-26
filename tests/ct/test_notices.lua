@@ -84,7 +84,7 @@ test("order is level, then fair between sources",function(ctx,_,source,take)
     send(a,"high","high")
     ctx.advance(.1)
     ctx.eq(take(),"waited high")
-    ctx.advance(5)
+    ctx.advance(5.8)
     ctx.eq(take(),"expired A1, expired B1, expired A2, shown high, shown low")
 end)
 
@@ -113,12 +113,12 @@ test("an emergency replaces one notice, which returns silently",function(ctx,_,s
     ctx.advance(.1)
     ctx.eq(take(),"shown fire, waited low, waited other")
     sounds={}
-    ctx.advance(1.1)
+    ctx.advance(1.9)
     ctx.eq(take(),"expired fire") -- low is back, before other and without an event
     ctx.eq(#sounds,0)
     ctx.advance(.95)
     ctx.eq(take(),"expired high, expired normal, shown other")
-    ctx.advance(1)
+    ctx.advance(1.8)
     ctx.eq(take(),"expired low") -- waiting used none of its time
 end)
 
@@ -203,7 +203,7 @@ test("a notice that returns does not push another out",function(ctx,_,source,tak
     send(a,"back","emergency",{key=1})
     ctx.advance(.1)
     ctx.eq(take(),"updated back")
-    ctx.advance(5)
+    ctx.advance(5.8)
     ctx.eq(take(),"expired n1, expired n2, expired n3")
 end)
 
@@ -234,7 +234,7 @@ test("combat sets a shown low notice aside",function(ctx,_,source,take)
     ctx.advance(.5)
     ctx.eq(take(),"cancelled stale")
     ctx.eq(#sounds,1)
-    ctx.advance(.7)
+    ctx.advance(1.5)
     ctx.eq(take(),"expired low")
     -- Combat can also start and end between two updates.
     combat=true
@@ -261,7 +261,7 @@ test("combat sets a shown low notice aside",function(ctx,_,source,take)
     ctx.advance(.1)
     ctx.fire("PLAYER_REGEN_DISABLED")
     ctx.fire("PLAYER_REGEN_ENABLED")
-    ctx.advance(1)
+    ctx.advance(1.8)
     ctx.eq(take(),"shown n4, waited stale, cancelled stale, expired n2")
 end)
 
@@ -324,7 +324,7 @@ test("a repeat updates in place",function(ctx,lib,source,take)
     ctx.eq(take(),"shown one, shown other, updated two")
     ctx.eq(#sounds,1)
     ctx.eq(records[3].id,records[1].id);ctx.eq(records[3].count,2)
-    ctx.advance(1)
+    ctx.advance(1.8)
     ctx.eq(take(),"expired two")
     send(a,"new","normal",{key="k"})
     ctx.advance(.1)
@@ -523,10 +523,10 @@ test("the most important notice is on top and rows close up",function(ctx,lib,so
     send(a,"low","low");send(a,"high","high")
     ctx.advance(.1)
     ctx.eq(titles(rows(lib)),"high first low")
-    ctx.advance(.65)
+    ctx.advance(1.2)
     local fading=rows(lib)[2]
     ctx.ok(fading:GetAlpha()<1 and fading:GetAlpha()>0)
-    ctx.advance(.3)
+    ctx.advance(.5)
     local list=rows(lib)
     ctx.eq(titles(list),"high low")
     ctx.eq(list[2]:GetAlpha(),1)
@@ -712,4 +712,61 @@ settled("the original sender is recorded and the real sender stays",function(ctx
     end
     local ok,why=a.Send({type="t",title="T",category=5})
     ctx.eq(ok,nil); ctx.eq(why,"category")
+end)
+
+settled("more urgent notices stay longer, and the fade comes on top",function(ctx,lib,source)
+    local a=source("A")
+    local before=0
+    for _,level in ipairs({"very_low","low","normal","high","emergency"}) do
+        send(a,level,level)
+        ctx.advance(.01)
+        local left=lib.notices.shown.shared[1].left
+        ctx.ok(left>before,level.." does not stay longer than the level below")
+        before=left
+        local row=lib.notices.root.places.shared.rows[1]
+        ctx.advance(left-.85)
+        ctx.eq(row:GetAlpha(),1,level.." fades while it is still being read")
+        ctx.advance(.45)
+        ctx.ok(row:GetAlpha()>.3 and row:GetAlpha()<.7)
+        ctx.advance(.45)
+        ctx.eq(shows(lib,"shared"),"")
+    end
+    send(a,"mine","low",{duration=2})
+    ctx.advance(1.9)
+    ctx.eq(lib.notices.root.places.shared.rows[1]:GetAlpha(),1,"the addon's own time counts the fade")
+end)
+
+settled("the player chooses how many show, as far as the screen allows",function(ctx,lib,source)
+    local fits=math.min(20,math.floor((UIParent:GetHeight()+8)/64))
+    ctx.ok(fits>5 and fits<20)
+    local a=source("A",{saved=shared(1,{rows=1})})
+    for i=1,20 do send(a,"N"..i) end
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"shared"),"N1")
+    for i,rows in ipairs({5,20,0,2.5,"3"}) do
+        source("S"..i,{saved=shared(i+1,{rows=rows})})
+        a.Cancel()
+        for n=1,20 do send(a,"N"..n) end
+        ctx.advance(.1)
+        ctx.eq(#lib.notices.shown.shared,({5,fits,3,3,3})[i])
+        for _,row in ipairs(lib.notices.root.places.shared.rows) do
+            if row:IsVisible() then ctx.ok(row:GetTop()<=UIParent:GetTop()+.01 and row:GetBottom()>=-.01,"a notice is off the screen") end
+        end
+    end
+end)
+
+settled("the first notice stays where the player put it when more arrive",function(ctx,lib,source)
+    for i,y in ipairs({-100,100}) do
+        local point=y<0 and "TOP" or "BOTTOM"
+        local a=source("A"..i,{saved=shared(i,{point=point,x=0,y=y,rows=4})})
+        send(a,"one","low")
+        ctx.advance(.1)
+        local rows=lib.notices.root.places.shared.rows
+        local place=rows[1]:GetTop()
+        for n=1,3 do send(a,"more"..n,"low") end
+        ctx.advance(.1)
+        ctx.ok(math.abs((y<0 and rows[1] or rows[4]):GetTop()-place)<.01)
+        a.Cancel()
+        ctx.advance(.1)
+    end
 end)

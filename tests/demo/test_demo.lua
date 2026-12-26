@@ -60,3 +60,21 @@ ct.test("demo/the choices for each addon work",function(ctx)
     ctx.advance(.1)
     ctx.eq(shown("own:LTTDemoLoot"),"Arcanite Bar x1")
 end)
+ct.test("demo/the slider and the box change where and how many",function(ctx)
+    UIParent:SetSize(1920,1080)
+    SlashCmdList.LTTNOTICES("")
+    local window=LibStub("LibThatThat-1.0").windows[#LibStub("LibThatThat-1.0").windows]
+    local function slider(frame)
+        for _,child in ipairs({frame:GetChildren()}) do
+            if child:GetObjectType()=="Slider" and child:IsVisible() and select(2,child:GetMinMaxValues())==20 then return child end
+            local inside=slider(child)
+            if inside then return inside end
+        end
+    end
+    assert(slider(window),"no slider"):SetValue(10,true)
+    ctx.click(assert(find(window,"Twenty at once")))
+    ctx.advance(.1)
+    local _,commas=shown():gsub(",","")
+    ctx.eq(commas+1,10)
+    ctx.eq(LTTNoticesDemoDB.look.notices.shared.rows,10)
+end)

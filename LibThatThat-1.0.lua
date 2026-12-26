@@ -9470,6 +9470,9 @@ do
     for _,name in ipairs({"sources","shown","waiting","served","events","pending","listeners"}) do bus[name]=bus[name] or {} end
     for _,name in ipairs({"nextNotice","nextEvent","nextArrival","delivered"}) do bus[name]=bus[name] or 0 end
     local impl={}
+    -- Seconds to read a notice. The fade comes after them.
+    local times={very_low=3,low=4,normal=5,high=7,emergency=10}
+    local fade=.8
     bus.dirty=true -- something changed since the last drawing
     local order={"very_low","low","normal","high","emergency"}
     local rank={very_low=1,low=2,normal=3,high=4,emergency=5}
@@ -9567,7 +9570,8 @@ do
     end
     local function limit(place)
         if place:find("^own:") then return 1 end
-        return math.max(1,math.min(3,math.floor((UIParent:GetHeight()/scaleOf(place)+8)/64)))
+        local rows=look(place,"rows",function(v) return finite(v) and v>=1 and v<=20 and v%1==0 end) or 3
+        return math.max(1,math.min(rows,math.floor((UIParent:GetHeight()/scaleOf(place)+8)/64)))
     end
 
     -- Every addon keeps a copy of the shared settings. The newest player change wins.
@@ -9726,7 +9730,7 @@ do
             -- A removed display keeps its place until its last notice ends.
             if type(own)=="table" or place=="shared" or not p:GetPoint() then
                 p:SetScale(scaleOf(place))
-                p:SetSize(280,limit(place)*64-8)
+                p:SetSize(280,56)
                 local spot=type(own)=="table" and lib.FitPosition(p,UIParent,{point=at(own,"point"),x=at(own,"x"),y=at(own,"y")})
                     or lib.FitPosition(p,UIParent,{point="TOP",x=0,y=-140})
                 p:ClearAllPoints()
@@ -9739,13 +9743,19 @@ do
             if a.urgency~=b.urgency then return rank[a.urgency]>rank[b.urgency] end
             return a.turn<b.turn
         end)
-        local _,y=p:GetCenter()
-        local empty=y and y<UIParent:GetHeight()/2 and limit(place)-#sorted or 0
+        -- The frame marks the first notice. Move the stack only as far as the screen needs.
+        local top,bottom=p:GetTop(),p:GetBottom()
+        local extra,first=(#sorted-1)*64,0
+        if top and bottom and #sorted>0 then
+            local height=UIParent:GetHeight()/p:GetScale()
+            if (top+bottom)/2<height/2 then first=extra+math.min(0,height-top-extra)
+            else first=math.max(0,extra-bottom) end
+        end
         for i,e in ipairs(sorted) do
             local row=p.rows[i] or newRow(p)
             p.rows[i]=row
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT",0,-(i-1+empty)*64)
+            row:SetPoint("TOPLEFT",0,first-(i-1)*64)
             paintRow(row,e,place)
         end
         for i=#sorted+1,#p.rows do
@@ -9765,7 +9775,7 @@ do
         end
         for _,p in pairs(bus.root and bus.root.places or {}) do
             for _,row in ipairs(p.rows) do
-                if row.notice then row:SetAlpha(math.max(0,math.min(1,row.notice.left/.3))) end
+                if row.notice then row:SetAlpha(math.max(0,math.min(1,row.notice.left/fade))) end
             end
         end
     end
@@ -10006,7 +10016,7 @@ do
         e.id=bus.nextNotice
         if muted then finish(e,"muted"); return false,"muted" end
         e.arrival=turn()
-        e.left=math.min(o.duration or urgency=="emergency" and 8 or 5,15)
+        e.left=math.min(o.duration or times[urgency],15)+fade
         bus.waiting[#bus.waiting+1]=e
         impl.Wake()
         return true

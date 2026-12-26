@@ -1453,7 +1453,7 @@ function LibThatThat.NewTutorial(parent, width, steps, strings, onStep, onClose)
 ---@return string? reason
 function LibThatThat.NewWindow(host) end
 
----Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. Moving and the control panel are still to come, so do not ship an addon on it yet.
+---Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with up to saved.notices.shared.rows notices in the shared stack (1 to 20, default 3; fewer when the screen has no room; a detached addon shows one), growing down from the saved place or up in the lower half of the screen. Moving and the control panel are still to come, so do not ship an addon on it yet.
 ---@param id any
 ---@param callback? any
 ---@return LibThatThat.ObserveNotices.Controller? controller
@@ -1481,7 +1481,7 @@ function LibThatThat.ProfileDisplayName(key, character, names) end
 ---@return any ...
 function LibThatThat.ProfileOptions(db, noDefaultProfiles) end
 
----Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. By default every category shows in the one shared stack. Saved player settings can give a category its own display, mute it, or set its maximum level; there is no public call to change those settings yet. A notice with sound plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
+---Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with up to saved.notices.shared.rows notices in the shared stack (whole number 1 to 20, default 3; a display entry's rows overrides it or uses the shared value; fewer when the screen has no room; a detached addon still shows one) and the most important first. The saved place marks the first notice; more notices grow down from it, or up when it is in the lower half of the screen, and the stack moves only as far as needed to stay on the screen. By default every category shows in the one shared stack. Saved player settings can give a category its own display, mute it, or set its maximum level; there is no public call to change those settings yet. A notice with sound plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
 ---@param id any
 ---@param options? LibThatThat.RegisterNotices.Options
 ---@return LibThatThat.RegisterNotices.Controller? controller

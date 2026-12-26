@@ -57,6 +57,17 @@ The bus SHALL support five urgency levels in ascending order: `very_low`, `low`,
 - **WHEN** a source has maximum `high` and sends a `low` notice
 - **THEN** LTT keeps the notice at `low` and records `urgency = "low"` and `requested = "low"`
 
+### Requirement: Reading time and fade-out
+Default reading time SHALL depend on urgency: `very_low` 3 seconds, `low` 4, `normal` 5, `high` 7 and `emergency` 10 (starting values for owner testing). An addon MAY pass `duration`, capped at 15 seconds. After reading time, every notice SHALL fade out for 0.8 seconds; the fade SHALL add to reading time and never shorten it. A repeat SHALL NOT change the remaining time.
+
+#### Scenario: Apply urgency reading time, duration cap and additive fade
+- **WHEN** notices are sent at each urgency without `duration` and another notice passes `duration = 25`
+- **THEN** default reading times are 3, 4, 5, 7 and 10 seconds, the explicit `duration` caps at 15 seconds, and each notice fades out for 0.8 seconds after its full reading time
+
+#### Scenario: Keep remaining time on a keyed repeat
+- **WHEN** an active keyed notice receives a repeat while shown or waiting
+- **THEN** its remaining time does not change
+
 ### Requirement: Per-source mute
 The player SHALL be able to mute each source independently from its maximum level, stored in `scopes[scope].muted`. While a source is muted, LTT SHALL show nothing, play no sound, record a `"muted"` session event and return `false, "muted"` from `source.Send`.
 
@@ -149,7 +160,7 @@ When a place is full, only a new `emergency` SHALL replace one shown notice, at 
 - **THEN** the fourth replaces the emergency shown longest, once; the replaced one waits first in its level with its remaining time, does not replace another notice, and returns without a sound or a second `shown` event when a place frees
 
 #### Scenario: Four emergencies arrive in one update
-- **WHEN** four `emergency` notices arrive in one update for an empty stack
+- **WHEN** four `emergency` notices arrive in one update for an empty stack at the default 3 rows
 - **THEN** three show and the fourth waits without replacing one
 
 #### Scenario: Waiting notice raised to emergency replaces once
@@ -201,11 +212,11 @@ A side bar SHALL show urgency by both color and thickness, and `emergency` SHALL
 - **THEN** each notice shows its urgency through side bar color and thickness, `emergency` adds a full border, and every new visual token uses a role in `docs/design-contract.json`
 
 ### Requirement: Separate display storage and look
-`shared.displays` SHALL store caller-chosen stable string display IDs with `{title, point, x, y, scale, opacity, color}`. A display SHALL use the shared `scale`, `opacity` and `color` unless it has its own. A separate display (`"display:<display id>"`) SHALL hold up to three notices like the shared stack.
+`shared.displays` SHALL store caller-chosen stable string display IDs with `{title, point, x, y, rows, scale, opacity, color}`. A display SHALL use the shared `rows`, `scale`, `opacity` and `color` unless it has its own. A separate display (`"display:<display id>"`) SHALL show up to its configured `rows` (1 to 20, default 3 via `shared.rows`, fewer when the screen has no room).
 
 #### Scenario: Route a category to a separate display and inherit shared look
-- **WHEN** a category points to display `"raid"` with its own `scale` and no `color`, and a joined source sends a notice in that category
-- **THEN** the notice renders in `"display:raid"` using `"raid"`'s `scale` and the shared `opacity` and `color`
+- **WHEN** a category points to display `"raid"` with its own `scale` and no `rows` or `color`, and a joined source sends a notice in that category
+- **THEN** the notice renders in `"display:raid"` using `"raid"`'s `scale` and the shared `rows`, `opacity` and `color`
 
 ### Requirement: Missing display fallback
 A missing display SHALL fall back to the shared stack.
@@ -229,11 +240,18 @@ A new display without a place SHALL start clear of the other displays where the 
 - **THEN** LTT starts it clear of the other displays
 
 ### Requirement: Shared stack, separate display and detached slot limits
-Every joined source SHALL use its category's saved display when one exists, or the shared stack by default so moving the stack moves every joined source without a separate display. Both the shared stack and each separate display SHALL show at most three notices, and fewer when the scaled stack would not fit the screen. Each detached source SHALL show one notice at a time.
+Every joined source SHALL use its category's saved display when one exists, or the shared stack by default. `saved.notices.shared.rows` and display `rows` SHALL be a whole number from 1 to 20 (default 3); a display without `rows` SHALL use `shared.rows`, and LTT SHALL show fewer when the screen has no room. Each detached addon SHALL still show one notice at a time.
 
-#### Scenario: Clamp stack slots and limit detached places to one
-- **WHEN** four notices arrive for the shared stack, four notices arrive for a separate display, and two notices arrive for a detached source
-- **THEN** the shared stack and the separate display each show at most three notices (fewer if scale limits screen fit) and the detached source shows one notice at a time
+#### Scenario: Enforce row limits, screen fit and single-slot detached places
+- **WHEN** `shared.rows` is set to 5, a separate display sets `rows = 2`, another omits `rows`, and a detached source receives two notices
+- **THEN** the shared stack and the display without `rows` show up to 5 notices (fewer when the screen has no room), the 2-row display shows up to 2, and the detached source shows one at a time
+
+### Requirement: Stack placement and growth direction
+The saved place SHALL mark the first notice. Additional notices SHALL grow downward from the first notice, or upward when the saved place is in the lower half of the screen. The stack SHALL move only as far as needed to stay on the screen.
+
+#### Scenario: Grow down from upper half, up from lower half, and clamp minimally
+- **WHEN** a stack's saved place is in the upper half of the screen, later moved to the lower half, or placed near a screen edge
+- **THEN** the saved place marks the first notice, additional notices grow down in the upper half and up in the lower half, and the stack moves only as far as needed to stay on screen
 
 ### Requirement: Detaching, moving and rejoining places
 The player SHALL be able to detach, move via a separate preview frame, reset and rejoin a source by button, by dropping it on the stack, or for all sources at once. A rejoined source SHALL remember its detached place. An addon that the player detached SHALL keep its own place even when its category changes. Combat SHALL cancel a move without saving. Saved custom places SHALL be kept even when two detached sources overlap.
@@ -315,7 +333,7 @@ A player change SHALL create a new stamp with `changed` never below the winning 
 - **THEN** LTT creates a new stamp with rising `revision` and `changed` not below the winning value, saves the chosen position, and writes it to both sources
 
 ### Requirement: Saved table boundaries and schema safety
-Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write only under `saved.notices` (`version` staying `1`, `shared` including `displays` and `categories`, and `scopes` including `category`). LTT SHALL keep unknown fields, stop writing to a source's table after `Release`, and never overwrite a newer `version` (using defaults for the session and writing nothing instead).
+Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write only under `saved.notices` (`version` staying `1`, `shared` including `rows`, `displays` and `categories`, and `scopes` including `category`). LTT SHALL keep unknown fields, stop writing to a source's table after `Release`, and never overwrite a newer `version` (using defaults for the session and writing nothing instead).
 
 #### Scenario: Preserve a newer schema version
 - **WHEN** an addon registers with `saved.notices.version` higher than the loaded LTT supports

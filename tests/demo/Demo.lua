@@ -38,9 +38,58 @@ local function heard(event,r)
     if view and view.frame:IsShown() then view.Refresh() end
 end
 
+-- Where notices show and how many. A new registration hands these to LTT like a player's own choice.
+local settings
+local function look(changes)
+    local saved=LTTNoticesDemoDB.look or {notices={version=1,shared={revision=0}}}
+    LTTNoticesDemoDB.look=saved
+    local s=saved.notices.shared
+    for k,v in pairs(changes) do s[k]=v end
+    s.changed,s.revision,s.writer=math.max(time(),s.changed or 0),(s.revision or 0)+1,"LTTDemoSettings"
+    if settings then settings.Release() end
+    settings=assert(lib.RegisterNotices("LTTDemoSettings",{title="Demo settings",saved=saved}))
+end
+local function chosen(key,default)
+    local saved=LTTNoticesDemoDB.look
+    local v=saved and saved.notices.shared[key]
+    if v==nil then return default end
+    return v
+end
+local box
+local function placeBox()
+    local spot=lib.FitPosition(box,UIParent,{point=chosen("point","TOP"),x=chosen("x",0),y=chosen("y",-140)})
+    box:ClearAllPoints()
+    box:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
+end
+local function moving(on)
+    if not box then
+        if not on then return end
+        box=assert(lib.NewPanel(UIParent,{.1,.25,.4}))
+        box:SetSize(280,56)
+        box:SetFrameStrata("FULLSCREEN_DIALOG")
+        box:EnableMouse(true)
+        box:SetMovable(true)
+        box:SetClampedToScreen(true)
+        box:RegisterForDrag("LeftButton")
+        local text=box:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+        text:SetPoint("CENTER")
+        text:SetText("Drag me. Notices start here.")
+        box:SetScript("OnDragStart",box.StartMoving)
+        box:SetScript("OnDragStop",function()
+            box:StopMovingOrSizing()
+            local _,y=box:GetCenter()
+            local spot=lib.CapturePosition(box,UIParent,y<UIParent:GetHeight()/2 and "BOTTOM" or "TOP")
+            if spot then look(spot) end
+        end)
+    end
+    if on then placeBox() end
+    box:SetShown(on)
+end
+
 local function choices(a)
     local saved=LTTNoticesDemoDB[a.id]
-    saved.notices=saved.notices or {version=1,scopes={}}
+    saved.notices=saved.notices or {version=1}
+    saved.notices.scopes=saved.notices.scopes or {}
     saved.notices.scopes.default=saved.notices.scopes.default or {}
     return saved.notices.scopes.default
 end
@@ -68,10 +117,23 @@ local function items()
     local list={
         {heading="Send one notice"},{actions=one},
         {description="In a fight, Very low and Low wait until it ends."},
+        {description="Seconds to read: Very low 3, Low 4, Normal 5, High 7, Emergency 10. Each then fades for almost a second."},
+        {heading="Where and how many"},
+        {title="How many show at once",kind="range",min=1,max=20,step=1,exact=true,get=function() return chosen("rows",3) end,
+            set=function(v) look({rows=v}) end},
+        {description=("Your screen has room for %d."):format(math.min(20,math.floor((UIParent:GetHeight()+8)/64)))},
+        {title="Show the box to drag",kind="check",get=function() return box~=nil and box:IsShown() end,set=moving},
+        {actions={{title="Back to the top center",run=function()
+            look({point="TOP",x=0,y=-140})
+            if box then placeBox() end
+        end}}},
         {heading="Try a situation"},
         {actions={
             {title="Six at once",run=function()
                 for _,level in ipairs({"normal","normal","low","high","normal","low"}) do numbered(level) end
+            end},
+            {title="Twenty at once",run=function()
+                for i=1,20 do numbered(({"low","normal","high"})[i%3+1]) end
             end},
             {title="Four emergencies",run=function() for _=1,4 do numbered("emergency") end end},
             {title="Same one again",run=function()
@@ -131,6 +193,7 @@ f:SetScript("OnEvent",function()
             .." appear, turn off !LTTLatest and reload.")
     end
     LTTNoticesDemoDB=LTTNoticesDemoDB or {}
+    look({})
     for _,a in ipairs(addons) do
         LTTNoticesDemoDB[a.id]=LTTNoticesDemoDB[a.id] or {}
         a.source=assert(lib.RegisterNotices(a.id,{title=a.title,icon=a.image,saved=LTTNoticesDemoDB[a.id]}))
