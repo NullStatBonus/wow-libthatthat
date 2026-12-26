@@ -61,3 +61,26 @@ ct.test("stacking/ Opening a second window does not drop the first one below ano
     ctx.ok(b.frame:GetFrameLevel()<9000,"levels grow without a limit")
     ctx.ok(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
 end)
+
+ct.test("stacking/ A question or a nested frame from another addon does not lower LTT windows",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local function open(o)
+        o.width,o.height,o.render=500,300,function() return 40 end
+        local w=assert(lib.NewWindow(o))
+        w.Open()
+        return w.frame
+    end
+    local a=open({title="A"})
+    local parent=CreateFrame("Frame",nil,UIParent)
+    parent:SetFrameStrata("MEDIUM")
+    local other=CreateFrame("Frame",nil,parent)
+    other:SetFrameStrata("DIALOG")
+    other:SetFrameLevel(200)
+    a:SetFrameLevel(300)
+    local b=open({title="B"})
+    ctx.ok(a:GetFrameLevel()>200 and b:GetFrameLevel()>a:GetFrameLevel())
+    local before=b:GetFrameLevel()
+    local ask=open({title="Sure?",decision=true})
+    ctx.eq(ask:GetFrameStrata(),"FULLSCREEN_DIALOG")
+    ctx.eq(b:GetFrameLevel(),before,"a question moved another window")
+end)

@@ -2928,15 +2928,26 @@ local function forgetWindow(f)
     if #windows<2 and windows.clicks then windows.clicks:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
 end
 
--- The highest level that a frame and its visible children draw on.
-local function topLevel(f)
-    local level=f:GetFrameLevel()
+-- Find what other addons show on one layer: the level of each frame and the highest level inside it.
+local function visibleChildren(f,ours)
+    local found={}
     for _,child in ipairs({f:GetChildren()}) do
-        if not (child.IsForbidden and child:IsForbidden()) and child:IsVisible() and child:GetFrameStrata()==f:GetFrameStrata() then
-            level=math.max(level,topLevel(child))
-        end
+        if not ours[child] and not (child.IsForbidden and child:IsForbidden()) and child:IsVisible() then found[#found+1]=child end
+    end
+    return found
+end
+local function topLevel(f,layer,ours)
+    local level=f:GetFrameLevel()
+    for _,child in ipairs(visibleChildren(f,ours)) do
+        if child:GetFrameStrata()==layer then level=math.max(level,topLevel(child,layer,ours)) end
     end
     return level
+end
+local function findOthers(f,layer,ours,others)
+    for _,child in ipairs(visibleChildren(f,ours)) do
+        if child:GetFrameStrata()==layer then others[#others+1]={child:GetFrameLevel(),topLevel(child,layer,ours)}
+        else findOthers(child,layer,ours,others) end
+    end
 end
 local function raiseWindow(f)
     if not f:IsVisible() or windows[#windows]==f then return end
@@ -2950,20 +2961,19 @@ local function raiseWindow(f)
     -- This window goes above every other addon on its layer. The others keep
     -- their order against those addons. Use the lowest levels that do this,
     -- so they do not grow each time the player switches windows.
-    local ours,others,layer={},{},f:GetFrameStrata()
-    for _,w in ipairs(windows) do ours[w]=true end
-    for _,w in ipairs({UIParent:GetChildren()}) do
-        if not ours[w] and not (w.IsForbidden and w:IsForbidden()) and w:IsVisible() and w:GetFrameStrata()==layer then
-            others[#others+1]={w:GetFrameLevel(),topLevel(w)}
-        end
+    local ours,others,same,layer={},{},{},f:GetFrameStrata()
+    for _,w in ipairs(windows) do
+        ours[w]=true
+        if w:GetFrameStrata()==layer then same[#same+1]=w end
     end
+    findOthers(UIParent,layer,ours,others)
     local level=-31
-    for i,w in ipairs(windows) do
+    for i,w in ipairs(same) do
         level=level+32
         for _,other in ipairs(others) do
             if w==f or other[1]<=w:GetFrameLevel() then level=math.max(level,other[2]+1) end
         end
-        level=math.min(level,9900-32*(#windows-i)) -- the client stops at 10000
+        level=math.min(level,9900-32*(#same-i)) -- the client stops at 10000
         w:SetFrameLevel(level)
     end
     if #windows==2 then
@@ -9657,7 +9667,8 @@ end
         for id,source in pairs(bus.sources) do
             local own="own:"..id
             local drawn=bus.root and bus.root.places[own]
-            local spot=choice(source,"detached")==true and own~=place and (spotOf(choice(source,"own")) or drawn and drawn.spot)
+            local live=bus.shown[own] and #bus.shown[own]>0
+            local spot=(live or choice(source,"detached")==true) and own~=place and (spotOf(choice(source,"own")) or drawn and drawn.spot)
             if spot then taken[#taken+1]={area(own,spot)} end
         end
         -- Try the usual spots first, then right beside each taken area.
@@ -10269,8 +10280,6 @@ end
     -- New settings also count for the notices that show or wait now.
     function impl.Settle()
         for _,source in pairs(bus.sources) do
-            -- Another addon can take the automatic place of one that joined the stack again.
-            if choice(source,"detached")~=true then forget(source) end
             for _,e in ipairs(each(source)) do
                 if muted(source,e.category) then cancel(e)
                 else
@@ -10310,6 +10319,8 @@ end
             if newerSaved(source) then return nil,newerSaved(source) end
             local entry=entryOf(source)
             if not entry then return nil,"protected" end
+            -- Another addon can have taken the automatic place that this one had before.
+            if values.detached and entry.detached~=true then forget(source) end
             assign(entry,values,fields)
         else
             bus.settings=bus.settings or {}

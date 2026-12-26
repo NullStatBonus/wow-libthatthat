@@ -1331,3 +1331,18 @@ settled("joining, locking and late changes leave nothing behind",function(ctx,li
         ctx.eq(calls(),1)
     end)
 end)
+settled("a notice that still shows keeps its place free of others",function(ctx,lib,source)
+    local a,b=source("A"),source("B")
+    handle(ctx,lib,function(s)
+        assert(s.SetAddon("A",{detached=true}));assert(s.SetAddon("B",{detached=true}))
+        send(a,"a");ctx.advance(.1)
+        assert(s.SetAddon("A",{}));ctx.advance(.1)
+        local p=lib.notices.root.places["own:A"]
+        local function apart() local q=lib.notices.root.places["own:B"]
+            ctx.ok(math.abs(p:GetLeft()-q:GetLeft())>=280 or math.abs(p:GetTop()-q:GetTop())>=56) end
+        send(b,"b");ctx.advance(.1);apart()
+        a.Cancel();ctx.advance(.1)
+        assert(s.SetAddon("A",{detached=true}))
+        send(a,"again");ctx.advance(.1);apart()
+    end)
+end)
