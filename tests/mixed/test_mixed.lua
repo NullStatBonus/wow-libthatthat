@@ -415,12 +415,15 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     for i=1,4 do send(a,"a"..i,"low") end
     ctx.advance(1)
     ctx.eq(take(),"shown a1, shown a2, shown a3, waited a4")
-    local impl=old.notices.impl
+    local impl,root=old.notices.impl,old.notices.root
     local newer=upgrade(ctx)
     ctx.ok(newer.notices==old.notices and newer.notices.impl~=impl)
     ctx.advance(.1)
     ctx.eq(take(),"") -- no replay
     ctx.eq(sounds,1)
+    -- The newer copy draws the same notices once.
+    ctx.ok(old.notices.root~=root and not root:IsVisible() and old.notices.root:IsVisible())
+    for i,row in ipairs(old.notices.root.places.shared.rows) do ctx.eq(row.title:GetText(),"a"..i) end
     ctx.eq(select(2,newer.RegisterNotices("A",{title="A",saved={}})),"registered")
     local b=assert(newer.RegisterNotices("B",{title="B",saved={}}))
     send(b,"b1","low")

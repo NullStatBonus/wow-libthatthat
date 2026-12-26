@@ -2,7 +2,7 @@
 
 ## 1.0.21 (minor 21)
 
-- New: **Shared notices** put notices from every joined addon in one fair order. Urgent notices go first. This build does not draw shared notices yet.
+- New: **Shared notices** put notices from every joined addon in one fair order. Urgent notices go first. Players cannot move them yet.
 - New: **Notice history** lets an addon read the last 100 notice events of the session.
 
 ## 1.0.20 (minor 20)

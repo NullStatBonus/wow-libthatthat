@@ -9535,11 +9535,137 @@ do
         bus.frame:SetScript("OnUpdate",onUpdate)
     end
 
+    -- One fixed-size row for each notice, so every addon's notices look alike. Rows take no clicks.
+    local dirty=true -- something changed since the last drawing
+    local bars={
+        very_low=function(t) return 2,skin.tone(t,"muted","notice.bar.very-low",.45,.48,.53) end,
+        low=function(t) return 3,skin.tone(t,"info","notice.bar.low",.35,.66,.9) end,
+        normal=function(t) return 3,skin.tone(t,"text","notice.bar.normal",.89,.9,.92) end,
+        high=function(t) return 5,skin.tone(t,"warning","notice.bar.high",.94,.63,.19) end,
+        emergency=function(t) return 5,skin.tone(t,"error","notice.bar.emergency",1,.29,.26) end,
+    }
+    local function newRow(parent)
+        local row=CreateFrame("Frame",nil,parent)
+        row:SetSize(280,56)
+        row.fill=color(row,skin.tone(row,"surface","toast.panel.fill",0,0,0,1))
+        row.fill:SetAlpha(.85)
+        row.edges={}
+        for i,points in ipairs({{"TOPLEFT","BOTTOMLEFT"},{"TOPLEFT","TOPRIGHT"},
+                {"BOTTOMLEFT","BOTTOMRIGHT"},{"TOPRIGHT","BOTTOMRIGHT"}}) do
+            local t=row:CreateTexture(nil,"ARTWORK")
+            t:SetPoint(points[1])
+            t:SetPoint(points[2])
+            t:SetWidth(2)
+            t:SetHeight(2)
+            row.edges[i]=t
+        end
+        row.icon=row:CreateTexture(nil,"ARTWORK")
+        row.icon:SetPoint("LEFT",12,0)
+        row.icon:SetSize(32,32)
+        row.title=label(row,"GameFontHighlight","",0,0,100,"toast")
+        row.title:SetMaxLines(1)
+        row.title:SetWordWrap(false)
+        row.detail=label(row,"GameFontHighlightSmall","",0,0,100,"toast")
+        row.detail:SetMaxLines(2)
+        row.detail:SetJustifyV("TOP")
+        return row
+    end
+    local function paintRow(row,e)
+        row.notice=e
+        for i,t in ipairs(row.edges) do
+            local width,r,g,b=bars[e.urgency](t)
+            t:SetColorTexture(r,g,b,1)
+            if i==1 then t:SetWidth(width) end
+            t:SetShown(i==1 or e.urgency=="emergency")
+        end
+        row.icon:SetTexture(e.image)
+        row.icon:SetShown(e.image~=nil)
+        local x=e.image and 52 or 14
+        row.title:SetTextColor(skin.tone(row.title,"heading","toast.panel.title",1,1,1))
+        row.detail:SetTextColor(skin.tone(row.detail,"muted","toast.panel.subtitle",.8,.8,.8))
+        row.title:SetWidth(272-x)
+        row.detail:SetWidth(272-x)
+        row.title:SetText(e.title)
+        local first=row.title:GetStringHeight()
+        local second=0
+        if e.detail then
+            -- Cut text can still measure as if it had every line, so measure one line first.
+            -- Some languages use taller letters. Then one line of detail must do.
+            row.detail:SetHeight(0)
+            row.detail:SetText("A")
+            local line=row.detail:GetStringHeight()
+            row.detail:SetText(e.detail)
+            local tall=math.min(row.detail:GetStringHeight(),first+3+line*2>52 and line or line*2)
+            row.detail:SetHeight(tall+1)
+            second=tall+3
+        else row.detail:SetText("") end
+        row.detail:SetShown(e.detail~=nil)
+        local y=math.max(2,(56-first-second)/2)
+        row.title:ClearAllPoints()
+        row.title:SetPoint("TOPLEFT",x,-y)
+        row.detail:ClearAllPoints()
+        row.detail:SetPoint("TOPLEFT",x,-y-first-3)
+        row:Show()
+    end
+    local function drawPlace(place,live)
+        local p=bus.root.places[place]
+        if not p then
+            if #live==0 then return end
+            p=CreateFrame("Frame",nil,bus.root)
+            p:SetSize(280,limit(place)*64-8)
+            p.rows={}
+            bus.root.places[place]=p
+        end
+        if #live>0 then
+            local own=place~="shared" and choice(live[1].source,"own")
+            local spot=own and lib.FitPosition(p,UIParent,{point=at(own,"point"),x=at(own,"x"),y=at(own,"y")})
+                or lib.FitPosition(p,UIParent,{point="TOP",x=0,y=-140})
+            p:ClearAllPoints()
+            p:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
+        end
+        -- The most important notice is on top. In the lower half of the screen the stack grows up.
+        local sorted={unpack(live)}
+        table.sort(sorted,function(a,b)
+            if a.urgency~=b.urgency then return rank[a.urgency]>rank[b.urgency] end
+            return a.turn<b.turn
+        end)
+        local _,y=p:GetCenter()
+        local empty=y and y<UIParent:GetHeight()/2 and limit(place)-#sorted or 0
+        for i,e in ipairs(sorted) do
+            local row=p.rows[i] or newRow(p)
+            p.rows[i]=row
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT",0,-(i-1+empty)*64)
+            paintRow(row,e)
+        end
+        for i=#sorted+1,#p.rows do
+            p.rows[i].notice=nil
+            p.rows[i]:Hide()
+        end
+    end
+    local function draw()
+        if dirty then
+            dirty=false
+            if not bus.root then
+                bus.root=CreateFrame("Frame",nil,UIParent)
+                bus.root:SetFrameStrata("HIGH")
+                bus.root.places={}
+            end
+            for place,live in pairs(bus.shown) do drawPlace(place,live) end
+        end
+        for _,p in pairs(bus.root and bus.root.places or {}) do
+            for _,row in ipairs(p.rows) do
+                if row.notice then row:SetAlpha(math.max(0,math.min(1,row.notice.left/.3))) end
+            end
+        end
+    end
+
     local function record(e,result)
         return {id=e.id,source=e.source.id,sourceTitle=e.source.title,type=e.type,key=e.key,title=e.title,
             detail=e.detail,image=e.image,urgency=e.urgency,requested=e.requested,at=e.at,count=e.count,result=result}
     end
     local function emit(e,result)
+        dirty=true
         local r=record(e,result)
         bus.nextEvent=bus.nextEvent+1
         r.sequence=bus.nextEvent
@@ -9626,6 +9752,7 @@ do
         local function show(e,slot)
             drop(bus.waiting,e)
             drop(ready,e)
+            dirty=true
             live[slot]=e
             if not e.replaced then served[e.urgency]=e.source.id end
             e.turn,e.replaced,e.held=turn(),nil,nil
@@ -9732,6 +9859,7 @@ do
         local fresh={}
         for _,place in ipairs(places) do fill(place,ready[place],fresh) end
         play(fresh)
+        draw()
         -- Held notices need no clock. The end of combat wakes the bus.
         local busy=false
         for _,list in pairs(bus.shown) do busy=busy or #list>0 end
@@ -9844,6 +9972,12 @@ do
     end
 
     bus.impl=impl
+    -- This copy draws its own rows on the next update.
+    if bus.root then
+        bus.root:Hide()
+        for _,p in pairs(bus.root.places) do for _,row in ipairs(p.rows) do row.notice=nil end end
+        bus.root=nil
+    end
     if bus.frame then listen(); impl.Wake() end
 end
 

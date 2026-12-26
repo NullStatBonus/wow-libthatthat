@@ -53,7 +53,7 @@ Manages a timed queue of toasts on top of `NewToastStack` with entry glide, fade
 ## `RegisterNotices(id, options)`
 *Since minor 21*
 
-Registers a notice source on the shared notice bus with a unique, stable string `id` (normally the addon folder name). Events go out on the next update. This version orders and records notices but does not draw them yet, so do not ship an addon on it. A notice with `sound` does play it.
+Registers a notice source on the shared notice bus with a unique, stable string `id` (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. A notice with `sound` plays it. Moving and the control panel are still to come, so do not ship an addon on it yet.
 
 - **Options (`options`)** (unknown keys are ignored):
   - `title` (`string`, required): Display name for the source.
@@ -79,7 +79,7 @@ Registers a notice source on the shared notice bus with a unique, stable string 
 ## `ObserveNotices(id, callback)`
 *Since minor 21*
 
-Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. This version orders and records notices but does not draw them yet, so do not ship an addon on it.
+Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with at most three in the shared stack and the most important on top. Moving and the control panel are still to come, so do not ship an addon on it yet.
 
 - **Arguments**:
   - `id` (`string`, required): Unique, stable listener name.

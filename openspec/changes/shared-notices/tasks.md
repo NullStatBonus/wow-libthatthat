@@ -19,10 +19,10 @@
 - [ ] 3.4 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
 
 ## 4. Standard notice and shared stack
-- [ ] 4.1 Add design roles for notice surface, side bar colors/thickness and emergency border to `docs/design-contract.json`.
-- [ ] 4.2 Build the separate fixed-size 280 by 56 click-through renderer with optional 32 by 32 image, ellipsis truncation and side bar/border urgency cues.
-- [ ] 4.3 Build the shared stack layout (up to 3 notices, clamped for scale and screen fit) and single-slot detached display, leaving `NewToastStack` and `NewToastQueue` unchanged.
-- [ ] 4.4 Implement at most one sound per update on the chosen channel with no fallback for silence, mute or missing sound.
+- [x] 4.1 Add design roles for notice surface, side bar colors/thickness and emergency border to `docs/design-contract.json`.
+- [x] 4.2 Build the separate fixed-size 280 by 56 click-through renderer with optional 32 by 32 image, ellipsis truncation and side bar/border urgency cues.
+- [ ] 4.3 Build the shared stack layout (up to 3 notices, clamped for scale and screen fit) and single-slot detached display, leaving `NewToastStack` and `NewToastQueue` unchanged. Scale comes with saved settings.
+- [x] 4.4 Implement at most one sound per update on the chosen channel with no fallback for silence, mute or missing sound.
 - [ ] 4.5 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
 
 ## 5. Move, detach, reset and rejoin
@@ -36,7 +36,7 @@
 - [ ] 6.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
 
 ## 7. Mockup approval and author docs
-- [ ] 7.1 Present the interactive mockup and live `!LTTLatest` test sources (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
+- [ ] 7.1 Present the interactive mockup and live `LTTNoticesDemo` (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
 - [ ] 7.2 Confirm starting durations, queue limit and side bar roles with the owner.
 - [ ] 7.3 Update `skills/ltt-addon-quickstart` and addon author docs to cover joining the bus and falling back on older LTT copies.
 - [ ] 7.4 Run `make pair`, live `!LTTLatest` + `LTTPrior` verification on both clients and `make test-compat`.
@@ -46,3 +46,4 @@
 - [ ] 8.2 Migrate Closest Vendor (per-character profiles, account-wide `ClosestVendorDB`, Warning-style preservation) and verify on both clients.
 - [ ] 8.3 Migrate Don't Do That (sound-without-banner kept in addon, Warning-style preservation) and verify on both clients.
 - [ ] 8.4 Migrate KeepThat (AceDB defaults, `toastLocked` at default place) and verify on both clients.
+- [ ] 8.5 Delete `tests/demo.py` and `tests/demo` before the release.

@@ -84,6 +84,7 @@ The bus lives on `lib.notices = lib.notices or {}`. The field names below are **
 | --- | --- | --- |
 | `impl` | table of functions | Functions of the newest copy, called by every handle, frame script and timer. |
 | `frame` | Frame | Single shared event and `OnUpdate` frame for scheduling and combat state. |
+| `root` | Frame | Frame that holds the drawn notices. Default place is top center, 140 below the top edge. A newer copy hides it and draws its own. |
 | `sources` | `{[id] = registration}` | Live registered notice sources. |
 | `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"` or `"own:<source id>"`). |
 | `waiting` | list | Queued, replaced and combat-held notices. |
@@ -207,15 +208,14 @@ Storage: AceDB profile. Fields: `toast` (default `true`). Fixed place `TOP 0 -15
 
 ## Live test
 
-Use `!LTTLatest` as the live test route because it already loads the newest LTT for every installed addon:
+The owner decided on 2026-12-26 that `!LTTLatest` and `LTTPrior` always stay clean. A separate temporary addon, `LTTNoticesDemo`, built by `python3 tests/demo.py`, carries the test sources and the listener:
 
-- Add three test sources to `!LTTLatest`, each with its own `id`. They send every urgency level, keyed repeats, long text and a burst. Keep them off until the tester starts them.
-- Give each test source its own saved table so shared position and detached state can be checked across `/reload` and login.
-- Add a history listener in `!LTTLatest` that lists received events in order.
-- Run `!LTTLatest` together with `LTTPrior` for the live upgrade check. Then remove `LTTPrior`, keep `!LTTLatest`, and install the pilot addon that joins.
+- `LTTNoticesDemo` registers three test sources, each with its own `id`. They send every urgency level, keyed repeats, long text and a burst. Keep them off until the tester starts them.
+- Each test source uses its own saved table so shared position and detached state can be checked across `/reload` and login.
+- `LTTNoticesDemo` registers a history listener that lists received events in order.
+- `!LTTLatest` and `LTTPrior` still run the live upgrade check. After that check, remove `LTTPrior`, keep `!LTTLatest`, and install the pilot addon that joins.
 - Test on both Classic Era and WoW Forever before a release. Addons that have not joined keep their current notices, so `!LTTLatest` alone does not move them.
 
 ## Open points
 
 - **Starting durations and queue limit**: Confirm 5 seconds default, 8 seconds for `emergency`, 15 seconds maximum and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.
-- **Visual tokens and design roles**: Decide exact side bar colors, thickness values, emergency border styling and role names for `docs/design-contract.json`.

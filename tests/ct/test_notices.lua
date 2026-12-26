@@ -479,3 +479,71 @@ test("history is short, but live listeners miss nothing",function(ctx,lib,source
     ctx.eq(#lib.notices.events,100)
     all.Release()
 end)
+
+local function rows(lib,place)
+    local out={}
+    for _,row in ipairs(lib.notices.root.places[place or "shared"].rows) do
+        if row:IsVisible() then out[#out+1]=row end
+    end
+    return out
+end
+local function titles(list)
+    local out={}
+    for i,row in ipairs(list) do out[i]=row.title:GetText() end
+    return table.concat(out," ")
+end
+
+test("every notice has one size, inside the screen",function(ctx,lib,source)
+    local a=source("A")
+    local long=string.rep("Translated words ",30)
+    send(a,long,"emergency",{detail=long,image="Interface/Icons/INV_Misc_Bag_08"})
+    send(a,"short","low")
+    send(a,"high","high",{detail="One line"})
+    ctx.advance(.1)
+    local list=rows(lib)
+    ctx.eq(#list,3)
+    for i,row in ipairs(list) do
+        ctx.eq(row:GetWidth(),280);ctx.eq(row:GetHeight(),56)
+        ctx.ok(not row:IsMouseEnabled())
+        ctx.ok(row:GetTop()<=UIParent:GetTop() and row:GetBottom()>=UIParent:GetBottom())
+        if i>1 then ctx.ok(math.abs(list[i-1]:GetBottom()-row:GetTop()-8)<.01) end
+        ctx.ok(row.title:GetTop()<=row:GetTop())
+        if row.detail:IsShown() then ctx.ok(row.detail:GetBottom()>=row:GetBottom()-.01) end
+    end
+    ctx.eq(list[1].icon:GetWidth(),32)
+    ctx.ok(list[1].icon:IsShown() and not list[2].icon:IsShown() and not list[3].detail:IsShown())
+    ctx.ok(list[1].edges[4]:IsShown() and not list[2].edges[4]:IsShown())
+    ctx.ok(list[1].edges[1]:GetWidth()>list[3].edges[1]:GetWidth())
+end)
+
+test("the most important notice is on top and rows close up",function(ctx,lib,source)
+    local a=source("A")
+    send(a,"first",nil,{duration=1})
+    ctx.advance(.1)
+    send(a,"low","low");send(a,"high","high")
+    ctx.advance(.1)
+    ctx.eq(titles(rows(lib)),"high first low")
+    ctx.advance(.65)
+    local fading=rows(lib)[2]
+    ctx.ok(fading:GetAlpha()<1 and fading:GetAlpha()>0)
+    ctx.advance(.3)
+    local list=rows(lib)
+    ctx.eq(titles(list),"high low")
+    ctx.eq(list[2]:GetAlpha(),1)
+end)
+
+test("a detached source draws in its own place",function(ctx,lib,source)
+    local own={point="BOTTOM",x=0,y=5}
+    local a=source("A",{saved={notices={scopes={default={detached=true,own=own}}}}})
+    send(a,"mine");send(source("B"),"shared")
+    ctx.advance(.1)
+    ctx.eq(titles(rows(lib)),"shared")
+    local mine=rows(lib,"own:A")
+    ctx.eq(titles(mine),"mine")
+    ctx.ok(mine[1]:GetBottom()<UIParent:GetHeight()/2)
+    a.Cancel()
+    own.x="broken"
+    send(a,"again")
+    ctx.advance(.1)
+    ctx.eq(titles(rows(lib,"own:A")),"again")
+end)
