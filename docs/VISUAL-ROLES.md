@@ -71,7 +71,7 @@ The table maps the entire library entry surface, including helpers with no frame
 | Summary | `NewSummaryCard` | 20-unit icon, GameFontNormalLarge amount, 60 × 22 spark below the amount when narrower than 240. | Preserve the selected mark, tip and chart data when the face fades. |
 | Rows | `NewDataTable`, `NewList` | Default table row 28, UI-SortArrow 10 × 9, measured list rows. | On recycle clear row identity, sort hint, detail, cell hits and selection. |
 | Detail | `NewDrawer` | Parent level +20, large title with Back beside it. | Keep the previous view mounted and restore its focus. |
-| Notices | `NewToastStack`, `NewToastQueue` | Black default fill, white title, .8 gray subtitle, 28-unit icon. Minimum height 44 with icon or 32 without. | Keep host tint, scale and placement. Clear expired icons and queued state at scope changes. |
+| Notices | `NewToastStack`, `NewToastQueue`, `RegisterNotices`, `ObserveNotices` | Black default fill, white title, .8 gray subtitle, 28-unit icon. Minimum height 44 with icon or 32 without. | Keep host tint, scale and placement. Clear expired icons and queued state at scope changes. |
 | Item | `NewItemCue`, `NewIconOverlay` | Cue icon 34, small badge, pooled overlay at OVERLAY sublevel 1 by default. | Item actions, Shift tip, alternate tint parent and recycled badge. Preserve protected-frame boundaries. |
 | Tooltip | `NewTooltipSections`, `ItemTooltips`, `ItemTooltips.AttachWithShift` | Native tooltip, 14-unit heading icon, white labels and 1/.82/.4 values. | Track tooltip owner and Shift redraw. Remove only the registered contribution. |
 

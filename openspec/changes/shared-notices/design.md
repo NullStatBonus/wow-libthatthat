@@ -24,6 +24,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `lib.RegisterNotices` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
 | `lib.RegisterNotices` | `nil` | `"saved"` (proposed) | `saved` is missing or not a table. |
 | `lib.RegisterNotices` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
+| `lib.RegisterNotices` | `nil` | `"icon"`, `"scope"`, `"valid"`, `"notify"` (proposed) | Optional field is present with an invalid type or blank string. |
 | `lib.RegisterNotices` | `nil` | `"registered"` | A live source with that `id` already exists. |
 | `source.Send` | `true` | `nil` | Notice accepted for scheduling or updated in place. |
 | `source.Send` | `false` | `"disabled"` (proposed) | Source is currently off. |
@@ -33,6 +34,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `source.Send` | `nil` | `"type"` | `type` is missing or invalid, or a keyed repeat used a different `type`. |
 | `source.Send` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
 | `source.Send` | `nil` | `"urgency"` (proposed) | `urgency` is not one of the five known levels. |
+| `source.Send` | `nil` | `"key"`, `"detail"`, `"image"`, `"duration"`, `"sound"` (proposed) | Optional field is present with an invalid type or value. |
 | `source.Send` | `nil` | `"protected"` | One or more notice values are marked as protected by the game. |
 | `source.Cancel` | `true` | `nil` | Matching notice or all notices for the source cancelled. |
 | `source.Cancel` | `nil` | `"released"` | Handle was released. |
@@ -66,27 +68,36 @@ sound = {file = path, channel = "SFX"}
 
 No `sound` field means silence. LTT plays at most one sound per update and never substitutes another sound. Hosts keep resolving their own saved sound choices.
 
+### Emergency bursts
+
+Only a new emergency replaces a notice, only in its first update, and never one that first appeared in that same update. A waiting notice that a repeat raises to emergency counts as new. It gets one chance to replace a notice, in its first update as an emergency. A notice that already appeared, stepped aside and later becomes an emergency waits for a free place. Four emergencies in one update show three, and the fourth waits.
+
+### Combat
+
+A `low` or `very_low` notice on screen steps aside when the game reports combat start, even when combat ends before the next update. It waits, keeps its remaining time, and is checked again after combat. When it returns, it follows the normal order, including fairness between sources, with no sound or second `shown` event. Only a notice that an emergency replaced goes before others of its level.
+
 ## Shared state
 
 The bus lives on `lib.notices = lib.notices or {}`. The field names below are **proposed** because shared state names become permanent once released under the minor 19 compatibility contract.
 
 | Field | Proposed shape | Purpose |
 | --- | --- | --- |
-| `minor` | integer | Highest LTT minor that currently owns `impl`. |
 | `impl` | table of functions | Functions of the newest copy, called by every handle, frame script and timer. |
 | `frame` | Frame | Single shared event and `OnUpdate` frame for scheduling and combat state. |
 | `sources` | `{[id] = registration}` | Live registered notice sources. |
-| `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"` or source `id`). |
+| `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"` or `"own:<source id>"`). |
 | `waiting` | list | Queued, replaced and combat-held notices. |
-| `served` | `{[place] = {[level] = sourceId}}` | Last source served for each place and urgency level. |
-| `events` | ring of 100 records | Session event buffer for late listeners. |
+| `served` | `{[place] = {[level] = sourceId}}` | Last source served for each place (`"shared"` or `"own:<source id>"`) and urgency level. |
+| `events` | list of the last 100 records | Session event buffer for late listeners. |
+| `pending` | list | Events not yet delivered to live listeners and source callbacks. |
 | `listeners` | `{[id] = listener}` | Live history listeners. |
 | `settings` | table | Winning shared settings copy for the session. |
 | `nextNotice` | integer | Rising session ID for notices. |
 | `nextEvent` | integer | Rising `sequence` number for session events. |
 | `nextArrival` | integer | Rising arrival counter for fair ordering. |
+| `delivered` | integer | Sequence number of the last event sent to listeners. |
 
-A handle holds only its registration table (and its released state) and dispatches every call through `bus.impl`. Old copies keep reading these fields, so later versions only add fields and never remove or rename them.
+A handle holds only its registration table (and its released state) and dispatches every call through `bus.impl`. Old copies keep reading these fields, so later versions only add fields and never remove or rename them. Events caused by a listener or `notify` callback go out on the next update, so a callback cannot loop. Events caused by a `valid` callback go out in the same update, in order. Listeners hear one event at a time. Live listeners get every event, even when more than 100 arrive in one update. Only the stored history in `events` is limited to 100. A new listener hears stored events only up to `delivered`. Newer events reach it with everyone else on the next update, and a listener that joins during delivery hears the rest of that batch with everyone else.
 
 ## Saved settings
 
@@ -112,6 +123,7 @@ Rules:
 - `Release` stops writes to that source's table.
 - LTT keeps unknown fields and never writes over a newer `version`.
 - LTT saves the place the player chose, never the place after fitting it to the screen.
+- If the game hides a saved setting, LTT uses the default for it and keeps going.
 
 ### Worked example 1: Equal changed values
 - Addon A (`id = "AttuneEndgame"`) registers with `changed = 1700000100, revision = 4, writer = "AttuneEndgame"`.

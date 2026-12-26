@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 20)
+local lib = stub:NewLibrary("LibThatThat-1.0", 21)
 if not lib then return end
 
 -- Live state that every copy from minor 19 on shares. UI built by an older copy
@@ -29,6 +29,7 @@ lib.launchers=lib.launchers or {} -- [app]=published Game Settings entry
 lib.settingsClaims=lib.settingsClaims or weak() -- [getter]={source,active,lease}
 lib.profileRenderers=lib.profileRenderers or weak() -- [render]=true for a shared Profiles page
 lib.aceFaces=lib.aceFaces or weak() -- [button]=face lent to an Ace button
+lib.notices=lib.notices or {} -- the shared notice bus. See RegisterNotices
 lib.tooltipShift=lib.tooltipShift or {watched={}} -- watched[tip]={{redraw}}, down=last Shift state, events=frame
 -- The registry of a copy before minor 19, if one loaded first. It can vouch for its own claims.
 if lib.legacyRegistry==nil then lib.legacyRegistry=lib.NewSettingsRegistry or false end
@@ -9442,6 +9443,408 @@ function lib.NewToastQueue(parent,width,capacity,o)
     end
     clock:SetScript("OnHide",v.Cancel)
     return v
+end
+
+-- One notice bus for every addon that joins. Handles and scripts call bus.impl, so a handle from
+-- an older copy runs the newest code. Notices, sources and listeners stay plain data on the bus.
+do
+    local bus=lib.notices
+    for _,name in ipairs({"sources","shown","waiting","served","events","pending","listeners"}) do bus[name]=bus[name] or {} end
+    for _,name in ipairs({"nextNotice","nextEvent","nextArrival","delivered"}) do bus[name]=bus[name] or 0 end
+    local impl={}
+    local order={"very_low","low","normal","high","emergency"}
+    local rank={very_low=1,low=2,normal=3,high=4,emergency=5}
+
+    -- The game can hide a value or a table from addons. Test for that before any comparison.
+    local function secret(v)
+        if issecretvalue and issecretvalue(v) then return true end
+        return type(v)=="table" and canaccesstable~=nil and not canaccesstable(v)
+    end
+    local function word(v) return type(v)=="string" or type(v)=="number" end
+    local function callable(v) return type(v)=="function" end
+    local function playable(v)
+        return (v.id~=nil or v.file~=nil) and (v.id==nil or type(v.id)=="number")
+            and (v.file==nil or validText(v.file)) and validText(v.channel)
+    end
+    local sourceFields={{"title",validText,true},{"saved",function(v) return type(v)=="table" end,true},
+        {"icon",word},{"scope",validText},{"valid",callable},{"notify",callable}}
+    local noticeFields={{"type",validText,true},{"title",validText,true},{"key",word},
+        {"detail",function(v) return type(v)=="string" end},{"image",word},{"urgency",function(v) return rank[v] end},
+        {"duration",function(v) return finite(v) and v>0 end},{"sound",playable}}
+    -- Return a copy of the known fields, or nil and the first bad one.
+    local function read(o,fields)
+        local copy={}
+        if secret(o) then return nil,"protected" end
+        if type(o)~="table" then o={} end
+        for _,field in ipairs(fields) do
+            local name,good,needed=field[1],field[2],field[3]
+            local v=o[name]
+            if secret(v) then return nil,"protected" end
+            if name=="sound" and v~=nil then
+                if type(v)~="table" then return nil,name end
+                v={id=v.id,file=v.file,channel=v.channel}
+                if secret(v.id) or secret(v.file) or secret(v.channel) then return nil,"protected" end
+                if v.channel==nil then v.channel="Master" end
+            end
+            if v==nil and needed or v~=nil and not good(v) then return nil,name end
+            copy[name]=v
+        end
+        return copy
+    end
+
+    -- What the player chose for this source in its current scope.
+    local function at(t,key)
+        if secret(t) or type(t)~="table" then return end
+        local v=t[key]
+        if not secret(v) then return v end
+    end
+    local function choice(source,key) return at(at(at(at(source.saved,"notices"),"scopes"),source.scope),key) end
+    -- A maximum lowers a notice. It never raises or hides one.
+    local function levelOf(source,requested)
+        local most=rank[choice(source,"maximum")]
+        return most and most<rank[requested] and order[most] or requested
+    end
+    local function placeOf(source) return choice(source,"detached") and "own:"..source.id or "shared" end
+    local function limit(place) return place=="shared" and 3 or 1 end
+    local function blocked(e) return rank[e.urgency]<=2 and InCombatLockdown() end
+    local function drop(list,e)
+        for i,other in ipairs(list) do if other==e then table.remove(list,i); return i end end
+    end
+    -- Every live notice of one source, shown ones first.
+    local function each(source)
+        local found={}
+        for _,list in pairs(bus.shown) do
+            for _,e in ipairs(list) do if e.source==source then found[#found+1]=e end end
+        end
+        for _,e in ipairs(bus.waiting) do if e.source==source then found[#found+1]=e end end
+        return found
+    end
+
+    local function onUpdate(_,elapsed) bus.impl.Tick(elapsed) end
+    local function onEvent(_,event) bus.impl.Event(event) end
+    local function listen()
+        bus.frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+        bus.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        bus.frame:SetScript("OnEvent",onEvent)
+    end
+    function impl.Wake()
+        if not bus.frame then
+            bus.frame=CreateFrame("Frame")
+            listen()
+        end
+        bus.frame:SetScript("OnUpdate",onUpdate)
+    end
+
+    local function record(e,result)
+        return {id=e.id,source=e.source.id,sourceTitle=e.source.title,type=e.type,key=e.key,title=e.title,
+            detail=e.detail,image=e.image,urgency=e.urgency,requested=e.requested,at=e.at,count=e.count,result=result}
+    end
+    local function emit(e,result)
+        local r=record(e,result)
+        bus.nextEvent=bus.nextEvent+1
+        r.sequence=bus.nextEvent
+        bus.events[#bus.events+1]=r
+        bus.pending[#bus.pending+1]=r
+        if #bus.events>100 then table.remove(bus.events,1) end
+        impl.Wake()
+    end
+    local function tell(to,r)
+        local copy={}
+        for k,v in pairs(r) do copy[k]=v end
+        pcall(to.notify,r.result,copy)
+    end
+    -- One event at a time, to everyone. Events that a listener causes go out on the next update.
+    local function deliver()
+        local batch=bus.pending
+        if #batch==0 then return end
+        bus.pending={}
+        for _,r in ipairs(batch) do
+            bus.delivered=r.sequence
+            local all={}
+            for _,to in pairs(bus.listeners) do all[#all+1]=to end
+            for _,to in pairs(bus.sources) do if to.notify then all[#all+1]=to end end
+            for _,to in ipairs(all) do
+                -- A source hears only its own notices.
+                if to.live and r.sequence>to.heard and (not to.saved or r.source==to.id) then tell(to,r) end
+            end
+        end
+    end
+
+    local function finish(e,result)
+        e.done=true
+        emit(e,result)
+    end
+    local function cancel(e)
+        if e.done then return end
+        drop(bus.waiting,e)
+        for _,list in pairs(bus.shown) do drop(list,e) end
+        finish(e,"cancelled")
+    end
+    local function waits(e)
+        if not e.waited then e.waited=true; emit(e,"waited") end
+    end
+
+    -- Take a shown notice off the screen. It returns without a sound or a second shown event.
+    local function setAside(e)
+        e.waited=true
+        bus.waiting[#bus.waiting+1]=e
+        emit(e,"waited")
+    end
+
+    -- Combat can outlast the reason for a notice. Ask before it shows.
+    local function recheck()
+        local held={}
+        for _,e in ipairs(bus.waiting) do if e.held and not blocked(e) then held[#held+1]=e end end
+        for _,e in ipairs(held) do
+            -- An earlier callback can finish this notice, or send newer content for it.
+            if e.held and not e.done then
+                e.held=nil
+                local count,good=e.count,not choice(e.source,"muted")
+                if good and e.source.valid then
+                    local ok,answer=pcall(e.source.valid,record(e))
+                    good=ok and not secret(answer) and answer
+                end
+                -- The callback can send newer content for the same key. Its answer is about the old one.
+                if not good and e.count==count then cancel(e) end
+            end
+        end
+    end
+    -- The higher level first. Then a replaced notice, a source that was not served last, the oldest.
+    local function before(a,b,served)
+        if a.urgency~=b.urgency then return rank[a.urgency]>rank[b.urgency] end
+        if a.replaced~=b.replaced then return a.replaced==true end
+        local last=served[a.urgency]
+        if (a.source.id==last)~=(b.source.id==last) then return b.source.id==last end
+        return a.arrival<b.arrival
+    end
+    local function turn() bus.nextArrival=bus.nextArrival+1; return bus.nextArrival end
+    -- Fill one place from its ready notices. Add each first appearance to fresh.
+    local function fill(place,ready,fresh)
+        local live,served=bus.shown[place] or {},bus.served[place] or {}
+        bus.shown[place],bus.served[place]=live,served
+        local began=bus.nextArrival
+        local function show(e,slot)
+            drop(bus.waiting,e)
+            drop(ready,e)
+            live[slot]=e
+            if not e.replaced then served[e.urgency]=e.source.id end
+            e.turn,e.replaced,e.held=turn(),nil,nil
+            if not e.seen then
+                e.seen=true
+                fresh[#fresh+1]=e
+                emit(e,"shown")
+            end
+        end
+        for _,e in ipairs(ready) do
+            if e.urgency~="very_low" then
+                for i=#live,1,-1 do
+                    if live[i].urgency=="very_low" then finish(table.remove(live,i),"expired") end
+                end
+                break
+            end
+        end
+        while #live<limit(place) and #ready>0 do
+            local best=ready[1]
+            for _,e in ipairs(ready) do if before(e,best,served) then best=e end end
+            if best.urgency=="very_low" and #live>0 then break end
+            show(best,#live+1)
+        end
+        -- Only a new emergency that meets a full place replaces a notice, and only in its first update.
+        -- Without both limits, a burst of emergencies would flash past the player.
+        while true do
+            local best,slot
+            for _,e in ipairs(ready) do
+                if e.urgency=="emergency" and not e.tried and not e.seen and (not best or before(e,best,served)) then best=e end
+            end
+            for i,old in ipairs(live) do
+                local now=slot and live[slot]
+                if old.turn<=began and (not now or rank[old.urgency]<rank[now.urgency]
+                    or old.urgency==now.urgency and old.turn<now.turn) then slot=i end
+            end
+            if not best or not slot then break end
+            local old=live[slot]
+            show(best,slot)
+            old.tried,old.replaced=true,true
+            setAside(old)
+        end
+        for _,e in ipairs(ready) do
+            if e.urgency=="emergency" then e.tried=true end
+            if e.urgency=="very_low" then
+                drop(bus.waiting,e)
+                finish(e,e.seen and "expired" or "skipped")
+            else waits(e) end
+        end
+    end
+    local function play(fresh)
+        local top=0
+        for _,e in ipairs(fresh) do top=math.max(top,rank[e.urgency]) end
+        for _,e in ipairs(fresh) do
+            local sound=e.sound
+            if sound and rank[e.urgency]==top then
+                if sound.id then pcall(PlaySound,sound.id,sound.channel)
+                else pcall(PlaySoundFile,sound.file,sound.channel) end
+                return
+            end
+        end
+    end
+    -- Combat holds the low levels, even if it ends before the next update.
+    function impl.Event(event)
+        if event=="PLAYER_REGEN_DISABLED" then
+            for _,source in pairs(bus.sources) do
+                for _,e in ipairs(each(source)) do if rank[e.urgency]<=2 then e.held=true end end
+            end
+        end
+        impl.Wake()
+    end
+    function impl.Tick(elapsed)
+        for _,list in pairs(bus.shown) do
+            local i,crowded=1,#list>1
+            while list[i] do
+                local e=list[i]
+                -- A repeat can change the level of a shown notice, and combat can start.
+                local quiet=e.urgency=="very_low" and crowded
+                if (e.held or blocked(e)) and not quiet then
+                    table.remove(list,i)
+                    e.held=true
+                    setAside(e)
+                else
+                    e.left=e.left-elapsed
+                    if e.left<=0 or quiet then
+                        table.remove(list,i)
+                        finish(e,"expired")
+                    else i=i+1 end
+                end
+            end
+        end
+        for _,e in ipairs(bus.waiting) do e.urgency=levelOf(e.source,e.requested) end
+        recheck()
+        local places,ready={},{}
+        for _,e in ipairs(bus.waiting) do
+            if blocked(e) then
+                e.held=true
+                waits(e)
+            else
+                local place=placeOf(e.source)
+                if not ready[place] then ready[place]={}; places[#places+1]=place end
+                table.insert(ready[place],e)
+            end
+        end
+        local fresh={}
+        for _,place in ipairs(places) do fill(place,ready[place],fresh) end
+        play(fresh)
+        -- Held notices need no clock. The end of combat wakes the bus.
+        local busy=false
+        for _,list in pairs(bus.shown) do busy=busy or #list>0 end
+        if not busy then bus.frame:SetScript("OnUpdate",nil) end
+        deliver()
+    end
+
+    function impl.Send(source,notice)
+        if not source.live then return nil,"released" end
+        local o,why=read(notice,noticeFields)
+        if not o then return nil,why end
+        if not source.enabled then return false,"disabled" end
+        local requested=o.urgency or "normal"
+        local urgency=levelOf(source,requested)
+        local e={source=source,type=o.type,key=o.key,requested=requested,urgency=urgency,at=time(),count=1}
+        local muted=choice(source,"muted")
+        local mine=each(source)
+        for _,old in ipairs(mine) do
+            if not muted and o.key~=nil and old.key==o.key then
+                if old.type~=o.type then return nil,"type" end
+                old.count,e=old.count+1,old
+            end
+        end
+        e.title,e.detail,e.image,e.sound=o.title,o.detail,o.image,o.sound
+        e.requested,e.urgency=requested,urgency
+        -- A repeat keeps the combat hold unless it raises the level.
+        e.held=blocked(e) or e.held and rank[urgency]<=2 or nil
+        if e.id then emit(e,"updated"); return true end
+        if not muted and #mine>=20 then return false,"full" end
+        bus.nextNotice=bus.nextNotice+1
+        e.id=bus.nextNotice
+        if muted then finish(e,"muted"); return false,"muted" end
+        e.arrival=turn()
+        e.left=math.min(o.duration or urgency=="emergency" and 8 or 5,15)
+        bus.waiting[#bus.waiting+1]=e
+        impl.Wake()
+        return true
+    end
+    function impl.Cancel(source,key)
+        if not source.live then return nil,"released" end
+        if secret(key) then return nil,"protected" end
+        for _,e in ipairs(each(source)) do if key==nil or e.key==key then cancel(e) end end
+        return true
+    end
+    function impl.SetScope(source,scope)
+        if not source.live then return nil,"released" end
+        if secret(scope) then return nil,"protected" end
+        if scope==nil then scope="default" end
+        if not validText(scope) then return nil,"scope" end
+        if scope~=source.scope then
+            impl.Cancel(source)
+            source.scope=scope
+        end
+        return true
+    end
+    function impl.SetEnabled(source,enabled)
+        if not source.live then return nil,"released" end
+        if secret(enabled) then return nil,"protected" end
+        source.enabled=enabled and true or false
+        if not source.enabled then impl.Cancel(source) end
+        return true
+    end
+    function impl.Release(source)
+        if not source.live then return true end
+        impl.Cancel(source)
+        source.live=false
+        if bus.sources[source.id]==source then bus.sources[source.id]=nil end
+        return true
+    end
+    function impl.ReleaseListener(listener)
+        listener.live=false
+        if bus.listeners[listener.id]==listener then bus.listeners[listener.id]=nil end
+        return true
+    end
+
+    -- The id is a stable name that the addon chooses, normally its folder name.
+    function lib.RegisterNotices(id,options)
+        if secret(id) then return nil,"protected" end
+        if not validText(id) then return nil,"id" end
+        local source,why=read(options,sourceFields)
+        if not source then return nil,why end
+        if bus.sources[id] then return nil,"registered" end
+        source.id,source.live,source.enabled,source.heard=id,true,true,bus.nextEvent
+        source.scope=source.scope or "default"
+        bus.sources[id]=source
+        local v={}
+        function v.Send(notice) return bus.impl.Send(source,notice) end
+        function v.Cancel(key) return bus.impl.Cancel(source,key) end
+        function v.SetScope(scope) return bus.impl.SetScope(source,scope) end
+        function v.SetEnabled(enabled) return bus.impl.SetEnabled(source,enabled) end
+        function v.Release() return bus.impl.Release(source) end
+        return v
+    end
+    -- A new listener first hears the stored events of this session, oldest first.
+    function lib.ObserveNotices(id,callback)
+        if secret(id) then return nil,"protected" end
+        if not validText(id) then return nil,"id" end
+        if not callable(callback) then return nil,"callback" end
+        if bus.listeners[id] then return nil,"registered" end
+        local listener={id=id,live=true,heard=bus.delivered,notify=callback}
+        local stored={unpack(bus.events)}
+        bus.listeners[id]=listener
+        local v={}
+        function v.Release() return bus.impl.ReleaseListener(listener) end
+        -- Newer events reach everyone together, on the next update.
+        for _,r in ipairs(stored) do
+            if listener.live and r.sequence<=listener.heard then tell(listener,r) end
+        end
+        return v
+    end
+
+    bus.impl=impl
+    if bus.frame then listen(); impl.Wake() end
 end
 
 -- Only regions created here are modified. One pool per drawing parent.

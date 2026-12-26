@@ -394,3 +394,45 @@ ct.test("mixed/look defaults match the older copy",function(ctx)
     ctx.ok(#before>50,"too few paint calls: "..#before)
     ctx.eq(table.concat(after,"\n"),table.concat(before,"\n"))
 end)
+
+-- Addons with different copies share one notice bus.
+ct.test("mixed/notices share one stack and one history",function(ctx)
+    local old=ctx.ns.old
+    if not old.RegisterNotices then
+        upgrade(ctx)
+        ctx.ok(ctx.ns.newer.RegisterNotices)
+        return
+    end
+    local log={}
+    local sounds=0
+    PlaySound=function() sounds=sounds+1 end
+    local function send(source,title,urgency)
+        return source.Send({type="t",title=title,urgency=urgency,sound={id=1}})
+    end
+    local a=assert(old.RegisterNotices("A",{title="A",saved={}}))
+    local listener=assert(old.ObserveNotices("L",function(event,r) log[#log+1]=event.." "..r.title end))
+    local function take() local text=table.concat(log,", "); log={}; return text end
+    for i=1,4 do send(a,"a"..i,"low") end
+    ctx.advance(1)
+    ctx.eq(take(),"shown a1, shown a2, shown a3, waited a4")
+    local impl=old.notices.impl
+    local newer=upgrade(ctx)
+    ctx.ok(newer.notices==old.notices and newer.notices.impl~=impl)
+    ctx.advance(.1)
+    ctx.eq(take(),"") -- no replay
+    ctx.eq(sounds,1)
+    ctx.eq(select(2,newer.RegisterNotices("A",{title="A",saved={}})),"registered")
+    local b=assert(newer.RegisterNotices("B",{title="B",saved={}}))
+    send(b,"b1","low")
+    send(a,"fire","emergency")
+    ctx.advance(.1)
+    ctx.eq(take(),"shown fire, waited a1, waited b1")
+    ctx.advance(4) -- a2 and a3 keep the second they had used
+    ctx.eq(take(),"expired a2, expired a3, shown b1")
+    ctx.advance(.1)
+    a.Release();b.Release()
+    ctx.advance(.1)
+    ctx.eq(take(),"cancelled fire, cancelled a1, cancelled a4, cancelled b1")
+    listener.Release()
+    ctx.eq(next(old.notices.sources),nil)
+end)

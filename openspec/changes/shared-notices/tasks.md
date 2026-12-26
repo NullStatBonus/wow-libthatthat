@@ -5,12 +5,12 @@
 - [x] 1.4 Record the owner's decisions and publish player contract v2.
 
 ## 2. Bus and events
-- [ ] 2.1 Raise the `LibThatThat-1.0` minor and initialize shared state on `lib.notices = lib.notices or {}` with one scheduler, clock and event frame.
-- [ ] 2.2 Implement `lib.RegisterNotices`, `source.Send`, `source.Cancel`, `source.SetScope`, `source.SetEnabled`, `source.Release` and `lib.ObserveNotices`.
-- [ ] 2.3 Implement five urgency levels, fair source alternation, `very_low` skip/expiry, single emergency replacement, keyed in-place updates and combat waiting with post-combat recheck.
-- [ ] 2.4 Implement the 100-event session ring, isolated record copies, error isolation and live takeover for newer copies while ignoring equal or older copies.
-- [ ] 2.5 Update API reference, failure reasons, generated annotations (`python3 tools/api.py`), mixed tests in `tests/mixed`, and pair tests, faults and plan entries in `tests/pair` and `plans/ltt-pair.yaml` (including candidate to next minor).
-- [ ] 2.6 Run focused tests on simulated Classic Era and WoW Forever and run `make test-compat`.
+- [x] 2.1 Raise the `LibThatThat-1.0` minor and initialize shared state on `lib.notices = lib.notices or {}` with one scheduler, clock and event frame.
+- [x] 2.2 Implement `lib.RegisterNotices`, `source.Send`, `source.Cancel`, `source.SetScope`, `source.SetEnabled`, `source.Release` and `lib.ObserveNotices`.
+- [x] 2.3 Implement five urgency levels, fair source alternation, `very_low` skip/expiry, single emergency replacement, keyed in-place updates and combat waiting with post-combat recheck.
+- [x] 2.4 Implement the 100-event session ring, isolated record copies, error isolation and live takeover for newer copies while ignoring equal or older copies.
+- [x] 2.5 Update API reference, failure reasons, generated annotations (`python3 tools/api.py`), mixed tests in `tests/mixed`, and pair tests, faults and plan entries in `tests/pair` and `plans/ltt-pair.yaml` (including candidate to next minor).
+- [x] 2.6 Run focused tests on simulated Classic Era and WoW Forever and run `make test-compat`.
 
 ## 3. Saved settings
 - [ ] 3.1 Implement `saved.notices` schema reading and writing (`version`, `shared`, `scopes`), preserving unknown fields and refusing writes on a newer `version`.

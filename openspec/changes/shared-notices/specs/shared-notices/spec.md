@@ -72,7 +72,7 @@ For each place (the shared stack or a detached source), LTT SHALL collect sends 
 - **THEN** LTT shows the `high` notice first and orders the `normal` notices as `A1`, `B1`, `A2`
 
 ### Requirement: Very low urgency behavior
-A `very_low` notice SHALL show only when its place is empty and no higher-level notice waits. Otherwise LTT SHALL skip it and record a `skipped` event in session history. When a higher-level notice arrives while a `very_low` notice is shown, the `very_low` notice SHALL expire first and SHALL NOT return to waiting.
+A `very_low` notice SHALL show only when its place is empty and no higher-level notice waits. Otherwise LTT SHALL skip it and record a `skipped` event in session history. When a higher-level notice arrives while a `very_low` notice is shown, the `very_low` notice SHALL expire first and SHALL NOT return to waiting. A shown notice lowered to `very_low` by a repeat SHALL expire if other notices share its place.
 
 #### Scenario: Skip very_low when the place is not empty
 - **WHEN** a `very_low` notice arrives while another notice is shown or a higher notice waits at that place
@@ -82,8 +82,12 @@ A `very_low` notice SHALL show only when its place is empty and no higher-level 
 - **WHEN** a `very_low` notice is shown and a `normal` notice arrives for the same place
 - **THEN** the `very_low` notice expires first, does not return to waiting, and the `normal` notice takes the place
 
+#### Scenario: Expire a shown notice lowered to very_low by a repeat
+- **WHEN** two notices share a place and a repeat lowers one of them to `very_low`
+- **THEN** that notice expires on the next update and does not return to waiting
+
 ### Requirement: Emergency replacement
-When a place is full, a new `emergency` notice SHALL replace one shown notice at that place at most once, choosing the lowest urgency level first and then the notice shown longest. The replaced notice SHALL wait ahead of other waiting notices of its level, keep its remaining display time, not replace another notice, and return without playing a sound or emitting a second `shown` event.
+When a place is full, only a new `emergency` SHALL replace one shown notice, at most once, picking the lowest level then oldest shown. A waiting notice raised to `emergency` by a repeat SHALL count as new in its first update as an emergency. A notice that already appeared SHALL wait for a free place. Only a replaced notice SHALL go first in its level, keeping its time and returning with no sound or second `shown` event.
 
 #### Scenario: Replace the lowest oldest notice once
 - **WHEN** the shared stack is full with `low`, `normal` and `high` notices and an `emergency` arrives
@@ -93,12 +97,32 @@ When a place is full, a new `emergency` notice SHALL replace one shown notice at
 - **WHEN** three `emergency` notices fill the stack and a fourth `emergency` arrives later
 - **THEN** the fourth replaces the emergency shown longest, once; the replaced one waits first in its level with its remaining time, does not replace another notice, and returns without a sound or a second `shown` event when a place frees
 
+#### Scenario: Four emergencies arrive in one update
+- **WHEN** four `emergency` notices arrive in one update for an empty stack
+- **THEN** three show and the fourth waits without replacing one
+
+#### Scenario: Waiting notice raised to emergency replaces once
+- **WHEN** a waiting notice is raised to `emergency` by a repeat while the place is full
+- **THEN** it counts as new and gets one chance to replace a shown notice in its first update as an emergency
+
+#### Scenario: Returning notice upgraded to emergency waits
+- **WHEN** a notice already appeared, stepped aside, later becomes an `emergency`, and the place is full
+- **THEN** it waits for a free place instead of replacing a shown notice
+
 ### Requirement: Combat waiting and post-combat recheck
-During combat, `very_low` and `low` notices SHALL wait without consuming display time, while `normal`, `high` and `emergency` notices SHALL show. After combat ends, LTT SHALL recheck each held notice against its source, active scope, enabled state, mute state, maximum level and the source's `valid(record)` callback when provided. LTT SHALL cancel any held notice that fails a recheck and then apply normal ordering to the rest.
+In combat, `low` and `very_low` notices SHALL wait without losing time. Shown ones SHALL step aside and return in normal order, with source fairness and no sound or second `shown` event. After combat, LTT SHALL recheck source, scope, enabled, mute, maximum and `valid`. A protected `valid` answer SHALL count as no. Failed ones SHALL cancel unless `valid` sent newer content for that key.
 
 #### Scenario: Hold low notices in combat and recheck after combat
 - **WHEN** a `low` notice arrives in combat and the source's `valid(record)` returns `false` when combat ends
 - **THEN** LTT cancels that held notice after combat without showing it and orders any remaining valid held notices normally
+
+#### Scenario: Step aside a shown low notice when combat starts
+- **WHEN** a `low` or `very_low` notice is on screen when combat starts and passes recheck after combat
+- **THEN** it steps aside, waits with its remaining time, and returns after combat in normal order with source fairness, no sound and no second `shown` event
+
+#### Scenario: Keep newer content from valid and reject protected answers
+- **WHEN** `valid(record)` sends newer content for the same key and returns `false`, or returns a protected value for another held notice
+- **THEN** LTT keeps the newer content for the updated key and cancels the notice whose `valid` answer was protected
 
 ### Requirement: One sound per update
 An addon SHALL pass the player's chosen sound on each notice as `sound = {id = number, channel = string}` or `sound = {file = path, channel = string}`, while hosts keep resolving their own saved sound choices. Omitting `sound` SHALL mean silence. LTT SHALL play at most one sound per update from the highest newly shown level and SHALL never substitute another sound.
@@ -179,18 +203,30 @@ During first-login migration, a disabled notice SHALL stay off. A chosen sound o
 - **THEN** the disabled addon stays off, the silent addon keeps silence with no substitute, and the Warning-style addon stays out of the stack
 
 ### Requirement: Session event ring
-LTT SHALL keep the last 100 session events (`shown`, `updated`, `waited`, `skipped`, `muted`, `cancelled`, `expired`), each with a session notice `id` and a rising `sequence`. A source's `notify(event, record)` callback SHALL receive only events for that source.
+LTT SHALL keep the last 100 session events (`shown`, `updated`, `waited`, `skipped`, `muted`, `cancelled`, `expired`), each with a notice `id` and rising `sequence`. A source's `notify` callback SHALL hear only its own events. Listeners SHALL hear one event at a time. Events caused by a listener or `notify` callback SHALL go out on the next update. Events caused by a `valid` callback SHALL go out in the same update, in order.
 
 #### Scenario: Record session events and scope source notifications
 - **WHEN** two sources emit notices that are shown, updated and expired
 - **THEN** LTT records each event with a notice `id` and rising `sequence` in the 100-event ring, and each source's `notify` callback receives only its own events
 
+#### Scenario: Deliver one shared batch per update
+- **WHEN** a `notify` callback or history listener triggers a new notice event during delivery
+- **THEN** all listeners and source callbacks hear the current batch first, and the new event goes out on the next update
+
+#### Scenario: Deliver valid callback events in the same update
+- **WHEN** a `valid` callback triggers a new notice event during post-combat recheck
+- **THEN** that event goes out in the same update, in order
+
 ### Requirement: Session history listener
-`lib.ObserveNotices(id, callback)` SHALL register a session history listener and return a handle with `Release()`. It SHALL return `nil, "callback"` if `callback` is not a function. A new listener SHALL receive stored events oldest first and then later events in order. Each listener SHALL receive a copy of the record.
+`lib.ObserveNotices(id, callback)` SHALL register a listener and return a handle with `Release()`. It SHALL return `nil, "callback"` if `callback` is not a function. A new listener SHALL hear stored events oldest first, up to the last delivered event. A listener that joins during delivery SHALL hear the rest of that batch with everyone else. Newer events SHALL arrive on the next update. Each listener SHALL receive a copy of the record.
 
 #### Scenario: Deliver buffered and live events to a late listener
 - **WHEN** notices emit events before a listener calls `lib.ObserveNotices` and more events occur afterward
-- **THEN** the listener receives the buffered events oldest first, then the new events in sequence order, and mutating a received record does not affect other listeners or the bus
+- **THEN** the listener receives delivered stored events oldest first, then newer events with everyone else on the next update, and mutating a received record does not affect other listeners or the bus
+
+#### Scenario: Join during event delivery
+- **WHEN** a listener registers while a batch of events is being delivered one at a time
+- **THEN** it hears delivered stored events oldest first, then hears the rest of that batch with everyone else
 
 #### Scenario: Reject a non-function callback
 - **WHEN** a caller calls `lib.ObserveNotices("History", nil)` or passes a non-function `callback`

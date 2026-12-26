@@ -515,6 +515,14 @@
 ---@class LibThatThat.PickColor.Options
 ---@field opacity? boolean boolean, default false, since minor 20
 
+---@class LibThatThat.RegisterNotices.Options
+---@field icon? string|number string | number, default nil
+---@field notify? (fun(event: any, record: any): any) function(event, record), default nil
+---@field saved table table, required
+---@field scope? string string, default "default"
+---@field title string string, required
+---@field valid? (fun(record: any): any) function(record), default nil
+
 ---@class LibThatThat.NewAbout.Controller
 ---@field [string] any
 ---@field Refresh function
@@ -1005,6 +1013,18 @@
 ---@field status any
 ---@field surface any
 
+---@class LibThatThat.ObserveNotices.Controller
+---@field [string] any
+---@field Release function
+
+---@class LibThatThat.RegisterNotices.Controller
+---@field [string] any
+---@field Cancel function
+---@field Release function
+---@field Send function
+---@field SetEnabled function
+---@field SetScope function
+
 ---@class LibThatThat
 local LibThatThat={}
 
@@ -1432,6 +1452,13 @@ function LibThatThat.NewTutorial(parent, width, steps, strings, onStep, onClose)
 ---@return string? reason
 function LibThatThat.NewWindow(host) end
 
+---Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. This version orders and records notices but does not draw them yet, so do not ship an addon on it.
+---@param id any
+---@param callback? any
+---@return LibThatThat.ObserveNotices.Controller? controller
+---@return string? reason
+function LibThatThat.ObserveNotices(id, callback) end
+
 ---Opens Blizzard's ColorPickerFrame safely across Classic Era and WoW Forever with single-session ownership.
 ---@param original any
 ---@param accept? any
@@ -1452,6 +1479,13 @@ function LibThatThat.ProfileDisplayName(key, character, names) end
 ---@param noDefaultProfiles? any
 ---@return any ...
 function LibThatThat.ProfileOptions(db, noDefaultProfiles) end
+
+---Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. This version orders and records notices but does not draw them yet, so do not ship an addon on it. A notice with sound does play it.
+---@param id any
+---@param options? LibThatThat.RegisterNotices.Options
+---@return LibThatThat.RegisterNotices.Controller? controller
+---@return string? reason
+function LibThatThat.RegisterNotices(id, options) end
 
 ---Downsamples a single series to at most limit points (limit >= 4) while preserving endpoints, per-bucket min/max, gap breaks, and original row references.
 ---@param rows any

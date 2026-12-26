@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.21 (minor 21)
+
+- New: **Shared notices** put notices from every joined addon in one fair order. Urgent notices go first. This build does not draw shared notices yet.
+- New: **Notice history** lets an addon read the last 100 notice events of the session.
+
 ## 1.0.20 (minor 20)
 
 - New: **[Addon styles](skills/ltt-addon-quickstart/references/styling.md#give-your-addon-its-own-look)** let an addon set colors, fonts, and textures for its own windows, popups, panels, and controls.

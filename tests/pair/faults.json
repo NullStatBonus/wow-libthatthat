@@ -95,8 +95,8 @@
     "symptom": "was replaced"
   },
   "following.stale/emptied": {
-    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 20)\nif not lib then return end\n",
-    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 20)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
+    "find": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 21)\nif not lib then return end\n",
+    "change": "local lib = stub:NewLibrary(\"LibThatThat-1.0\", 21)\nif not lib then local l=stub:GetLibrary(\"LibThatThat-1.0\").windows;for i=#l,1,-1 do l[i]=nil end return end\n",
     "symptom": "levels above"
   },
   "front.click": {
@@ -158,5 +158,55 @@
     "find": ".caption\",unpack(({{1,.8,.35}",
     "change": ".caption\",unpack(({{1,0,0}",
     "symptom": "became"
+  },
+  "upgrading.notices/waiting": {
+    "find": "    local bus=lib.notices\n",
+    "change": "    local bus=lib.notices\n    bus.waiting={}\n",
+    "symptom": "what waited did not carry over"
+  },
+  "upgrading.notices/history": {
+    "find": "    local bus=lib.notices\n",
+    "change": "    local bus=lib.notices\n    bus.events={}\n",
+    "symptom": "a late listener heard"
+  },
+  "upgrading.notices/replayed": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    for _,to in pairs(bus.listeners) do to.heard=0 end\n    bus.pending={unpack(bus.events)}\n",
+    "symptom": "a late listener heard"
+  },
+  "following.notices/handle": {
+    "find": "function v.Send(notice) return bus.impl.Send(source,notice) end",
+    "change": "function v.Send(notice) return impl.Send(source,notice) end",
+    "symptom": "the older handle runs old code"
+  },
+  "upgrading.notices/held": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    for _,e in ipairs(bus.waiting) do e.held=nil end\n",
+    "symptom": "what waited did not carry over"
+  },
+  "upgrading.notices/replaced": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    for _,e in ipairs(bus.waiting) do e.replaced=nil end\n",
+    "symptom": "what waited did not carry over"
+  },
+  "upgrading.notices/time": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    for _,e in ipairs(bus.waiting) do e.left=e.left+5 end\n",
+    "symptom": "changed its remaining time"
+  },
+  "upgrading.notices/pending": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    bus.pending={}\n",
+    "symptom": "a late listener heard"
+  },
+  "upgrading.notices/ids": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    bus.nextNotice=bus.nextNotice-1\n",
+    "symptom": "two notices share an ID"
+  },
+  "following.notices/delivered": {
+    "find": "    bus.impl=impl\n",
+    "change": "    bus.impl=impl\n    bus.delivered=0\n",
+    "symptom": "a late listener heard"
   }
 }
