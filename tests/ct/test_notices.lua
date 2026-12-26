@@ -591,6 +591,8 @@ settled("a split category gets its own display, look and one sound for all",func
     local places=lib.notices.root.places
     ctx.eq(places["display:mid"]:GetScale(),1.5)
     ctx.eq(places.shared:GetScale(),1)
+    ctx.ok(places.shared:GetFlattensRenderLayers() and places["display:mid"]:GetFlattensRenderLayers(),
+        "another addon can show through a notice")
     ctx.ok(math.abs(places["display:mid"].rows[1].fill:GetAlpha()-.4)<.001)
     ctx.ok(math.abs(places.shared.rows[1].fill:GetAlpha()-.85)<.001)
 end)

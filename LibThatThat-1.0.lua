@@ -1861,6 +1861,7 @@ function lib.NewTutorial(parent, width, steps, strings, onStep, onClose)
     local tip = CreateFrame("Frame", nil, parent)
     tip:Hide()
     tip:SetFrameStrata("DIALOG")
+    tip:SetFlattensRenderLayers(true)
     tip:SetClampedToScreen(true)
     tip:EnableMouse(true)
     tip:SetWidth(width)
@@ -2149,6 +2150,7 @@ function lib.NewCompanionWindow(host, options)
     f:Hide()
     f:SetSize(width, height)
     f:SetFrameStrata("HIGH")
+    f:SetFlattensRenderLayers(true)
     f:EnableMouse(true)
     local view = {frame=f, width=width, height=height}
     local tint=options.rgb or {skin.tone(f,"surface","companion.panel.fill",.06,.08,.11)}
@@ -2344,6 +2346,15 @@ function lib.NewPanel(parent, rgb, style)
             line:SetWidth(1)
         end
         edges[i] = line
+    end
+    -- On the screen itself a panel shares its layer with other addons. Draw it
+    -- in one piece and let it come forward, or their art shows through it.
+    if parent==UIParent then
+        frame:SetToplevel(true)
+        frame:SetFlattensRenderLayers(true)
+        frame:HookScript("OnShow",function(self)
+            if not (InCombatLockdown() and self:IsProtected()) then self:Raise() end
+        end)
     end
     return frame, {fill=fill, SetEdgeColor=function(r,g,b)
         if not level(r) or not level(g) or not level(b) then return nil,"color" end
@@ -2925,8 +2936,15 @@ local function raiseWindow(f)
     if owner and owner~=f then focus:ClearFocus() end
     forgetWindow(f)
     windows[#windows+1]=f
-    for i,w in ipairs(windows) do w:SetFrameLevel(1+(i-1)*32) end
     f:Raise()
+    -- Move only this window. Lowering the others would put them under any
+    -- other addon on the same layer. Start again before the client's limit.
+    local need=1
+    for i=1,#windows-1 do need=math.max(need,windows[i]:GetFrameLevel()+32) end
+    if need>5000 then
+        for i,w in ipairs(windows) do w:SetFrameLevel(1+(i-1)*32) end
+        f:Raise()
+    elseif f:GetFrameLevel()<need then f:SetFrameLevel(need) end
     if #windows==2 then
         if not windows.clicks then
             windows.clicks=CreateFrame("Frame")
@@ -9697,6 +9715,7 @@ do
         if not p then
             if #live==0 then return end
             p=CreateFrame("Frame",nil,bus.root)
+            p:SetFlattensRenderLayers(true)
             p.rows={}
             bus.root.places[place]=p
         end

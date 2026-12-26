@@ -40,6 +40,7 @@ function frame:GetStringHeight()
     assert(self.width > 0 and self.wrap)
     return math.ceil(#self.text*7/self.width)*14
 end
+function frame:SetFlattensRenderLayers() end
 function frame:HookScript(key,fn)
     assert(not self.scripts[key])
     self:SetScript(key,fn)

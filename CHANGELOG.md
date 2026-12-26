@@ -5,6 +5,9 @@
 - New: **Shared notices** put notices from every joined addon in one fair order. Urgent notices go first. Players cannot move them yet.
 - New: **Notice history** lets an addon read the last 100 notice events of the session.
 - New: **Notice categories** group notices by kind in the shared stack or in their own display. An addon can also name the addon a notice belongs to.
+- Changed: **Panels** on the screen come to the front when they open or when players click them.
+- Fixed: **Panels, side windows, and tutorial tips** stay in one piece beside other addons. Before, art from another addon could show through them.
+- Fixed: **Open windows** stay above other addons when a second LTT window opens. Before, the first window dropped behind them.
 
 ## 1.0.20 (minor 20)
 

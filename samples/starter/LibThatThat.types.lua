@@ -1312,7 +1312,7 @@ function LibThatThat.NewMultiline(parent, options) end
 ---@return string? reason
 function LibThatThat.NewNotificationPreview(parent, options) end
 
----Creates a dark-and-gold bordered container frame paired with a surface target table for ApplySurface.
+---Creates a dark-and-gold bordered container frame paired with a surface target table for ApplySurface. Since minor 21, a panel whose parent is UIParent is drawn in one piece and comes forward when shown or clicked; a panel inside another frame is unchanged.
 ---@param parent any
 ---@param rgb? any
 ---@param style? any

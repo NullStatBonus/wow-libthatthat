@@ -1,0 +1,50 @@
+-- Other addons share the client's frame layers. LTT surfaces must stay whole
+-- and must not drop below those addons when another LTT window opens.
+local ct=...
+
+local function foreign(level,strata)
+    local f=CreateFrame("Frame",nil,UIParent)
+    f:SetFrameStrata(strata)
+    f:SetFrameLevel(level)
+    f:SetAllPoints(UIParent)
+    return f
+end
+
+ct.test("stacking/ A panel on the screen stays in one piece and rises when shown or clicked",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local panel=assert(lib.NewPanel(UIParent))
+    ctx.ok(panel:GetEffectivelyFlattensRenderLayers(),"panel paint can mix with another addon")
+    ctx.ok(panel:IsToplevel(),"a click does not bring the panel forward")
+    ctx.eq(panel:GetFrameStrata(),"MEDIUM","the default layer changed")
+    local raised=0
+    hooksecurefunc(panel,"Raise",function() raised=raised+1 end)
+    panel:Hide(); panel:Show()
+    ctx.eq(raised,1)
+end)
+
+ct.test("stacking/ A panel inside another frame keeps the stacking of its owner",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local panel=assert(lib.NewPanel(CreateFrame("Frame",nil,UIParent)))
+    ctx.ok(not panel:IsToplevel() and not panel:GetFlattensRenderLayers())
+end)
+
+ct.test("stacking/ Opening a second window does not drop the first one below another addon",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local function open(title)
+        local w=assert(lib.NewWindow({title=title,width=500,height=300,render=function() return 40 end}))
+        w.Open()
+        return w
+    end
+    local a=open("A")
+    local other=foreign(200,"DIALOG")
+    a.frame:SetFrameLevel(300)
+    local b=open("B")
+    ctx.eq(a.frame:GetFrameLevel(),300,"the first window moved")
+    ctx.ok(a.frame:GetFrameLevel()>other:GetFrameLevel())
+    ctx.ok(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
+    for _=1,400 do
+        a.frame:Hide(); a.frame:Show(); b.frame:Hide(); b.frame:Show()
+    end
+    ctx.ok(b.frame:GetFrameLevel()<9000,"levels grow without a limit")
+    ctx.ok(b.frame:GetFrameLevel()-a.frame:GetFrameLevel()>=32)
+end)
