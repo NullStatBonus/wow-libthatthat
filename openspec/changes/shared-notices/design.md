@@ -1,0 +1,209 @@
+## API
+
+Signatures from issue #110:
+
+```text
+source, reason = lib.RegisterNotices(id, {title, icon?, saved, scope?, valid?, notify?})
+ok, reason = source.Send({type, key?, title, detail?, image?, urgency?, duration?, sound?})
+source.Cancel(key?)
+source.SetScope(scope)
+source.SetEnabled(enabled)
+source.OpenSettings()
+source.Release()
+
+listener, reason = lib.ObserveNotices(id, callback)
+listener.Release()
+```
+
+Every return value and failure reason (items marked `(proposed)` are not named in issue #110):
+
+| Call | Value | Reason | Meaning |
+| --- | --- | --- | --- |
+| `lib.RegisterNotices` | `source` | `nil` | Source registered and active. |
+| `lib.RegisterNotices` | `source` | `"version"` (proposed) | Registered, but `saved.notices` comes from a newer schema, so LTT uses defaults for the session and writes nothing. |
+| `lib.RegisterNotices` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
+| `lib.RegisterNotices` | `nil` | `"saved"` (proposed) | `saved` is missing or not a table. |
+| `lib.RegisterNotices` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
+| `lib.RegisterNotices` | `nil` | `"registered"` | A live source with that `id` already exists. |
+| `source.Send` | `true` | `nil` | Notice accepted for scheduling or updated in place. |
+| `source.Send` | `false` | `"disabled"` (proposed) | Source is currently off. |
+| `source.Send` | `false` | `"muted"` | Source is muted by the player; nothing shows, nothing plays, and LTT records a `"muted"` event. |
+| `source.Send` | `false` | `"full"` (proposed) | Source already holds 20 notices across shown and waiting. |
+| `source.Send` | `nil` | `"released"` | Handle was released. |
+| `source.Send` | `nil` | `"type"` | `type` is missing or invalid, or a keyed repeat used a different `type`. |
+| `source.Send` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
+| `source.Send` | `nil` | `"urgency"` (proposed) | `urgency` is not one of the five known levels. |
+| `source.Send` | `nil` | `"protected"` | One or more notice values are marked as protected by the game. |
+| `source.Cancel` | `true` | `nil` | Matching notice or all notices for the source cancelled. |
+| `source.Cancel` | `nil` | `"released"` | Handle was released. |
+| `source.SetScope` | `true` | `nil` | Active notices cancelled and new scope loaded. |
+| `source.SetScope` | `nil` | `"released"` | Handle was released. |
+| `source.SetEnabled` | `true` | `nil` | Source enabled state updated (cancels active notices when set to `false`). |
+| `source.SetEnabled` | `nil` | `"released"` | Handle was released. |
+| `source.OpenSettings` | `true` | `nil` | Shared notice control panel opened. |
+| `source.OpenSettings` | `nil` | `"released"` | Handle was released. |
+| `source.Release` | `true` | `nil` | Source released and writes stopped; safe to call twice. |
+| `lib.ObserveNotices` | `listener` | `nil` | Listener registered and buffered events delivered. |
+| `lib.ObserveNotices` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
+| `lib.ObserveNotices` | `nil` | `"callback"` (proposed) | `callback` is missing or not a function. |
+| `lib.ObserveNotices` | `nil` | `"registered"` | A live listener with that `id` already exists. |
+| `listener.Release` | `true` | `nil` | Listener removed; safe to call twice. |
+
+### Maximum level, mute and notice record
+
+- **Maximum level**: A player's maximum level for a source lowers a notice and never hides it. A notice above the maximum counts as the maximum level for order, combat waiting, look and sound. A maximum never raises a notice. The default is no maximum.
+- **Mute**: Mute is a separate player choice for each source, stored in `scopes[scope].muted`. When a source is muted, nothing shows and nothing plays. LTT records a `"muted"` event and `source.Send` returns `false, "muted"`.
+- **Record fields**: Each notice record stores the lowered level in `urgency` and the addon's own level in `requested`.
+
+### Sound
+
+The addon passes the player's chosen sound with each notice:
+
+```text
+sound = {id = soundKitID, channel = "Master"}
+sound = {file = path, channel = "SFX"}
+```
+
+No `sound` field means silence. LTT plays at most one sound per update and never substitutes another sound. Hosts keep resolving their own saved sound choices.
+
+## Shared state
+
+The bus lives on `lib.notices = lib.notices or {}`. The field names below are **proposed** because shared state names become permanent once released under the minor 19 compatibility contract.
+
+| Field | Proposed shape | Purpose |
+| --- | --- | --- |
+| `minor` | integer | Highest LTT minor that currently owns `impl`. |
+| `impl` | table of functions | Functions of the newest copy, called by every handle, frame script and timer. |
+| `frame` | Frame | Single shared event and `OnUpdate` frame for scheduling and combat state. |
+| `sources` | `{[id] = registration}` | Live registered notice sources. |
+| `shown` | `{[place] = list}` | Notices currently displayed at each place (`"shared"` or source `id`). |
+| `waiting` | list | Queued, replaced and combat-held notices. |
+| `served` | `{[place] = {[level] = sourceId}}` | Last source served for each place and urgency level. |
+| `events` | ring of 100 records | Session event buffer for late listeners. |
+| `listeners` | `{[id] = listener}` | Live history listeners. |
+| `settings` | table | Winning shared settings copy for the session. |
+| `nextNotice` | integer | Rising session ID for notices. |
+| `nextEvent` | integer | Rising `sequence` number for session events. |
+| `nextArrival` | integer | Rising arrival counter for fair ordering. |
+
+A handle holds only its registration table (and its released state) and dispatches every call through `bus.impl`. Old copies keep reading these fields, so later versions only add fields and never remove or rename them.
+
+## Saved settings
+
+Each addon passes an account-wide `saved` table. LTT writes only under `saved.notices`:
+
+```text
+saved.notices = {
+  version,
+  shared = {point, x, y, scale, opacity, color, changed, revision, writer},
+  scopes = {[scope] = {own = {point, x, y}, detached, locked, maximum, muted, migrated}}
+}
+```
+
+Winner rule:
+1. Highest `changed` wins.
+2. If `changed` is equal, highest `revision` wins.
+3. If `revision` is also equal, highest `writer` (source `id`) wins.
+
+Rules:
+- `revision` is one more than the highest `revision` seen. `writer` is the source `id`.
+- LTT compares copies on every registration, including late ones, and copies the winner (keeping its stamp) to every registered source.
+- A player change creates a new stamp where `changed` never goes below the winning value, and writes to every registered source at once.
+- `Release` stops writes to that source's table.
+- LTT keeps unknown fields and never writes over a newer `version`.
+- LTT saves the place the player chose, never the place after fitting it to the screen.
+
+### Worked example 1: Equal changed values
+- Addon A (`id = "AttuneEndgame"`) registers with `changed = 1700000100, revision = 4, writer = "AttuneEndgame"`.
+- Addon B (`id = "KeepThat"`) registers with `changed = 1700000100, revision = 4, writer = "KeepThat"`.
+- Both `changed` and `revision` tie. `"KeepThat" > "AttuneEndgame"`, so Addon B's copy wins regardless of load order.
+- LTT copies Addon B's `shared` table, keeping `changed = 1700000100, revision = 4, writer = "KeepThat"`, into Addon A's `saved.notices.shared`.
+- If instead Addon A had `revision = 5`, Addon A would win on `revision` before `writer` is checked.
+
+### Worked example 2: Disabled addon returns with an old copy
+- Addon A and Addon B both hold `changed = 1700000100, revision = 3, writer = "KeepThat"`.
+- The player disables Addon B and moves the shared stack. Addon A writes `changed = 1700000500, revision = 4, writer = "AttuneEndgame"`.
+- Later the player re-enables Addon B. On login, Addon B registers first with revision 3; LTT starts with revision 3.
+- Addon A then registers with revision 4. LTT compares the two copies, picks Addon A's revision 4 as the winner, updates `lib.notices.settings`, and overwrites Addon B's `saved.notices.shared` with revision 4 (keeping its stamp).
+- If Addon A registers first and Addon B registers second, the same comparison picks Addon A and updates Addon B on registration.
+
+## Migration
+
+Rule for all addons: read raw saved values before applying defaults. Place a frame exactly as the addon does today, then use `CapturePosition` to store parent units. Migrate each profile once.
+
+Consequence of shared look: old per-addon scale and opacity no longer apply to joined or detached standard notices, because one shared look replaces them. LTT leaves the old values saved so an addon can go back.
+
+### KeepThat
+Storage: AceDB profile. Fields: `toast` (default `false`), `toastPosition` `{point, x, y}` (default `TOP 0 -140`), `toastLocked` (default `false`), `toastScale` (default `1`), `toastSound` (default `"auction"`), `toastSoundChannel` (default `"Master"`). AceDB omits values equal to their default, so a missing or default position means not moved. `toastLocked = true` means detached and locked, even at the default place.
+
+| Case | Raw saved input | Expected result |
+| --- | --- | --- |
+| Not moved | `toast = true`, `toastPosition = nil` (or `TOP 0 -140`), `toastLocked = nil` | Enabled, joins shared stack (`detached = false`, `locked = false`), sound `"auction"` on `"Master"`. |
+| Moved | `toast = true`, `toastPosition = {point = "CENTER", x = 120, y = -80}`, `toastLocked = nil` | Enabled, `detached = true`, `locked = false`, `own` captured from `CENTER 120 -80`, Rejoin available. |
+| Locked at default | `toast = true`, `toastPosition = nil`, `toastLocked = true` | Enabled, `detached = true`, `locked = true`, `own` captured from `TOP 0 -140`. |
+| Turned off | `toast = nil` or `toast = false` | Stays off (`SetEnabled(false)`). |
+| Silent sound | `toast = true`, `toastSound = "none"` (or silent value) | Enabled, joins or stays detached per position/lock, keeps silence with no substitute sound. |
+
+### Don't Do That
+Storage: AceDB profile. Fields: `alerts` (default `true`), `alert.banner` (default `true`), `alert.style` (`"toast"` or `"warning"`; profiles older than that choice were set to `"warning"` once), `alert.sound` (default `"raidwarning"`), `alert.channel` (default `"Master"`), `toast.point` `{point, relPoint, x, y}` (absent until moved, default `TOP 0 -288`), `toast.scale`, `toast.bgAlpha`, `toast.textAlpha`. Sound with banner off stays with the addon.
+
+| Case | Raw saved input | Expected result |
+| --- | --- | --- |
+| Not moved | `alerts = nil`, `alert.banner = nil`, `alert.style = "toast"` (or new install default), `toast.point = nil` | Enabled, joins shared stack (`detached = false`), sound `"raidwarning"` on `"Master"`. |
+| Moved | `alerts = true`, `alert.banner = true`, `alert.style = "toast"`, `toast.point = {point = "TOP", relPoint = "TOP", x = -100, y = -200}` | Enabled, `detached = true`, `own` captured from saved `toast.point`, Rejoin available. |
+| Turned off (alerts) | `alerts = false` | Stays off (`SetEnabled(false)`). |
+| Turned off (banner only) | `alerts = true`, `alert.banner = false` | Visual notice off (`SetEnabled(false)`); sound without banner stays with Don't Do That. |
+| Warning style | `alert.style = "warning"` (including older profiles set to `"warning"`) | Keeps Warning style and does not join the shared stack until warnings are supported. |
+| Silent sound | `alert.style = "toast"`, `alert.sound = "none"` (or silent value) | Keeps silence with no substitute sound. |
+
+### Closest Vendor
+Storage: saved per character with named profiles; `ClosestVendorDB` is account-wide and holds `saved.notices`. Fields: `cfg.autoNotice` (default `true`), `cfg.notificationStyle` (`"toast"` or `"warning"`; existing users without a choice were set to `"warning"`), `cfg.remindSound` (default `"whisper"`), `cfg.toastScale`, `cfg.toastAlpha`, `cfg.toastTextAlpha`, `toast` `{point, relPoint, x, y}` (no `y` means not moved, default `TOP 0 -200`).
+
+| Case | Raw saved input | Expected result |
+| --- | --- | --- |
+| Not moved | `cfg.autoNotice = nil`, `cfg.notificationStyle = "toast"` (or new install default), `toast = nil` or `toast.y = nil` | Enabled, joins shared stack (`detached = false`), sound `"whisper"`. |
+| Moved | `cfg.autoNotice = true`, `cfg.notificationStyle = "toast"`, `toast = {point = "TOP", relPoint = "TOP", x = 80, y = -160}` | Enabled, `detached = true`, `own` captured from saved `toast`, Rejoin available. |
+| Turned off | `cfg.autoNotice = false` | Stays off (`SetEnabled(false)`). |
+| Warning style | `cfg.notificationStyle = "warning"` (or existing profile without a saved choice) | Keeps Warning style and does not join the shared stack until warnings are supported. |
+| Silent sound | `cfg.notificationStyle = "toast"`, `cfg.remindSound = "none"` (or silent value) | Keeps silence with no substitute sound. |
+
+### Attune Endgame
+Storage: AceDB profile. Fields: `toast` (default `true`). Fixed place `TOP 0 -150`, no saved position, no notice sound. It always joins unless turned off.
+
+| Case | Raw saved input | Expected result |
+| --- | --- | --- |
+| Not moved | `toast = nil` or `toast = true` | Enabled, joins shared stack (`detached = false`), no notice sound. |
+| Turned off | `toast = false` | Stays off (`SetEnabled(false)`). |
+
+## Upgrade scenarios
+
+| Name | Older state | Action | Expected result | Planted fault |
+| --- | --- | --- | --- | --- |
+| Older handle after upgrade | Older copy registered a source and returned a handle. | Newer copy loads; addon calls `Send` on the older handle. | Call dispatches through `bus.impl` and runs newer code. | Capture old functions directly in the handle closure instead of calling `bus.impl`. |
+| Notice on screen | Older copy is showing a notice with 3 seconds left. | Newer copy loads and updates the bus. | Notice stays on screen with its remaining 3 seconds and expires on time. | Reset `lib.notices.shown` or restart display duration on takeover. |
+| Notice waiting | Older copy holds a waiting notice behind a full stack. | Newer copy loads; one shown notice expires. | Waiting notice appears in its original order with no loss. | Clear `lib.notices.waiting` during takeover. |
+| Replaced emergency waiting | Older copy holds a notice replaced by an emergency, with 2 seconds left. | Newer copy loads; emergency expires. | Replaced notice returns ahead of same-level notices with 2 seconds left, no sound and no second `shown` event. | Drop the replaced flag or emit a second `shown` event and sound on return. |
+| Combat waiting | Older copy holds a `low` notice during combat. | Newer copy loads during combat; combat then ends. | Newer copy rechecks the held notice (`valid`, scope, enabled, muted, maximum) and shows or cancels it properly. | Lose combat state or fail to reattach the event handler on `lib.notices.frame`. |
+| Listener not replayed | Older copy delivered events 1..5 to a listener. | Newer copy loads and event 6 occurs. | Listener receives only event 6 and does not receive 1..5 again. | Re-deliver `lib.notices.events` to existing listeners on takeover. |
+| Late listener | Older copy recorded events 1..5 before upgrade. | Newer copy loads; a new listener calls `ObserveNotices`. | Late listener receives events 1..5 oldest first, then later events in order. | Clear `lib.notices.events` on takeover. |
+| Sound not repeated | Older copy already played the sound for a shown notice. | Newer copy loads while that notice is still on screen. | No sound plays during takeover. | Re-render active notices through the sound-playing path on takeover. |
+| Equal or older copy loads | Newer copy already owns `lib.notices`. | Equal or older minor loads afterward. | `lib.notices.minor`, `impl` and live state remain unchanged. | Overwrite `bus.impl` without checking `minor > bus.minor`. |
+| Released handle | Older copy registered and released a handle; newer copy registers the same `id`. | Caller invokes `Send` or `Cancel` on the old released handle. | Returns `nil, "released"` and leaves the new registration untouched. | Look up `bus.sources[id]` without checking the handle's registration identity. |
+| Shared settings with equal clocks | Older copy registered Addon A with `changed = T, revision = 2, writer = "A"`. | Newer copy loads; Addon B registers with `changed = T, revision = 2, writer = "B"`. | `"B"` wins deterministically and syncs to Addon A with stamp intact. | Break ties by load order instead of `revision` then `writer`. |
+| Both load orders | Older copy loads before newer copy, and newer copy loads before older copy. | Run registration, send, combat wait and settings sync in both orders. | Both load orders produce identical notice order, events and winning settings. | Initialize `lib.notices` by resetting fields when loaded first vs second. |
+| Candidate to next minor | First minor with the bus holds live sources, notices and listeners. | Next minor loads on top of the candidate minor. | All live state, handles and saved settings carry forward cleanly. | Rename or drop a field in `lib.notices` between the two minors. |
+
+## Live test
+
+Use `!LTTLatest` as the live test route because it already loads the newest LTT for every installed addon:
+
+- Add three test sources to `!LTTLatest`, each with its own `id`. They send every urgency level, keyed repeats, long text and a burst. Keep them off until the tester starts them.
+- Give each test source its own saved table so shared position and detached state can be checked across `/reload` and login.
+- Add a history listener in `!LTTLatest` that lists received events in order.
+- Run `!LTTLatest` together with `LTTPrior` for the live upgrade check. Then remove `LTTPrior`, keep `!LTTLatest`, and install the pilot addon that joins.
+- Test on both Classic Era and WoW Forever before a release. Addons that have not joined keep their current notices, so `!LTTLatest` alone does not move them.
+
+## Open points
+
+- **Starting durations and queue limit**: Confirm 5 seconds default, 8 seconds for `emergency`, 15 seconds maximum and 20 notices per source (shown and waiting together) during the interactive mockup and pilot.
+- **Visual tokens and design roles**: Decide exact side bar colors, thickness values, emergency border styling and role names for `docs/design-contract.json`.

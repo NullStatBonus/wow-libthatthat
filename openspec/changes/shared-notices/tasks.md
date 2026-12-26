@@ -1,0 +1,48 @@
+## 1. Contract
+- [x] 1.1 Contract written in `proposal.md`, `specs/shared-notices/spec.md` and `design.md`.
+- [x] 1.2 Migration examples written for KeepThat, Don't Do That, Closest Vendor and Attune Endgame.
+- [x] 1.3 Upgrade scenarios written with expected results and planted faults.
+- [x] 1.4 Record the owner's decisions and publish player contract v2.
+
+## 2. Bus and events
+- [ ] 2.1 Raise the `LibThatThat-1.0` minor and initialize shared state on `lib.notices = lib.notices or {}` with one scheduler, clock and event frame.
+- [ ] 2.2 Implement `lib.RegisterNotices`, `source.Send`, `source.Cancel`, `source.SetScope`, `source.SetEnabled`, `source.Release` and `lib.ObserveNotices`.
+- [ ] 2.3 Implement five urgency levels, fair source alternation, `very_low` skip/expiry, single emergency replacement, keyed in-place updates and combat waiting with post-combat recheck.
+- [ ] 2.4 Implement the 100-event session ring, isolated record copies, error isolation and live takeover for newer copies while ignoring equal or older copies.
+- [ ] 2.5 Update API reference, failure reasons, generated annotations (`python3 tools/api.py`), mixed tests in `tests/mixed`, and pair tests, faults and plan entries in `tests/pair` and `plans/ltt-pair.yaml` (including candidate to next minor).
+- [ ] 2.6 Run focused tests on simulated Classic Era and WoW Forever and run `make test-compat`.
+
+## 3. Saved settings
+- [ ] 3.1 Implement `saved.notices` schema reading and writing (`version`, `shared`, `scopes`), preserving unknown fields and refusing writes on a newer `version`.
+- [ ] 3.2 Implement shared copy winner selection (`changed`, `revision`, `writer`), sync on every registration, write-through on player change and stop-writing on `Release`.
+- [ ] 3.3 Implement first-login per-scope migration helpers and verify moved, locked, default, disabled, silent and Warning-style rules.
+- [ ] 3.4 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+
+## 4. Standard notice and shared stack
+- [ ] 4.1 Add design roles for notice surface, side bar colors/thickness and emergency border to `docs/design-contract.json`.
+- [ ] 4.2 Build the separate fixed-size 280 by 56 click-through renderer with optional 32 by 32 image, ellipsis truncation and side bar/border urgency cues.
+- [ ] 4.3 Build the shared stack layout (up to 3 notices, clamped for scale and screen fit) and single-slot detached display, leaving `NewToastStack` and `NewToastQueue` unchanged.
+- [ ] 4.4 Implement at most one sound per update on the chosen channel with no fallback for silence, mute or missing sound.
+- [ ] 4.5 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+
+## 5. Move, detach, reset and rejoin
+- [ ] 5.1 Reuse `NewMove`, `CapturePosition` and `FitPosition` with a separate preview frame for moving the shared stack and detached sources.
+- [ ] 5.2 Implement detach, reset, rejoin by button, rejoin by dropping on the stack, rejoin all, remembered detached places and combat move cancellation without saving.
+- [ ] 5.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+
+## 6. Control panel
+- [ ] 6.1 Implement `source.OpenSettings()` opening one shared control panel from any registered source.
+- [ ] 6.2 Add source list, per-source maximum urgency level, detach/rejoin controls, shared look controls via `ApplySurface` and `NewAppearanceEditor`, and the session missed-notice list.
+- [ ] 6.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
+
+## 7. Mockup approval and author docs
+- [ ] 7.1 Present the interactive mockup and live `!LTTLatest` test sources (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
+- [ ] 7.2 Confirm starting durations, queue limit and side bar roles with the owner.
+- [ ] 7.3 Update `skills/ltt-addon-quickstart` and addon author docs to cover joining the bus and falling back on older LTT copies.
+- [ ] 7.4 Run `make pair`, live `!LTTLatest` + `LTTPrior` verification on both clients and `make test-compat`.
+
+## 8. Pilot
+- [ ] 8.1 Migrate Attune Endgame first (no saved position) and verify on Classic Era and WoW Forever with `!LTTLatest`.
+- [ ] 8.2 Migrate Closest Vendor (per-character profiles, account-wide `ClosestVendorDB`, Warning-style preservation) and verify on both clients.
+- [ ] 8.3 Migrate Don't Do That (sound-without-banner kept in addon, Warning-style preservation) and verify on both clients.
+- [ ] 8.4 Migrate KeepThat (AceDB defaults, `toastLocked` at default place) and verify on both clients.

@@ -1,4 +1,4 @@
-# Shared addon UX contract · v1
+# Shared addon UX contract · v2
 
 **Classic Era and WoW Forever** · [Source #50](https://github.com/NullStatBonus/wow-libthatthat/issues/50) · [Delivery roadmap](../ROADMAP.md) · [Adoption](ADOPTION.md) · [Communications](COMMUNICATIONS.md)
 
@@ -21,13 +21,20 @@ Start with [#51](https://github.com/NullStatBonus/wow-libthatthat/issues/51) and
 - UX-9 · [#59](https://github.com/NullStatBonus/wow-libthatthat/issues/59) · Visual roles, keyboard and translation
 - UX-10 · Test prior integrations on newer CheckThat releases and revised integrations with their matching plans. Reuse [#42](https://github.com/NullStatBonus/wow-libthatthat/issues/42), [#43](https://github.com/NullStatBonus/wow-libthatthat/issues/43) and [#44](https://github.com/NullStatBonus/wow-libthatthat/issues/44)
 
-Record each review against v1 and the current issue text. For design choices and release gates, follow [the adoption guide](ADOPTION.md).
+Record each review against v2 and the current issue text. For design choices and release gates, follow [the adoption guide](ADOPTION.md).
 
 ## Ownership and adoption
 
-- **LTT** supplies optional controls, presentation rules, examples and repeatable checks. Start with existing APIs. Demonstrate the same gap in two consumers before adding an optional helper. No shared database, global event broker or required suite install.
+- **LTT** supplies optional controls, presentation rules, examples and repeatable checks. Start with existing APIs. Demonstrate the same gap in two consumers before adding an optional helper. LTT has no shared database and requires no suite install. LTT offers one optional shared notice bus ([#110](https://github.com/NullStatBonus/wow-libthatthat/issues/110), not released yet). Each addon chooses whether to join. An addon that does not join keeps its own notices.
 - **Hosts** own data, freshness, identity, permissions, localization, saved choices, transactions, callbacks and secure input. A display state never grants permission. Inspect the active provider and feature at the point of use. An embedded version alone cannot prove availability. Missing UI support must leave the previous safe path available. An unavailable check required for an action must leave that action blocked.
-- **Versioning.** Clause IDs are stable. Add optional cases within v1. Changing a shared UX guarantee requires a compatibility review, a new contract major and a migration path. Addon integrations and test plans version independently. This document does not change the LibStub minor or authorize a release. Record adoption by clause, consumer revision, client and evidence in [#1](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Each addon can upgrade or roll back independently.
+- **Versioning.** Clause IDs are stable. Add optional cases within v2. Changing a shared UX guarantee requires a compatibility review, a new contract major and a migration path. Addon integrations and test plans version independently. This document does not change the LibStub minor or authorize a release. Record adoption by clause, consumer revision, client and evidence in [#1](https://github.com/NullStatBonus/wow-libthatthat/issues/1). Each addon can upgrade or roll back independently.
+
+## Changes in v2
+
+- **What changed.** Contract v2 allows one optional shared notice bus in LTT ([#110](https://github.com/NullStatBonus/wow-libthatthat/issues/110)). The shared bus is not released yet.
+- **Why.** Notices from several addons overlap on screen when each addon manages its own stack.
+- **Compatibility.** Nothing changes for an addon that does not join. Every UX clause keeps its ID and guarantees. LTT keeps saved positions.
+- **Migration path.** Each addon moves over in its own release. See [the shared notices design](../openspec/changes/shared-notices/design.md).
 
 ## UX-1 · One owner for each decision
 
