@@ -9738,7 +9738,7 @@ do
                 p:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
             end
         end
-        -- The most important notice is on top. In the lower half of the screen the stack grows up.
+        -- The most important notice takes the player's spot. The others follow in the direction of growth.
         local sorted={unpack(live)}
         table.sort(sorted,function(a,b)
             if a.urgency~=b.urgency then return rank[a.urgency]>rank[b.urgency] end
@@ -9746,19 +9746,19 @@ do
         end)
         -- The frame marks the first notice. Move the stack only as far as the screen needs.
         local top,bottom=p:GetTop(),p:GetBottom()
-        local extra,first=(#sorted-1)*64,0
+        local extra,first,step=(#sorted-1)*64,0,-64
         if top and bottom and #sorted>0 then
             local height=UIParent:GetHeight()/p:GetScale()
             -- The player's choice, or away from the nearer screen edge.
             local grow=look(place,"grow",function(v) return v=="up" or v=="down" end)
-            if grow=="up" or not grow and (top+bottom)/2<height/2 then first=extra+math.min(0,height-top-extra)
+            if grow=="up" or not grow and (top+bottom)/2<height/2 then first,step=math.min(0,height-top-extra),64
             else first=math.max(0,extra-bottom) end
         end
         for i,e in ipairs(sorted) do
             local row=p.rows[i] or newRow(p)
             p.rows[i]=row
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT",0,first-(i-1)*64)
+            row:SetPoint("TOPLEFT",0,first+(i-1)*step)
             paintRow(row,e,place)
         end
         for i=#sorted+1,#p.rows do

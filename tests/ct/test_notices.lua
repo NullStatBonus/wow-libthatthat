@@ -516,7 +516,7 @@ test("every notice has one size, inside the screen",function(ctx,lib,source)
     ctx.ok(list[1].edges[1]:GetWidth()>list[3].edges[1]:GetWidth())
 end)
 
-test("the most important notice is on top and rows close up",function(ctx,lib,source)
+test("the most important notice comes first and rows close up",function(ctx,lib,source)
     local a=source("A")
     send(a,"first",nil,{duration=1})
     ctx.advance(.1)
@@ -769,29 +769,29 @@ settled("the first notice stays where the player put it when more arrive",functi
         local place=rows[1]:GetTop()
         for n=1,3 do send(a,"more"..n,"low") end
         ctx.advance(.1)
-        ctx.ok(math.abs((y<0 and rows[1] or rows[4]):GetTop()-place)<.01)
+        ctx.ok(math.abs(rows[1]:GetTop()-place)<.01)
         a.Cancel()
         ctx.advance(.1)
     end
 end)
 
-settled("the player chooses if the stack grows up or down",function(ctx,lib,source)
-    local stamp=0
-    for _,case in ipairs({{"TOP",-300,"up",1},{"TOP",-300,"down",-1},{"TOP",-300,"auto",-1},{"BOTTOM",300,"up",1},
-            {"BOTTOM",300,"down",-1},{"BOTTOM",300,nil,1},{"TOP",0,"up",0},{"BOTTOM",0,"down",0}}) do
-        stamp=stamp+1
-        local a=source("A"..stamp,{saved=shared(stamp,{point=case[1],x=0,y=case[2],grow=case[3]})})
-        send(a,"one")
+settled("the most urgent notice takes the chosen spot and the others follow up or down",function(ctx,lib,source)
+    for i,case in ipairs({{"TOP",-300,"up",true},{"TOP",-300,"down"},{"TOP",-300,"auto"},{"BOTTOM",300,"up",true},
+            {"BOTTOM",300,"down"},{"BOTTOM",300,nil,true},{"TOP",0,"up",true},{"BOTTOM",0,"down"}}) do
+        local a=source("A"..i,{saved=shared(i,{point=case[1],x=0,y=case[2],grow=case[3]})})
+        send(a,"one","low")
         ctx.advance(.1)
         local rows=lib.notices.root.places.shared.rows
-        local top=rows[1]:GetTop()
-        send(a,"two")
+        local spot=rows[1]:GetTop()
+        send(a,"two");send(a,"urgent","high")
         ctx.advance(.1)
-        local high,low=rows[1]:GetTop(),rows[2]:GetTop()
-        -- At a screen edge the stack must turn back to stay visible.
-        local up=case[4]==1 or case[4]==0 and case[2]==0 and case[1]=="BOTTOM"
-        ctx.ok(math.abs((up and low or high)-top)<.01,stamp.." moved the first notice")
-        ctx.ok(high<=UIParent:GetTop()+.01 and rows[2]:GetBottom()>=-.01,stamp.." left the screen")
+        ctx.eq(titles({rows[1],rows[2],rows[3]}),"urgent two one")
+        for n=2,3 do
+            ctx.ok(math.abs(rows[n]:GetTop()-rows[n-1]:GetTop()-(case[4] and 64 or -64))<.01,i.." grows the wrong way")
+        end
+        -- Only a stack at the edge of the screen moves away from the spot.
+        ctx.ok(case[2]==0 or math.abs(rows[1]:GetTop()-spot)<.01,i.." left the chosen spot")
+        for n=1,3 do ctx.ok(rows[n]:GetTop()<=UIParent:GetTop()+.01 and rows[n]:GetBottom()>=-.01,i.." left the screen") end
         a.Cancel()
         ctx.advance(.1)
     end

@@ -91,7 +91,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 - **Fade-out**: After the reading time, every notice fades out for 0.4 seconds. The fade is added to the reading time and never shortens it.
 - **Repeats**: A repeat does not change the remaining time.
 - **Rows**: `saved.notices.shared.rows`, and `rows` in a display entry, is a whole number from 1 to 20 for how many notices show at once. The default is 3, a display without `rows` uses the shared value, and LTT shows fewer when the screen has no room. A detached addon still shows one.
-- **Placement and growth**: The saved place marks the first notice. `saved.notices.shared.grow`, and `grow` in a display entry, can be `"up"` or `"down"` for the direction in which more notices stack from the first one. A display without `grow` uses the shared value. Without it, or with any other value, the stack grows up in the lower half of the screen and down in the upper half. The stack still moves only as far as needed to stay on the screen.
+- **Placement and growth**: The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows. When the stack grows up, the most urgent notice is at the bottom; when it grows down, it is at the top. `saved.notices.shared.grow`, and `grow` in a display entry, can be `"up"` or `"down"`. A display without `grow` uses the shared value. Without it, or with any other value, LTT picks the direction (up in the lower half of the screen, down in the upper half) and keeps the same urgency order from the saved place. Only a stack that would leave the screen moves from the saved place, and only as far as needed to stay on the screen.
 
 ### Sound
 

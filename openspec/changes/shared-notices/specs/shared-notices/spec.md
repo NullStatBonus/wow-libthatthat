@@ -247,11 +247,11 @@ Every joined source SHALL use its category's saved display when one exists, or t
 - **THEN** the shared stack and the display without `rows` show up to 5 notices (fewer when the screen has no room), the 2-row display shows up to 2, and the detached source shows one at a time
 
 ### Requirement: Stack placement and growth direction
-The saved place SHALL mark the first notice. `saved.notices.shared.grow` and display `grow` SHALL accept `"up"` or `"down"` for the direction in which more notices stack from the first one; a display without `grow` SHALL use the shared value. Without `grow`, or with any other value, the stack SHALL grow up in the lower half of the screen and down in the upper half. The stack SHALL move only as far as needed to stay on the screen.
+The most urgent notice SHALL always sit at the saved place, with other notices following in the growth direction (bottom when growing up, top when growing down), even when LTT picks the direction. `saved.notices.shared.grow` and display `grow` SHALL accept `"up"` or `"down"` (omitted display `grow` uses shared); otherwise it SHALL grow up in the lower half and down in the upper half. Only a stack that would leave the screen SHALL move from the saved place.
 
-#### Scenario: Grow down from upper half, up from lower half, and clamp minimally
-- **WHEN** a stack's saved place is in the upper half of the screen, later moved to the lower half, or placed near a screen edge
-- **THEN** the saved place marks the first notice, additional notices grow down in the upper half and up in the lower half, and the stack moves only as far as needed to stay on screen
+#### Scenario: Keep most urgent notice at the saved place in both growth directions
+- **WHEN** a stack shows notices of different urgencies while growing down (upper half or `grow = "down"`), while growing up (lower half or `grow = "up"`), or near a screen edge
+- **THEN** the most urgent notice sits at the saved place (at the top when growing down and at the bottom when growing up), less urgent notices follow in the growth direction, and the stack moves from the saved place only if it would leave the screen
 
 #### Scenario: Override growth direction with grow and fall back on other values
 - **WHEN** `shared.grow` is `"up"` for a stack in the upper half, a separate display sets `grow = "down"`, another omits `grow`, and later `shared.grow` is set to an unknown value
