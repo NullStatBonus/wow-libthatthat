@@ -73,28 +73,47 @@ notices.Send({ type = "sample", title = "Sample notice", temporary = true })
 Call `notices.Migrate(old)` once per profile scope on first login and after `SetScope`. Read your **raw** saved table before defaults apply:
 
 - Pass `nil` if the player never moved, locked, or styled the old toast (so it joins the shared stack).
-- Otherwise, pass only what the player changed: `{point, x, y}` (all three or none, captured with `LTT.CapturePosition(frame, UIParent, "TOP")`), `locked`, `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), and `grow` (`"up"` or `"down"`). Convert percentages first.
+- Otherwise, pass only what the player changed: `{point, x, y}` (all three or none, captured with `LTT.CapturePosition(frame, UIParent, "TOP")`), `locked` (needs no place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), and `grow` (`"up"` or `"down"`). Convert percentages first.
 
-An addon with an old look starts in its own group, so its look changes no other addon. A profile that already moved its place in a test build still gets the look, once. `Migrate` returns `false, "migrated"` when nothing is left to move, and a choice the player already made for shared notices always wins. Never delete the old saved values. A locked place cannot be moved until the player turns off **Lock its place** in the **Shared notices** window.
+An addon with an old look starts in its own group, so its look changes no other addon. When a test build already moved the place, the look still arrives once and the addon gets its own group, unless the player chose the shared stack. `Migrate` returns `false, "migrated"` when nothing is left to move, and a choice the player already made for shared notices always wins. Never delete the old saved values. A locked place cannot be moved until the player turns off **Lock its place** in the **Shared notices** window.
 
 ```lua
 local function MigrateScope(rawProfile)
     if not notices then return end
-    local oldPos = rawProfile and rawProfile.toastPosition
-    local oldLocked = rawProfile and rawProfile.toastLocked == true
-    if not oldPos and not oldLocked then
+    if not rawProfile then
         notices.Migrate(nil)
         return
     end
-    local f = CreateFrame("Frame", nil, UIParent)
-    f:SetSize(280, 56)
-    local p = oldPos or { point = "TOP", x = 0, y = -140 }
-    f:SetPoint(p.point, UIParent, p.point, p.x, p.y)
-    local spot = LTT.CapturePosition(f, UIParent, "TOP")
-    f:Hide()
-    if spot then
-        spot.locked = oldLocked or nil
-        notices.Migrate(spot)
+    local old = {}
+    local oldPos = rawProfile.toastPosition
+    if oldPos then
+        local f = CreateFrame("Frame", nil, UIParent)
+        f:SetSize(280, 56)
+        f:SetPoint(oldPos.point, UIParent, oldPos.point, oldPos.x, oldPos.y)
+        local spot = LTT.CapturePosition(f, UIParent, "TOP")
+        f:Hide()
+        if spot then
+            old.point = spot.point
+            old.x = spot.x
+            old.y = spot.y
+        end
+    end
+    if rawProfile.toastLocked == true then
+        old.locked = true
+    end
+    if rawProfile.toastScale and rawProfile.toastScale ~= 100 then
+        old.scale = rawProfile.toastScale / 100
+    end
+    if rawProfile.toastAlpha and rawProfile.toastAlpha ~= 100 then
+        old.opacity = rawProfile.toastAlpha / 100
+    end
+    if rawProfile.toastTextAlpha and rawProfile.toastTextAlpha ~= 100 then
+        old.textOpacity = rawProfile.toastTextAlpha / 100
+    end
+    if next(old) == nil then
+        notices.Migrate(nil)
+    else
+        notices.Migrate(old)
     end
 end
 ```

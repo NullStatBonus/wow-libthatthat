@@ -23,11 +23,17 @@ An addon with black windows keeps them: pass `themes = {{id = "black", title = L
 
 ## Step 2. Pass the style to LTT windows
 
-Pass `style = themes.Style()` to `NewSettingsWindow`, `NewWindow`, and other LTT windows. Remove `rgb` and `popupRgb` there, because an explicit `rgb` never follows a theme. Call `themes.Refresh()` after a profile change.
+Pass `style = themes.Style()` to `NewSettingsWindow`, `NewWindow`, and other LTT windows. Remove `rgb` and `popupRgb` there, because an explicit `rgb` never follows a theme. For a panel made with LTT that has its own size and opacity settings, such as a tracker, pass `style = themes.Style({look = false})`. It follows the theme colors, but not the opacity and size of the Theme tab. Call `themes.Refresh()` after a profile change.
 
 ## Step 3. Apply the look to your own panels
 
-For panels that the addon draws itself, read `style.look` in `applied(style)`: `opacity`, `textOpacity`, and `iconOpacity` (`0` to `1`) and `scale` (`0.5` to `2`). A missing value (or a `nil` `style.look`) means the default. LTT changes only its own windows. A status window or tracker with its own size and opacity settings keeps them in its own tab.
+For panels that the addon draws itself, read `style.look` in `applied(style)`: `opacity`, `textOpacity`, and `iconOpacity` (`0` to `1`) and `scale` (`0.5` to `2`). `style.look` is `nil` when the player changed nothing, and a missing value means the default:
+
+```lua
+local look = style.look or {}
+```
+
+`applied` also runs for an addon with no LTT window open, after `Refresh`, when the look changed. LTT changes only its own windows. A status window or tracker with its own size and opacity settings keeps them in its own tab. If it is made with LTT, use `style = themes.Style({look = false})` as in Step 2.
 
 ## Step 4. Add the Theme and Notices tabs
 
@@ -62,9 +68,9 @@ local old = {scale = 1.2, opacity = 0.7}  -- only what the player changed; nil w
 notices.Migrate(old)
 ```
 
-Fields: `point`, `x`, `y` (all three or none), `locked`, `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows`, `grow`.
+Fields: `point`, `x`, `y` (all three or none), `locked` (works without a place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows`, `grow`.
 
-Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` when the player changed nothing. An addon with an old look starts in its own group, so its look changes no other addon. A profile that already moved its place in a test build still gets the look, once. Never delete the old saved values.
+Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` when the player changed nothing. An addon with an old look starts in its own group, so its look changes no other addon. When a test build already moved the place, the look still arrives once and the addon gets its own group, unless the player chose the shared stack. Never delete the old saved values.
 
 ## Step 6. Remove duplicate controls
 
@@ -80,7 +86,7 @@ If the addon had its own window size or opacity settings that covered its LTT wi
 themes.Migrate({opacity = 0.8, textOpacity = 0.9, scale = 1.1})  -- only what the player changed; nil when nothing changed
 ```
 
-It returns `false, "migrated"` when this profile moved before. Call it after each profile change too. It also takes `color` and `iconOpacity`. If the addon draws its own panels with those settings, read `style.look` in `applied(style)`, or keep the old settings for that panel in its own tab. Never let two settings change the same thing.
+It returns `false, "migrated"` when this profile moved before. Call it after each profile change too. It also takes `color` and `iconOpacity`. `textOpacity` changes only text. If the old text setting also dimmed icons, pass the same value as `iconOpacity` too, so the windows look the same. If the addon draws its own panels with those settings, read `style.look` in `applied(style)`, or keep the old settings for that panel in its own tab. Never let two settings change the same thing.
 
 Slash commands, keys, and imports that changed size, opacity, or color must keep working. Point them at the new place, with the same names and the same units as before:
 

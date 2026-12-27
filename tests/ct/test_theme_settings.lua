@@ -175,3 +175,57 @@ ct.test("theme settings/an older theme, size and opacity stay after the update",
     assert(a.Migrate(nil));ctx.eq(a.Look().scale,nil)
     win.Close()
 end)
+
+ct.test("theme settings/an addon without LTT windows hears each change once",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    clear(lib)
+    local db,told={profile={look={}},global={}},{}
+    local a=assert(lib.NewThemes({id="A",saved=db.global,look=function() return db.profile.look end,builtin=false,
+        get=function() return db.profile.theme end,set=function(id) db.profile.theme=id end,
+        applied=function(style) told[#told+1]=style end}))
+    assert(a.Migrate({opacity=.4}));ctx.advance(1)
+    ctx.eq(#told,1);ctx.eq(told[1].look.opacity,.4)
+    a.Refresh();ctx.advance(1)
+    ctx.eq(#told,1)
+    db.profile={look={}}
+    a.Refresh();ctx.advance(1)
+    ctx.eq(#told,2);ctx.eq(told[2].look,nil)
+    -- The shared theme also works for an addon that lists no built-in themes itself.
+    assert(a.Join(true));assert(a.SelectShared("frostguard"));ctx.advance(1)
+    ctx.eq(a.Selected(),"frostguard");ctx.ok(told[#told].surface)
+end)
+
+ct.test("theme settings/values that the game hides give a reason",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    clear(lib)
+    local a,_,db=addon(lib,"A")
+    local hidden,old=.7,issecretvalue
+    issecretvalue=function(v) return v==hidden end
+    local results={}
+    for _,call in ipairs({a.SetLook,a.Migrate}) do
+        results[#results+1]=select(2,call({opacity=hidden}))
+        results[#results+1]=select(2,call({color={hidden,0,0}}))
+    end
+    issecretvalue=old
+    ctx.eq(table.concat(results," "),"protected protected protected protected")
+    ctx.eq(db.profile.look.opacity,nil);ctx.eq(db.profile.look.migrated,nil)
+end)
+
+ct.test("theme settings/a panel with its own size and opacity takes only the colors",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    clear(lib)
+    UIParent:SetSize(1920,1080)
+    local a,win=addon(lib,"A")
+    local own=assert(lib.NewWindow({title="Own",width=300,height=200,style=a.Style({look=false}),render=function() return 10 end}))
+    own.Open()
+    local before=own.surface.fill:GetAlpha()
+    assert(a.SetLook({opacity=.3,textOpacity=.4,scale=1.3,color={.2,.3,.4}}));ctx.advance(1)
+    near(ctx,win.surface.fill:GetAlpha(),.3);near(ctx,win.frame:GetScale(),1.3)
+    near(ctx,own.surface.fill:GetAlpha(),before);near(ctx,own.frame:GetScale(),1)
+    near(ctx,select(4,own.status:GetTextColor()),1)
+    local plain=a.Style({look=false})
+    ctx.eq(plain.surface[1],.2,"the color still follows");ctx.eq(plain.look,nil)
+    a.Select("frostguard");ctx.advance(1)
+    near(ctx,own.frame:GetScale(),1);near(ctx,own.surface.fill:GetAlpha(),before)
+    own.Close();win.Close()
+end)

@@ -171,15 +171,15 @@ Lists the themes that one addon offers, reads its saved choice, changes every wi
   - `addon` (`string`, optional, since minor 21): Display name for the addon. Defaults to `id`.
   - `saved` (`table`, optional, since minor 21): Account-wide saved table. LTT writes only `saved.sharedTheme`.
   - `look` (`function()`, optional, since minor 21): Returns the active profile's look table (for `shared`, `color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`).
-- **Returns & controller**: `{choices, Selected(), Joined(), Join(on), Look(all?), SetLook(fields, all?), Migrate(old), Style(), Refresh(), Select(id), SelectShared(id), Field(), NewSettings(parent, reflow?, options?), SettingsTab(options?)}`.
+- **Returns & controller**: `{choices, Selected(), Joined(), Join(on), Look(all?), SetLook(fields, all?), Migrate(old), Style(options?), Refresh(), Select(id), SelectShared(id), Field(), NewSettings(parent, reflow?, options?), SettingsTab(options?)}`.
   - `choices`: Ordered list of `{id, title}` entries, starting with `"classic"` (`"LTT Classic"`).
   - `Selected()`: Returns the current theme id, or `"classic"` when nothing valid is saved. An unknown saved id gives the default look and stays saved, so a theme that comes back works again.
   - `Joined()`: Returns `true` when this addon shares the theme of all compatible addons, else `false`.
   - `Join(on)`: Turns sharing on or off for this profile, refreshes windows, and returns `true` or `nil, reason`.
   - `Look(all?)`: Returns `{theme, color?, opacity?, textOpacity?, iconOpacity?, scale?}` or `nil, "shared"`. `all = true` reads all compatible addons, `false` this addon, `nil` the one that shows now.
-  - `SetLook(fields, all?)`: Updates look fields (`color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`; `false` clears a field). `all` chooses all compatible addons (`true`), this addon (`false`), or the one that shows now (`nil`). Returns `true` or `nil, reason`.
-  - `Migrate(old)`: Moves old look fields (`color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`) into the active profile's `look` table once for each look table (pass `nil` when nothing changed). Returns `true`, `false, "migrated"` when this look table moved before, or `nil, reason` (`look`, `fields`, or the name of a bad field).
-  - `Style()`: Always returns a table (empty for LTT Classic). Pass it unchanged as `style`, or to `SetStyle`, so the window follows later choices. Carries opacity and size in `style.look`; an older copy ignores it. A copy, or a style with changes added, does not follow. Call `Style()` again for each window or pass the same table.
+  - `SetLook(fields, all?)`: Updates look fields (`color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`; `false` clears a field). `all` chooses all compatible addons (`true`), this addon (`false`), or the one that shows now (`nil`). Returns `true` or `nil, reason` (including `"protected"` for values that the game hides).
+  - `Migrate(old)`: Moves old look fields (`color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`) into the active profile's `look` table once for each look table (pass `nil` when nothing changed). Returns `true`, `false, "migrated"` when this look table moved before, or `nil, reason` (`look`, `fields`, `protected` for values that the game hides, or the name of a bad field).
+  - `Style(options?)`: Always returns a table (empty for LTT Classic). Pass it unchanged as `style`, or to `SetStyle`, so the window follows later choices. Carries opacity and size in `style.look`; an older copy ignores it. Pass `{look = false}` for a panel made with LTT that has its own size and opacity settings, such as a tracker: it follows the theme colors, but not the opacity and size of the Theme tab. A copy, or a style with changes added, does not follow. Call `Style()` again for each window or pass the same table.
   - `Refresh()`: Shows the saved theme now on every window made with `Style()`. Call it after the addon changes the saved choice itself, for example on a profile change. Returns `true`. Does nothing when the theme already shows. Open windows are locked for about half a second with an `"Applying theme"` popup, then unlock; popups opened from them follow.
   - `Select(id)`: Calls `set(id)`, ends the shared theme for this addon when `set` does not return `false`, calls `Refresh()`, and returns what `set` returns, or `nil, "theme"` for an unknown id.
   - `SelectShared(id)`: Picks `"classic"` or a built-in theme id for all compatible addons. Returns `true` or `nil, reason`.
@@ -187,7 +187,7 @@ Lists the themes that one addon offers, reads its saved choice, changes every wi
   - `NewSettings(parent, reflow?, {strings?})`: Builds the standard theme settings as one form row for custom page renderers. Returns `{frame, Refresh(width)}` or `nil, reason`.
   - `SettingsTab({id?, title?, before?, after?, visible?, scope?, strings?, app?, registry?, formStrings?})`: Returns a tab for `NewTabbedPage`, or `nil, reason`.
 - **Limits**: Colors change live. Fonts and textures (`fonts`, `media`) of a theme change for controls made later, or after a reload. Explicit `rgb` and `popupRgb` of the addon stay. Colors the addon paints itself need `applied`.
-- **Common reasons**: `themes`, `theme`, `strings`, `applied`, `look`, `id`, `addon`, `saved`, `shared`, `migrated`, `fields`, `color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`.
+- **Common reasons**: `themes`, `theme`, `strings`, `applied`, `look`, `id`, `addon`, `saved`, `shared`, `migrated`, `fields`, `protected`, `color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`.
 
 ---
 

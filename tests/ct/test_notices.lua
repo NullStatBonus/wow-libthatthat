@@ -1695,10 +1695,13 @@ settled("an old look moves over once and changes no other addon",function(ctx,li
     ctx.eq(lib.notices.root.places.shared:GetScale(),1)
     local ok,why=a.Migrate({scale=2})
     ctx.eq(ok,false);ctx.eq(why,"migrated");ctx.eq(mine.own.scale,1.5)
-    -- A test build already moved the place over. The look still follows, and the player's group choice stays.
+    -- A test build already moved the place over. The look still follows, unless the player chose the shared stack.
+    local chosen={notices={version=1,scopes={default={migrated=true,detached=false}}}}
+    assert(source("E",{saved=chosen}).Migrate({scale=.8}))
+    ctx.eq(chosen.notices.scopes.default.own.scale,.8);ctx.eq(chosen.notices.scopes.default.detached,false)
     local early={notices={version=1,scopes={default={migrated=true}}}}
     assert(source("C",{saved=early}).Migrate({scale=.8}))
-    ctx.eq(early.notices.scopes.default.own.scale,.8);ctx.eq(early.notices.scopes.default.detached,nil)
+    ctx.eq(early.notices.scopes.default.own.scale,.8);ctx.eq(early.notices.scopes.default.detached,true)
     ctx.eq(select(2,source("D",{saved=early}).Migrate({scale=.8})),"migrated")
 end)
 settled("an addon shows the shared settings on its own page",function(ctx,lib,source)
@@ -1790,4 +1793,16 @@ settled("the commands of an addon read and change the look that shows now",funct
     ctx.eq(a.Look().scale,.8);ctx.eq(a.Look().opacity,.4);ctx.eq(a.Look(true).scale,1.2)
     a.Release()
     ctx.eq(select(2,a.Look()),"released");ctx.eq(select(2,a.SetLook({})),"released")
+end)
+settled("an old look also shows after an earlier move, and a lock needs no place",function(ctx,lib,source)
+    local tested={}
+    local a=source("A",{saved=tested})
+    assert(a.Migrate(nil))
+    ctx.eq(tested.notices.scopes.default.detached,nil)
+    assert(a.Migrate({scale=.8}))
+    ctx.eq(tested.notices.scopes.default.detached,true);ctx.eq(a.Look().scale,.8)
+    local locked={}
+    assert(source("B",{saved=locked}).Migrate({locked=true}))
+    ctx.eq(locked.notices.scopes.default.locked,true);ctx.eq(locked.notices.scopes.default.detached,true)
+    ctx.eq(select(2,source("C",{saved={}}).Migrate({})),"point")
 end)
