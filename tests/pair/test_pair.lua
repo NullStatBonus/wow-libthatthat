@@ -165,3 +165,17 @@ ct.test("pair/alone the test build is live and names itself",function(ctx)
     v.Open()
     ctx.ok(v.frame:IsVisible())
 end)
+
+ct.test("pair/plan waits for a question from another addon",function(ctx)
+    local dialog=assert(LibStub("LibThatThat-1.0").NewConfirmation(UIParent))
+    assert(dialog.Open({title="Vendor",summary="Go to a vendor?",label="Ammo",reason="You are low.",
+        confirmTitle="Go",confirm=function() end}))
+    ctx.advance(3)
+    ctx.ok(dialog.frame:IsVisible(),"the checks closed the question of another addon")
+    dialog.Close()
+    ctx.advance(3)
+    for _,case in ipairs(LTTPrior.cases) do
+        local result=LTTPrior.results[case.id]
+        ctx.ok(result=="ok" or result and result:find("^before "),case.id..": "..tostring(result))
+    end
+end)
