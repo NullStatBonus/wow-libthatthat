@@ -37,6 +37,7 @@ def depend(folder, names):
 
 def as_ct(args):
     """Stand in for ct while an addon's own make target runs: keep the results of each test run."""
+    CT = os.environ["LTT_ACCEPTANCE_CT"]  # make exports its own CT, which is this script
     if args[:1] != ["test"]:
         return run([CT, *args]).returncode
     out, latest = Path(os.environ["LTT_ACCEPTANCE_OUT"]), os.environ.get("LTT_ACCEPTANCE_LATEST")
@@ -76,7 +77,7 @@ def staged_latest(root):
     return root / LATEST
 
 def own_tests(name, source, out, latest):
-    env = {**os.environ, "CT": CT, "LTT_ACCEPTANCE_OUT": str(out), "LTT_ACCEPTANCE_LATEST": str(latest or "")}
+    env = {**os.environ, "LTT_ACCEPTANCE_CT": CT, "LTT_ACCEPTANCE_OUT": str(out), "LTT_ACCEPTANCE_LATEST": str(latest or "")}
     out.mkdir(parents=True)
     done = run(["make", "test-ct", f"CT={Path('tests/acceptance/ct').resolve()}"], cwd=source, env=env,
                stdout=PIPE, stderr=STDOUT, text=True, errors="replace")
