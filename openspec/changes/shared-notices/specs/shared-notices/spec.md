@@ -440,3 +440,18 @@ Standard notices SHALL pass all mouse clicks through and SHALL NOT block, cover 
 #### Scenario: Click a required confirmation while notices display
 - **WHEN** standard notices appear while a required confirmation dialog is open
 - **THEN** clicks pass through the notices and the player can click the confirmation buttons
+
+### Requirement: Temporary notices
+`RegisterNotices` and `Send` SHALL accept optional boolean `temporary` (returning `nil, "temporary"` for non-booleans or flag-changing repeats) so temporary notices and temporary sources (which `Send` cannot undo) still show and play sound while setting `temporary = true` on `notify`, `valid`, and `ObserveNotices` records, including stored events (`nil` for real notices).
+
+#### Scenario: Send one temporary notice
+- **WHEN** a normal source calls `source.Send` with `temporary = true` and a late listener joins with `ObserveNotices`
+- **THEN** the notice shows and plays its sound as usual, every record sent to `notify`, `valid`, and `ObserveNotices` (including stored events) has `temporary = true`, and real notices have `temporary = nil`
+
+#### Scenario: Mark a whole source as temporary
+- **WHEN** an addon registers with `temporary = true` and calls `source.Send` with `temporary = false`
+- **THEN** the notice stays temporary and every callback and stored record has `temporary = true`
+
+#### Scenario: Reject a repeat that changes the temporary flag
+- **WHEN** a source sends an active keyed notice and sends a repeat with the same `key` and a different `temporary` value
+- **THEN** `source.Send` returns `nil, "temporary"` and leaves the active notice unchanged

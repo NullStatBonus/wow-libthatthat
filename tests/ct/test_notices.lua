@@ -1355,3 +1355,28 @@ settled("a notice that still shows keeps its place free of others",function(ctx,
         send(a,"again");ctx.advance(.1);apart()
     end)
 end)
+settled("a temporary notice says so in every record",function(ctx,lib,source)
+    local seen={}
+    local function hear(id) return assert(lib.ObserveNotices(id,function(event,r) seen[#seen+1]=id.." "..event.." "..r.title.." "..tostring(r.temporary) end)) end
+    hear("early")
+    local a=source("A")
+    local demo=source("Demo",{temporary=true})
+    ctx.eq(select(2,lib.RegisterNotices("Bad",{title="Bad",saved={},temporary="yes"})),"temporary")
+    ctx.eq(select(2,a.Send({type="t",title="x",temporary=1})),"temporary")
+    local function has(text) for _,line in ipairs(seen) do if line==text then return true end end return false end
+    assert(a.Send({type="t",title="real",key="k"}))
+    -- One key is either real or temporary.
+    local ok,why=a.Send({type="t",title="fake",key="k",temporary=true})
+    ctx.eq(ok,nil);ctx.eq(why,"temporary")
+    assert(a.Send({type="t",title="real again",key="k",temporary=false}))
+    assert(a.Send({type="t",title="sample",temporary=true}))
+    -- A temporary source cannot send a real notice by mistake.
+    assert(demo.Send({type="t",title="demo",key="d",temporary=false}))
+    assert(demo.Send({type="t",title="demo two",key="d"}))
+    ctx.advance(6)
+    ctx.ok(has("early shown real again nil"));ctx.ok(has("early expired real again nil"))
+    ctx.ok(has("early shown sample true"));ctx.ok(has("early expired sample true"))
+    ctx.ok(has("early shown demo two true"));ctx.ok(has("early expired demo two true"))
+    hear("late");ctx.advance(.1)
+    ctx.ok(has("late shown sample true"));ctx.ok(has("late shown real again nil"))
+end)

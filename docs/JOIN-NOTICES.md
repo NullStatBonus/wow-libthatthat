@@ -54,6 +54,12 @@ local function NotifyDrop(itemID, itemName)
 end
 ```
 
+For demos, samples, and tests, set `temporary = true` on `Send` (or on `RegisterNotices` options for a whole source). The notice still shows and plays its sound, and addons that keep a history leave it out.
+
+```lua
+notices.Send({ type = "sample", title = "Sample notice", temporary = true })
+```
+
 ## 4. Cancel, change scope, and toggle on or off
 
 - `notices.Cancel(key)` cancels one keyed notice; `notices.Cancel()` cancels all notices for your addon.

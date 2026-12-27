@@ -181,7 +181,7 @@ end)
 case("notices",21,function(old,upgrade)
     local id,bus=app(),old.notices
     local events,sequences={},{}
-    local source=assert(old.RegisterNotices(id,{title="LTT test",saved={},valid=function(r) return r.title~="stale" end}))
+    local source=assert(old.RegisterNotices(id,{title="LTT test",temporary=true,saved={},valid=function(r) return r.title~="stale" end}))
     ns.track({Close=source.Release})
     -- The bus hides errors in callbacks. Only record here.
     ns.track({Close=assert(old.ObserveNotices(id,function(event,r)
@@ -189,7 +189,7 @@ case("notices",21,function(old,upgrade)
         sequences[#sequences+1]=r.sequence
         events[#events+1]=event.." "..r.title
     end)).Release})
-    local other=assert(old.RegisterNotices(id.."other",{title="LTT test",saved={}}))
+    local other=assert(old.RegisterNotices(id.."other",{title="LTT test",temporary=true,saved={}}))
     ns.track({Close=other.Release})
     local chooser=assert(old.NoticeSettings(id,{saved={}}))
     ns.track({Close=chooser.Release})

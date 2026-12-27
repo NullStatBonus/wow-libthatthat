@@ -525,6 +525,7 @@
 ---@field notify? (fun(event: any, record: any): any) function(event, record), default nil
 ---@field saved table table, required
 ---@field scope? string string, default "default"
+---@field temporary? boolean boolean, default false
 ---@field title string string, required
 ---@field valid? (fun(record: any): any) function(record), default nil
 

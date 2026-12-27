@@ -45,7 +45,7 @@ local known={
     NewWindow={at=1,names="actions buttonStyle closeStyle closed compactActions decision height minHeight parent popupRgb render rgb status style title width",nested={actions="disabled emphasis primary run settings title",}},
     NoticeSettings={at=2,names="changed saved",nested={}},
     PickColor={at=4,names="opacity",nested={}},
-    RegisterNotices={at=2,names="category icon notify saved scope title valid",nested={}},
+    RegisterNotices={at=2,names="category icon notify saved scope temporary title valid",nested={}},
 }
 -- End of generated names.
 local M={}

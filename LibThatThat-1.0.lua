@@ -9517,18 +9517,18 @@ end
     end
     local function word(v) return type(v)=="string" or type(v)=="number" end
     local function callable(v) return type(v)=="function" end
+    local function flag(v) return type(v)=="boolean" end
     local function playable(v)
         return (v.id~=nil or v.file~=nil) and (v.id==nil or type(v.id)=="number")
             and (v.file==nil or validText(v.file)) and validText(v.channel)
     end
     local sourceFields={{"title",validText,true},{"saved",function(v) return type(v)=="table" end,true},
-        {"icon",word},{"category",validText},{"scope",validText},{"valid",callable},{"notify",callable}}
+        {"icon",word},{"category",validText},{"scope",validText},{"valid",callable},{"notify",callable},{"temporary",flag}}
     local noticeFields={{"type",validText,true},{"title",validText,true},{"key",word},
         {"detail",function(v) return type(v)=="string" end},{"image",word},{"urgency",function(v) return rank[v] end},
-        {"duration",function(v) return finite(v) and v>0 end},{"sound",playable},{"category",validText},
+        {"duration",function(v) return finite(v) and v>0 end},{"sound",playable},{"category",validText},{"temporary",flag},
         {"origin",function(v) return validText(v.id) and validText(v.title) end}}
     -- What a player can choose. Settings that fail these tests count as missing.
-    local function flag(v) return type(v)=="boolean" end
     local points={TOPLEFT=true,TOP=true,TOPRIGHT=true,LEFT=true,CENTER=true,RIGHT=true,BOTTOMLEFT=true,BOTTOM=true,BOTTOMRIGHT=true}
     local good={
         point=function(v) return points[v] end,
@@ -9926,7 +9926,8 @@ end
     local function record(e,result)
         return {id=e.id,source=e.source.id,sourceTitle=e.source.title,type=e.type,key=e.key,title=e.title,
             detail=e.detail,image=e.image,urgency=e.urgency,requested=e.requested,at=e.at,count=e.count,result=result,
-            category=e.category,origin=e.origin and e.origin.id,originTitle=e.origin and e.origin.title}
+            category=e.category,origin=e.origin and e.origin.id,originTitle=e.origin and e.origin.title,
+            temporary=e.temporary}
     end
     local function emit(e,result)
         bus.dirty=true
@@ -10160,12 +10161,15 @@ end
         if not source.enabled then return false,"disabled" end
         local requested=o.urgency or "normal"
         local category=categoryOf(source,o.category)
-        local e={source=source,type=o.type,key=o.key,category=category,at=time(),count=1}
+        -- A demo or test. It shows as usual, but an addon that keeps a history leaves it out.
+        local temporary=source.temporary or o.temporary or nil
+        local e={source=source,type=o.type,key=o.key,category=category,temporary=temporary,at=time(),count=1}
         local muted=muted(source,category)
         local mine=each(source)
         for _,old in ipairs(mine) do
             if not muted and o.key~=nil and old.key==o.key then
                 if old.type~=o.type then return nil,"type" end
+                if old.temporary~=temporary then return nil,"temporary" end
                 old.count,e=old.count+1,old
             end
         end
