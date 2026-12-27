@@ -45,6 +45,9 @@ def as_ct(args):
         folder = Path(args[1]).resolve()
         if not (folder.parent / LATEST).exists():
             copytree(latest, folder.parent / LATEST)
+            # Its chat line at login is a real message, and an addon's tests count those.
+            script = folder.parent / LATEST / "Latest.lua"
+            script.write_text("local function print() end\n" + script.read_text())
         depend(folder, [LATEST])
     result = out / f"{len(list(out.glob('*.json')))}.json"
     code = run([CT, *args, "--confidence", "--format", "json", "-o", str(result)]).returncode
