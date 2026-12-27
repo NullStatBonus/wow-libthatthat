@@ -86,7 +86,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `settings.SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"display"`, `"category"`, `"addon"` | Target ID is invalid (or, for `SetAddon`, that source is not registered). |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | `"fields"` | `fields` is not a table (or `nil` for `SetLook` or `SetAddon`). |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon` | `nil` | field name | Name of the first invalid field in `fields`. |
-| `settings.Move` | `true` | `nil` | Move preview started with draggable sample notices and Done / Cancel buttons. |
+| `settings.Move` | `true` | `nil` | Move preview started with one draggable sample notice and Done / Cancel buttons. |
 | `settings.Move` | `nil` | `"combat"` | Move cannot start during combat. |
 | `settings.Move` | `nil` | `"display"` | Named `displayId` is invalid or does not exist. |
 | `settings.Move` | `nil` | `"busy"` | Another move is already active. |
@@ -155,7 +155,7 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 | `SetDisplay(displayId, fields or nil)` | Creates, changes (`title` plus the `SetLook` fields) or removes a display |
 | `SetCategory(category, fields or nil)` | Changes (`display`, `muted`, `maximum`) or clears a category |
 | `SetAddon(sourceId, fields)` | Changes only `category`, `muted`, `maximum` and `detached` on a registered source. Never changes the saved place |
-| `Move(displayId or nil)` | Shows draggable sample notices with Done and Cancel buttons next to them. `nil` means the shared stack. Does not use `NewMove`, because the bus has one simple move at a time |
+| `Move(displayId or nil)` | Shows one draggable sample notice at the place of the first notice, with Done and Cancel buttons next to it. `nil` means the shared stack. Does not use `NewMove`, because the bus has one simple move at a time |
 | `Reset()` | Removes displays and each category's display choice, and rejoins detached addons that are registered now. Keeps mutes, maximums, the shared look and each addon's own place |
 | `Release()` | Ends the handle and cancels any move that it started without saving |
 
@@ -163,7 +163,7 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 - The caller chooses `displayId`, a stable string.
 - A new display without a place gets one clear of the shared stack, other displays and detached addons, trying the screen edges too, when the screen has room, and it is saved. A detached addon without its own place also starts clear.
 - New settings take effect at once for shown and waiting notices, including changes synced from another addon's saved copy: mutes cancel them (emitting `"cancelled"` events) and maximums change their level.
-- Every sample can be dragged during a move. Done saves the place, measured from `"TOP"` or `"BOTTOM"` of the screen, whichever is nearer. Combat, removing the display, releasing the handle or a newer library copy cancels the move without saving.
+- The sample notice marks the first notice and says whether other notices stack up or down from there. The player drags it to move the stack. Done saves the place, measured from `"TOP"` or `"BOTTOM"` of the screen, whichever is nearer. Combat, removing the display, releasing the handle or a newer library copy cancels the move without saving.
 - A display uses the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own.
 - `changed()` runs once on the next update after any settings change, including changes from another addon's saved copy. If a callback changes settings during an update, `changed()` runs on the next update.
 - When a newer library wrote the settings or the game hides the saved version, `readOnly` is `true`, `NoticeSettings` returns `handle, "version"` or `handle, "protected"`, and every change returns `nil, "version"` or `nil, "protected"`.

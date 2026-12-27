@@ -48,7 +48,10 @@ local function look(changes)
 end
 local function move(display)
     local ok,why=settings.Move(display)
-    if not ok then print("Shared notices demo: cannot move now ("..why..").") end
+    if not ok then
+        local text={busy="Press Done or Cancel on the one you are moving.",combat="Wait until combat ends."}
+        send("normal",{title="Cannot move now",detail=text[why] or why})
+    end
 end
 local function choice(a,title,key,value)
     return {title=title,kind="check",get=function() return settings.Get().sources[a.id][key]==value end,set=function(on)
@@ -89,8 +92,9 @@ local function items()
             assert(settings.SetDisplay("loot",on and {title="Loot"} or nil))
             assert(settings.SetCategory("loot",on and {display="loot"} or nil))
         end},
-        {actions={{title="Move the loot stack",run=function() move("loot") end},
-            {title="Put everything in one stack",run=function() assert(settings.Reset()) end}}},
+        {actions={{title="Move the loot stack",run=function() move("loot") end}},
+            visible=function() return settings.Get().displays.loot~=nil end},
+        {actions={{title="Put everything in one stack",run=function() assert(settings.Reset()) end}}},
         {heading="Try a situation"},
         {actions={
             {title="Six at once",run=function()

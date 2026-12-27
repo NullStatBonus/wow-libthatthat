@@ -291,11 +291,11 @@ The player SHALL be able to detach, move via a simple draggable preview, reset a
 - **THEN** LTT removes those shown and waiting notices and emits `"cancelled"` events for them
 
 ### Requirement: Settings handle move previews and release
-`Move(displayId or nil)` SHALL show draggable sample notices with Done and Cancel buttons, returning `true` or `nil` with `"released"`, `"version"`, `"protected"`, `"display"`, `"combat"` or `"busy"`. Done SHALL save the place from the nearer of `"TOP"` or `"BOTTOM"`. Combat, removing the display, `Release()` or a newer library copy SHALL cancel the move without saving.
+`Move(displayId or nil)` SHALL show one draggable sample notice with Done and Cancel buttons, returning `true` or `nil` with `"released"`, `"version"`, `"protected"`, `"display"`, `"combat"` or `"busy"`. Done SHALL save the place from the nearer of `"TOP"` or `"BOTTOM"`. Combat, removing the display, `Release()` or a newer library copy SHALL cancel the move without saving.
 
 #### Scenario: Start and guard display move previews
 - **WHEN** a caller calls `Move("raid")`, calls `Move` for a missing display, calls `Move` during combat or while another move is active, or calls `Release()` during a move
-- **THEN** a valid `Move` returns `true` with draggable sample notices and Done / Cancel buttons, blocked moves return `nil` with `"display"`, `"combat"` or `"busy"`, and `Release()` cancels the move without saving
+- **THEN** a valid `Move` returns `true` with one draggable sample notice and Done / Cancel buttons, blocked moves return `nil` with `"display"`, `"combat"` or `"busy"`, and `Release()` cancels the move without saving
 
 ### Requirement: Settings handle reset
 `Reset()` SHALL remove all displays, clear each category's display choice, and rejoin registered detached addons, while keeping mutes, maximums, the shared look and each addon's own saved place.
@@ -312,7 +312,7 @@ When a newer library wrote the settings or the game hides the saved version, `re
 - **THEN** registration returns the handle plus `"version"` or `"protected"`, `Get().readOnly` is `true`, and `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move` and `Reset` each return `nil, "version"` or `nil, "protected"`
 
 ### Requirement: Shared notices settings window
-`source.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer how many show, direction, size, background opacity (no color), Move, Back to the top center, per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 session notices. A locked place SHALL NOT move until `Lock its place` is turned off. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
+`source.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer how many show, direction, size, background opacity (no color), Move, Back to the top center, per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 session notices. A locked place SHALL NOT move until `Lock its place` is turned off. A Move click while another move is open SHALL cancel the open move and start the new one. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
 
 #### Scenario: Open the shared notices window from any joined source
 - **WHEN** a joined source calls `source.OpenSettings()`, and a released source calls `source.OpenSettings()`

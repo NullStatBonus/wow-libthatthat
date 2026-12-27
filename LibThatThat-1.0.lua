@@ -9853,6 +9853,11 @@ end
         p:ClearAllPoints()
         p:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
     end
+    -- The player's choice, or away from the nearer screen edge.
+    local function growsUp(p,place)
+        local grow=look(place,"grow")
+        return grow=="up" or not grow and (p:GetTop()+p:GetBottom())/2<UIParent:GetHeight()/p:GetScale()/2
+    end
     -- The first notice takes the player's spot. The others follow in the direction of growth.
     local function arrange(p,place,list)
         -- The frame marks the first notice. Move the stack only as far as the screen needs.
@@ -9860,9 +9865,7 @@ end
         local extra,first,step=(#list-1)*64,0,-64
         if top and bottom and #list>0 then
             local height=UIParent:GetHeight()/p:GetScale()
-            -- The player's choice, or away from the nearer screen edge.
-            local grow=look(place,"grow")
-            if grow=="up" or not grow and (top+bottom)/2<height/2 then first,step=math.min(0,height-top-extra),64
+            if growsUp(p,place) then first,step=math.min(0,height-top-extra),64
             else first=math.max(0,extra-bottom) end
         end
         for i,e in ipairs(list) do
@@ -10377,7 +10380,7 @@ end
         return true
     end
 
-    -- Drag samples to choose a place. The real notices stay where they are until Done.
+    -- Drag one sample to choose where the first notice shows. The real notices stay where they are until Done.
     local sample
     local function newSample()
         local p=CreateFrame("Frame",nil,UIParent)
@@ -10432,12 +10435,11 @@ end
         end
         function move.Draw()
             if p:GetScale()~=scaleOf(place) then put(p,place,nil,lib.CapturePosition(p,UIParent,"TOP")) end
-            local list={{title="Drag to move",urgency="normal",
-                detail=source and "Drop it on the shared stack to join it again." or "The first notice shows here."}}
-            for i=2,limit(place) do list[i]={title="Sample notice",urgency="normal"} end
-            arrange(p,place,list)
-            -- The screen edge can push the samples away from the frame, so each one drags it.
-            for _,row in ipairs(p.rows) do p.Drag(row) end
+            arrange(p,place,{{title="Drag to move",urgency="normal",
+                detail=source and "Drop it on the shared stack to join it again."
+                    or limit(place)==1 and "Notices show here."
+                    or growsUp(p,place) and "Notices stack up from here." or "Notices stack down from here."}})
+            p.Drag(p.rows[1])
             -- Keep the buttons on the screen.
             p.buttons:ClearAllPoints()
             if p:GetRight()+108<=UIParent:GetWidth()/p:GetScale() then p.buttons:SetPoint("TOPLEFT",p,"TOPRIGHT",8,0)
@@ -10515,6 +10517,11 @@ end
                 get=function() return math.floor(get(key)*100+.5) end,set=function(v) return set(key,v/100) end}
         end
         local function fighting() return InCombatLockdown() and "You cannot move notices in combat." or nil end
+        -- A move that is still open gives way to the one that the player asks for now.
+        local function start(source)
+            if bus.move then bus.move.Finish(false) end
+            impl.Move(h,nil,source)
+        end
         local items={
             {heading="All notices"},
             {title="How many show at once",kind="range",min=1,max=20,step=1,exact=true,
@@ -10523,7 +10530,7 @@ end
                 choices={{id="auto",title="Up or down, by position"},{id="up",title="Up"},{id="down",title="Down"}},
                 get=function() return get("grow") or "auto" end,set=function(v) return set("grow",v~="auto" and v or nil) end},
             percent("Size","scale",50,200),percent("Background","opacity",0,100),
-            {actions={{title="Move",disabled=fighting,run=function() impl.Move(h) end},
+            {actions={{title="Move",disabled=fighting,run=function() start() end},
                 {title="Back to the top center",run=function()
                     local all,spot=impl.GetSettings(h),home()
                     all.point,all.x,all.y=spot.point,spot.x,spot.y
@@ -10570,7 +10577,7 @@ end
                 end,visible=function() return mine().detached==true end},
                 {actions={{title="Move",disabled=function()
                     return locked() or fixed() and "Its place is locked." or fighting()
-                end,run=function() impl.Move(h,nil,now()) end}},visible=function() return mine().detached==true end}}) do items[#items+1]=item end
+                end,run=function() start(now()) end}},visible=function() return mine().detached==true end}}) do items[#items+1]=item end
         end
         items[#items+1]={heading="Recent notices"}
         items[#items+1]={create=recent}

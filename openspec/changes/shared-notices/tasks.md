@@ -35,7 +35,7 @@
 - [x] 5.1 Use a simple draggable sample preview with `CapturePosition` and `FitPosition` (instead of `NewMove`) for moving the shared stack and detached sources.
 - [x] 5.2 Implement detach, reset to top center, rejoin by toggle, rejoin by dropping on the shared stack, rejoin all, remembered detached places, and move cancellation without saving on combat, scope change or source release.
 - [x] 5.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
-- [x] 5.4 Support moving separate displays with sample notices (`Move(displayId or nil)`), keeping a detached addon's place when its category changes, and returning `"combat"`, `"display"`, `"busy"` or `"version"` when a move cannot start.
+- [x] 5.4 Support moving separate displays with one sample notice (`Move(displayId or nil)`), keeping a detached addon's place when its category changes, and returning `"combat"`, `"display"`, `"busy"` or `"version"` when a move cannot start.
 - [x] 5.5 Add tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for display move and detached place preservation across category changes.
 
 ## 6. Control panel

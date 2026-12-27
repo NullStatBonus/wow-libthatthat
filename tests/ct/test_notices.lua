@@ -914,7 +914,7 @@ settled("new displays and own places start clear of the others",function(ctx,lib
         ctx.ok(s.Get().displays.more8.point)
     end)
 end)
-settled("the player drags samples to move a display",function(ctx,lib,source)
+settled("the player drags one sample to move a display",function(ctx,lib,source)
     local a=source("A")
     handle(ctx,lib,function(s,saved,calls)
         local function why(want,...) local ok,reason=s.Move(...); ctx.eq(ok,nil); ctx.eq(reason,want) end
@@ -925,10 +925,12 @@ settled("the player drags samples to move a display",function(ctx,lib,source)
         why("busy","raid")
         local p
         for _,f in ipairs({UIParent:GetChildren()}) do if f.rows and f.buttons and f:IsShown() then p=f end end
-        ctx.ok(p);ctx.eq(p.rows[1].title:GetText(),"Drag to move");ctx.ok(p.rows[3]:IsShown())
+        ctx.ok(p);ctx.eq(p.rows[1].title:GetText(),"Drag to move");ctx.eq(#p.rows,1)
+        ctx.eq(p.rows[1].detail:GetText(),"Notices stack down from here.")
         p:ClearAllPoints();p:SetPoint("BOTTOM",UIParent,"BOTTOM",50,90)
         p:GetScript("OnDragStop")(p)
-        ctx.ok(p.rows[2]:GetTop()>p.rows[1]:GetTop()) -- grows up from the lower half
+        ctx.eq(p.rows[1].detail:GetText(),"Notices stack up from here.") -- from the lower half
+        ctx.ok(math.abs(p.rows[1]:GetBottom()-90)<.01)
         lib.notices.move.Finish(false)
         ctx.eq(s.Get().y,before.y);ctx.ok(not p:IsShown())
         assert(s.Move())
@@ -1080,13 +1082,17 @@ settled("moved addons do not cover each other and follow the scale",function(ctx
         ctx.eq(p:GetScale(),2)
     end)
 end)
-settled("every sample can be dragged, and callbacks hear of later changes",function(ctx,lib,source)
+settled("the sample marks the first notice, and callbacks hear of later changes",function(ctx,lib,source)
     handle(ctx,lib,function(s,_,calls)
         assert(s.SetLook({point="TOP",x=0,y=0,rows=5,grow="up"}))
         assert(s.Move())
         local p
         for _,f in ipairs({UIParent:GetChildren()}) do if f.rows and f.buttons and f:IsShown() then p=f end end
-        for i=1,5 do ctx.ok(p.rows[i]:IsMouseEnabled() and p.rows[i]:GetScript("OnDragStart")) end
+        ctx.eq(#p.rows,1);ctx.ok(p.rows[1]:IsMouseEnabled() and p.rows[1]:GetScript("OnDragStart"))
+        ctx.eq(p.rows[1].detail:GetText(),"Notices stack up from here.")
+        ctx.ok(math.abs(p.rows[1]:GetTop()-p:GetTop())<.01)
+        assert(s.SetLook({rows=1}));ctx.eq(p.rows[1].detail:GetText(),"Notices show here.")
+        assert(s.SetLook({rows=5}))
         lib.notices.move.Finish(false)
         ctx.advance(.1);calls()
         local seen
@@ -1144,6 +1150,9 @@ settled("any addon opens the one settings window",function(ctx,lib,source)
     c.Release()
     ctx.ok(not text(f,"Gamma"))
     ctx.click(text(f,"Move"))
+    local first=lib.notices.move
+    ctx.click(text(f,"Move"))
+    ctx.ok(lib.notices.move and lib.notices.move~=first) -- a second click starts again
     ctx.eq(lib.notices.move.place,"shared")
     panel.Close()
     ctx.ok(lib.notices.move) -- the player can close the window to see the screen
@@ -1227,7 +1236,7 @@ settled("a level lowered in combat waits for the check after combat",function(ct
         lib.notices.impl.Tick(0);ctx.eq(calls,1)
     end)
 end)
-settled("samples follow the size and keep their buttons on the screen",function(ctx,lib,source)
+settled("the sample follows the size and keeps its buttons on the screen",function(ctx,lib,source)
     UIParent:SetSize(768,768)
     handle(ctx,lib,function(s)
         assert(s.SetLook({scale=2}))
