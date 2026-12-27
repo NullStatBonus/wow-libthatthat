@@ -247,3 +247,23 @@ ct.test("theme settings/text opacity also counts for the title of a switch",func
     near(ctx,select(4,title:GetTextColor())*(title:GetAlpha()==1 and 1 or title:GetAlpha()/select(4,title:GetTextColor())),.5)
     win.Close()
 end)
+
+ct.test("theme settings/a restored place stays in a window with another size",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    clear(lib)
+    UIParent:SetSize(1920,1080)
+    local down=IsMouseButtonDown
+    for _,held in ipairs({false,true}) do
+        IsMouseButtonDown=function() return held end -- the click that opens the window can still be down
+        local look={scale=.8}
+        local themes=assert(lib.NewThemes({id="P",saved={},look=function() return look end,get=function() end,set=function() return true end}))
+        local win=assert(lib.NewWindow({title="P",width=800,height=620,style=themes.Style(),render=function() return 1 end}))
+        local at=assert(lib.FitPosition(win.frame,UIParent,{point="TOPLEFT",x=80,y=-72}))
+        win.frame:ClearAllPoints();win.frame:SetPoint(at.point,UIParent,at.point,at.x,at.y)
+        win.Open();ctx.advance(.5)
+        local now=lib.CapturePosition(win.frame,UIParent,"TOPLEFT")
+        near(ctx,now.x,80);near(ctx,now.y,-72);near(ctx,win.frame:GetScale(),.8)
+        win.Close()
+    end
+    IsMouseButtonDown=down
+end)

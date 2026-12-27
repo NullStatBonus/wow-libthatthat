@@ -1832,3 +1832,20 @@ settled("a copied, reset or deleted profile takes its notice settings along",fun
     a.Release()
     ctx.eq(select(2,a.ForgetScope()),"released");ctx.eq(select(2,a.CopyScope("Two")),"released")
 end)
+settled("an addon with its own sample hides the one of LTT, and knows its group",function(ctx,lib,source)
+    local a=source("A",{saved={}})
+    local function has(view)
+        local hit
+        local function find(f)
+            for _,r in ipairs({f:GetRegions()}) do if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetText()=="Show a sample" then hit=true end end
+            for _,c in ipairs({f:GetChildren()}) do find(c) end
+        end
+        view.frame:SetPoint("TOPLEFT");view.frame:Show();view.Refresh(600);find(view.frame)
+        return hit or false
+    end
+    ctx.eq(has(assert(a.NewSettings(UIParent))),true)
+    ctx.eq(has(assert(a.NewSettings(UIParent,nil,{sample=false}))),false)
+    ctx.eq(select(2,a.SettingsTab({sample=1})),"sample")
+    ctx.eq(a.Look().shared,true)
+    assert(a.Migrate({scale=.8}));ctx.eq(a.Look().shared,false)
+end)

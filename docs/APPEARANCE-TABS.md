@@ -49,7 +49,7 @@ local page = assert(LTT.NewTabbedPage({id = "appearance", title = L["Appearance"
 }}))
 ```
 
-`before` and `after` are `NewFormPage` items (fields, `heading`, `description`, `actions`, `create`). A bound item (`bind`) also needs `app` and `registry` in the options; its page texts go in `formStrings`. `strings` maps the English text to a translation, so a table like `L` with English keys works.
+`before` and `after` are `NewFormPage` items (fields, `heading`, `description`, `actions`, `create`). A bound item (`bind`) also needs `app` and `registry` in the options; its page texts go in `formStrings`. Pass `sample = false` to hide LTT's **Show a sample** button when the addon puts its own sample button in `before`. `strings` maps the English text to a translation, so a table like `L` with English keys works.
 
 An addon with its own page renderer uses one row instead:
 
@@ -133,12 +133,12 @@ notices.ForgetScope(name)
 Slash commands, keys, and imports that changed size, opacity, or color must keep working. Point them at the new place, with the same names and the same units as before:
 
 ```lua
-local look = notices.Look()                 -- {scale, opacity, textOpacity, iconOpacity, color, rows, grow, locked}
+local look = notices.Look()                 -- {scale, opacity, textOpacity, iconOpacity, color, rows, grow, locked, shared}
 local ok, why = notices.SetLook({scale = 1.2, locked = true})
 themes.SetLook({opacity = 0.7})
 ```
 
-Without a second argument they use the look that shows now. Pass `true` for all compatible addons, `false` for this addon only. `false` as a value clears a field. `locked` (`true` or `false`) locks the place of the addon's own group.
+Without a second argument they use the look that shows now. Pass `true` for all compatible addons, `false` for this addon only. `false` as a value clears a field. `locked` (`true` or `false`) locks the place of the addon's own group. `Look().shared` is `true` while the addon shows in the shared stack; a chat command can use it to say that it changed the notices of all compatible addons.
 
 Never delete or rename old saved values. With an older LTT, the old controls and the old values still work.
 
