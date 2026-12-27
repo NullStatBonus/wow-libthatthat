@@ -305,6 +305,10 @@
     {"role": "window.grip.size", "value": 18, "source": "grip:SetSize(18,18)"}
   ],
   "data": [
+    {"site": "Choices", "kind": "color", "value": "0.055 0.059 0.067", "why": "A color sample of LTT Classic in the theme picker. It shows a theme, so it never follows one."},
+    {"site": "Choices", "kind": "color", "value": "0.98 0.82 0.53", "why": "A color sample of LTT Classic in the theme picker. It shows a theme, so it never follows one."},
+    {"site": "Choices", "kind": "color", "value": "0.78 0.63 0.29", "why": "A color sample of LTT Classic in the theme picker. It shows a theme, so it never follows one."},
+    {"site": "Choices", "kind": "color", "value": "0.27 0.29 0.34", "why": "A color sample of LTT Classic in the theme picker. It shows a theme, so it never follows one."},
     {"site": "Commands", "kind": "color", "value": "0 0 0", "why": "Mixed into a command color to darken it. Never drawn by default."},
     {"site": "Commands", "kind": "color", "value": "1 1 1", "why": "Mixed into a command color to lighten it. Never drawn by default."},
     {"site": "Commands", "kind": "color", "value": "0.03 0.04 0.06", "why": "Dark label on a light command color. Never drawn by default."},

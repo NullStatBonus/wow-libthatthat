@@ -429,7 +429,24 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     assert(settings.Move())
     assert(a.OpenSettings())
     local panel=old.notices.panel
+    local drawn,widget=0,nil
+    if a.NewSettings then
+        widget=assert(a.NewSettings(UIParent,function() drawn=drawn+1 end))
+        widget.frame:SetPoint("TOPLEFT")
+        assert(widget.Refresh(400)>0)
+    end
     local newer=upgrade(ctx)
+    if widget then -- the older copy's settings follow a change that the newer copy makes
+        ctx.advance(.01)
+        drawn=0
+        assert(settings.SetLook({scale=1.1}))
+        ctx.advance(.01)
+        ctx.ok(drawn>0)
+        assert(settings.SetLook({scale=false}))
+        ctx.advance(.01)
+        widget.frame:Hide()
+        calls=0
+    end
     ctx.ok(not panel.frame:IsShown() and old.notices.panel==nil)
     assert(a.OpenSettings()) -- the older handle opens the newer window
     ctx.ok(old.notices.panel~=panel and old.notices.panel.frame:IsShown())
@@ -481,4 +498,33 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     listener.Release()
     old.notices.settings=nil
     ctx.eq(next(old.notices.sources),nil)
+end)
+-- Addons with different copies share one theme when the player joins them.
+ct.test("mixed/a shared theme reaches both copies",function(ctx)
+    local old=ctx.ns.old
+    local bus=old.sharedTheme
+    if not bus then
+        upgrade(ctx)
+        ctx.ok(ctx.ns.newer.sharedTheme)
+        return
+    end
+    bus.settings=nil
+    local function addon(lib,id)
+        local db={profile={look={shared=true}},global={}}
+        local themes=assert(lib.NewThemes({id=id,saved=db.global,look=function() return db.profile.look end,
+            get=function() return db.profile.theme end,set=function(v) db.profile.theme=v end}))
+        return themes,db
+    end
+    local a,first=addon(old,"SharedA")
+    assert(a.SelectShared("frostguard"))
+    local newer=upgrade(ctx)
+    ctx.ok(newer.sharedTheme==bus)
+    local b,second=addon(newer,"SharedB")
+    ctx.eq(b.Selected(),"frostguard");ctx.eq(second.global.sharedTheme.theme,"frostguard")
+    assert(b.SelectShared("wildgrove"));assert(b.SetLook({scale=1.2},true))
+    ctx.eq(a.Selected(),"wildgrove");ctx.eq(a.Look().scale,1.2);ctx.eq(first.global.sharedTheme.scale,1.2)
+    assert(a.SelectShared("classic"))
+    ctx.eq(b.Selected(),"classic")
+    bus.settings=nil
+    bus.members.SharedA,bus.members.SharedB=nil,nil
 end)

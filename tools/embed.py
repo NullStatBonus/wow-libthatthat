@@ -29,7 +29,8 @@ def metadata(files, revision, ace):
                 from .inventory import modules
             else:
                 from inventory import modules
-            for name, info in modules(ace.parent).items():
+            # An addon that grew from the starter has its own files and an older LTT.
+            for name, info in modules(ace.parent, starter=False).items():
                 if name != MAJOR:
                     pins[name] = info
         else:

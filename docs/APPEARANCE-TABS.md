@@ -1,0 +1,112 @@
+# Notices and Theme tabs
+
+Every addon that joins shared notices should add both tabs to its Appearance page, before its own tabs: **Theme**, **Notices**, then its own tabs.
+
+The player sees one set of controls, a choice between **Only this addon** and **All compatible addons**, and a bar that says what changes. The choice shows only when the addon has its own group or its own theme.
+
+## Step 1. Create the theme controller
+
+Create one controller after the saved variables load:
+
+```lua
+local themes = assert(LTT.NewThemes({
+    id = "MyAddon", addon = L["My Addon"],           -- stable id, name the player sees
+    saved = db.global,                                 -- account-wide; LTT writes only saved.sharedTheme
+    look = function() return db.profile.look end,      -- a table in the profile; add look = {} to the defaults
+    get = function() return db.profile.theme end,
+    set = function(id) db.profile.theme = id; return true end,
+    applied = function(style) MyTracker.Paint(style) end, -- optional: color your own panels again
+}))
+```
+
+An addon with black windows keeps them: pass `themes = {{id = "black", title = L["Black"], style = {["surface.panel.fill"] = {0, 0, 0}}}}` and use `theme = "black"` as the default in the profile.
+
+## Step 2. Pass the style to LTT windows
+
+Pass `style = themes.Style()` to `NewSettingsWindow`, `NewWindow`, and other LTT windows. Remove `rgb` and `popupRgb` there, because an explicit `rgb` never follows a theme. Call `themes.Refresh()` after a profile change.
+
+## Step 3. Apply the look to your own panels
+
+For panels that the addon draws itself, read `style.look` in `applied(style)`: `opacity`, `textOpacity`, and `iconOpacity` (`0` to `1`) and `scale` (`0.5` to `2`). A missing value (or a `nil` `style.look`) means the default. LTT changes only its own windows. A status window or tracker with its own size and opacity settings keeps them in its own tab.
+
+## Step 4. Add the Theme and Notices tabs
+
+```lua
+local page = assert(LTT.NewTabbedPage({id = "appearance", title = L["Appearance"], tabs = {
+    assert(themes.SettingsTab({strings = L})),
+    assert(notices.SettingsTab({strings = L,
+        before = {styleRow},                                          -- the addon's own rows above
+        visible = function() return db.profile.style == "toast" end,  -- hide the shared settings for another style
+        after = {soundRow},                                           -- the addon's own rows below
+    })),
+    myStatusWindowTab, mySoundTab,
+}}))
+```
+
+`before` and `after` are `NewFormPage` items (fields, `heading`, `description`, `actions`, `create`). A bound item (`bind`) also needs `app` and `registry` in the options; its page texts go in `formStrings`. `strings` maps the English text to a translation, so a table like `L` with English keys works.
+
+An addon with its own page renderer uses one row instead:
+
+```lua
+local row = {create = function(parent, reflow) return assert(notices.NewSettings(parent, reflow, {strings = L})) end}
+```
+
+Use `themes.NewSettings(parent, reflow, {strings = L})` the same way.
+
+## Step 5. Migrate the old toast look and place
+
+Carry over the old look of the addon's own toast, together with the old place, once for each profile, after `SetScope`:
+
+```lua
+local old = {scale = 1.2, opacity = 0.7}  -- only what the player changed; nil when nothing changed
+notices.Migrate(old)
+```
+
+Fields: `point`, `x`, `y` (all three or none), `locked`, `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows`, `grow`.
+
+Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` when the player changed nothing. An addon with an old look starts in its own group, so its look changes no other addon. A profile that already moved its place in a test build still gets the look, once. Never delete the old saved values.
+
+## Step 6. Remove duplicate controls
+
+Remove the addon's own controls for toast size, opacity, color, and place. Keep the row that turns notices on or off, the choice of style, and sounds. Keep the old controls only as a fallback for an LTT without `notices.SettingsTab`.
+
+## Step 7. Keep what players already chose
+
+The update must not change what a player sees, except the new standard shape of the notice. The saved theme id stays valid: keep the same `get`, `set`, and custom themes, such as `"black"`. An addon starts with its own theme. LTT never turns on the shared theme by itself.
+
+If the addon had its own window size or opacity settings that covered its LTT windows, move them once for each profile:
+
+```lua
+themes.Migrate({opacity = 0.8, textOpacity = 0.9, scale = 1.1})  -- only what the player changed; nil when nothing changed
+```
+
+It returns `false, "migrated"` when this profile moved before. Call it after each profile change too. It also takes `color` and `iconOpacity`. If the addon draws its own panels with those settings, read `style.look` in `applied(style)`, or keep the old settings for that panel in its own tab. Never let two settings change the same thing.
+
+Slash commands, keys, and imports that changed size, opacity, or color must keep working. Point them at the new place, with the same names and the same units as before:
+
+```lua
+local look = notices.Look()                 -- {scale, opacity, textOpacity, iconOpacity, color, rows, grow}
+local ok, why = notices.SetLook({scale = 1.2})
+themes.SetLook({opacity = 0.7})
+```
+
+Without a second argument they use the look that shows now. Pass `true` for all compatible addons, `false` for this addon only. `false` as a value clears a field.
+
+Never delete or rename old saved values. With an older LTT, the old controls and the old values still work.
+
+## Step 8. Test on both clients
+
+Verify these checks on Classic Era and WoW Forever:
+
+- Both tabs open.
+- A change for only this addon changes no other addon.
+- A change for all compatible addons changes them.
+- Own rows show above and below the shared settings.
+- The shared settings hide for another style.
+- A changed old look arrives after the update, and an unchanged one stays in the shared stack.
+- An existing profile with a theme, size, and opacity looks the same after the update, on both clients.
+- A reset stays after a reload.
+- Old commands still work.
+- An older LTT still shows the old controls.
+- A profile switch shows the look of that profile.
+- Both load orders work beside another LTT addon.

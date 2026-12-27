@@ -7,7 +7,9 @@
 - New: **Notice categories** group notices by kind in the shared stack or in their own display. An addon can also name the addon a notice belongs to.
 - New: **Notice settings** let an addon give players controls to move notices and pick how many show. Players can also choose which way notices stack and mute or split them.
 - New: **Shared notices window** lets any joined addon open one settings window for all notices. Players can move, mute, limit, and review recent notices there.
-- New: **Notice migration** keeps the place and lock of an addon's old notices on first login.
+- New: **Notices tab** gives every addon the same settings for size, opacity, color, place, and count. Players change one addon or all of them.
+- New: **Theme tab** gives every addon the same settings for theme, color, opacity, and size. Players can share one theme between compatible addons.
+- New: **Notice migration** keeps the place, lock, size, opacity, and color of an addon's old notices on first login.
 - New: **Temporary notices** let addons mark demo, sample, and test notices so history addons can leave them out.
 - New: **Private notices** let addons mark sensitive notices so LTT leaves them out of recent notices. Listeners must not save or repeat them.
 - Changed: **Panels** on the screen come to the front when they open or when players click them.

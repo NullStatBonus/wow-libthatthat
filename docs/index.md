@@ -8,6 +8,7 @@ Welcome to **LibThatThat-1.0** (`minor 21`), an embeddable UX framework for Worl
 
 - **[Developer Quickstart & Agent Skill](guide/getting-started.md)** — Install the `ltt-addon-quickstart` agent skill, generate a new addon in 60 seconds, or embed LTT into an existing Native, Ace3, or Foundry addon.
 - **[Joining Shared Notices](JOIN-NOTICES.md)** — Register on the shared notice bus, migrate old notice positions, and keep an older-LTT fallback.
+- **[Notices and Theme tabs](APPEARANCE-TABS.md)** — Add the standard Theme and Notices tabs to your Appearance page and migrate old toast looks.
 - **[Architecture & Ownership](guide/architecture.md)** — How LibStub versioning, `ns.LTTProvider`, host ownership, and zero-lock-in fallbacks work.
 - **[Customization Guide](guide/customization.md)** — Button styles, primary/secondary emphasis, 4-channel independent opacity, disclosure icons, scale, responsive layouts, localization, and custom form widgets.
 - **[Capabilities Showcase](https://nullstatbonus.github.io/ltt/)** — Rendered previews of settings, charts, companion docking, collections, trackers, and alerts.

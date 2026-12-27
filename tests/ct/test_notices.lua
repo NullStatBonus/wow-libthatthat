@@ -391,6 +391,30 @@ test("one sound per update, from the highest level",function(ctx,_,source)
     send(a,"f","normal",{sound={file="a.ogg"}})
     ctx.advance(.1)
     ctx.eq(sounds[2],"a.ogg:Master")
+    a.Cancel()
+    ctx.eq(send(a,"pack","normal",{sound={file=567482}}),true) -- sound packs can use a file ID
+    ctx.advance(.1)
+    ctx.eq(sounds[3],"567482:Master")
+    for _,bad in ipairs({{},true,0/0}) do
+        local ok,why=send(a,"bad","normal",{sound={file=bad}})
+        ctx.eq(ok,nil);ctx.eq(why,"sound")
+    end
+end)
+
+test("samples show above windows, real notices below",function(ctx,lib,source)
+    local a=source("A")
+    send(a,"real","high");send(a,"sample","normal",{temporary=true})
+    ctx.advance(.1)
+    local rows=lib.notices.root.places.shared.rows
+    ctx.eq(rows[1]:GetFrameStrata(),"HIGH");ctx.eq(rows[2]:GetFrameStrata(),"FULLSCREEN")
+    a.Cancel()
+    send(a,"next","normal")
+    ctx.advance(.1)
+    ctx.eq(rows[1].notice.title,"next");ctx.eq(rows[1]:GetFrameStrata(),"HIGH")
+    a.Cancel()
+    send(a,"sample","normal",{temporary=true})
+    ctx.advance(.1)
+    ctx.eq(rows[1]:GetFrameStrata(),"FULLSCREEN") -- the same row, used again
 end)
 
 test("limits, scopes, off and release",function(ctx,lib,source,take)
@@ -603,7 +627,7 @@ settled("a split category gets its own display, look and one sound for all",func
     local places=lib.notices.root.places
     ctx.eq(places["display:mid"]:GetScale(),1.5)
     ctx.eq(places.shared:GetScale(),1)
-    ctx.ok(places.shared:GetFlattensRenderLayers() and places["display:mid"]:GetFlattensRenderLayers(),
+    ctx.ok(places.shared.rows[1]:GetFlattensRenderLayers() and places["display:mid"].rows[1]:GetFlattensRenderLayers(),
         "another addon can show through a notice")
     ctx.ok(math.abs(places["display:mid"].rows[1].fill:GetAlpha()-.4)<.001)
     ctx.ok(math.abs(places.shared.rows[1].fill:GetAlpha()-.85)<.001)
@@ -1151,7 +1175,7 @@ settled("any addon opens the one settings window",function(ctx,lib,source)
     local f=panel.frame
     ctx.ok(f:IsVisible() and text(f,"Alpha") and text(f,"Beta") and text(f,"No notices yet."))
     ctx.ok(not text(f,"Put everything in one stack"))
-    ctx.click(box(text(f,"Show in its own place")))
+    ctx.click(box(text(f,"Show in its own group")))
     ctx.advance(.1)
     ctx.eq(saved.notices.scopes.default.detached,true)
     ctx.ok(text(f,"Put everything in one stack"))
@@ -1302,10 +1326,10 @@ settled("the settings window follows profiles and addons that come back",functio
     local f=lib.notices.panel.frame
     a.SetScope("second")
     ctx.click(box(text(f,"Mute")))
-    ctx.click(box(text(f,"Show in its own place")))
+    ctx.click(box(text(f,"Show in its own group")))
     ctx.eq(saved.notices.scopes.second.detached,true);ctx.eq(saved.notices.scopes.default,nil)
     ctx.eq(saved.notices.shared.addons.A.muted,true)
-    ctx.click(box(text(f,"Show in its own place")))
+    ctx.click(box(text(f,"Show in its own group")))
     local function count(frame) local n=1; for _,c in ipairs({frame:GetChildren()}) do n=n+count(c) end; return n end
     source("B").Release()
     local n=count(f)
@@ -1451,12 +1475,12 @@ settled("samples show where the real notices go, never in an own place",function
     demo.OpenSettings()
     local f=lib.notices.panel.frame
     ctx.ok(text(f,"Demo") and text(f,"Mute"))
-    ctx.ok(not text(f,"Show in its own place") and not text(f,"Lock its place"))
+    ctx.ok(not text(f,"Show in its own group") and not text(f,"Lock its place"))
     -- A real addon keeps the choice, and the saved one counts again, also after a reset.
     assert(s.Reset())
     demo.Release()
     local real=source("Demo",{saved=saved})
-    ctx.ok(text(f,"Show in its own place"));ctx.eq(s.Get().sources.Demo.detached,true)
+    ctx.ok(text(f,"Show in its own group"));ctx.eq(s.Get().sources.Demo.detached,true)
     ctx.eq(s.Get().sources.Demo.temporary,nil)
     send(real,"real");ctx.advance(.1)
     ctx.eq(shows(lib,"own:Demo"),"real")
@@ -1621,4 +1645,149 @@ settled("settings pages hear about new addons and profiles, and get only valid v
         ctx.eq(got.displays.raid.scale,nil);ctx.eq(got.displays.raid.rows,2);ctx.eq(got.displays[3],nil)
         for id,t in pairs(got.displays) do assert(s.SetDisplay(id,t)) end
     end)
+end)
+settled("an addon in its own group can have its own look",function(ctx,lib,source)
+    UIParent:SetSize(1920,1080)
+    local saved={}
+    local a,b=source("A",{saved=saved}),source("B")
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SetLook({scale=1.2,opacity=.6,textOpacity=.7}))
+    assert(h.SetAddon("A",{detached=true,scale=1.5,textOpacity=.5,rows=2,color={.1,.2,.3}}))
+    for i=1,3 do send(a,"a"..i,nil,{image=1}) end
+    send(b,"b",nil,{image=1})
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"own:A"),"a1,a2")
+    ctx.eq(shows(lib,"shared"),"b")
+    local mine,all=lib.notices.root.places["own:A"],lib.notices.root.places.shared
+    ctx.eq(mine:GetScale(),1.5);ctx.eq(all:GetScale(),1.2)
+    local function near(got,want) ctx.ok(math.abs(got-want)<.01,got.." is not "..want) end
+    near(mine.rows[1].fill:GetAlpha(),.6) -- the shared look fills the gaps
+    near(mine.rows[1].title:GetAlpha(),.5);near(mine.rows[1].icon:GetAlpha(),.5) -- icons follow the text
+    near(all.rows[1].title:GetAlpha(),.7);near(all.rows[1].icon:GetAlpha(),.7)
+    assert(h.SetAddon("A",{iconOpacity=1}))
+    ctx.advance(.01)
+    near(mine.rows[1].icon:GetAlpha(),1);near(mine.rows[1].title:GetAlpha(),.5)
+    local got=h.Get()
+    ctx.eq(got.sources.A.scale,1.5);ctx.eq(got.sources.A.color[2],.2);ctx.eq(got.textOpacity,.7)
+    ctx.eq(select(2,h.SetAddon("A",{scale=9})),"scale")
+    -- The look belongs to one profile, and leaving the group keeps it for later.
+    assert(h.SetAddon("A",{detached=false}))
+    ctx.eq(saved.notices.scopes.default.own.scale,1.5)
+    a.SetScope("other")
+    ctx.eq(h.Get().sources.A.scale,nil)
+    a.SetScope("default")
+    assert(h.SetAddon("A",{scale=false}))
+    ctx.eq(h.Get().sources.A.scale,nil);ctx.eq(h.Get().sources.A.rows,2)
+    h.Release()
+end)
+settled("an old look moves over once and changes no other addon",function(ctx,lib,source)
+    UIParent:SetSize(1920,1080)
+    local saved={}
+    local a,b=source("A",{saved=saved}),source("B")
+    ctx.eq(select(2,a.Migrate({scale=9})),"scale")
+    ctx.eq(select(2,a.Migrate({scale=1.5,x=1})),"point")
+    assert(a.Migrate({scale=1.5,opacity=.3,textOpacity=.4}))
+    local mine=saved.notices.scopes.default
+    ctx.eq(mine.detached,true);ctx.eq(mine.own.scale,1.5);ctx.eq(mine.own.point,nil)
+    send(a,"a");send(b,"b")
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"own:A"),"a");ctx.eq(shows(lib,"shared"),"b")
+    ctx.eq(lib.notices.root.places.shared:GetScale(),1)
+    local ok,why=a.Migrate({scale=2})
+    ctx.eq(ok,false);ctx.eq(why,"migrated");ctx.eq(mine.own.scale,1.5)
+    -- A test build already moved the place over. The look still follows, and the player's group choice stays.
+    local early={notices={version=1,scopes={default={migrated=true}}}}
+    assert(source("C",{saved=early}).Migrate({scale=.8}))
+    ctx.eq(early.notices.scopes.default.own.scale,.8);ctx.eq(early.notices.scopes.default.detached,nil)
+    ctx.eq(select(2,source("D",{saved=early}).Migrate({scale=.8})),"migrated")
+end)
+settled("an addon shows the shared settings on its own page",function(ctx,lib,source)
+    UIParent:SetSize(1920,1080)
+    local saved={}
+    local a,b=source("Alpha",{saved=saved}),source("Beta")
+    ctx.eq(select(2,a.NewSettings()),"parent")
+    ctx.eq(select(2,a.NewSettings(UIParent,1)),"reflow")
+    local style,window="toast",nil
+    ctx.eq(select(2,a.SettingsTab({before=1})),"before")
+    local tab=assert(a.SettingsTab({visible=function() return style=="toast" end,
+        before={{kind="choice",title="Style",choices={{id="toast",title="Toast"},{id="warning",title="Warning"}},
+            get=function() return style end,set=function(v) style=v end}},
+        after={{description="Rows of the addon"}}}))
+    ctx.eq(tab.id,"notices");ctx.eq(tab.title,"Notices")
+    local page=assert(lib.NewTabbedPage({id="appearance",title="Appearance",tabs={tab,
+        {id="more",title="More",render=function() return 20 end}}}))
+    window=assert(lib.NewSettingsWindow({title="Alpha options",app="Alpha",native=true,pages={{id="home",title="Home",render=function() return 20 end},page}}))
+    window.Open("appearance")
+    local f=window.frame
+    for _,want in ipairs({"Style","Look and place","Show at once","Size","Stack direction","Background opacity","Text opacity","Icon opacity",
+        "Background color","All compatible addons","Alpha","Rows of the addon"}) do
+        ctx.ok(text(f,want),want.." is missing")
+    end
+    ctx.ok(not text(f,"Beta") and not text(f,"Lock its place") and not text(f,"Change settings for"))
+    ctx.click(box(text(f,"Show in its own group")))
+    ctx.advance(.1)
+    ctx.eq(saved.notices.scopes.default.detached,true)
+    ctx.ok(text(f,"Lock its place") and text(f,"Change settings for"))
+    ctx.ok(text(f,"only the notices of this addon"))
+    -- The same slider changes this addon or all of them, and the bar says which.
+    local function slide(want,value)
+        local row=text(f,want)
+        while row and not row.sliderForTest do
+            local found
+            local function find(x) if x:GetObjectType()=="Slider" then found=x end for _,c in ipairs({x:GetChildren()}) do find(c) end end
+            find(row)
+            if found then found:SetValue(value);return end
+            row=row:GetParent()
+        end
+    end
+    slide("Size",150)
+    ctx.advance(.1)
+    ctx.eq(saved.notices.scopes.default.own.scale,1.5)
+    ctx.eq(saved.notices.shared and saved.notices.shared.scale,nil)
+    ctx.click(text(f,"All compatible addons"))
+    ctx.ok(text(f,"every compatible addon") and not text(f,"Lock its place"))
+    slide("Size",80)
+    ctx.advance(.1)
+    ctx.eq(saved.notices.scopes.default.own.scale,1.5);ctx.eq(saved.notices.shared.scale,.8)
+    ctx.click(text(f,"Only this addon"))
+    ctx.ok(text(f,"Lock its place"))
+    ctx.click(text(f,"Show a sample"))
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"own:Alpha"),"Alpha")
+    ctx.eq(lib.notices.shown["own:Alpha"][1].temporary,true)
+    -- A change from another place shows here at once.
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SetAddon("Alpha",{detached=false}))
+    ctx.advance(.1)
+    ctx.ok(not text(f,"Lock its place"))
+    ctx.click(text(f,"All addons and recent notices"))
+    ctx.ok(lib.notices.panel.frame:IsVisible() and text(lib.notices.panel.frame,"Beta"))
+    lib.notices.panel.Close()
+    -- The addon hides the shared settings when they do not apply.
+    style="warning"
+    window.Refresh()
+    ctx.ok(not text(f,"Look and place") and text(f,"Style") and text(f,"Rows of the addon"))
+    style="toast"
+    window.Refresh()
+    ctx.ok(text(f,"Look and place"))
+    a.Release()
+    ctx.eq(select(2,a.NewSettings(UIParent)),"released")
+    ctx.eq(select(2,a.SettingsTab()),"released")
+    window.Refresh() -- the page stays open without an error
+    window.Close()
+    h.Release()
+end)
+settled("the commands of an addon read and change the look that shows now",function(ctx,lib,source)
+    local saved={}
+    local a=source("A",{saved=saved})
+    ctx.eq(a.Look().scale,1);ctx.eq(a.Look().rows,3);ctx.eq(a.Look(false).rows,1)
+    ctx.eq(select(2,a.SetLook()),"fields");ctx.eq(select(2,a.SetLook({scale=9})),"scale")
+    assert(a.SetLook({scale=1.2}))
+    ctx.eq(saved.notices.shared.scale,1.2)
+    assert(a.Migrate({opacity=.4}))
+    assert(a.SetLook({scale=.8}))
+    ctx.eq(saved.notices.shared.scale,1.2);ctx.eq(saved.notices.scopes.default.own.scale,.8)
+    ctx.eq(a.Look().scale,.8);ctx.eq(a.Look().opacity,.4);ctx.eq(a.Look(true).scale,1.2)
+    a.Release()
+    ctx.eq(select(2,a.Look()),"released");ctx.eq(select(2,a.SetLook({})),"released")
 end)

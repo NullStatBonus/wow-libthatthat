@@ -450,9 +450,13 @@
 ---@field title string string, required
 
 ---@class LibThatThat.NewThemes.Options
+---@field addon? string string, optional, since minor 21
 ---@field applied? (fun(style: any): any) function(style), optional
 ---@field builtin? boolean boolean, default true
 ---@field get (fun(): any) function(), required
+---@field id? string string, optional, since minor 21
+---@field look? (fun(): any) function(), optional, since minor 21
+---@field saved? table table, optional, since minor 21
 ---@field set (fun(id: any): any) function(id), required
 ---@field strings? table table, optional
 ---@field themes? table table, optional
@@ -947,9 +951,16 @@
 ---@class LibThatThat.NewThemes.Controller
 ---@field [string] any
 ---@field Field function
+---@field Join function
+---@field Joined function
+---@field Look function
+---@field Migrate function
 ---@field Refresh function
 ---@field Select function
+---@field SelectShared function
 ---@field Selected function
+---@field SetLook function
+---@field SettingsTab function
 ---@field Style function
 ---@field choices any
 
@@ -1039,12 +1050,15 @@
 ---@class LibThatThat.RegisterNotices.Controller
 ---@field [string] any
 ---@field Cancel function
+---@field Look function
 ---@field Migrate function
 ---@field OpenSettings function
 ---@field Release function
 ---@field Send function
 ---@field SetEnabled function
+---@field SetLook function
 ---@field SetScope function
+---@field SettingsTab function
 
 ---@class LibThatThat
 local LibThatThat={}
@@ -1421,7 +1435,7 @@ function LibThatThat.NewSummaryCard(parent, options) end
 ---@return any ...
 function LibThatThat.NewTabbedPage(options) end
 
----Lists the themes that one addon offers, reads its saved choice, changes every window made with Style() at once, and builds a settings field for it.
+---Lists the themes that one addon offers, reads its saved choice, changes every window made with Style() at once, and builds a settings field or tab for it.
 ---@param options LibThatThat.NewThemes.Options
 ---@return LibThatThat.NewThemes.Controller? controller
 ---@return string? reason
@@ -1508,7 +1522,7 @@ function LibThatThat.ProfileDisplayName(key, character, names) end
 ---@return any ...
 function LibThatThat.ProfileOptions(db, noDefaultProfiles) end
 
----Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with up to saved.notices.shared.rows notices in the shared stack (whole number 1 to 20, default 3; a display entry's rows overrides it or uses the shared value; fewer when the screen has no room; a detached addon still shows one). When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second "shown" event. The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). saved.notices.shared.grow (and grow in a display entry, falling back to the shared value) can be "up" or "down"; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. NoticeSettings lets an addon give a category its own display, mute it, set its maximum level, and move displays. A notice that has already appeared returns to the same display while that display exists, even if its category moved. A notice with sound plays it. Minor 21 is not published yet.
+---Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with up to saved.notices.shared.rows notices in the shared stack (whole number 1 to 20, default 3; a display entry's rows overrides it or uses the shared value; fewer when the screen has no room; an addon in its own group shows one notice until rows says more). When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second "shown" event. The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). saved.notices.shared.grow (and grow in a display entry, falling back to the shared value) can be "up" or "down"; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. NoticeSettings lets an addon give a category its own display, mute it, set its maximum level, and move displays. A notice that has already appeared returns to the same display while that display exists, even if its category moved. A notice with sound plays it. Minor 21 is not published yet.
 ---@param id any
 ---@param options? LibThatThat.RegisterNotices.Options
 ---@return LibThatThat.RegisterNotices.Controller? controller
