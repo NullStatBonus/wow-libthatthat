@@ -66,14 +66,17 @@ notices.Send({ type = "sample", title = "Sample notice", temporary = true })
 
 - `notices.Cancel(key)` cancels one keyed notice; `notices.Cancel()` cancels all notices for your addon.
 - `notices.SetScope(profileName)` cancels active notices and loads settings for the new profile scope. Call it whenever the player switches profiles.
+- `notices.CopyScope(from)` copies the notice settings of another scope to the active one (without settings there, the active scope starts new).
+- `notices.ForgetScope(scope)` removes the settings of `scope`, or the active scope when omitted.
 - `notices.SetEnabled(enabled)` turns your addon's notices on or off (turning them off cancels active notices).
 
 ## 5. Migrate old positions and looks on first login
 
 Call `notices.Migrate(old)` once per profile scope on first login and after `SetScope`. Read your **raw** saved table before defaults apply:
 
-- Pass `nil` if the player never moved, locked, or styled the old toast (so it joins the shared stack).
-- Otherwise, pass only what the player changed: `{point, x, y}` (all three or none, captured with `LTT.CapturePosition(frame, UIParent, "TOP")`), `locked` (needs no place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), and `grow` (`"up"` or `"down"`). Convert percentages first.
+- Pass `nil` only if the player never moved, locked, or changed any look value of the old toast (so it joins the shared stack).
+- When the player changed **any** look value, pass the **whole** old look: every old value, including values still at the old default (for example `opacity = 1`). Any value left out comes from the look of all notices (background `0.85`, text and icons `1`, scale `1`), so the notice would change. Pass the old place with it too, else LTT picks a free place.
+- Fields: `{point, x, y}` (all three or none, captured with `LTT.CapturePosition(frame, UIParent, "TOP")`), `locked` (needs no place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), and `grow` (`"up"` or `"down"`). Convert percentages first.
 
 An addon with an old look starts in its own group, so its look changes no other addon. When a test build already moved the place, the look still arrives once and the addon gets its own group, unless the player chose the shared stack. `Migrate` returns `false, "migrated"` when nothing is left to move, and a choice the player already made for shared notices always wins. Never delete the old saved values. A locked place cannot be moved until the player turns off **Lock its place** in the **Shared notices** window.
 
@@ -84,12 +87,16 @@ local function MigrateScope(rawProfile)
         notices.Migrate(nil)
         return
     end
+    local changed = (rawProfile.toastScale ~= nil and rawProfile.toastScale ~= 100)
+        or (rawProfile.toastAlpha ~= nil and rawProfile.toastAlpha ~= 100)
+        or (rawProfile.toastTextAlpha ~= nil and rawProfile.toastTextAlpha ~= 100)
     local old = {}
     local oldPos = rawProfile.toastPosition
-    if oldPos then
+    if oldPos or changed then
+        local pos = oldPos or {point = "TOP", x = 0, y = -180} -- addon's old default place
         local f = CreateFrame("Frame", nil, UIParent)
         f:SetSize(280, 56)
-        f:SetPoint(oldPos.point, UIParent, oldPos.point, oldPos.x, oldPos.y)
+        f:SetPoint(pos.point, UIParent, pos.point, pos.x, pos.y)
         local spot = LTT.CapturePosition(f, UIParent, "TOP")
         f:Hide()
         if spot then
@@ -101,14 +108,10 @@ local function MigrateScope(rawProfile)
     if rawProfile.toastLocked == true then
         old.locked = true
     end
-    if rawProfile.toastScale and rawProfile.toastScale ~= 100 then
-        old.scale = rawProfile.toastScale / 100
-    end
-    if rawProfile.toastAlpha and rawProfile.toastAlpha ~= 100 then
-        old.opacity = rawProfile.toastAlpha / 100
-    end
-    if rawProfile.toastTextAlpha and rawProfile.toastTextAlpha ~= 100 then
-        old.textOpacity = rawProfile.toastTextAlpha / 100
+    if changed then
+        old.scale = (rawProfile.toastScale or 100) / 100
+        old.opacity = (rawProfile.toastAlpha or 100) / 100
+        old.textOpacity = (rawProfile.toastTextAlpha or 100) / 100
     end
     if next(old) == nil then
         notices.Migrate(nil)
@@ -116,6 +119,28 @@ local function MigrateScope(rawProfile)
         notices.Migrate(old)
     end
 end
+```
+
+### Profile changes with AceDB
+
+Keep notice settings in step with AceDB profile callbacks. If you also use `NewThemes`, the theme look is in the profile table, so it follows by itself:
+
+```lua
+-- OnProfileChanged
+notices.SetScope(db:GetCurrentProfile())
+MigrateScope(rawProfile)
+themes.Refresh() -- if using NewThemes
+
+-- OnProfileCopied(db, from)
+notices.CopyScope(from)
+MigrateScope(rawProfile)
+
+-- OnProfileReset
+notices.ForgetScope()
+notices.Migrate(nil)
+
+-- OnProfileDeleted(db, name)
+notices.ForgetScope(name)
 ```
 
 ## 6. Add a button to open Shared notices

@@ -61,16 +61,34 @@ Use `themes.NewSettings(parent, reflow, {strings = L})` the same way.
 
 ## Step 5. Migrate the old toast look and place
 
-Carry over the old look of the addon's own toast, together with the old place, once for each profile, after `SetScope`:
+Carry over the old look of the addon's own toast, together with the old place, once for each profile, after `SetScope`.
+
+When the player changed **any** look value, pass the **whole** old look: every old value, including values still at the old default (for example `opacity = 1`). Any value left out comes from the look of all notices (background `0.85`, text and icons `1`, scale `1`), so the notice would change. Pass the old place with it too, else LTT picks a free place. Pass `nil` only when the player changed nothing.
 
 ```lua
-local old = {scale = 1.2, opacity = 0.7}  -- only what the player changed; nil when nothing changed
-notices.Migrate(old)
+local function MigrateNotices(raw)
+    if not raw then return notices.Migrate(nil) end
+    local changed = (raw.toastScale ~= nil and raw.toastScale ~= 100)
+        or (raw.toastAlpha ~= nil and raw.toastAlpha ~= 100)
+        or (raw.toastTextAlpha ~= nil and raw.toastTextAlpha ~= 100)
+    local old = {}
+    if raw.toastPosition or changed then
+        local pos = raw.toastPosition or {point = "TOP", x = 0, y = -180} -- addon's old default place
+        old.point, old.x, old.y = pos.point, pos.x, pos.y -- captured with CapturePosition(frame, UIParent, "TOP")
+    end
+    if raw.toastLocked == true then old.locked = true end
+    if changed then
+        old.scale = (raw.toastScale or 100) / 100
+        old.opacity = (raw.toastAlpha or 100) / 100
+        old.textOpacity = (raw.toastTextAlpha or 100) / 100
+    end
+    notices.Migrate(next(old) and old or nil)
+end
 ```
 
 Fields: `point`, `x`, `y` (all three or none), `locked` (works without a place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows`, `grow`.
 
-Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` when the player changed nothing. An addon with an old look starts in its own group, so its look changes no other addon. When a test build already moved the place, the look still arrives once and the addon gets its own group, unless the player chose the shared stack. Never delete the old saved values.
+Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` only when the player changed nothing. An addon with an old look starts in its own group, so its look changes no other addon. When a test build already moved the place, the look still arrives once and the addon gets its own group, unless the player chose the shared stack. Never delete the old saved values.
 
 ## Step 6. Remove duplicate controls
 
@@ -80,23 +98,47 @@ Remove the addon's own controls for toast size, opacity, color, and place. Keep 
 
 The update must not change what a player sees, except the new standard shape of the notice. The saved theme id stays valid: keep the same `get`, `set`, and custom themes, such as `"black"`. An addon starts with its own theme. LTT never turns on the shared theme by itself.
 
-If the addon had its own window size or opacity settings that covered its LTT windows, move them once for each profile:
+If the addon had its own window size or opacity settings that covered its LTT windows, move them once for each profile. Pass every old value that differs from LTT's own default (all `1`), including old addon defaults such as a background of `0.8`. Pass `nil` only when every old value is `1`:
 
 ```lua
-themes.Migrate({opacity = 0.8, textOpacity = 0.9, scale = 1.1})  -- only what the player changed; nil when nothing changed
+-- Pass every old value that differs from 1, including old addon defaults (e.g. background 0.8); nil when all are 1.
+themes.Migrate({opacity = 0.8, textOpacity = 0.9, iconOpacity = 0.9, scale = 1.1})
 ```
 
 It returns `false, "migrated"` when this profile moved before. Call it after each profile change too. It also takes `color` and `iconOpacity`. `textOpacity` changes only text. If the old text setting also dimmed icons, pass the same value as `iconOpacity` too, so the windows look the same. If the addon draws its own panels with those settings, read `style.look` in `applied(style)`, or keep the old settings for that panel in its own tab. Never let two settings change the same thing.
 
+### Profile changes with AceDB
+
+Keep notice settings in step with AceDB profile callbacks. The theme look is in the profile table, so it follows by itself:
+
+```lua
+-- OnProfileChanged
+notices.SetScope(db:GetCurrentProfile())
+MigrateNotices(rawProfile)
+themes.Migrate(oldThemeLook)
+themes.Refresh()
+
+-- OnProfileCopied(db, from)
+notices.CopyScope(from)
+MigrateNotices(rawProfile)
+
+-- OnProfileReset
+notices.ForgetScope()
+notices.Migrate(nil)
+
+-- OnProfileDeleted(db, name)
+notices.ForgetScope(name)
+```
+
 Slash commands, keys, and imports that changed size, opacity, or color must keep working. Point them at the new place, with the same names and the same units as before:
 
 ```lua
-local look = notices.Look()                 -- {scale, opacity, textOpacity, iconOpacity, color, rows, grow}
-local ok, why = notices.SetLook({scale = 1.2})
+local look = notices.Look()                 -- {scale, opacity, textOpacity, iconOpacity, color, rows, grow, locked}
+local ok, why = notices.SetLook({scale = 1.2, locked = true})
 themes.SetLook({opacity = 0.7})
 ```
 
-Without a second argument they use the look that shows now. Pass `true` for all compatible addons, `false` for this addon only. `false` as a value clears a field.
+Without a second argument they use the look that shows now. Pass `true` for all compatible addons, `false` for this addon only. `false` as a value clears a field. `locked` (`true` or `false`) locks the place of the addon's own group.
 
 Never delete or rename old saved values. With an older LTT, the old controls and the old values still work.
 

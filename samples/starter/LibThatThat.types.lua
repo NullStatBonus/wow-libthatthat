@@ -1050,6 +1050,8 @@
 ---@class LibThatThat.RegisterNotices.Controller
 ---@field [string] any
 ---@field Cancel function
+---@field CopyScope function
+---@field ForgetScope function
 ---@field Look function
 ---@field Migrate function
 ---@field OpenSettings function

@@ -229,3 +229,21 @@ ct.test("theme settings/a panel with its own size and opacity takes only the col
     near(ctx,own.frame:GetScale(),1);near(ctx,own.surface.fill:GetAlpha(),before)
     own.Close();win.Close()
 end)
+
+ct.test("theme settings/text opacity also counts for the title of a switch",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    clear(lib)
+    local a,win=addon(lib,"A")
+    local row=assert(lib.NewControl(win.body or win.frame,{kind="check",look="switch",title="Switch me",get=function() return true end,set=function() return true end}))
+    row.Refresh(400)
+    assert(a.SetLook({textOpacity=.5}));ctx.advance(1)
+    row.Refresh(400)
+    local title
+    local function find(f)
+        for _,r in ipairs({f:GetRegions()}) do if r:GetObjectType()=="FontString" and r:GetText()=="Switch me" then title=r end end
+        for _,c in ipairs({f:GetChildren()}) do find(c) end
+    end
+    find(row.frame)
+    near(ctx,select(4,title:GetTextColor())*(title:GetAlpha()==1 and 1 or title:GetAlpha()/select(4,title:GetTextColor())),.5)
+    win.Close()
+end)
