@@ -312,7 +312,11 @@ When a newer library wrote the settings or the game hides the saved version, `re
 - **THEN** registration returns the handle plus `"version"` or `"protected"`, `Get().readOnly` is `true`, and `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move` and `Reset` each return `nil, "version"` or `nil, "protected"`
 
 ### Requirement: Shared notices settings window
-`source.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer how many show, direction, size, background opacity (no color), Move, Back to the top center, per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 session notices. A locked place SHALL NOT move until `Lock its place` is turned off. A Move click while another move is open SHALL cancel the open move and start the new one. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
+`source.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer how many show, direction, size, background opacity (no color), Move, Back to the top center, per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 session notices. A locked place SHALL NOT move until `Lock its place` is turned off. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
+
+#### Scenario: Start another move
+- **WHEN** the player clicks Move in the window while another move is open
+- **THEN** LTT cancels the open move without saving and starts the new one
 
 #### Scenario: Open the shared notices window from any joined source
 - **WHEN** a joined source calls `source.OpenSettings()`, and a released source calls `source.OpenSettings()`
