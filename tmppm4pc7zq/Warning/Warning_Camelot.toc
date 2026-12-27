@@ -1,4 +1,0 @@
-## Interface: 16001
-embeds.xml
-Integration.lua
-Host.lua

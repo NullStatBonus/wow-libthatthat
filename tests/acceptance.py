@@ -127,7 +127,6 @@ def main():
     parser.add_argument("--together-only", action="store_true")
     args = parser.parse_args()
     os.environ["CT_TEST_LEVEL"] = args.level
-    os.environ.setdefault("CT_TEST_TIMEOUT", "1800")  # Blizzard's own UI code makes long test files slow
     addons = json.loads(Path("tests/acceptance/addons.json").read_text())
     refs = dict(item.split("=", 1) for item in args.ref)
     unknown = (set(args.only) | set(refs)) - set(addons)
