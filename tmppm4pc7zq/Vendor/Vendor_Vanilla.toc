@@ -1,0 +1,6 @@
+## Interface: 11509
+Libs/LibStub/LibStub.lua
+Libs/LibThatThat-1.0/LibThatThat-1.0.lua
+Libs/LibThatThat-1.0/Versions.lua
+Integration.lua
+Host.lua

@@ -52,8 +52,10 @@ ct.test("everything still works after a reload and in combat",function(ctx)
     ctx.advance(1)
     ctx.fire("PLAYER_REGEN_ENABLED")
     ctx.advance(1)
-    -- CheckThat 64b32c86 also reports taint for an empty addon, so taint cannot count yet.
-    ctx.assertClean({allowTaint=true})
+    -- An addon can replace a game function on purpose. A second run without that addon checks the others.
+    local replaces
+    for _,addon in ipairs(ctx.ns.addons) do replaces=replaces or addon.replaces end
+    ctx.assertClean({allowTaint=replaces})
 end)
 
 ct.test("a shared notice reaches every listener",function(ctx)

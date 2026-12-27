@@ -12,7 +12,8 @@
   },
   "DontDoThat": {
     "repo": "wow-dontdothat",
-    "open": "/ddt settings"
+    "open": "/ddt settings",
+    "replaces": "BuyMerchantItem"
   },
   "KeepThat": {
     "repo": "wow-keepthat",

@@ -98,7 +98,7 @@ def together(addons, sources, latest, stage, out):
             needs.append(need)
     host = stage / "Together"
     host.mkdir()
-    listed = "".join(f'{{name="{name}",open="{addon["open"]}"}},' for name, addon in addons.items())
+    listed = "".join(f'{{name="{name}",open="{addon["open"]}",replaces={str("replaces" in addon).lower()}}},' for name, addon in addons.items())
     (host / "Addons.lua").write_text(f"local _,ns=...\nns.addons={{{listed}}}\n")
     from packages import clients
     for flavor, interface in clients.items():
@@ -127,6 +127,7 @@ def main():
     parser.add_argument("--together-only", action="store_true")
     args = parser.parse_args()
     os.environ["CT_TEST_LEVEL"] = args.level
+    os.environ.setdefault("CT_TEST_TIMEOUT", "1800")  # Blizzard's own UI code makes long test files slow
     addons = json.loads(Path("tests/acceptance/addons.json").read_text())
     refs = dict(item.split("=", 1) for item in args.ref)
     unknown = (set(args.only) | set(refs)) - set(addons)
@@ -165,12 +166,19 @@ def main():
             for key in missing:
                 print(f"  missing or unfinished\n    {key[1]:8} {key[2]}: {key[3]}")
             bad += len(broken) + len(missing)
-        found = together(chosen, sources, latest, tmp / "together", out / "together")
-        failed = {k: t for k, t in found.items() if not t["ok"]}
-        print(f"{'FAIL' if failed or not found else 'ok  '} together: {len(found) - len(failed)} of {len(found)} pass")
-        for key, test in failed.items():
-            print(line(key, test))
-        bad += len(failed) + (not found)
+        groups = {"together": chosen}
+        if any("replaces" in addon for addon in chosen.values()):
+            groups["together-clean"] = {name: addon for name, addon in chosen.items() if "replaces" not in addon}
+        for title, group in groups.items():
+            if not group:
+                continue
+            found = together(group, sources, latest, tmp / title, out / title)
+            failed = {k: t for k, t in found.items() if not t["ok"]}
+            print(f"{'FAIL' if failed or not found else 'ok  '} {title} ({', '.join(group)}): "
+                  f"{len(found) - len(failed)} of {len(found)} pass", flush=True)
+            for key, test in failed.items():
+                print(line(key, test))
+            bad += len(failed) + (not found)
     raise SystemExit(bool(bad))
 
 if __name__ == "__main__":
