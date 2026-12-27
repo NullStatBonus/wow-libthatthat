@@ -9614,6 +9614,8 @@ end
     local function choice(source,key)
         if not newerSaved(source) then return at(at(at(at(source.saved,"notices"),"scopes"),source.scope),key) end
     end
+    -- Samples show where the real notices go, so a temporary source never has its own place.
+    local function detached(source) return not source.temporary and choice(source,"detached")==true end
     -- Players can split, mute and limit these. Any other name follows "other" unless it has its own entry.
     local categories={"combat","group","loot","money","quests","world","skills","supplies","addons","other"}
     local known={}
@@ -9647,7 +9649,7 @@ end
     -- A notice that has appeared returns to the same display, while that display exists.
     local function placeOf(e)
         if e.place=="shared" or e.place and type(displayOf(e.place))=="table" then return e.place end
-        if choice(e.source,"detached")==true then return "own:"..e.source.id end
+        if detached(e.source) then return "own:"..e.source.id end
         local id=rule(e.category,"display")
         local place=validText(id) and "display:"..id
         return place and type(displayOf(place))=="table" and place or "shared"
@@ -9693,7 +9695,7 @@ end
             local own="own:"..id
             local drawn=bus.root and bus.root.places[own]
             local live=bus.shown[own] and #bus.shown[own]>0
-            local spot=(live or choice(source,"detached")==true) and own~=place and (spotOf(choice(source,"own")) or drawn and drawn.spot)
+            local spot=(live or detached(source)) and own~=place and (spotOf(choice(source,"own")) or drawn and drawn.spot)
             if spot then taken[#taken+1]={area(own,spot)} end
         end
         -- Try the usual spots first, then right beside each taken area.
@@ -10024,11 +10026,11 @@ end
         e.done=true
         emit(e,result)
     end
-    local function cancel(e)
+    local function cancel(e,result)
         if e.done then return end
         drop(bus.waiting,e)
         for _,list in pairs(bus.shown) do drop(list,e) end
-        finish(e,"cancelled")
+        finish(e,result or "cancelled")
     end
     local function waits(e)
         if not e.waited then e.waited=true; emit(e,"waited") end
@@ -10055,7 +10057,7 @@ end
                     good=ok and not secret(answer) and answer
                 end
                 -- The callback can send newer content for the same key. Its answer is about the old one.
-                if not good and e.count==count then cancel(e) end
+                if not good and e.count==count then cancel(e,not e.seen and muted(e.source,e.category,e.origin) and "muted" or nil) end
             end
         end
     end
@@ -10378,7 +10380,8 @@ end
     function impl.Settle()
         for _,source in pairs(bus.sources) do
             for _,e in ipairs(each(source)) do
-                if muted(source,e.category,e.origin) then cancel(e)
+                -- A mute that arrives late must read the same as one that was there at the start.
+                if muted(source,e.category,e.origin) then cancel(e,not e.seen and "muted" or nil)
                 else
                     e.urgency=levelOf(source,e.requested,e.category,e.origin)
                     if blocked(e) then e.held=true end
@@ -10415,6 +10418,7 @@ end
             if not source then return nil,"addon" end
             if values.detached~=nil then
                 if newerSaved(source) then return nil,newerSaved(source) end
+                if values.detached and source.temporary then return nil,"temporary" end
                 local entry=entryOf(source)
                 if not entry then return nil,"protected" end
                 -- Another addon can have taken the automatic place that this one had before.
@@ -10469,10 +10473,10 @@ end
         all.order,all.sources,all.readOnly={unpack(categories)},{},newerSaved(h)~=nil
         for id,source in pairs(bus.sources) do
             local mine={title=source.title,icon=source.icon,scope=source.scope,
-                defaultCategory=source.category or "other",readOnly=newerSaved(source)~=nil}
+                defaultCategory=source.category or "other",temporary=source.temporary or nil,readOnly=newerSaved(source)~=nil}
             for _,field in ipairs(settingFields.addon) do
                 local v=ofAddon(id,field[1])
-                if field[1]=="detached" then v=choice(source,"detached") end
+                if field[1]=="detached" then v=choice(source,"detached"); if source.temporary then v=nil end end
                 if v~=nil and field[2](v) then mine[field[1]]=v end
             end
             all.sources[id]=mine
@@ -10488,7 +10492,7 @@ end
         local all=at(bus.settings,"categories")
         for _,t in pairs(type(all)=="table" and all or {}) do if type(t)=="table" then t.display=nil end end
         for _,source in pairs(bus.sources) do
-            if choice(source,"detached")~=nil then entryOf(source).detached=nil end
+            if not source.temporary and choice(source,"detached")~=nil then entryOf(source).detached=nil end
         end
         changed(h)
         share()
@@ -10545,7 +10549,7 @@ end
         put(p,place,source and choice(source,"own") or id and displayOf(place) or not source and bus.settings or nil)
         local move={handle=h,place=place}
         function move.Valid()
-            if source then return source.live and not newerSaved(source) and choice(source,"detached")==true and choice(source,"locked")~=true end
+            if source then return source.live and not newerSaved(source) and detached(source) and choice(source,"locked")~=true end
             return place=="shared" or type(displayOf(place))=="table"
         end
         function move.Draw()
@@ -10670,13 +10674,15 @@ end
                 return {title=title,kind="check",scope=scope,disabled=disabled,get=function() return mine()[key]==true end,
                     set=function(on) return choose(key,on) end}
             end
+            local own=check("Show in its own place","detached",locked)
+            function own.visible() return not (now() or source).temporary end
             local levels={}
             for i=5,1,-1 do levels[#levels+1]={id=order[i],title=levelNames[order[i]]} end
             for _,item in ipairs({{heading=title},
                 {title="Highest level",kind="choice",scope=scope,choices=levels,disabled=gone,
                     get=function() return mine().maximum or "emergency" end,
                     set=function(v) return choose("maximum",v~="emergency" and v or nil) end},
-                check("Mute","muted",gone),check("Show in its own place","detached",locked),
+                check("Mute","muted",gone),own,
                 {title="Lock its place",kind="check",scope=scope,disabled=locked,get=fixed,set=function(on)
                     local entry=now() and not newerSaved(now()) and entryOf(now())
                     if not entry then return false end

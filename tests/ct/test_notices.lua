@@ -1041,7 +1041,7 @@ settled("newer settings from another addon count at once",function(ctx,lib,sourc
         source("B",{saved=shared(9e9,{categories={loot={muted=true}}})})
         ctx.eq(lib.notices.move,nil)
         ctx.advance(.1)
-        ctx.eq(take(),"cancelled one, cancelled two")
+        ctx.eq(take(),"cancelled one, muted two") -- two never showed
     end)
 end)
 settled("fewer rows send the least important notices back to wait",function(ctx,lib,source,take)
@@ -1404,6 +1404,64 @@ settled("a temporary notice says so in every record",function(ctx,lib,source)
     ctx.ok(has("early shown demo two true"));ctx.ok(has("early expired demo two true"))
     hear("late");ctx.advance(.1)
     ctx.ok(has("late shown sample true"));ctx.ok(has("late shown real again nil"))
+end)
+
+settled("a mute that arrives late reads as muted, unless the notice already showed",function(ctx,lib,source,take)
+    local a=source("A")
+    send(a,"seen",nil,{category="loot"});ctx.advance(.1)
+    ctx.eq(take(),"shown seen")
+    send(a,"early",nil,{category="loot"});send(a,"kept")
+    source("B",{saved=shared(9e9,{categories={loot={muted=true}}})}) -- the saved mute joins before the next update
+    ctx.advance(.1)
+    ctx.eq(take(),"cancelled seen, muted early, shown kept")
+    -- The same when the player mutes one addon, or the addon that a notice came from.
+    combat=true
+    handle(ctx,lib,function(s)
+        send(a,"held","low");send(a,"sent","low",{origin={id="B",title="B"}});ctx.advance(.1);take()
+        assert(s.SetAddon("B",{muted=true}));ctx.advance(.1)
+        ctx.eq(take(),"muted sent")
+        assert(s.SetAddon("A",{muted=true}));ctx.advance(.1)
+        combat=false
+        local heard=take()
+        ctx.ok(heard:find("muted held",1,true));ctx.ok(heard:find("cancelled kept",1,true))
+    end)
+end)
+settled("a mute found by the check after combat also reads as muted",function(ctx,lib,source,take)
+    local a=source("A",{valid=function() return true end})
+    combat=true
+    send(a,"held","low");ctx.advance(.1);take()
+    lib.notices.settings={addons={A={muted=true}}}
+    combat=false
+    lib.notices.impl.Wake()
+    ctx.advance(.1)
+    ctx.eq(take(),"muted held")
+end)
+settled("samples show where the real notices go, never in an own place",function(ctx,lib,source)
+    UIParent:SetSize(1920,1080)
+    local saved={notices={version=1,scopes={default={detached=true}}}}
+    local demo=source("Demo",{temporary=true,saved=saved})
+    local s=assert(lib.NoticeSettings("S",{saved={}}))
+    ctx.eq(s.Get().sources.Demo.temporary,true);ctx.eq(s.Get().sources.Demo.detached,nil)
+    ctx.eq(select(2,s.SetAddon("Demo",{detached=true})),"temporary")
+    assert(s.SetAddon("Demo",s.Get().sources.Demo))
+    assert(s.SetDisplay("loot",{}));assert(s.SetCategory("loot",{display="loot"}))
+    send(demo,"plain");send(demo,"coins",nil,{category="loot"})
+    ctx.advance(.1)
+    ctx.eq(shows(lib,"shared"),"plain");ctx.eq(shows(lib,"display:loot"),"coins");ctx.eq(shows(lib,"own:Demo"),"")
+    demo.OpenSettings()
+    local f=lib.notices.panel.frame
+    ctx.ok(text(f,"Demo") and text(f,"Mute"))
+    ctx.ok(not text(f,"Show in its own place") and not text(f,"Lock its place"))
+    -- A real addon keeps the choice, and the saved one counts again, also after a reset.
+    assert(s.Reset())
+    demo.Release()
+    local real=source("Demo",{saved=saved})
+    ctx.ok(text(f,"Show in its own place"));ctx.eq(s.Get().sources.Demo.detached,true)
+    ctx.eq(s.Get().sources.Demo.temporary,nil)
+    send(real,"real");ctx.advance(.1)
+    ctx.eq(shows(lib,"own:Demo"),"real")
+    lib.notices.panel.Close()
+    s.Release()
 end)
 
 settled("mutes and maximums from a newer library still count",function(ctx,lib,source,take)

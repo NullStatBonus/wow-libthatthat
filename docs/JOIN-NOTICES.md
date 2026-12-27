@@ -56,7 +56,7 @@ end
 
 `Send` returns `true, "muted"` when a notice is muted. That is not a failure, so do not show your own toast instead; only `"disabled"` and `"full"` return `false`.
 
-For demos, samples, and tests, set `temporary = true` on `Send` (or on `RegisterNotices` options for a whole source). The notice still shows and plays its sound, and addons that keep a history leave it out. For sensitive notices that listeners must not save, repeat, or send anywhere, set `private = true` on `Send` (or on `RegisterNotices`); it still shows and plays its sound, and LTT leaves it out of **Recent notices** (LTT cannot enforce this on other addons).
+For demos, samples, and tests, set `temporary = true` on `Send` (or on `RegisterNotices` options for a whole source). The notice still shows and plays its sound, and addons that keep a history leave it out. A temporary source never has its own place. Its notices use their category display or the shared stack. For sensitive notices that listeners must not save, repeat, or send anywhere, set `private = true` on `Send` (or on `RegisterNotices`); it still shows and plays its sound, and LTT leaves it out of **Recent notices** (LTT cannot enforce this on other addons).
 
 ```lua
 notices.Send({ type = "sample", title = "Sample notice", temporary = true })

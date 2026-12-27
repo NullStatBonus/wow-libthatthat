@@ -180,7 +180,7 @@ When a place is full, only a new `emergency` SHALL replace one shown notice, at 
 - **THEN** it waits for a free place instead of replacing a shown notice
 
 ### Requirement: Combat waiting and post-combat recheck
-In combat, `low` and `very_low` notices SHALL wait without losing time. Shown ones SHALL step aside and return in normal order, with source fairness and no sound or second `shown` event. After combat, LTT SHALL recheck source, scope, enabled, mute, maximum and `valid`. A protected `valid` answer SHALL count as no. Failed ones SHALL cancel unless `valid` sent newer content for that key.
+In combat, `low` and `very_low` notices SHALL wait without losing time. Shown ones SHALL step aside and return in normal order, with source fairness and no sound or second `shown` event. After combat, LTT SHALL recheck source, scope, enabled, mute, maximum and `valid`. A protected `valid` answer SHALL count as no. Failed ones SHALL end (`"muted"` if muted and never shown, else `"cancelled"`) unless `valid` sent newer content for that key.
 
 #### Scenario: Hold low notices in combat and recheck after combat
 - **WHEN** a `low` notice arrives in combat and the source's `valid(record)` returns `false` when combat ends
@@ -285,22 +285,22 @@ The player SHALL be able to detach, move via a simple draggable preview, reset a
 
 #### Scenario: Open a settings handle and read current settings
 - **WHEN** a caller calls `lib.NoticeSettings(id, {saved = saved, changed = changed})` and calls `Get()`
-- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `OpenSettings` and `Release`, and `Get()` returns one flat copy with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen, `displays`, `categories`, `order`, `sources` (with `readOnly` meaning only `detached` cannot change) and `readOnly`
+- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `OpenSettings` and `Release`, and `Get()` returns one flat copy with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen, `displays`, `categories`, `order`, `sources` (with `readOnly` meaning only `detached` cannot change, and `temporary` set to `true` with `detached = nil` for temporary sources) and `readOnly`
 
 #### Scenario: Omit invalid saved display and category values from Get
 - **WHEN** `saved.notices.shared` contains display or category values that a setter would refuse and a caller calls `Get()`
 - **THEN** `Get()` leaves out those invalid display and category values
 
 ### Requirement: Updating settings through the handle
-`SetLook`, `SetDisplay`, `SetCategory` and `SetAddon` SHALL update only given fields (`false` clears or turns off `muted`/`detached`; `nil` keeps fields; `nil` `fields` removes/clears) and keep unknown fields. Partial `point`/`x`/`y` in `SetLook`/`SetDisplay` SHALL keep saved ones and fill missing ones from the default or a free place. `SetAddon` SHALL not move the addon. Muting SHALL cancel active notices (`"cancelled"`). `changed()` SHALL run once next update.
+`SetLook`, `SetDisplay`, `SetCategory` and `SetAddon` SHALL update only given fields (`false` clears or turns off; `nil` keeps; `nil` `fields` clears) and keep unknown fields. Partial `point`/`x`/`y` SHALL keep saved ones and fill missing ones from default or a free place. `SetAddon` SHALL not move the addon. Muting SHALL end active notices (`"muted"` if never shown, `"cancelled"` if shown; `"waited"` can come before `"muted"`). `changed()` SHALL run once next update.
 
 #### Scenario: Update displays, categories and addon choices through NoticeSettings
 - **WHEN** a caller passes partial field tables or a copy from `Get()` to `SetLook`, `SetDisplay`, `SetCategory`, or `SetAddon`, or passes `false` for a field, or passes `nil` to `SetDisplay(id)` / `SetCategory(id)`
 - **THEN** LTT changes only given fields (`false` clears to default or turns off `muted`/`detached`; `nil` fields stay unchanged; `nil` `fields` removes/clears the entry), partial `point`/`x`/`y` keeps saved ones and fills missing ones from the default (shared stack) or a free place (display), keeps unknown saved fields, leaves the addon's saved place untouched, stores addon `category`/`muted`/`maximum` account-wide in `shared.addons[id]`, and invokes `changed()` once on the next update
 
-#### Scenario: Cancel active notices when muting through NoticeSettings
-- **WHEN** a caller mutes a registered addon or category while its notices are shown or waiting
-- **THEN** LTT removes those shown and waiting notices and emits `"cancelled"` events for them
+#### Scenario: End active notices when a mute takes effect
+- **WHEN** a player mutes an addon or category, or saved settings join late from another addon, while notices are shown or waiting
+- **THEN** LTT removes those notices, emits `"muted"` if a notice never showed (a `"waited"` event can come before `"muted"`), and emits `"cancelled"` if it already showed
 
 #### Scenario: Notify changed when addons register, change scope or release
 - **WHEN** an addon registers with `RegisterNotices`, changes scope with `SetScope`, or is released with `Release()`
@@ -332,7 +332,7 @@ When a newer library wrote `saved.notices` or the game hides its version, `readO
 - **THEN** passing only `category`, `muted`, or `maximum` succeeds, while passing `detached` returns `nil, "version"` or `nil, "protected"` and changes nothing
 
 ### Requirement: Shared notices settings window
-`source.OpenSettings()` and `settings.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer shared look controls (no color), per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 non-private session notices. A locked place SHALL NOT move until unlocked. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
+`source.OpenSettings()` and `settings.OpenSettings()` SHALL open one `Shared notices` window (`NewForm`), returning `true` or `nil, "released"`. It SHALL offer shared look controls (no color), per-addon highest level, mute, own place (omitted for temporary sources), `Lock its place` and Move, and the last 10 non-private session notices. A locked place SHALL NOT move until unlocked. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
 
 #### Scenario: Start another move
 - **WHEN** the player clicks Move in the window while another move is open
@@ -475,6 +475,17 @@ Standard notices SHALL pass all mouse clicks through and SHALL NOT block, cover 
 #### Scenario: Reject a repeat that changes the temporary flag
 - **WHEN** a source sends an active keyed notice and sends a repeat with the same `key` and a different `temporary` value
 - **THEN** `source.Send` returns `nil, "temporary"` and leaves the active notice unchanged
+
+### Requirement: Temporary sources have no own place
+A source registered with `temporary = true` SHALL never have its own place. Its notices SHALL use their category display or the shared stack. `SetAddon(id, {detached = true})` SHALL return `nil, "temporary"`. LTT SHALL ignore a saved detached choice without deleting it, and apply it again if the addon registers without `temporary`. `Get().sources[id].temporary` SHALL be `true` (`nil` otherwise) with `detached = nil`. The `Shared notices` window SHALL hide its own-place checkbox.
+
+#### Scenario: Keep a temporary source out of its own place
+- **WHEN** an addon registers with `temporary = true`, even with a saved detached choice, and a caller calls `Get()`, `SetAddon(id, {detached = true})`, and `OpenSettings()`
+- **THEN** its notices use their category display or the shared stack, `Get().sources[id].temporary` is `true` with `detached = nil`, `SetAddon` returns `nil, "temporary"`, and `Shared notices` shows Mute and Highest level without the `Show in its own place` checkbox
+
+#### Scenario: Restore a saved detached choice when no longer temporary
+- **WHEN** an addon with a saved detached choice registers with `temporary = true`, releases, and registers again without `temporary`
+- **THEN** the saved detached choice was not deleted and counts again, and `Get().sources[id].temporary` is `nil`
 
 ### Requirement: Private notices
 `RegisterNotices` and `Send` SHALL accept optional boolean `private` (returning `nil, "private"` for non-booleans or flag-changing repeats). Private notices and sources (which `Send` cannot undo) SHALL show and play sound as usual, set `private = true` on every record (`nil` otherwise), and be omitted from Recent notices. Listeners MUST NOT save, repeat or forward them (LTT cannot enforce this on other addons).
