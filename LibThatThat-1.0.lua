@@ -2912,12 +2912,18 @@ end
 
 -- Native top-level compositing keeps each window's paint together. Separate
 -- the input levels too, including drawers and their nested controls.
+-- The client can protect what a frame of another addon answers. Use `other` then.
+local function readable(value,other)
+    if issecretvalue and issecretvalue(value) then return other end
+    return value
+end
 local function windowOwner(hit)
-    while hit and hit~=UIParent and not hit:IsForbidden() do
+    hit=readable(hit)
+    while hit and hit~=UIParent and not readable(hit:IsForbidden(),true) do
         for _,w in ipairs(windows) do
             if w==hit then return w end
         end
-        hit=hit:GetParent()
+        hit=readable(hit:GetParent())
     end
 end
 
@@ -2929,23 +2935,26 @@ local function forgetWindow(f)
 end
 
 -- Find what other addons show on one layer: the level of each frame and the highest level inside it.
+-- A frame with a protected visibility counts as visible. One with a protected layer or level is left out.
 local function visibleChildren(f,ours)
     local found={}
     for _,child in ipairs({f:GetChildren()}) do
-        if not ours[child] and not (child.IsForbidden and child:IsForbidden()) and child:IsVisible() then found[#found+1]=child end
+        child=readable(child)
+        if child and not ours[child] and not (child.IsForbidden and readable(child:IsForbidden(),true))
+            and readable(child:IsVisible(),true) then found[#found+1]=child end
     end
     return found
 end
 local function topLevel(f,layer,ours)
-    local level=f:GetFrameLevel()
+    local level=readable(f:GetFrameLevel(),0)
     for _,child in ipairs(visibleChildren(f,ours)) do
-        if child:GetFrameStrata()==layer then level=math.max(level,topLevel(child,layer,ours)) end
+        if readable(child:GetFrameStrata())==layer then level=math.max(level,topLevel(child,layer,ours)) end
     end
     return level
 end
 local function findOthers(f,layer,ours,others)
     for _,child in ipairs(visibleChildren(f,ours)) do
-        if child:GetFrameStrata()==layer then others[#others+1]={child:GetFrameLevel(),topLevel(child,layer,ours)}
+        if readable(child:GetFrameStrata())==layer then others[#others+1]={readable(child:GetFrameLevel(),0),topLevel(child,layer,ours)}
         else findOthers(child,layer,ours,others) end
     end
 end

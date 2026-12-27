@@ -84,3 +84,39 @@ ct.test("stacking/ A question or a nested frame from another addon does not lowe
     ctx.eq(ask:GetFrameStrata(),"FULLSCREEN_DIALOG")
     ctx.eq(b:GetFrameLevel(),before,"a question moved another window")
 end)
+
+ct.test("stacking/ A window opens when the client protects what another addon's frame answers",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local hidden={}
+    local function open(title)
+        local w=assert(lib.NewWindow({title=title,width=500,height=300,render=function() return 40 end}))
+        w.Open()
+        return w.frame
+    end
+    local a=open("A")
+    local other=foreign(200,"DIALOG")
+    local saved=issecretvalue
+    issecretvalue=function(v) return v==hidden or v==777 end
+    for _,name in ipairs({"IsVisible","IsForbidden","GetFrameStrata","GetFrameLevel"}) do
+        local f=foreign(300,"DIALOG")
+        if name~="GetFrameLevel" then CreateFrame("Frame",nil,f) end -- the simulator adds its parent's level
+        local inner=CreateFrame("Frame",nil,other)
+        -- The simulator does arithmetic with levels, so the protected level is a number.
+        f[name]=function() return name=="GetFrameLevel" and 777 or hidden end
+        inner[name]=f[name]
+    end
+    local ok,b=pcall(open,"B")
+    local foci=GetMouseFoci
+    local part={IsForbidden=function() return false end,GetParent=function() return hidden end}
+    local clicked=true
+    for _,hit in ipairs({hidden,part}) do
+        GetMouseFoci=function() return {hit} end
+        clicked=pcall(ctx.fire,"GLOBAL_MOUSE_DOWN","LeftButton") and clicked
+    end
+    GetMouseFoci=foci
+    issecretvalue=saved
+    ctx.ok(ok,tostring(b))
+    ctx.ok(clicked,"a click on a protected frame failed")
+    ctx.ok(b:GetFrameLevel()>a:GetFrameLevel() and b:GetFrameLevel()>300,"the new window is not on top")
+    ctx.ok(b:GetFrameLevel()<777,"a protected level moved the window")
+end)
