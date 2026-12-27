@@ -9532,10 +9532,10 @@ end
             and (v.file==nil or validText(v.file)) and validText(v.channel)
     end
     local sourceFields={{"title",validText,true},{"saved",function(v) return type(v)=="table" end,true},
-        {"icon",word},{"category",validText},{"scope",validText},{"valid",callable},{"notify",callable},{"temporary",flag}}
+        {"icon",word},{"category",validText},{"scope",validText},{"valid",callable},{"notify",callable},{"temporary",flag},{"private",flag}}
     local noticeFields={{"type",validText,true},{"title",validText,true},{"key",word},
         {"detail",function(v) return type(v)=="string" end},{"image",word},{"urgency",function(v) return rank[v] end},
-        {"duration",function(v) return finite(v) and v>0 end},{"sound",playable},{"category",validText},{"temporary",flag},
+        {"duration",function(v) return finite(v) and v>0 end},{"sound",playable},{"category",validText},{"temporary",flag},{"private",flag},
         {"origin",function(v) return validText(v.id) and validText(v.title) end}}
     -- What a player can choose. Settings that fail these tests count as missing.
     local points={TOPLEFT=true,TOP=true,TOPRIGHT=true,LEFT=true,CENTER=true,RIGHT=true,BOTTOMLEFT=true,BOTTOM=true,BOTTOMRIGHT=true}
@@ -9550,12 +9550,15 @@ end
     }
     local function fieldsOf(...)
         local list={}
-        for i,name in ipairs({...}) do list[i]={name,good[name]} end
+        -- The last value lets false clear the field.
+        for i,name in ipairs({...}) do list[i]={name,good[name],false,true} end
         return list
     end
     local settingFields={look=fieldsOf("point","x","y","rows","grow","scale","opacity","color"),
         display=fieldsOf("title","point","x","y","rows","grow","scale","opacity","color"),
         category=fieldsOf("display","muted","maximum"),addon=fieldsOf("category","muted","maximum","detached")}
+    -- These follow the addon in every profile. Its own place belongs to one profile.
+    local ruleFields=fieldsOf("category","muted","maximum")
     -- Return a copy of the known fields, or nil and the first bad one.
     local function read(o,fields)
         local copy={}
@@ -9565,7 +9568,9 @@ end
             local name,valid,needed=field[1],field[2],field[3]
             local v=o[name]
             if secret(v) then return nil,"protected" end
-            if name=="sound" and v~=nil then
+            local clears=v==false and field[4]
+            if clears then
+            elseif name=="sound" and v~=nil then
                 if type(v)~="table" then return nil,name end
                 v={id=v.id,file=v.file,channel=v.channel}
                 if secret(v.id) or secret(v.file) or secret(v.channel) then return nil,"protected" end
@@ -9579,7 +9584,7 @@ end
                 v={v[1],v[2],v[3]}
                 for i=1,3 do if secret(v[i]) then return nil,"protected" end end
             end
-            if v==nil and needed or v~=nil and not valid(v) then return nil,name end
+            if v==nil and needed or v~=nil and not clears and not valid(v) then return nil,name end
             copy[name]=v
         end
         return copy
@@ -9591,6 +9596,12 @@ end
         local v=t[key]
         if not secret(v) then return v end
         return nil
+    end
+    -- Return nothing for a table that the game hides, so nothing replaces it.
+    local function child(t,key)
+        if not t or secret(t[key]) then return nil end
+        if type(t[key])~="table" then t[key]={} end
+        return t[key]
     end
     -- An addon can load another profile at any time, so read the version each time.
     -- Return why LTT must not write here, or nil.
@@ -9607,20 +9618,25 @@ end
     local categories={"combat","group","loot","money","quests","world","skills","supplies","addons","other"}
     local known={}
     for _,name in ipairs(categories) do known[name]=true end
+    local function ofAddon(id,key) return at(at(at(bus.settings,"addons"),id),key) end
     local function categoryOf(source,sent)
-        local own=choice(source,"category")
+        local own=ofAddon(source.id,"category")
         return validText(own) and own or sent or source.category or "other"
     end
     local function rule(category,key)
         local all=at(bus.settings,"categories")
-        local mine=at(all,category)
-        if type(mine)~="table" and not known[category] then mine=at(all,"other") end
-        return at(mine,key)
+        local v=at(at(all,category),key)
+        if v~=nil and good[key](v) or known[category] then return v end
+        return at(at(all,"other"),key)
     end
-    local function muted(source,category) return choice(source,"muted")==true or rule(category,"muted")==true end
-    -- A maximum lowers a notice. It never raises or hides one. The lower of the two counts.
-    local function levelOf(source,requested,category)
-        local most=math.min(rank[choice(source,"maximum")] or 5,rank[rule(category,"maximum")] or 5)
+    -- An addon that sends for another one obeys what the player chose for both.
+    local function muted(source,category,origin)
+        return ofAddon(source.id,"muted")==true or origin~=nil and ofAddon(origin.id,"muted")==true or rule(category,"muted")==true
+    end
+    -- A maximum lowers a notice. It never raises or hides one. The lowest one counts.
+    local function levelOf(source,requested,category,origin)
+        local most=math.min(rank[ofAddon(source.id,"maximum")] or 5,rank[rule(category,"maximum")] or 5,
+            origin and rank[ofAddon(origin.id,"maximum")] or 5)
         return order[math.min(most,rank[requested])]
     end
     local function displayOf(place)
@@ -9741,14 +9757,46 @@ end
         for _,h in pairs(bus.handles) do h.stale=true end
         impl.Settle()
     end
+    -- Mutes and maximums have their own stamp, so they win or lose apart from the look and the displays.
+    local function rulesOf(t)
+        local own=at(t,"rules")
+        if own==nil then return t end
+        return own
+    end
+    local function stampOf(t) return {changed=t.changed,revision=t.revision,writer=t.writer} end
+    local function takeRules(from)
+        local stamp=rulesOf(from)
+        if not newer(stamp,rulesOf(bus.settings)) then return false end
+        bus.settings=bus.settings or {}
+        for _,kind in ipairs({"addons","categories"}) do
+            local all,theirs=child(bus.settings,kind),at(from,kind)
+            for _,t in pairs(all) do if type(t)=="table" then t.muted,t.maximum=nil,nil end end
+            for id,t in pairs(type(theirs)=="table" and theirs or {}) do
+                local quiet,most=at(t,"muted"),at(t,"maximum")
+                if not flag(quiet) then quiet=nil end
+                if not good.maximum(most) then most=nil end
+                if validText(id) and (quiet~=nil or most) then
+                    local entry=child(all,id)
+                    entry.muted,entry.maximum=quiet,most
+                end
+            end
+        end
+        bus.settings.rules=stampOf(stamp)
+        return true
+    end
     local function join(source)
-        local mine=at(source.saved,"notices")
-        if newerSaved(source) then return end
-        local shared=at(mine,"shared")
-        if newer(shared,bus.settings) then
-            bus.settings=clone(shared)
-            share(source)
-        elseif not bus.settings or newer(bus.settings,type(shared)=="table" and shared or nil) then store(source) end
+        local why=newerSaved(source)
+        if why=="protected" then return end
+        local shared=at(at(source.saved,"notices"),"shared")
+        shared=type(shared)=="table" and clone(shared) or nil
+        -- LTT does not use or change settings from a newer version, but the mutes and maximums in them count.
+        local before,news=bus.settings,false
+        if not why and newer(shared,before) then
+            bus.settings,news=clone(shared),true
+            takeRules(before)
+        else news=takeRules(shared) end
+        if news then share(source) end
+        if bus.settings and (newer(bus.settings,shared) or newer(rulesOf(bus.settings),rulesOf(shared))) then store(source) end
     end
     local function blocked(e) return rank[e.urgency]<=2 and InCombatLockdown() end
     local function drop(list,e)
@@ -9936,7 +9984,7 @@ end
         return {id=e.id,source=e.source.id,sourceTitle=e.source.title,type=e.type,key=e.key,title=e.title,
             detail=e.detail,image=e.image,urgency=e.urgency,requested=e.requested,at=e.at,count=e.count,result=result,
             category=e.category,origin=e.origin and e.origin.id,originTitle=e.origin and e.origin.title,
-            temporary=e.temporary}
+            temporary=e.temporary,private=e.private}
     end
     local function emit(e,result)
         bus.dirty=true
@@ -9948,10 +9996,12 @@ end
         if #bus.events>100 then table.remove(bus.events,1) end
         impl.Wake()
     end
+    -- An error in an addon's callback reaches the player's error display and stops nothing else.
+    local function call(f,...) return xpcall(f,geterrorhandler(),...) end
     local function tell(to,r)
         local copy={}
         for k,v in pairs(r) do copy[k]=v end
-        pcall(to.notify,r.result,copy)
+        call(to.notify,r.result,copy)
     end
     -- One event at a time, to everyone. Events that a listener causes go out on the next update.
     local function deliver()
@@ -9999,9 +10049,9 @@ end
             -- An earlier callback can finish this notice, or send newer content for it.
             if e.held and not e.done then
                 e.held=nil
-                local count,good=e.count,not muted(e.source,e.category)
+                local count,good=e.count,not muted(e.source,e.category,e.origin)
                 if good and e.source.valid then
-                    local ok,answer=pcall(e.source.valid,record(e))
+                    local ok,answer=call(e.source.valid,record(e))
                     good=ok and not secret(answer) and answer
                 end
                 -- The callback can send newer content for the same key. Its answer is about the old one.
@@ -10088,8 +10138,13 @@ end
             end
         end
     end
+    -- The list of addons or a profile changed, so open settings pages must draw again.
+    local function refreshPages()
+        for _,h in pairs(bus.handles) do h.stale=true end
+        impl.Wake()
+    end
     local function refreshPanel()
-        if bus.panel and bus.panel.frame:IsShown() then pcall(bus.panel.Refresh) end
+        if bus.panel and bus.panel.frame:IsShown() then call(bus.panel.Refresh) end
     end
     -- Combat holds the low levels, even if it ends before the next update.
     function impl.Event(event)
@@ -10125,7 +10180,7 @@ end
                 end
             end
         end
-        for _,e in ipairs(bus.waiting) do e.urgency=levelOf(e.source,e.requested,e.category) end
+        for _,e in ipairs(bus.waiting) do e.urgency=levelOf(e.source,e.requested,e.category,e.origin) end
         recheck()
         -- Fewer places than before: the least important and newest notices wait again.
         for place,list in pairs(bus.shown) do
@@ -10160,9 +10215,26 @@ end
         if not busy then bus.frame:SetScript("OnUpdate",nil) end
         if #bus.pending>0 then refreshPanel() end
         deliver()
-        for _,h in ipairs(stale) do if h.live and h.changed then pcall(h.changed) end end
+        for _,h in ipairs(stale) do if h.live and h.changed then call(h.changed) end end
     end
 
+    -- A full source makes room for a more important notice. The least important waiting one goes first.
+    -- Only an emergency can end a shown one.
+    local function makeRoom(source,urgency,mine)
+        local least
+        local function look(list)
+            for _,e in ipairs(list) do
+                if e.source==source and rank[e.urgency]<rank[urgency] and (not least or rank[e.urgency]<=rank[least.urgency]) then least=e end
+            end
+        end
+        look(bus.waiting)
+        if not least and urgency=="emergency" then look(mine) end
+        if not least then return false end
+        drop(bus.waiting,least)
+        for _,list in pairs(bus.shown) do drop(list,least) end
+        finish(least,least.seen and "expired" or "skipped")
+        return true
+    end
     function impl.Send(source,notice)
         if not source.live then return nil,"released" end
         local o,why=read(notice,noticeFields)
@@ -10171,28 +10243,31 @@ end
         local requested=o.urgency or "normal"
         local category=categoryOf(source,o.category)
         -- A demo or test. It shows as usual, but an addon that keeps a history leaves it out.
-        local temporary=source.temporary or o.temporary or nil
-        local e={source=source,type=o.type,key=o.key,category=category,temporary=temporary,at=time(),count=1}
-        local muted=muted(source,category)
+        -- A private notice also shows as usual, but no addon may save or repeat it.
+        local temporary,private=source.temporary or o.temporary or nil,source.private or o.private or nil
+        local e={source=source,type=o.type,key=o.key,category=category,temporary=temporary,private=private,at=time(),count=1}
+        local muted=muted(source,category,o.origin)
         local mine=each(source)
         for _,old in ipairs(mine) do
             if not muted and o.key~=nil and old.key==o.key then
                 if old.type~=o.type then return nil,"type" end
                 if old.temporary~=temporary then return nil,"temporary" end
+                if old.private~=private then return nil,"private" end
                 old.count,e=old.count+1,old
             end
         end
         -- A repeat keeps the category it started with, so it stays in its display.
-        local urgency=levelOf(source,requested,e.category)
+        local urgency=levelOf(source,requested,e.category,o.origin)
         e.title,e.detail,e.image,e.sound,e.origin=o.title,o.detail,o.image,o.sound,o.origin
         e.requested,e.urgency=requested,urgency
         -- A repeat keeps the combat hold unless it raises the level.
         e.held=blocked(e) or e.held and rank[urgency]<=2 or nil
         if e.id then emit(e,"updated"); return true end
-        if not muted and #mine>=20 then return false,"full" end
+        if not muted and #mine>=20 and not makeRoom(source,urgency,mine) then return false,"full" end
         bus.nextNotice=bus.nextNotice+1
         e.id=bus.nextNotice
-        if muted then finish(e,"muted"); return false,"muted" end
+        -- This is not a failure. An addon that shows its own message after a failure must stay quiet here.
+        if muted then finish(e,"muted"); return true,"muted" end
         e.arrival=turn()
         e.left=math.min(o.duration or times[urgency],15)+fade
         bus.waiting[#bus.waiting+1]=e
@@ -10204,12 +10279,6 @@ end
         if secret(key) then return nil,"protected" end
         for _,e in ipairs(each(source)) do if key==nil or e.key==key then cancel(e) end end
         return true
-    end
-    -- Return nothing for a table that the game hides, so nothing replaces it.
-    local function child(t,key)
-        if not t or secret(t[key]) then return nil end
-        if type(t[key])~="table" then t[key]={} end
-        return t[key]
     end
     local function entryOf(source)
         local notices=child(source.saved,"notices")
@@ -10232,6 +10301,7 @@ end
             forget(source)
             if bus.move and bus.move.place=="own:"..source.id then bus.move.Finish(false) end
             refreshPanel()
+            refreshPages()
         end
         return true
     end
@@ -10274,6 +10344,7 @@ end
         forget(source)
         if bus.move and not bus.move.Valid() then bus.move.Finish(false) end
         refreshPanel()
+        refreshPages()
         return true
     end
     function impl.ReleaseListener(listener)
@@ -10282,24 +10353,34 @@ end
         return true
     end
 
-    -- Settings handles. Each change replaces the known fields of one entry and keeps the unknown ones.
+    -- Settings handles. A change touches only the fields it has. False clears a field.
     local function assign(entry,values,fields)
-        for _,field in ipairs(fields) do entry[field[1]]=values[field[1]] end
+        for _,field in ipairs(fields) do
+            local v=values[field[1]]
+            if v==false and field[2]~=flag then entry[field[1]]=nil elseif v~=nil then entry[field[1]]=v end
+        end
     end
     -- A player change gets a new stamp, so it wins in every addon's copy.
-    local function changed(h)
+    local function changed(h,rules)
         local s=bus.settings
-        s.changed=math.max(time(),finite(at(s,"changed")) and s.changed or 0)
-        s.revision=(finite(at(s,"revision")) and s.revision or 0)+1
+        -- Settings without a rules stamp use one stamp for both. Keep it when the rules do not change.
+        if not stamped(at(s,"rules")) then s.rules=s.rules==nil and stamped(s) and stampOf(s) or {changed=0,revision=0,writer=h.id} end
+        s.changed=math.max(time(),finite(at(s,"changed")) and s.changed or 0,s.rules.changed)
+        s.revision=math.max(finite(at(s,"revision")) and s.revision or 0,s.rules.revision)+1
         s.writer=h.id
+        if rules then s.rules=stampOf(s) end
+    end
+    -- One coordinate alone gets the others from the usual place.
+    local function complete(entry,spot)
+        for _,key in ipairs({"point","x","y"}) do if not good[key](entry[key]) then entry[key]=spot[key] end end
     end
     -- New settings also count for the notices that show or wait now.
     function impl.Settle()
         for _,source in pairs(bus.sources) do
             for _,e in ipairs(each(source)) do
-                if muted(source,e.category) then cancel(e)
+                if muted(source,e.category,e.origin) then cancel(e)
                 else
-                    e.urgency=levelOf(source,e.requested,e.category)
+                    e.urgency=levelOf(source,e.requested,e.category,e.origin)
                     if blocked(e) then e.held=true end
                 end
             end
@@ -10332,26 +10413,35 @@ end
         if kind=="addon" then
             local source=bus.sources[id]
             if not source then return nil,"addon" end
-            if newerSaved(source) then return nil,newerSaved(source) end
-            local entry=entryOf(source)
-            if not entry then return nil,"protected" end
-            -- Another addon can have taken the automatic place that this one had before.
-            if values.detached and entry.detached~=true then forget(source) end
-            assign(entry,values,fields)
+            if values.detached~=nil then
+                if newerSaved(source) then return nil,newerSaved(source) end
+                local entry=entryOf(source)
+                if not entry then return nil,"protected" end
+                -- Another addon can have taken the automatic place that this one had before.
+                if values.detached and entry.detached~=true then forget(source) end
+                entry.detached=values.detached
+            end
+            if values.category~=nil or values.muted~=nil or values.maximum~=nil then
+                bus.settings=bus.settings or {}
+                assign(child(child(bus.settings,"addons"),id),values,ruleFields)
+                changed(h,values.muted~=nil or values.maximum~=nil)
+            end
         else
             bus.settings=bus.settings or {}
-            if kind=="look" then assign(bus.settings,values,fields)
+            if kind=="look" then
+                assign(bus.settings,values,fields)
+                if values.point~=nil or values.x~=nil or values.y~=nil then complete(bus.settings,home()) end
             else
                 local all=child(bus.settings,kind=="display" and "displays" or "categories")
                 if not values then all[id]=nil
                 else
                     assign(child(all,id),values,fields)
                     if kind=="display" and not spotOf(all[id]) then
-                        for k,v in pairs(free("display:"..id)) do all[id][k]=v end
+                        complete(all[id],free("display:"..id))
                     end
                 end
             end
-            changed(h)
+            changed(h,kind=="category" and (not values or values.muted~=nil or values.maximum~=nil))
         end
         share()
         return true
@@ -10364,13 +10454,25 @@ end
         local spot=spotOf(all) or home()
         all.point,all.x,all.y=spot.point,spot.x,spot.y
         all.rows,all.scale,all.opacity=all.rows or 3,all.scale or 1,all.opacity or .85
-        for _,key in ipairs({"displays","categories"}) do if type(all[key])~="table" then all[key]={} end end
+        -- Leave out saved values that a setter would refuse.
+        for key,fields in pairs({displays=settingFields.display,categories=settingFields.category}) do
+            if type(all[key])~="table" then all[key]={} end
+            for id,t in pairs(all[key]) do
+                if not validText(id) or type(t)~="table" then all[key][id]=nil
+                else for _,field in ipairs(fields) do
+                    local v=t[field[1]]
+                    if v~=nil and not field[2](v) then t[field[1]]=nil end
+                end end
+            end
+        end
+        all.addons,all.rules=nil,nil -- each source below has its own part
         all.order,all.sources,all.readOnly={unpack(categories)},{},newerSaved(h)~=nil
         for id,source in pairs(bus.sources) do
             local mine={title=source.title,icon=source.icon,scope=source.scope,
                 defaultCategory=source.category or "other",readOnly=newerSaved(source)~=nil}
             for _,field in ipairs(settingFields.addon) do
-                local v=choice(source,field[1])
+                local v=ofAddon(id,field[1])
+                if field[1]=="detached" then v=choice(source,"detached") end
                 if v~=nil and field[2](v) then mine[field[1]]=v end
             end
             all.sources[id]=mine
@@ -10510,7 +10612,7 @@ end
             for i=#bus.events,1,-1 do
                 local r=bus.events[i]
                 local how=r.result=="muted" and " (muted)" or r.result=="skipped" and " (not shown)" or r.result=="shown" and ""
-                if how and #lines<10 then lines[#lines+1]=r.sourceTitle..": "..r.title..how end
+                if how and not r.private and #lines<10 then lines[#lines+1]=r.sourceTitle..": "..r.title..how end
             end
             text:SetWidth(width)
             text:SetText(#lines>0 and table.concat(lines,"\n") or "No notices yet.")
@@ -10521,9 +10623,7 @@ end
     local function panelItems(h,sources)
         local function get(key) return impl.GetSettings(h)[key] end
         local function set(key,value)
-            local all=impl.GetSettings(h)
-            all[key]=value
-            return impl.Change(h,"look",nil,all)
+            return impl.Change(h,"look",nil,{[key]=value or false})
         end
         local function percent(title,key,low,high)
             return {title=title,kind="range",min=low,max=high,step=5,unit="%",exact=true,
@@ -10545,9 +10645,7 @@ end
             percent("Size","scale",50,200),percent("Background","opacity",0,100),
             {actions={{title="Move",disabled=fighting,run=function() start() end},
                 {title="Back to the top center",run=function()
-                    local all,spot=impl.GetSettings(h),home()
-                    all.point,all.x,all.y=spot.point,spot.x,spot.y
-                    impl.Change(h,"look",nil,all)
+                    impl.Change(h,"look",nil,home())
                 end}}},
             {actions={{title="Put everything in one stack",run=function() impl.Reset(h) end}},visible=function()
                 local all=impl.GetSettings(h)
@@ -10562,26 +10660,23 @@ end
             local function now() return bus.sources[id] end
             local function scope() return now() and now().scope end
             local function mine() return impl.GetSettings(h).sources[id] or {} end
-            local function choose(key,value)
-                local all=mine()
-                all[key]=value
-                return impl.Change(h,"addon",id,all)
-            end
+            local function choose(key,value) return impl.Change(h,"addon",id,{[key]=value or false}) end
+            local function gone() return not now() and "LTT cannot change the settings of this addon now." or nil end
             local function locked()
                 return (not now() or newerSaved(now())) and "LTT cannot change the settings of this addon now." or nil
             end
             local function fixed() return choice(now() or source,"locked")==true end
-            local function check(title,key)
-                return {title=title,kind="check",scope=scope,disabled=locked,get=function() return mine()[key]==true end,
-                    set=function(on) return choose(key,on or nil) end}
+            local function check(title,key,disabled)
+                return {title=title,kind="check",scope=scope,disabled=disabled,get=function() return mine()[key]==true end,
+                    set=function(on) return choose(key,on) end}
             end
             local levels={}
             for i=5,1,-1 do levels[#levels+1]={id=order[i],title=levelNames[order[i]]} end
             for _,item in ipairs({{heading=title},
-                {title="Highest level",kind="choice",scope=scope,choices=levels,disabled=locked,
+                {title="Highest level",kind="choice",scope=scope,choices=levels,disabled=gone,
                     get=function() return mine().maximum or "emergency" end,
                     set=function(v) return choose("maximum",v~="emergency" and v or nil) end},
-                check("Mute","muted"),check("Show in its own place","detached"),
+                check("Mute","muted",gone),check("Show in its own place","detached",locked),
                 {title="Lock its place",kind="check",scope=scope,disabled=locked,get=fixed,set=function(on)
                     local entry=now() and not newerSaved(now()) and entryOf(now())
                     if not entry then return false end
@@ -10649,6 +10744,7 @@ end
         function v.SetAddon(source,fields) return bus.impl.Change(h,"addon",source,fields) end
         function v.Move(display) return bus.impl.Move(h,display) end
         function v.Reset() return bus.impl.Reset(h) end
+        function v.OpenSettings() return bus.impl.OpenSettings(h) end
         function v.Release() return bus.impl.ReleaseSettings(h) end
         return v,newerSaved(h)
     end
@@ -10665,6 +10761,7 @@ end
         join(source)
         bus.sources[id]=source
         refreshPanel()
+        refreshPages()
         local v={}
         function v.Send(notice) return bus.impl.Send(source,notice) end
         function v.Cancel(key) return bus.impl.Cancel(source,key) end

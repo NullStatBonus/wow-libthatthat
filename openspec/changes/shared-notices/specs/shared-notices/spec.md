@@ -22,11 +22,15 @@
 - **THEN** the valid send returns `true`, the protected value returns `nil, "protected"`, and the missing title returns `nil, "title"`
 
 ### Requirement: Dropping notices on rules or full queues
-`source.Send` SHALL return `false, reason` when a rule or a full queue drops the notice. This includes a disabled source (`"disabled"`), a muted source or category (`"muted"`), and a source that already holds 20 notices across shown and waiting (`"full"`).
+`source.Send` SHALL return `false, "disabled"` when disabled and `true, "muted"` when muted (not a failure). A source SHALL hold up to 20 active notices; a more important notice SHALL replace the least important waiting one (`"skipped"`, or `"expired"` if already shown), and only an `emergency` MAY end a shown one; otherwise `Send` SHALL return `false, "full"`.
 
-#### Scenario: Drop a notice when disabled, muted or full
-- **WHEN** a source is disabled, is muted by addon or category choice, or already holds 20 shown and waiting notices and calls `source.Send`
-- **THEN** `source.Send` returns `false, "disabled"`, `false, "muted"`, or `false, "full"` and queues no notice
+#### Scenario: Drop a notice when disabled or muted
+- **WHEN** a source is disabled or muted (by addon, `origin` addon, or category choice) and calls `source.Send`
+- **THEN** a disabled source returns `false, "disabled"`, a muted source returns `true, "muted"` (so callers do not show a fallback message), and neither queues a notice
+
+#### Scenario: Make room or drop when a source holds 20 active notices
+- **WHEN** a source already holds 20 active notices and sends another notice
+- **THEN** a more important notice drops the least important waiting one (reporting `"skipped"`, or `"expired"` if it already showed), only an `emergency` can also end a shown one when no lower waiting notice exists, and otherwise `source.Send` returns `false, "full"`
 
 ### Requirement: Cancelling notices
 `source.Cancel(key)` SHALL cancel one matching notice and free its key. `source.Cancel()` SHALL cancel all notices of that registration.
@@ -69,18 +73,22 @@ Default reading time SHALL depend on urgency: `very_low` 2 seconds, `low` 2.5, `
 - **THEN** its remaining time does not change
 
 ### Requirement: Per-source mute
-The player SHALL be able to mute each source independently from its maximum level, stored in `scopes[scope].muted`. While a source is muted, LTT SHALL show nothing, play no sound, record a `"muted"` session event and return `false, "muted"` from `source.Send`.
+The player SHALL be able to mute each source independently from its maximum level, stored account-wide in `shared.addons[id].muted` for every scope. While muted, LTT SHALL show nothing, play no sound, record a `"muted"` session event and return `true, "muted"` from `source.Send`.
 
 #### Scenario: Mute a source
-- **WHEN** the player mutes a source in the active scope and the addon calls `source.Send`
-- **THEN** nothing shows, no sound plays, LTT records a `"muted"` event with `requested` preserved, and `source.Send` returns `false, "muted"`
+- **WHEN** the player mutes a source (stored in `shared.addons[id].muted`) and the addon calls `source.Send` in any scope
+- **THEN** nothing shows, no sound plays, LTT records a `"muted"` event with `requested` preserved, and `source.Send` returns `true, "muted"`
 
 ### Requirement: Original sender
-`source.Send` SHALL accept an optional `origin = {id, title}` table. The notice record SHALL store `origin` and `originTitle`, while `source` SHALL stay the addon that called `Send`. `origin` `id` and `title` SHALL receive the same protected-value check as `sound` fields and return `nil, "protected"` when protected.
+`source.Send` SHALL accept an optional `origin = {id, title}` table, storing `origin` and `originTitle` while keeping `source` as the caller, and returning `nil, "protected"` on protected fields. The notice SHALL also obey the player's mute and maximum for `origin.id`, with the lowest maximum winning.
 
 #### Scenario: Record original sender separately from caller
-- **WHEN** an addon calls `source.Send` with `origin = {id = "Helper", title = "Helper Addon"}`
+- **WHEN** an addon calls `source.Send` with `origin = {id = "Helper", title = "Helper Addon"}` (using the `id` that addon uses with `RegisterNotices`)
 - **THEN** the notice record stores `origin = "Helper"` and `originTitle = "Helper Addon"` while `source` stays the addon that called `Send`
+
+#### Scenario: Obey origin addon mute and lowest maximum
+- **WHEN** an addon sends a `high` notice with `origin = {id = "Helper", title = "Helper"}` while `"Helper"` is muted or has maximum `low`
+- **THEN** muting `"Helper"` mutes the notice (`true, "muted"`), and `"Helper"`'s maximum lowers it to the lowest maximum across source, `origin`, and category
 
 #### Scenario: Reject a protected origin field
 - **WHEN** an addon calls `source.Send` with a protected `origin.id` or `origin.title`
@@ -94,29 +102,29 @@ LTT SHALL define standard categories in order: `combat`, `group`, `loot`, `money
 - **THEN** they appear in order: `combat`, `group`, `loot`, `money`, `quests`, `world`, `skills`, `supplies`, `addons`, then `other`
 
 ### Requirement: Notice category precedence
-A notice's category SHALL come from the player's choice for the addon (`saved.notices.scopes[scope].category`), then `Send`, then `RegisterNotices`, then `other`.
+A notice's category SHALL come from the player's choice for the addon (`saved.notices.shared.addons[id].category`), then `Send`, then `RegisterNotices`, then `other`.
 
 #### Scenario: Resolve category by precedence
 - **WHEN** an addon registers with category `"world"`, sends a notice with category `"loot"`, and the player sets the addon's category to `"quests"`
 - **THEN** the notice uses `"quests"`; without the player choice it uses `"loot"`; without `Send.category` it uses `"world"`; without any category it uses `"other"`
 
 ### Requirement: Unknown and protected notice categories
-An unknown category SHALL stay in the record as sent, SHALL NOT reject the notice, and SHALL follow its own saved entry or `other` when it has none. A protected `category` value SHALL return `nil, "protected"`.
+An unknown category SHALL stay in the record as sent, SHALL NOT reject the notice, and SHALL follow `other` for each choice (`display`, `muted`, `maximum`) it does not have itself. A protected `category` value SHALL return `nil, "protected"`.
 
 #### Scenario: Keep an unknown category in the record
-- **WHEN** a source sends a notice with category `"custom_events"` that has no saved entry in `shared.categories`
-- **THEN** LTT accepts the notice, stores `"custom_events"` in the record, and applies the `"other"` category settings
+- **WHEN** a source sends a notice with category `"custom_events"` that has no saved entry (or only some of `display`, `muted`, `maximum`) in `shared.categories`
+- **THEN** LTT accepts the notice, stores `"custom_events"` in the record, and applies `"other"` for each choice `"custom_events"` does not have itself
 
 #### Scenario: Reject a protected category value
 - **WHEN** a source sends a notice with a protected `category` value
 - **THEN** `source.Send` returns `nil, "protected"` and queues no notice
 
 ### Requirement: Category mute and maximum
-`shared.categories[category]` SHALL store `{display, muted, maximum}`. Mute by either the addon choice (`scopes[scope].muted`) or the category SHALL mute the notice. When both the addon and the category set a maximum level, the lower maximum SHALL win. Category mute and maximum SHALL still apply when the addon is detached.
+`shared.categories[category]` SHALL store `{display, muted, maximum}`. Mute by the addon (`shared.addons[id].muted`), the `origin` addon, or the category SHALL mute the notice. When multiple maximums apply, the lowest SHALL win. Category mute and maximum SHALL still apply when detached.
 
 #### Scenario: Mute a notice through its category
 - **WHEN** a category is muted and an unmuted or detached addon sends a notice in that category
-- **THEN** nothing shows, no sound plays, LTT records a `"muted"` event, and `source.Send` returns `false, "muted"`
+- **THEN** nothing shows, no sound plays, LTT records a `"muted"` event, and `source.Send` returns `true, "muted"`
 
 #### Scenario: Apply the lower maximum between addon and category
 - **WHEN** a detached addon has maximum `high`, its category has maximum `low`, and the addon sends a `high` notice
@@ -273,22 +281,30 @@ The player SHALL be able to detach, move via a simple draggable preview, reset a
 - **THEN** LTT cancels the move and leaves the saved position unchanged
 
 ### Requirement: Settings handle creation and reading
-`lib.NoticeSettings(id, {saved, changed?})` SHALL return a handle (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `Release`) or `nil` with `"protected"`, `"id"`, `"saved"`, `"changed"` or `"registered"`. `NoticeSettings("LibThatThat", ...)` SHALL return `nil, "registered"`. `Get()` SHALL return defaults for `point`, `x`, `y`, `rows`, `scale` and `opacity`, optional `grow` and `color`, `displays`, `categories`, `order`, `sources` and `readOnly`.
+`lib.NoticeSettings(id, {saved, changed?})` SHALL return a handle (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `OpenSettings`, `Release`) or `nil` with `"protected"`, `"id"`, `"saved"`, `"changed"` or `"registered"`. `"LibThatThat"` SHALL return `nil, "registered"`. `Get()` SHALL return defaults (`point`, `x`, `y`, `rows`, `scale`, `opacity`), optional `grow`/`color`, `displays`, `categories`, `order`, `sources` and `readOnly`.
 
 #### Scenario: Open a settings handle and read current settings
 - **WHEN** a caller calls `lib.NoticeSettings(id, {saved = saved, changed = changed})` and calls `Get()`
-- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset` and `Release`, and `Get()` returns one flat copy with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen, `displays`, `categories`, `order`, `sources` and `readOnly`
+- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `OpenSettings` and `Release`, and `Get()` returns one flat copy with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen, `displays`, `categories`, `order`, `sources` (with `readOnly` meaning only `detached` cannot change) and `readOnly`
+
+#### Scenario: Omit invalid saved display and category values from Get
+- **WHEN** `saved.notices.shared` contains display or category values that a setter would refuse and a caller calls `Get()`
+- **THEN** `Get()` leaves out those invalid display and category values
 
 ### Requirement: Updating settings through the handle
-`SetLook`, `SetDisplay`, `SetCategory` and `SetAddon` SHALL replace known fields, keep unknown saved fields, and reject invalid IDs, non-table `fields` or bad field values. `SetAddon` SHALL update only `category`, `muted`, `maximum` and `detached` on a registered source without changing its place. Muting SHALL cancel shown and waiting notices (`"cancelled"`). `changed()` SHALL run once on the next update after any settings change, including another addon's copy.
+`SetLook`, `SetDisplay`, `SetCategory` and `SetAddon` SHALL update only given fields (`false` clears or turns off `muted`/`detached`; `nil` keeps fields; `nil` `fields` removes/clears) and keep unknown fields. Partial `point`/`x`/`y` in `SetLook`/`SetDisplay` SHALL keep saved ones and fill missing ones from the default or a free place. `SetAddon` SHALL not move the addon. Muting SHALL cancel active notices (`"cancelled"`). `changed()` SHALL run once next update.
 
 #### Scenario: Update displays, categories and addon choices through NoticeSettings
-- **WHEN** a caller reads `Get()`, adds a display with `SetDisplay`, assigns a category with `SetCategory`, and updates an addon with `SetAddon`
-- **THEN** LTT saves the whole entries while keeping unknown saved fields, leaves the addon's saved place untouched, and invokes `changed()` once on the next update
+- **WHEN** a caller passes partial field tables or a copy from `Get()` to `SetLook`, `SetDisplay`, `SetCategory`, or `SetAddon`, or passes `false` for a field, or passes `nil` to `SetDisplay(id)` / `SetCategory(id)`
+- **THEN** LTT changes only given fields (`false` clears to default or turns off `muted`/`detached`; `nil` fields stay unchanged; `nil` `fields` removes/clears the entry), partial `point`/`x`/`y` keeps saved ones and fills missing ones from the default (shared stack) or a free place (display), keeps unknown saved fields, leaves the addon's saved place untouched, stores addon `category`/`muted`/`maximum` account-wide in `shared.addons[id]`, and invokes `changed()` once on the next update
 
 #### Scenario: Cancel active notices when muting through NoticeSettings
 - **WHEN** a caller mutes a registered addon or category while its notices are shown or waiting
 - **THEN** LTT removes those shown and waiting notices and emits `"cancelled"` events for them
+
+#### Scenario: Notify changed when addons register, change scope or release
+- **WHEN** an addon registers with `RegisterNotices`, changes scope with `SetScope`, or is released with `Release()`
+- **THEN** LTT calls `changed()` on open `NoticeSettings` handles on the next update
 
 ### Requirement: Settings handle move previews and release
 `Move(displayId or nil)` SHALL show one draggable sample notice with Done and Cancel buttons, returning `true` or `nil` with `"released"`, `"version"`, `"protected"`, `"display"`, `"combat"` or `"busy"`. Done SHALL save the place from the nearer of `"TOP"` or `"BOTTOM"`. Combat, removing the display, `Release()` or a newer library copy SHALL cancel the move without saving.
@@ -305,22 +321,26 @@ The player SHALL be able to detach, move via a simple draggable preview, reset a
 - **THEN** LTT removes displays, clears category display choices, rejoins registered detached addons, and keeps mutes, maximums, the shared look and each addon's own place
 
 ### Requirement: Settings handle read-only version guard
-When a newer library wrote the settings or the game hides the saved version, `readOnly` SHALL be `true`, `RegisterNotices` and `NoticeSettings` SHALL return the handle plus `"version"` or `"protected"`, and every change (`SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`) SHALL return `nil, "version"` or `nil, "protected"`.
+When a newer library wrote `saved.notices` or the game hides its version, `readOnly` SHALL be `true`, registration SHALL return the handle plus `"version"` or `"protected"`, and writes on that handle SHALL fail with that reason. For `"version"`, `muted` and `maximum` in `shared.addons` and `shared.categories` SHALL compare via `shared.rules` and copy to writable copies when newer. `sources[id].readOnly` SHALL block only `detached`.
 
 #### Scenario: Enforce read-only mode on a newer schema or protected version
 - **WHEN** `saved.notices` was written by a newer library or its version is hidden by the game and a caller opens `RegisterNotices` or `NoticeSettings`
-- **THEN** registration returns the handle plus `"version"` or `"protected"`, `Get().readOnly` is `true`, and `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move` and `Reset` each return `nil, "version"` or `nil, "protected"`
+- **THEN** registration returns the handle plus `"version"` or `"protected"`, `Get().readOnly` is `true`, writes on that handle (`SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`) return `nil, "version"` or `nil, "protected"`, and for `"version"` LTT writes nothing and ignores other settings while still comparing `muted` and `maximum` in `shared.addons` and `shared.categories` via `shared.rules` and copying them to every writable copy when newer
+
+#### Scenario: Update account-wide fields on a read-only source
+- **WHEN** a writable settings handle calls `SetAddon` for a source with `sources[id].readOnly == true`
+- **THEN** passing only `category`, `muted`, or `maximum` succeeds, while passing `detached` returns `nil, "version"` or `nil, "protected"` and changes nothing
 
 ### Requirement: Shared notices settings window
-`source.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer how many show, direction, size, background opacity (no color), Move, Back to the top center, per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 session notices. A locked place SHALL NOT move until `Lock its place` is turned off. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
+`source.OpenSettings()` and `settings.OpenSettings()` SHALL open one shared `Shared notices` window (`NewForm`) and return `true`, or `nil, "released"` if released. It SHALL offer shared look controls (no color), per-addon highest level, mute, own place, `Lock its place` and Move, and the last 10 non-private session notices. A locked place SHALL NOT move until unlocked. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
 
 #### Scenario: Start another move
 - **WHEN** the player clicks Move in the window while another move is open
 - **THEN** LTT cancels the open move without saving and starts the new one
 
-#### Scenario: Open the shared notices window from any joined source
-- **WHEN** a joined source calls `source.OpenSettings()`, and a released source calls `source.OpenSettings()`
-- **THEN** the live source opens the one `Shared notices` window and returns `true`, the released source returns `nil, "released"`, and the window shows shared look controls (without color), registered addon controls and the last 10 session notices
+#### Scenario: Open the shared notices window from a source or settings handle
+- **WHEN** a joined source or a `NoticeSettings` handle (including an addon that sends no notices) calls `OpenSettings()`, and a released handle calls `OpenSettings()`
+- **THEN** the live handle opens the one `Shared notices` window and returns `true`, the released handle returns `nil, "released"`, and the window shows shared look controls (without color), registered addon controls and the last 10 non-private session notices
 
 ### Requirement: Return to one display
 Without MissedThat, the `Shared notices` window SHALL show no category choices, and saved displays SHALL keep working. When separate displays exist or a writable addon is in its own place, the window SHALL show a `Put everything in one stack` button that puts all notices back in one stack while keeping mutes, maximums, the shared look and remembered addon places.
@@ -330,7 +350,7 @@ Without MissedThat, the `Shared notices` window SHALL show no category choices, 
 - **THEN** LTT puts all notices back in one display and keeps mutes, maximums and the shared look
 
 ### Requirement: Winning shared settings copy
-A copy without a stamp SHALL never win, and joining the bus SHALL NOT create a stamp; only a player change SHALL create a stamp. Among stamped copies, LTT SHALL pick the winning `shared` copy by highest `changed`, then highest `revision`, then highest `writer`. It SHALL compare copies on every registration, including late ones, and deep-copy the whole winning `shared` table with its stamp to every registered source without merging.
+Unstamped copies SHALL never win; only player changes stamp. Among stamped copies, highest `changed`, `revision`, then `writer` SHALL win on every registration, deep-copying the winning `shared` without merging. Mutes and maximums SHALL use their own `shared.rules` stamp (falling back to the main stamp when absent) and win or lose apart from the rest, syncing to every writable copy.
 
 #### Scenario: Sync shared settings across addons and late logins
 - **WHEN** Addon A has a newer `shared` stamp than Addon B and Addon B registers before or after Addon A
@@ -345,18 +365,18 @@ A copy without a stamp SHALL never win, and joining the bus SHALL NOT create a s
 - **THEN** the newer stamp wins, LTT replaces Addon B's whole `shared` table without merging, and the removed display does not return
 
 ### Requirement: Writing player setting changes
-A player change SHALL create a new stamp with `changed` never going down, `revision` one more than the winning revision, and `writer` set to the handle ID. LTT SHALL write the change to all registered sources and handles at once and SHALL save the player's chosen position rather than the screen-fitted position.
+A player change SHALL create a new stamp (`changed` never going down, `revision` one more than winning, `writer` = handle ID), write to all registered sources and handles at once, and save the chosen position rather than the screen-fitted one. `SetCategory` and `SetAddon` (`category`, `muted`, `maximum`) SHALL stamp `shared.rules` too; `SetLook`, `SetDisplay`, `Move` and `Reset` SHALL leave `shared.rules` alone.
 
 #### Scenario: Stamp and broadcast a player setting change
 - **WHEN** the player moves the shared stack while two sources are registered
 - **THEN** LTT creates a new stamp with rising `revision` and `changed` not below the winning value, saves the chosen position, and writes it to both sources
 
 ### Requirement: Saved table boundaries and schema safety
-Each joined addon SHALL pass an account-wide `saved` table, and LTT SHALL write only under `saved.notices` (`version` staying `1`, `shared` including `rows`, `grow`, `displays` and `categories`, and `scopes` including `category`). LTT SHALL keep unknown fields, stop writing to a source's table after `Release`, and never overwrite a newer `version` (using defaults for the session and writing nothing instead).
+Each joined addon SHALL pass an account-wide `saved` table; LTT SHALL write only under `saved.notices` (`version` `1`, `shared` with `rows`, `grow`, `rules`, `displays`, `categories`, `addons`, and `scopes` with `own`, `detached`, `locked`, `migrated`). LTT SHALL keep unknown fields, stop writing after `Release`, and never overwrite a newer `version` (comparing its `muted`/`maximum` via `shared.rules` and copying them to writable copies when newer).
 
 #### Scenario: Preserve a newer schema version
 - **WHEN** an addon registers with `saved.notices.version` higher than the loaded LTT supports
-- **THEN** LTT returns the handle with reason `"version"`, uses defaults for the session and writes nothing to `saved.notices`
+- **THEN** LTT returns the handle with reason `"version"`, writes nothing to `saved.notices`, ignores its other settings, and compares `muted` and `maximum` in its `shared.addons` and `shared.categories` with `shared.rules`, copying them to every writable copy when newer
 
 ### Requirement: First login position migration
 `source.Migrate(old)` SHALL move an addon's old notice place into shared settings once per scope. `old` SHALL be `nil` (not moved or locked) or `{point, x, y, locked?}` in screen units from `CapturePosition(frame, UIParent, "TOP")`. A player choice already made SHALL win. It SHALL return `true`, `false, "migrated"` when done, or `nil` with `"released"`, `"version"`, `"protected"`, `"place"` or the first bad field (`point`, `x`, `y`, `locked`).
@@ -388,11 +408,11 @@ LTT SHALL keep the last 100 session events (`shown`, `updated`, `waited`, `skipp
 - **THEN** that event goes out in the same update, in order
 
 ### Requirement: Session history listener
-`lib.ObserveNotices(id, callback)` SHALL register a listener and return a handle with `Release()`. It SHALL return `nil, "callback"` if `callback` is not a function. A new listener SHALL hear stored events oldest first, up to the last delivered event. A listener that joins during delivery SHALL hear the rest of that batch with everyone else. Newer events SHALL arrive on the next update. Each listener SHALL receive a copy of the record.
+`lib.ObserveNotices(id, callback)` SHALL register a listener and return `{Release()}` (or `nil, "callback"` if not a function). Stored events up to the last delivered event SHALL replay oldest first during `ObserveNotices` before it returns; a listener joining mid-batch SHALL hear the rest. Newer events SHALL arrive on the next update. Listener call order is unspecified, and each listener SHALL receive a record copy.
 
 #### Scenario: Deliver buffered and live events to a late listener
 - **WHEN** notices emit events before a listener calls `lib.ObserveNotices` and more events occur afterward
-- **THEN** the listener receives delivered stored events oldest first, then newer events with everyone else on the next update, and mutating a received record does not affect other listeners or the bus
+- **THEN** delivered stored events replay oldest first during `lib.ObserveNotices` before it returns, newer events arrive with everyone else on the next update in unspecified listener order, and mutating a received record copy does not affect other listeners or the bus (listeners accept unknown event names and record fields and do not save `temporary` or `private` records)
 
 #### Scenario: Join during event delivery
 - **WHEN** a listener registers while a batch of events is being delivered one at a time
@@ -421,11 +441,11 @@ Every handle, frame script and timer SHALL dispatch through the bus's current im
 - **THEN** the upgraded handle runs the newer code before release, and calls on the released handle return `nil, "released"` without touching the new registration
 
 ### Requirement: Error isolation
-An error thrown by a source's `valid` callback, a source's `notify` callback or a history listener SHALL NOT stop other sources, other listeners or the bus scheduler.
+An error thrown by `notify`, `valid`, `changed` or an `ObserveNotices` callback SHALL be reported through `geterrorhandler()` and SHALL NOT stop other callbacks, sources, listeners or the bus scheduler. A failing `valid` callback SHALL count as no.
 
-#### Scenario: Isolate a failing callback
-- **WHEN** one history listener throws an error during event delivery
-- **THEN** remaining listeners still receive the event and notices continue to update normally
+#### Scenario: Isolate and report a failing callback
+- **WHEN** a `notify`, `valid`, `changed`, or `ObserveNotices` callback throws an error
+- **THEN** the error goes to `geterrorhandler()`, remaining callbacks and the bus keep running, and a failing `valid` callback cancels the held notice as if it returned no
 
 ### Requirement: Existing toast APIs unchanged
 Existing `NewToastStack` and `NewToastQueue` calls, behavior and appearance SHALL remain unchanged. The shared notice bus SHALL use a separate fixed-size renderer so addons that have not joined keep their current notices.
@@ -455,3 +475,18 @@ Standard notices SHALL pass all mouse clicks through and SHALL NOT block, cover 
 #### Scenario: Reject a repeat that changes the temporary flag
 - **WHEN** a source sends an active keyed notice and sends a repeat with the same `key` and a different `temporary` value
 - **THEN** `source.Send` returns `nil, "temporary"` and leaves the active notice unchanged
+
+### Requirement: Private notices
+`RegisterNotices` and `Send` SHALL accept optional boolean `private` (returning `nil, "private"` for non-booleans or flag-changing repeats). Private notices and sources (which `Send` cannot undo) SHALL show and play sound as usual, set `private = true` on every record (`nil` otherwise), and be omitted from Recent notices. Listeners MUST NOT save, repeat or forward them (LTT cannot enforce this on other addons).
+
+#### Scenario: Send one private notice
+- **WHEN** a normal source calls `source.Send` with `private = true`
+- **THEN** the notice shows and plays its sound as usual, every record has `private = true` (non-private notices have `private = nil`), and LTT leaves it out of Recent notices in the `Shared notices` window
+
+#### Scenario: Mark a whole source as private
+- **WHEN** an addon registers with `private = true` and calls `source.Send` with `private = false`
+- **THEN** the notice stays private and every record has `private = true`
+
+#### Scenario: Reject a repeat that changes the private flag
+- **WHEN** a source sends an active keyed notice and sends a repeat with the same `key` and a different `private` value
+- **THEN** `source.Send` returns `nil, "private"` and leaves the active notice unchanged

@@ -13,6 +13,7 @@
 - [x] 2.6 Run focused tests on simulated Classic Era and WoW Forever and run `make test-compat`.
 - [x] 2.7 Implement the `category` field on `RegisterNotices` and `Send`, category precedence (player choice, `Send`, `RegisterNotices`, `other`), unknown category handling, category mute and lower-maximum rules, optional `origin = {id, title}` recording (`origin`, `originTitle` and protected-value check), keyed repeats staying in their starting display, and per-display scheduling (`"display:<display id>"`) with at most one sound per update across all displays.
 - [x] 2.8 Add API docs, generated annotations (`python3 tools/api.py`), tests on simulated Classic Era and WoW Forever, mixed tests in `tests/mixed`, pair tests with planted faults in `tests/pair` and `plans/ltt-pair.yaml`, and run `make test-compat`.
+- [x] 2.9 Return `true, "muted"` on muted `Send`, evict lower-priority notices at the 20-notice limit (only `emergency` ending a shown one), obey `origin` addon mute and maximum, add `private` notices (excluded from Recent notices), and report callback errors via `geterrorhandler()`.
 
 ## 3. Saved settings
 - [x] 3.1 Implement `saved.notices` schema reading and writing (`version`, `shared`, `scopes`), preserving unknown fields and refusing writes on a newer `version`.
@@ -21,6 +22,7 @@
 - [x] 3.4 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
 - [x] 3.5 Extend `saved.notices` with `shared.displays`, `shared.categories` and `scopes[scope].category`; deep-copy the whole `shared` table under one stamp without merging so removed displays cannot return; and ensure unstamped copies never win and joining does not create a stamp.
 - [x] 3.6 Add tests on simulated Classic Era and WoW Forever (including empty saved tables in both login orders and removed displays with old copies), mixed tests, and pair tests with planted faults for displays, categories and deep copy.
+- [x] 3.7 Move per-addon `category`, `muted` and `maximum` to account-wide `saved.notices.shared.addons[id]` (keeping only `detached`, `own`, `locked` and `migrated` per scope) and honor `muted` and `maximum` from newer-version shared copies unless a newer player change exists.
 
 ## 4. Standard notice and shared stack
 - [x] 4.1 Add design roles for notice surface, side bar colors/thickness and emergency border to `docs/design-contract.json`.
@@ -45,6 +47,7 @@
 - [x] 6.4 Implement `lib.NoticeSettings(id, {saved, changed?})` (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `Release`) with whole-entry replacement preserving unknown fields, next-update `changed()` delivery, and `readOnly` (`nil, "version"`) on a newer schema.
 - [x] 6.5 Add the `Put everything in one stack` button to the `Shared notices` window when separate displays exist or an addon is in its own place (showing no category choices and keeping mutes, maximums, the shared look and remembered addon places).
 - [x] 6.6 Add API docs, generated annotations (`python3 tools/api.py`), tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for `NoticeSettings` and the one-display button.
+- [x] 6.7 Make `NoticeSettings` setters partial (`false` clears, `nil` keeps), allow account-wide `SetAddon` fields on read-only sources, and add `OpenSettings()` to `NoticeSettings` handles.
 
 ## 7. Mockup approval and author docs
 - [x] 7.1 Present the interactive mockup and live `LTTNoticesDemo` (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
@@ -58,3 +61,4 @@
 - [ ] 8.3 Migrate Don't Do That (sound-without-banner kept in addon, Warning-style preservation) and verify on both clients.
 - [ ] 8.4 Migrate KeepThat (AceDB defaults, `toastLocked` at default place) and verify on both clients.
 - [x] 8.5 Delete `tests/demo.py` and `tests/demo` before the release.
+- [ ] 8.6 Remove test copies of 1.0.21 (`!LTTLatest`, `LTTPrior`, `LTTNoticesDemo`) from both clients before release.

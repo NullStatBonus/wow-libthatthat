@@ -207,9 +207,10 @@ test("a notice that returns does not push another out",function(ctx,_,source,tak
     ctx.eq(take(),"expired n1, expired n2, expired n3")
 end)
 
-test("unreadable choices do not stop the bus",function(ctx,_,source,take)
+test("unreadable choices do not stop the bus",function(ctx,lib,source,take)
     local mine,muted={},{}
-    local a=source("A",{saved={notices={scopes={default=mine,other={muted=muted,maximum=muted}}}}})
+    local a=source("A",{saved={notices={scopes={default=mine,other={detached=muted,own=muted}}}}})
+    lib.notices.settings={addons={A={muted=muted,maximum=muted},B=mine}}
     canaccesstable=function(v) return v~=mine end
     issecretvalue=function(v) return v==muted end
     send(a,"a");send(source("B"),"b")
@@ -265,10 +266,11 @@ test("combat sets a shown low notice aside",function(ctx,_,source,take)
     ctx.eq(take(),"shown n4, waited stale, cancelled stale, expired n2")
 end)
 
-test("the check after combat judges the notice as it is now",function(ctx,_,source,take)
+test("the check after combat judges the notice as it is now",function(ctx,lib,source,take)
     local mine={maximum="low"}
+    lib.notices.settings={addons={A=mine}}
     local seen,a={}
-    a=source("A",{saved={notices={scopes={default=mine}}},valid=function(r)
+    a=source("A",{valid=function(r)
         seen[#seen+1]=r.title..":"..r.urgency
         if r.title=="old" then send(a,"fresh","normal",{key="k"}) end
         return false
@@ -334,6 +336,8 @@ end)
 
 test("low levels wait in combat and are checked after it",function(ctx,_,source,take)
     local true_=true
+    local handler,errors=geterrorhandler,{}
+    geterrorhandler=function() return function(e) errors[#errors+1]=e end end
     local a=source("A",{valid=function(r) if r.title=="broken" then error("x") end; return r.title~="stale" or not true_ end})
     combat=true
     for _,title in ipairs({"stale","broken","fine"}) do send(a,title,"low") end
@@ -346,11 +350,14 @@ test("low levels wait in combat and are checked after it",function(ctx,_,source,
     ctx.fire("PLAYER_REGEN_ENABLED")
     ctx.advance(.1)
     ctx.eq(take(),"cancelled stale, cancelled broken, shown fine, skipped quiet")
+    geterrorhandler=handler
+    ctx.eq(#errors,1);ctx.ok(errors[1]:find("x$"),"the player's error display gets the error")
 end)
 
 test("the player can lower or mute a source",function(ctx,lib,source,take)
-    local saved={notices={scopes={default={maximum="low"},silent={muted=true}}}}
-    local a=source("A",{saved=saved})
+    local a=source("A")
+    local mine={maximum="low"}
+    lib.notices.settings={addons={A=mine}}
     local last
     local spy=assert(lib.ObserveNotices("spy",function(_,r) last=r end))
     send(a,"loud","emergency");send(source("B"),"normal")
@@ -361,9 +368,10 @@ test("the player can lower or mute a source",function(ctx,lib,source,take)
     ctx.advance(.1)
     ctx.eq(last.urgency,"very_low") -- a maximum never raises
     take()
-    a.SetScope("silent")
+    a.SetScope("other")
+    mine.muted=true
     local ok,why=send(a,"hush","high",{sound={id=1}})
-    ctx.eq(ok,false);ctx.eq(why,"muted")
+    ctx.eq(ok,true);ctx.eq(why,"muted") -- not a failure, so the addon shows nothing of its own
     ctx.advance(.1)
     ctx.eq(take(),"cancelled loud, muted hush")
     ctx.eq(#sounds,0)
@@ -452,6 +460,8 @@ test("a late listener hears each event once, in order",function(ctx,lib,source)
 end)
 
 test("listeners cannot break each other",function(ctx,lib,source,take)
+    local handler,errors=geterrorhandler,0
+    geterrorhandler=function() return function() errors=errors+1 end end
     local own={}
     local a=source("A",{notify=function(event,r) own[#own+1]=event.." "..r.title; error("own") end})
     local b=source("B")
@@ -467,6 +477,8 @@ test("listeners cannot break each other",function(ctx,lib,source,take)
     ctx.advance(.01)
     ctx.eq(take(),"cancelled a")
     ctx.eq(table.concat(own,", "),"shown a, cancelled a")
+    geterrorhandler=handler
+    ctx.eq(errors,5) -- two from the addon and three from the listener
     bad.Release();bad.Release()
 end)
 
@@ -612,7 +624,7 @@ end)
 
 settled("the player's category wins, and a moved addon keeps its place",function(ctx,lib,source)
     local saved=shared(1,{displays={mid={}},categories={combat={display="mid"},loot={muted=true}}})
-    saved.notices.scopes={default={category="combat"}}
+    saved.notices.shared.addons={A={category="combat"}}
     local a=source("A",{category="loot",saved=saved})
     ctx.eq((send(a,"One","normal",{category="loot"})),true)
     ctx.advance(.1)
@@ -621,14 +633,14 @@ settled("the player's category wins, and a moved addon keeps its place",function
     local b=source("B",{saved=moved})
     send(b,"Two","normal",{category="combat"})
     local ok,why=send(b,"Three","normal",{category="loot"})
-    ctx.eq(ok,false); ctx.eq(why,"muted")
+    ctx.eq(ok,true); ctx.eq(why,"muted")
     ctx.advance(.1)
     ctx.eq(shows(lib,"own:B"),"Two")
 end)
 
 settled("the lower maximum of the addon and the category counts",function(ctx,lib,source)
     local saved=shared(1,{categories={combat={maximum="normal"},loot={maximum="high"}}})
-    saved.notices.scopes={default={maximum="high"}}
+    saved.notices.shared.addons={A={maximum="high"}}
     local a=source("A",{saved=saved})
     for _,c in ipairs({"combat","loot"}) do send(a,c,"emergency",{category=c}) end
     ctx.advance(.1)
@@ -694,7 +706,7 @@ settled("settings from a newer library are left alone",function(ctx,lib,source)
     saved.notices.version=2
     local v,why=lib.RegisterNotices("Later",{title="L",saved=saved})
     ctx.ok(v); ctx.eq(why,"version")
-    ctx.eq(lib.notices.settings,nil)
+    ctx.eq(lib.notices.settings.displays,nil);ctx.eq(lib.notices.settings.changed,nil)
     source("A",{saved=shared(1)})
     ctx.eq(saved.notices.shared.changed,9)
     v.Release()
@@ -857,16 +869,22 @@ settled("settings reach every addon and return as they were read",function(ctx,l
         for _,t in ipairs({a,b,saved}) do
             local shared=t.notices.shared
             ctx.eq(shared.rows,5);ctx.eq(shared.color[2],.2);ctx.eq(shared.displays.raid.title,"Raid")
-            ctx.eq(shared.categories.loot.display,"raid");ctx.eq(shared.writer,"S");ctx.eq(shared.revision,3)
+            ctx.eq(shared.categories.loot.display,"raid");ctx.eq(shared.writer,"S");ctx.eq(shared.revision,4)
+            ctx.eq(shared.addons.B.maximum,"high")
         end
         local mine=b.notices.scopes.default
-        ctx.eq(mine.own.x..mine.later..mine.maximum,"51high");ctx.ok(mine.detached)
-        -- A field left out is cleared. Unknown fields and the own place stay.
+        ctx.eq(mine.own.x..mine.later,"51");ctx.ok(mine.detached);ctx.eq(mine.maximum,nil)
+        -- A field left out stays. False clears it. Unknown fields and the own place stay.
         lib.notices.settings.later=7
+        assert(s.SetLook({rows=6}));assert(s.SetAddon("B",{muted=true}));assert(s.SetDisplay("raid",{scale=1.5}));assert(s.SetCategory("loot",{muted=false}))
         got=s.Get()
-        got.sources.B.detached,got.color=nil,nil
-        assert(s.SetAddon("B",got.sources.B));assert(s.SetLook(got))
-        ctx.eq(mine.detached,nil);ctx.eq(mine.maximum,"high");ctx.eq(mine.own.x,5)
+        ctx.eq(got.addons,nil);ctx.eq(got.color[2],.2);ctx.eq(got.sources.B.maximum,"high");ctx.eq(got.sources.B.detached,true)
+        ctx.eq(got.displays.raid.title..got.displays.raid.rows,"Raid2");ctx.eq(got.categories.loot.maximum..got.categories.loot.display,"lowraid")
+        assert(s.SetAddon("B",{detached=false,maximum=false,muted=false}));assert(s.SetLook({color=false}));assert(s.SetCategory("loot",{maximum=false}))
+        ctx.ok(not mine.detached);ctx.eq(mine.own.x,5);ctx.eq(s.Get().sources.B.maximum,nil);ctx.eq(s.Get().categories.loot.maximum,nil)
+        got=s.Get()
+        assert(s.SetAddon("B",got.sources.B));assert(s.SetLook(got)) -- a copy from Get changes nothing
+        ctx.eq(s.Get().rows,6)
         ctx.eq(a.notices.shared.color,nil);ctx.eq(a.notices.shared.later,7);ctx.eq(a.notices.shared.displays.raid.rows,2)
         got.displays.raid.title="changed by the caller"
         ctx.eq(s.Get().displays.raid.title,"Raid")
@@ -973,7 +991,8 @@ settled("settings from a newer library are read only",function(ctx,lib,source)
     source("A",{saved={notices={version=2}}})
     handle(ctx,lib,function(h)
         ctx.eq(h.Get().sources.A.readOnly,true)
-        local ok,reason=h.SetAddon("A",{muted=true});ctx.eq(ok,nil);ctx.eq(reason,"version")
+        local ok,reason=h.SetAddon("A",{detached=true});ctx.eq(ok,nil);ctx.eq(reason,"version")
+        assert(h.SetAddon("A",{muted=true}));ctx.eq(h.Get().sources.A.muted,true) -- a mute needs none of the addon's own data
         assert(h.Reset())
     end)
 end)
@@ -985,7 +1004,8 @@ settled("a profile from a newer library is never overwritten",function(ctx,lib,s
         saved.notices={version=2,shared={rows=9}}
         assert(s.SetLook({rows=2}))
         ctx.eq(saved.notices.shared.rows,9)
-        ctx.eq(select(2,s.SetAddon("A",{muted=true})),"version");ctx.eq(saved.notices.scopes,nil)
+        ctx.eq(select(2,s.SetAddon("A",{muted=true,detached=true})),"version");ctx.eq(saved.notices.scopes,nil)
+        ctx.eq(s.Get().sources.A.muted,nil) -- all or nothing
         assert(s.Move())
         mine.notices={version=2}
         lib.notices.move.Finish(true)
@@ -1005,7 +1025,7 @@ settled("damaged settings do no harm",function(ctx,lib,source)
     handle(ctx,lib,function(s)
         assert(s.SetDisplay("raid",{}))
         canaccesstable=function(v) return v~=hidden end
-        ctx.eq(select(2,s.SetAddon("D",{muted=true})),"protected")
+        ctx.eq(select(2,s.SetAddon("D",{detached=true})),"protected")
         assert(s.Get())
         canaccesstable=nil
         ctx.eq(lib.notices.sources.D.saved.notices.scopes,hidden)
@@ -1097,6 +1117,7 @@ settled("the sample marks the first notice, and callbacks hear of later changes"
         ctx.advance(.1);calls()
         local seen
         local a=source("A",{notify=function(event) if event=="shown" then assert(s.SetLook({rows=2})); seen=calls() end end})
+        ctx.advance(.1);calls() -- the new addon itself
         send(a,"one")
         lib.notices.impl.Tick(0)
         ctx.eq(seen,0);ctx.eq(calls(),0)
@@ -1140,7 +1161,8 @@ settled("any addon opens the one settings window",function(ctx,lib,source)
     ctx.ok(not text(f,"Put everything in one stack"))
     -- Combat blocks the move, not the window.
     ctx.click(box(text(f,"Mute")))
-    ctx.eq(saved.notices.scopes.default.muted,true)
+    ctx.eq(saved.notices.shared.addons.Alpha.muted,true)
+    a.SetScope("another profile")
     send(a,"quiet")
     ctx.advance(.1)
     ctx.ok(text(f,"Alpha: quiet (muted)"))
@@ -1204,7 +1226,7 @@ settled("hidden versions and the reserved name are safe",function(ctx,lib,source
     ctx.eq(select(2,lib.NoticeSettings("LibThatThat",{saved={}})),"registered")
     handle(ctx,lib,function(s)
         assert(s.SetLook({rows=2}))
-        ctx.eq(select(2,s.SetAddon("A",{muted=true})),"protected")
+        ctx.eq(select(2,s.SetAddon("A",{detached=true})),"protected")
         ctx.eq(select(2,a.Migrate()),"protected")
         ctx.eq(saved.notices.version,"hidden");ctx.eq(saved.notices.shared.rows,9)
     end)
@@ -1280,7 +1302,10 @@ settled("the settings window follows profiles and addons that come back",functio
     local f=lib.notices.panel.frame
     a.SetScope("second")
     ctx.click(box(text(f,"Mute")))
-    ctx.eq(saved.notices.scopes.second.muted,true);ctx.eq(saved.notices.scopes.default,nil)
+    ctx.click(box(text(f,"Show in its own place")))
+    ctx.eq(saved.notices.scopes.second.detached,true);ctx.eq(saved.notices.scopes.default,nil)
+    ctx.eq(saved.notices.shared.addons.A.muted,true)
+    ctx.click(box(text(f,"Show in its own place")))
     local function count(frame) local n=1; for _,c in ipairs({frame:GetChildren()}) do n=n+count(c) end; return n end
     source("B").Release()
     local n=count(f)
@@ -1379,4 +1404,163 @@ settled("a temporary notice says so in every record",function(ctx,lib,source)
     ctx.ok(has("early shown demo two true"));ctx.ok(has("early expired demo two true"))
     hear("late");ctx.advance(.1)
     ctx.ok(has("late shown sample true"));ctx.ok(has("late shown real again nil"))
+end)
+
+settled("mutes and maximums from a newer library still count",function(ctx,lib,source,take)
+    local future=shared(9,{rows=9,addons={A={muted=true,later=1},B={maximum="low",muted=0},C={maximum="loud"}},categories={loot={muted=true}}})
+    future.notices.version=2
+    local a,b=source("A"),source("B")
+    source("Later",{saved=future})
+    source("Old",{saved=shared(3,{rows=5,addons={B={muted=true}}})}) -- its older choices about mutes lose
+    for _,v in ipairs({a,b}) do ctx.eq(send(v,"one","high"),true) end
+    ctx.eq(select(2,send(b,"two","high",{category="loot"})),"muted")
+    ctx.advance(.1)
+    ctx.eq(take(),"muted one, muted two, shown one")
+    ctx.eq(lib.notices.shown.shared[1].urgency,"low")
+    ctx.eq(lib.notices.settings.rows,5);ctx.eq(future.notices.shared.addons.A.later,1)
+    handle(ctx,lib,function(s)
+        assert(s.SetAddon("A",{muted=false}))
+        source("Second",{saved=future})
+        ctx.eq(s.Get().sources.A.muted,false);ctx.eq(s.Get().sources.B.maximum,"low") -- the new choice wins
+    end)
+    ctx.eq(future.notices.shared.addons.A.muted,true)
+end)
+settled("a notice for another addon obeys that addon's mute and maximum",function(ctx,lib,source,take)
+    local a,b=source("A"),source("B")
+    local origin={id="B",title="B"}
+    handle(ctx,lib,function(s)
+        assert(s.SetAddon("B",{maximum="low"}))
+        send(a,"one","emergency",{origin=origin})
+        ctx.advance(.1)
+        ctx.eq(lib.notices.shown.shared[1].urgency,"low");take()
+        assert(s.SetAddon("B",{muted=true}))
+        ctx.eq(select(2,send(a,"two",nil,{origin=origin})),"muted")
+        send(a,"three")
+        ctx.advance(.1)
+        ctx.eq(take(),"cancelled one, muted two, shown three")
+    end)
+end)
+settled("a full addon makes room for a more important notice",function(ctx,lib,source,take)
+    local a=source("A")
+    for i=1,18 do send(a,"n"..i) end
+    send(a,"low1","low");send(a,"low2","low")
+    ctx.eq(select(2,send(a,"no","low")),"full")
+    ctx.eq(send(a,"yes","high"),true)
+    for _=1,2 do ctx.eq(send(a,"fire","emergency"),true) end
+    ctx.eq(#lib.notices.waiting,20)
+    ctx.advance(.01)
+    ctx.eq(take():sub(1,65),"skipped low2, skipped low1, skipped n18, shown fire, shown fire, ")
+    a.Cancel();ctx.advance(.1);take()
+    -- An emergency gets in even when all twenty show.
+    UIParent:SetSize(1920,2000)
+    handle(ctx,lib,function(s)
+        assert(s.SetLook({rows=20}))
+        for i=1,20 do send(a,"n"..i) end
+        ctx.advance(.1);ctx.eq(#lib.notices.shown.shared,20);take()
+        ctx.eq(select(2,send(a,"no","high")),"full")
+        ctx.eq(send(a,"fire","emergency"),true)
+        ctx.advance(.1)
+        ctx.eq(take(),"expired n20, shown fire")
+        a.Cancel()
+        for _=1,20 do send(a,"fire","emergency") end
+        ctx.eq(select(2,send(a,"no","emergency")),"full")
+    end)
+end)
+settled("a private notice shows, carries its mark and stays out of the recent list",function(ctx,lib,source)
+    local last
+    local a=source("A",{notify=function(_,r) last=r end})
+    a.OpenSettings()
+    ctx.eq(select(2,a.Send({type="t",title="A",private=1})),"private")
+    send(a,"Whisper",nil,{private=true,key=1})
+    ctx.advance(.1)
+    ctx.eq(last.private,true);ctx.eq(shows(lib,"shared"),"Whisper")
+    ctx.ok(not text(lib.notices.panel.frame,"A: Whisper"))
+    ctx.eq(select(2,send(a,"Open",nil,{key=1})),"private")
+    send(a,"Plain")
+    ctx.advance(.1)
+    ctx.eq(last.private,nil);ctx.ok(text(lib.notices.panel.frame,"A: Plain"))
+    source("B",{private=true,notify=function(_,r) last=r end})
+    send(lib.notices.sources.B and {Send=function(o) return lib.notices.impl.Send(lib.notices.sources.B,o) end},"All",nil,{private=false})
+    ctx.advance(.1)
+    ctx.eq(last.private,true)
+    lib.notices.panel.Close()
+end)
+settled("a settings handle opens the shared window",function(ctx,lib,source)
+    handle(ctx,lib,function(s,saved)
+        ctx.ok(s.OpenSettings() and lib.notices.panel.frame:IsVisible())
+        ctx.click(text(lib.notices.panel.frame,"Back to the top center"))
+        ctx.eq(saved.notices.shared.point,"TOP")
+        s.Release()
+        ctx.eq(select(2,s.OpenSettings()),"released")
+        lib.notices.panel.Close()
+        lib.notices.handles.LibThatThat=nil
+    end)
+end)
+
+settled("a new choice about a mute wins in every login order",function(ctx,lib,source)
+    local now=time()
+    local future=shared(now+50,{revision=8,addons={A={muted=true}}})
+    future.notices.version=2
+    local a,b={},{}
+    source("Later",{saved=future});source("A",{saved=a});source("B",{saved=b})
+    ctx.eq(a.notices.shared.addons.A.muted,true)
+    handle(ctx,lib,function(s)
+        assert(s.SetLook({rows=7})) -- these say nothing about the mute
+        assert(s.SetAddon("A",{category="loot"}));assert(s.SetCategory("loot",{display="raid"}))
+        ctx.eq(b.notices.shared.rules.changed,now+50)
+        assert(s.SetAddon("A",{muted=false}))
+    end)
+    for _,first in ipairs({future,a}) do
+        lib.notices.settings=nil
+        for id in pairs({Later=1,A=1,B=1}) do if lib.notices.sources[id] then lib.notices.impl.Release(lib.notices.sources[id]) end end
+        source("Later",{saved=first==future and future or a});source("A",{saved=first==future and a or future})
+        ctx.eq(lib.notices.settings.addons.A.muted,false);ctx.eq(lib.notices.settings.rows,7)
+    end
+end)
+settled("every copy agrees after mutes and the look come from different addons",function(ctx,lib,source)
+    local future=shared(9,{categories={other={muted=true},rain={muted=false}},addons={A={muted=true}}})
+    future.notices.version=2
+    local a,b=shared(3,{rows=5,categories={weather={muted=true,display="gone"}}}),{}
+    source("Later",{saved=future});source("A",{saved=a});source("B",{saved=b})
+    for _,saved in ipairs({a,b}) do
+        local s=saved.notices.shared
+        ctx.eq(s.rows,5);ctx.eq(s.addons.A.muted,true);ctx.eq(s.rules.changed,9);ctx.eq(s.changed,3)
+    end
+    ctx.eq(future.notices.shared.rows,nil)
+    local c=source("C")
+    lib.notices.settings.categories.weather={muted=0} -- damaged, so it does not count
+    ctx.eq(select(2,send(c,"one",nil,{category="weather"})),"muted") -- weather has no choice of its own now
+    ctx.eq(select(2,send(c,"two",nil,{category="rain"})),nil)
+end)
+settled("one coordinate keeps the others",function(ctx,lib,source)
+    source("A")
+    handle(ctx,lib,function(s)
+        assert(s.SetDisplay("raid",{point="BOTTOM",x=300,y=400}));assert(s.SetDisplay("raid",{x=false,y=55}))
+        local d=s.Get().displays.raid
+        ctx.eq(d.point..d.y,"BOTTOM55");ctx.ok(d.x)
+        assert(s.SetLook({x=50}))
+        local got=s.Get()
+        ctx.eq(got.point..got.x..got.y,"TOP50-140")
+        assert(s.SetLook({y=false}));ctx.eq(s.Get().x,50)
+        assert(s.SetLook({point=false,x=false,y=false}))
+        ctx.eq(s.Get().x,0)
+    end)
+end)
+settled("settings pages hear about new addons and profiles, and get only valid values",function(ctx,lib,source)
+    handle(ctx,lib,function(s,_,calls)
+        local a=source("A")
+        ctx.advance(.1);ctx.eq(calls(),1)
+        a.SetScope("raid")
+        ctx.advance(.1);ctx.eq(calls(),1)
+        a.Release()
+        ctx.advance(.1);ctx.eq(calls(),1)
+        assert(s.SetCategory("loot",{maximum="low"}));assert(s.SetDisplay("raid",{rows=2}))
+        local all=lib.notices.settings
+        all.categories.loot.maximum,all.categories.rain,all.displays.raid.scale="critical",5,"big"
+        all.displays[3]={}
+        local got=s.Get()
+        ctx.eq(got.categories.loot.maximum,nil);ctx.eq(got.categories.rain,nil)
+        ctx.eq(got.displays.raid.scale,nil);ctx.eq(got.displays.raid.rows,2);ctx.eq(got.displays[3],nil)
+        for id,t in pairs(got.displays) do assert(s.SetDisplay(id,t)) end
+    end)
 end)

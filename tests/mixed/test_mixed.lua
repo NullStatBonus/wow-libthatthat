@@ -420,6 +420,12 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     local impl,root=old.notices.impl,old.notices.root
     local stored,calls={},0
     local settings=assert(old.NoticeSettings("S",{saved=stored,changed=function() calls=calls+1 end}))
+    assert(settings.SetAddon("Quiet",{muted=true})==nil) -- not here yet
+    local hushed={}
+    local quiet=assert(old.RegisterNotices("Quiet",{title="Quiet",saved=hushed}))
+    assert(settings.SetAddon("Quiet",{muted=true}))
+    ctx.advance(.01)
+    calls=0
     assert(settings.Move())
     assert(a.OpenSettings())
     local panel=old.notices.panel
@@ -434,6 +440,12 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     ctx.advance(.1)
     ctx.eq(take(),"") -- no replay
     ctx.eq(sounds,1)
+    -- A mute from the older copy counts in the newer one, also for a notice that another addon sends for it.
+    ctx.eq(hushed.notices.shared.addons.Quiet.muted,true)
+    ctx.eq(select(2,send(quiet,"q")),"muted")
+    ctx.eq(select(2,a.Send({type="t",title="q",origin={id="Quiet",title="Quiet"}})),"muted")
+    quiet.Release()
+    ctx.advance(.01);take()
     -- The newer copy draws the same notices once.
     ctx.ok(old.notices.root~=root and not root:IsVisible() and old.notices.root:IsVisible())
     for i,row in ipairs(old.notices.root.places.shared.rows) do ctx.eq(row.title:GetText(),"a"..i) end

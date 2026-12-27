@@ -183,7 +183,7 @@ case("notices",21,function(old,upgrade)
     local events,sequences={},{}
     local source=assert(old.RegisterNotices(id,{title="LTT test",temporary=true,saved={},valid=function(r) return r.title~="stale" end}))
     ns.track({Close=source.Release})
-    -- The bus hides errors in callbacks. Only record here.
+    -- An error in a callback does not fail this case. Only record here.
     ns.track({Close=assert(old.ObserveNotices(id,function(event,r)
         if r.source~=id and r.source~=id.."other" then return end
         sequences[#sequences+1]=r.sequence

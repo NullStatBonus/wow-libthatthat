@@ -523,6 +523,7 @@
 ---@field category? string string, default "other"
 ---@field icon? string|number string | number, default nil
 ---@field notify? (fun(event: any, record: any): any) function(event, record), default nil
+---@field private? boolean boolean, default false
 ---@field saved table table, required
 ---@field scope? string string, default "default"
 ---@field temporary? boolean boolean, default false
@@ -1023,6 +1024,7 @@
 ---@field [string] any
 ---@field Get function
 ---@field Move function
+---@field OpenSettings function
 ---@field Release function
 ---@field Reset function
 ---@field SetAddon function
@@ -1471,14 +1473,14 @@ function LibThatThat.NewTutorial(parent, width, steps, strings, onStep, onClose)
 ---@return string? reason
 function LibThatThat.NewWindow(host) end
 
----Registers a settings handle on the shared notice bus with a unique, stable string id. The id "LibThatThat" is reserved for LTT's Shared notices window opened by source.OpenSettings(); NoticeSettings("LibThatThat", options) returns nil, "registered". The handle reads and updates shared look settings, separate displays, category rules, and registered addon choices, and starts interactive move previews. A new display without a saved place gets one clear of the shared stack, other displays, and detached addons (trying the screen edges too) when the screen has room, and saves it; a detached addon without its own place also starts clear. New settings take effect at once for shown and waiting notices, including changes synced from another addon's saved copy: mutes cancel them (emitting "cancelled" events) and maximums change their level. Every write through SetLook, SetDisplay, SetCategory, or SetAddon replaces the known fields of that entry and keeps unknown saved fields, so start from Get(). Player changes write a new stamp (changed never goes down, revision is one more than the winning revision, writer is the handle id) to every registered source and settings handle. LTT reads the saved version again before each write, because an addon can load another profile. Minor 21 is not published yet.
+---Registers a settings handle on the shared notice bus with a unique, stable string id. The id "LibThatThat" is reserved for LTT's Shared notices window opened by OpenSettings(); NoticeSettings("LibThatThat", options) returns nil, "registered". The handle reads and updates shared look settings, separate displays, category rules, and registered addon choices, and starts interactive move previews. Per-addon category, muted, and maximum are stored account-wide in saved.notices.shared.addons[id] (applying in every scope and syncing across addons); only detached, the own place, locked, and migrated stay per scope in saved.notices.scopes[scope]. A new display without a saved place gets one clear of the shared stack, other displays, and detached addons (trying the screen edges too) when the screen has room, and saves it; a detached addon without its own place also starts clear. New settings take effect at once for shown and waiting notices, including changes synced from another addon's saved copy: mutes cancel them (emitting "cancelled" events) and maximums change their level. SetLook, SetDisplay, SetCategory, and SetAddon change only the fields they are given (false clears a field back to its default, or means off for muted and detached; nil fields stay as they are; a copy from Get() is still accepted; unknown saved fields are kept). Player changes write a new stamp to every registered source and settings handle, with mutes and maximums tracked separately in shared.rules (updated by SetCategory and SetAddon, left alone by SetLook, SetDisplay, Move, and Reset, and falling back to the main stamp when absent). LTT reads the saved version again before each write, because an addon can load another profile. Minor 21 is not published yet.
 ---@param id any
 ---@param options? LibThatThat.NoticeSettings.Options
 ---@return LibThatThat.NoticeSettings.Controller? controller
 ---@return string? reason
 function LibThatThat.NoticeSettings(id, options) end
 
----Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with up to saved.notices.shared.rows notices in the shared stack (1 to 20, default 3; fewer when the screen has no room; a detached addon shows one), growing down from the saved place or up in the lower half of the screen. Minor 21 is not published yet.
+---Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event, replayed during ObserveNotices before it returns. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with up to saved.notices.shared.rows notices in the shared stack (1 to 20, default 3; fewer when the screen has no room; a detached addon shows one), growing down from the saved place or up in the lower half of the screen. Minor 21 is not published yet.
 ---@param id any
 ---@param callback? any
 ---@return LibThatThat.ObserveNotices.Controller? controller

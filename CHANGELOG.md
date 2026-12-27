@@ -9,6 +9,7 @@
 - New: **Shared notices window** lets any joined addon open one settings window for all notices. Players can move, mute, limit, and review recent notices there.
 - New: **Notice migration** keeps the place and lock of an addon's old notices on first login.
 - New: **Temporary notices** let addons mark demo, sample, and test notices so history addons can leave them out.
+- New: **Private notices** let addons mark sensitive notices so LTT leaves them out of recent notices. Listeners must not save or repeat them.
 - Changed: **Panels** on the screen come to the front when they open or when players click them.
 - Fixed: **Panels, side windows, and tutorial tips** stay in one piece beside other addons. Before, art from another addon could show through them.
 - Fixed: **Open windows** stay above other addons when a second LTT window opens. Before, the first window dropped behind them.
