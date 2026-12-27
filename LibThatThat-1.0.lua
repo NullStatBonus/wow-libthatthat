@@ -10131,12 +10131,9 @@ end)();
     end
     local function scaleOf(place) return look(place,"scale") or 1 end
     local function limit(place)
-        local rows=look(place,"rows") or 3
-        -- An addon in its own group shows one notice until the player asks for more.
-        if place:find("^own:") then
-            rows=at(lookOf(place),"rows")
-            if rows==nil or not good.rows(rows) then rows=1 end
-        end
+        -- Each group has its own number. It does not follow the main group.
+        local rows=at(place=="shared" and bus.settings or lookOf(place),"rows")
+        if rows==nil or not good.rows(rows) then rows=3 end
         return math.max(1,math.min(rows,math.floor((UIParent:GetHeight()/scaleOf(place)+8)/64)))
     end
     local function spotOf(t)
@@ -11268,7 +11265,7 @@ end)();
             function p.read(key)
                 local set=mine()
                 if set[key]~=nil then return set[key] end
-                if key=="rows" then return 1 end
+                if key=="rows" then return 3 end
                 if key=="iconOpacity" and set.textOpacity then return set.textOpacity end
                 return get(key)
             end
@@ -11369,7 +11366,7 @@ end)();
             local name=field[1]
             look[name]=from[name]
             if not all then
-                if name=="rows" then look.rows=1 end
+                if name=="rows" then look.rows=3 end
                 if name=="iconOpacity" and shown.textOpacity then look[name]=shown.textOpacity end
                 if shown[name]~=nil then look[name]=shown[name] end
             end
@@ -11405,7 +11402,7 @@ end)();
     -- The same settings as one row of an addon's own form.
     function impl.NewSettings(source,parent,reflow,options)
         if not source.live then return nil,"released" end
-        return gallery.settingsRow(parent,reflow,options,bus.views,function(strings) 
+        return gallery.settingsRow(parent,reflow,options,bus.views,function(strings)
             return panelItems({source},true,strings,options and options.sample)
         end)
     end

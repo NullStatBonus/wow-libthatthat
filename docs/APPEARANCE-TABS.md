@@ -86,7 +86,7 @@ local function MigrateNotices(raw)
 end
 ```
 
-Fields: `point`, `x`, `y` (all three or none), `locked` (works without a place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows`, `grow`.
+Fields: `point`, `x`, `y` (all three or none), `locked` (works without a place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), `grow`. Pass `rows` only when the old toast showed another number than 3; an addon's own group shows 3 until it gets its own `rows` and never follows the shared stack's `rows`.
 
 Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` only when the player changed nothing. An addon with an old look starts in its own group, so its look changes no other addon. When a test build already moved the place, the look still arrives once and the addon gets its own group, unless the player chose the shared stack. Never delete the old saved values.
 
