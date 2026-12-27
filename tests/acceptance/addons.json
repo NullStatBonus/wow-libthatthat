@@ -21,7 +21,8 @@
   },
   "MissedThat": {
     "repo": "wow-missedthat",
-    "open": "/missedthat"
+    "open": "/missedthat",
+    "untracked": ["prototypes/capture-probe/addons/*/Libs"]
   },
   "SellThat": {
     "repo": "wow-sellthat",

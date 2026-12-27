@@ -62,10 +62,13 @@ def results(out):
             found[path.stem, test.get("client"), test.get("file"), name] = test
     return found
 
-def export(repo, ref, to):
+def export(repo, ref, to, untracked=()):
     to.mkdir(parents=True)
     archive = check_output(["git", "-C", str(repo), "archive", ref])
     run(["tar", "x", "-C", str(to)], input=archive, check=True)
+    for pattern in untracked:  # libraries that the tests download and git leaves out
+        for path in repo.glob(pattern):
+            copytree(path, to / path.relative_to(repo))
 
 def staged_latest(root):
     sys.path.insert(0, "tests")
@@ -83,7 +86,8 @@ def own_tests(name, source, out, latest):
                stdout=PIPE, stderr=STDOUT, text=True, errors="replace")
     (out / "log.txt").write_text(done.stdout)
     if done.returncode or not list(out.glob("*.json")):
-        raise SystemExit(f"{name}: make test-ct did not run. See {out / 'log.txt'}")
+        print(f"FAIL {name}: make test-ct did not run. See {out / 'log.txt'}", flush=True)
+        return None
     return results(out)
 
 def together(addons, sources, latest, stage, out):
@@ -144,14 +148,17 @@ def main():
             repo, ref = args.projects / addon["repo"], refs.get(name, "origin/main")
             commit = check_output(["git", "-C", str(repo), "rev-parse", "--short", ref], text=True).strip()
             sources[name] = tmp / "with" / name
-            export(repo, ref, sources[name])
+            export(repo, ref, sources[name], addon.get("untracked", ()))
             if args.together_only:
                 if addon.get("needs"):
                     run(["make", "stage"], cwd=sources[name], check=True)
                 continue
-            export(repo, ref, tmp / "alone" / name)
+            export(repo, ref, tmp / "alone" / name, addon.get("untracked", ()))
             alone = own_tests(name, tmp / "alone" / name, out / name / "alone", None)
             both = own_tests(name, sources[name], out / name / "with", latest)
+            if alone is None or both is None:
+                bad += 1
+                continue
             broken = {k: t for k, t in both.items() if not t["ok"] and alone.get(k, {}).get("ok")}
             missing = [k for k in alone if k not in both]
             missing += [k for k, t in both.items() if not t.get("name")]
