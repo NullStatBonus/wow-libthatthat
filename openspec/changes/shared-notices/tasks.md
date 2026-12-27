@@ -47,8 +47,8 @@
 - [x] 6.6 Add API docs, generated annotations (`python3 tools/api.py`), tests on simulated Classic Era and WoW Forever, mixed tests, and pair tests with planted faults for `NoticeSettings` and the one-display button.
 
 ## 7. Mockup approval and author docs
-- [ ] 7.1 Present the interactive mockup and live `LTTNoticesDemo` (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
-- [ ] 7.2 Confirm starting reading times (`very_low` 2s, `low` 2.5s, `normal` 2.95s, `high` 3.35s, `emergency` 3.7s, `duration` capped at 15s), 0.4s fade-out, queue limit and side bar roles with the owner.
+- [x] 7.1 Present the interactive mockup and live `LTTNoticesDemo` (three sources, separate saved tables and history listener) for owner review on Classic Era and WoW Forever.
+- [x] 7.2 Confirm starting reading times (`very_low` 2s, `low` 2.5s, `normal` 2.95s, `high` 3.35s, `emergency` 3.7s, `duration` capped at 15s), 0.4s fade-out, queue limit and side bar roles with the owner.
 - [x] 7.3 Update `skills/ltt-addon-quickstart` and addon author docs to cover joining the bus and falling back on older LTT copies.
 - [ ] 7.4 Run `make pair`, live `!LTTLatest` + `LTTPrior` verification on both clients and `make test-compat`.
 
@@ -57,4 +57,4 @@
 - [ ] 8.2 Migrate Closest Vendor (per-character profiles, account-wide `ClosestVendorDB`, Warning-style preservation) and verify on both clients.
 - [ ] 8.3 Migrate Don't Do That (sound-without-banner kept in addon, Warning-style preservation) and verify on both clients.
 - [ ] 8.4 Migrate KeepThat (AceDB defaults, `toastLocked` at default place) and verify on both clients.
-- [ ] 8.5 Delete `tests/demo.py` and `tests/demo` before the release.
+- [x] 8.5 Delete `tests/demo.py` and `tests/demo` before the release.
