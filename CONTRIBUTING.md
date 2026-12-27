@@ -96,6 +96,18 @@ To add a case:
 4. In `plans/ltt-pair.yaml`, add a `login` entry and a `following` entry. Add assertions for `upgrading.<case>` and `following.<case>`.
 5. Match the `version` value in `plans/ltt-pair.yaml` to the minor in `LibThatThat-1.0.lua`. `tests/test_pair.py` fails if anything is missing.
 
+### Addon acceptance test
+
+Every LTT release must pass `make acceptance PROJECTS=/path/to/projects CT=/path/to/ct` before tagging. `PROJECTS` is the folder that holds the `wow-*` repositories. The runner (`tests/acceptance.py`) reads the addon list (`tests/acceptance/addons.json`) and runs the combined check (`tests/acceptance/together/test_together.lua`). It covers Attune Endgame, Closest Vendor, Don't Do That, KeepThat, MissedThat and SellThat on Classic Era and WoW Forever at CheckThat level 11.
+
+For each addon, the runner runs `make test-ct` twice: as it ships, and with `!LTTLatest` loaded first. A test that passes alone and fails with `!LTTLatest` is a new failure. Next, all addons load together with `!LTTLatest` and open their windows.
+
+The runner tests `origin/main` of each repository. It reads committed files only and never changes a repository. Set `ACCEPTANCE="--ref MissedThat=branch"` to pick another branch, or `ACCEPTANCE="--only KeepThat"` to run one addon. Results go to `build/acceptance`. Level 11 needs a CheckThat build after 1.8.1 and the Blizzard UI code (`CT_UI_SOURCE_ERA`, `CT_UI_SOURCE_FOREVER`).
+
+A passing run has no new failures, no missing tests, and all combined checks passing. Read each failure that also occurs alone and report it to that addon. Report simulator faults to CheckThat. Never skip a test or edit `addons.json` to make the run pass. Add each new addon of the owner that uses LTT to `addons.json`.
+
+This is a heavy run. Run it on the Linux machine over ssh, not on the main computer. Run it once on the release candidate commit, and again only if the library changes after that. It does not replace the live `make pair` run.
+
 ### Development and final verification
 
 During development select one behavior, for example `make test-fast FOCUS="visible row updates"`. Use the smallest relevant command for non-simulator work. `make ci` checks standard units, pins, policies, package integrity and a two-client startup scenario from the extracted review ZIP.

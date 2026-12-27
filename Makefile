@@ -51,6 +51,12 @@ test-compat:
 pair:
 	CT="$(CT)" python3 -B tests/pair.py --install
 
+# Every addon of the owner with !LTTLatest. Required before each release.
+PROJECTS ?= ..
+.PHONY: acceptance
+acceptance:
+	CT="$(CT)" python3 -B tests/acceptance.py "$(PROJECTS)" $(ACCEPTANCE)
+
 .PHONY: check-startup test-foundation
 check-startup:
 	python3 -B tests/holdout/startup.py

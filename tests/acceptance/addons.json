@@ -1,0 +1,29 @@
+{
+  "AttuneEndgame": {
+    "repo": "wow-attune-endgame",
+    "open": "/aeg",
+    "needs": {
+      "Attune": "build/stage/Attune"
+    }
+  },
+  "ClosestVendor": {
+    "repo": "wow-closest-vendor",
+    "open": "/cvn settings"
+  },
+  "DontDoThat": {
+    "repo": "wow-dontdothat",
+    "open": "/ddt settings"
+  },
+  "KeepThat": {
+    "repo": "wow-keepthat",
+    "open": "/kt settings"
+  },
+  "MissedThat": {
+    "repo": "wow-missedthat",
+    "open": "/missedthat"
+  },
+  "SellThat": {
+    "repo": "wow-sellthat",
+    "open": "/st"
+  }
+}
