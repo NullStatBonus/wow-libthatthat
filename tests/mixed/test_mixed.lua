@@ -470,6 +470,7 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     ctx.eq(old.notices.shown["display:mid"][1].title,"c1")
     c.Release()
     -- The older settings handle changes what the newer copy draws.
+    ctx.advance(.1);calls=0 -- the addons that came and went
     assert(settings.Reset())
     ctx.eq(newer.notices.settings.displays,nil)
     ctx.eq(late.notices.shared.displays.mid~=nil,true) -- a released addon gets no more changes
