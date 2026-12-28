@@ -1,5 +1,4 @@
 """The settings check covers every addon of the owner and proves each of its rules."""
-from difflib import SequenceMatcher
 import json
 from pathlib import Path
 import re
@@ -10,15 +9,14 @@ import acceptance
 ADDONS = {"AttuneEndgame", "ClosestVendor", "DontDoThat", "KeepThat", "MissedThat", "SellThat"}
 STANDARD = Path("tests/acceptance/standard")
 KEYS = {"pages", "era", "overview", "sound", "minimap", "topicHelp", "notices", "noticesOnly", "noReport",
-        "custom", "enable", "looks", "plain", "command", "logWindow"}
+        "custom", "enable", "looks", "plain", "command", "commands", "logWindow"}
 # Rules that a sample addon cannot break, because the library itself would have to fail.
 UNPLANTED = {"does not open"}
 
 
-def shared(rule, fault):
-    """Does the expected text of a planted fault quote this rule?"""
-    match = SequenceMatcher(None, rule, fault, autojunk=False).find_longest_match()
-    return match.size >= min(9, len(rule))
+def planted(rule, faults):
+    """Does the expected text of a planted fault quote this part of a rule?"""
+    return any(rule in fault or fault in rule for fault in faults)
 
 
 class Acceptance(unittest.TestCase):
@@ -49,21 +47,21 @@ class Acceptance(unittest.TestCase):
 
     def test_every_rule_has_a_planted_fault(self):
         found = re.findall(r'^    \{"[^"]+",(.+)\}', (STANDARD / "tests/test_fixture.lua").read_text(), re.M)
-        found = [text.strip().strip('"').replace('\\"', '"') for text in found]
+        found = [text.strip()[1:-1].replace('\\"', '"') for text in found]
         missing = []
         for rules in ("Standard.lua", "Commands.lua"):
             for line in (STANDARD / rules).read_text().splitlines():
                 for call in re.findall(r'\bbad\([^,]+,(.*)', line):
                     parts = [part.strip() for text in re.findall(r'"((?:[^"\\]|\\.)*)"', call)
                              for part in re.split(r'%[sd]', text.replace('\\"', '"')) if len(part.strip()) > 5]
-                    if parts and not any(shared(part, text) for part in parts for text in found):
+                    if parts and not any(planted(part, found) for part in parts):
                         missing.append(parts[0])
         self.assertEqual(sorted(set(missing) - UNPLANTED), [])
 
     def test_every_planted_fault_has_a_test(self):
         listed = re.findall(r'^    \{"([^"]+)",', (STANDARD / "tests/test_fixture.lua").read_text(), re.M)
         self.assertEqual(sorted(listed), acceptance.faults())
-        self.assertGreaterEqual(len(listed), 145)
+        self.assertGreaterEqual(len(listed), 189)
 
 
 if __name__ == "__main__":

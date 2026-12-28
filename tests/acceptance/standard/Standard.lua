@@ -11,10 +11,11 @@ local LOOK_BUTTON={["Show sample"]=true,["Move"]=true,["Reset position"]=true,["
 local UNIT={["%"]=true,s=true,sec=true,seconds=true,min=true,minutes=true,h=true,hours=true,days=true,px=true,pixels=true,percent=true}
 local YES={On=true,Off=true,Yes=true,No=true,Enabled=true,Disabled=true}
 local LEFT,WIDE=206,600
+local GROUPS={Setup=1,Integrations=2,Display=3,Addon=4}
 local STATES={Available=true,["Not installed"]=true,["Turned off"]=true}
 
 local function plain(t)
-    t=tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):gsub("|T.-|t","")
+    t=tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):gsub("|T.-|t",""):gsub("|n"," ")
     return (t:gsub("^%s+",""):gsub("%s+$",""))
 end
 local function value(v,...) if type(v)=="function" then return v(...) end return v end
@@ -82,7 +83,7 @@ local function read(window)
                 for _,a in ipairs(item.actions) do add({kind="button",title=plain(a.title),form=x,row=row,hidden=away,depth=depth}) end
             elseif item.create then
                 local inner=nested[x] and nested[x][i] or {}
-                for _,y in ipairs(inner) do flatten(y,away,depth+1) end
+                for _,y in ipairs(inner) do flatten(y,away or not y.view.frame:IsVisible(),depth+1) end
                 -- Controls that the row makes itself, also those that it hides.
                 local mine={}
                 local function free(f)
@@ -125,6 +126,8 @@ local function words(addon,window,where,list,bad)
         if block then
             if e.kind=="button" and not LOOK_BUTTON[e.title] then bad(where,"a look block has the button \""..e.title.."\"")
             elseif e.o and not PLACE[e.title] then bad(where,"a look block has the row \""..e.title.."\"") end
+        elseif e.o and PLACE[e.title] and not where:find("^Appearance > ") and not addon.looks[where] then
+            bad(where,"has the look row \""..e.title.."\" outside a look block")
         end
     end
     local look
@@ -176,7 +179,7 @@ local function words(addon,window,where,list,bad)
         for _,c in ipairs(o and type(value(o.choices))=="table" and value(o.choices) or {}) do spoken[#spoken+1]=plain(value(c.title)) end
         for _,text in ipairs(e.kind=="own" and e.texts or {}) do if BUTTON_OLD[text] then bad(where,"old button name \""..text.."\"") end end
         for _,text in ipairs(where=="About > CLI" and {} or spoken) do
-            if text~="Toast" and text~="Battle.net toast" and not text:find("%)%s+Toast$") and (text:find("%f[%a][Tt]oasts?%f[%A]") or text:find("%f[%a][Pp]op%-up notices?%f[%A]")) then bad(where,"says toast and not notice: "..text:sub(1,50)) end
+            if (text~="Toast" or text==t and o) and text~="Battle.net toast" and not text:find("%)%s+Toast$") and (text:find("%f[%a][Tt]oasts?%f[%A]") or text:find("%f[%a][Pp]op%-up notices?%f[%A]")) then bad(where,"says toast and not notice: "..text:sub(1,50)) end
         end
     end
     -- Show sample, the rows, then Move, Reset position and Default look, each time.
@@ -248,11 +251,11 @@ local function places(addon,window,where,list,top,bad)
                     if not before or math.abs(before:GetTop()-r:GetTop())>1 or r:GetBottom()<before:GetBottom() then before=r end
                     if r.GetChildren then
                         local low,right,high
+                        -- A part of the library inside an own row counts as one box.
                         local part=row.buttons~=nil or LTTRecord.parts[r]~=nil
                         local function deep(y)
                             local tall=y:GetHeight() or 0
                             if y.GetStringHeight then tall=math.max(tall,y:GetStringHeight()) end
-                            if LTTRecord.parts[y] then part=true end
                             if y:IsVisible() and y:GetTop() and tall>1 then
                                 low=math.min(low or y:GetTop()-tall,y:GetTop()-tall);right=math.max(right or y:GetRight(),y:GetRight());high=math.max(high or y:GetTop(),y:GetTop())
                             end
@@ -260,7 +263,7 @@ local function places(addon,window,where,list,top,bad)
                         local function parts(y)
                             for _,z in ipairs({y:GetRegions()}) do if z:GetObjectType()~="FontString" or plain(z:GetText())~="" then deep(z) end end
                         end
-                        parts(r);walk(r,function(y) if y:GetObjectType()~="Frame" then deep(y) elseif LTTRecord.parts[y] then part=true end;parts(y) end)
+                        parts(r);walk(r,function(y) if y:GetObjectType()~="Frame" then deep(y) elseif LTTRecord.parts[y] then deep(y) end;parts(y) end)
                         if low and r:GetBottom()-low>2 then bad(where,("\"%s\" is %d shorter than what it shows"):format(name,whole(r:GetBottom()-low))) end
                         if right and right-window:GetLeft()>LEFT+WIDE+1 then bad(where,("\"%s\" ends at %d, past %d"):format(name,whole(right-window:GetLeft()),LEFT+WIDE)) end
                         if item.create and not ltt then
@@ -327,14 +330,18 @@ local function says(list,text)
     end end
 end
 
+-- An addon can have other pages on Classic Era.
+function ns.forClient(addon)
+    if not addon.era or select(4,GetBuildInfo())>=16000 then return addon end
+    local era={}
+    for k,x in pairs(addon) do era[k]=x end
+    for k,x in pairs(addon.era) do era[k]=x end
+    return era
+end
+
 -- Check one addon. bad(where,why) gets each difference.
 function ns.standard(ctx,addon,bad)
-    if addon.era and select(4,GetBuildInfo())<16000 then
-        local era={}
-        for k,x in pairs(addon) do era[k]=x end
-        for k,x in pairs(addon.era) do era[k]=x end
-        addon=era
-    end
+    addon=ns.forClient(addon)
     -- Each accepted difference has a reason in addons.json.
     for _,name in ipairs({"custom","enable","looks","plain"}) do addon[name]=addon[name] or {} end
     local found
@@ -368,14 +375,12 @@ function ns.standard(ctx,addon,bad)
         local id=({Home="home",Appearance="appearance",Advanced="advanced",Profiles="profiles",About="about"})[p.title]
         if id and byTitle[p.title] and byTitle[p.title].id~=id then bad(p.title,"has the id "..byTitle[p.title].id.." and not "..id) end
         if p.integration then linked[p.title]=true end
-        if want~=group then wanted[#wanted+1]=want;group=want end
+        if want~=group then
+            if group and GROUPS[want]<=GROUPS[group] then bad("Window","addons.json has the group "..want.." out of order") end
+            wanted[#wanted+1]=want;group=want
+        end
         wanted[#wanted+1]=p.title
     end
-    local at,GROUPS=0,{Setup=1,Integrations=2,Display=3,Addon=4}
-    for i,t in ipairs(wanted) do if GROUPS[t] and (i==1 or wanted[i]==t) and not linked[t] and not byTitle[t] then
-        if GROUPS[t]<=at then bad("Window","addons.json has the group "..t.." out of order") end
-        at=GROUPS[t]
-    end end
     wanted=table.concat(wanted,", ")
     if join(shown)~=wanted then bad("Window","has the sidebar "..join(shown).." and not "..wanted) end
     local profile=tabsOf("Profiles") and true
@@ -383,6 +388,7 @@ function ns.standard(ctx,addon,bad)
     if profile and not first:find(", Profile: %S") then bad("Window","does not show the profile") end
 
     -- What every addon must have, also when addons.json is wrong.
+    if addon.pages[1].title~="Home" then bad("Window","does not start with the Home page") end
     local look=tabsOf("Appearance")
     if not look then bad("Window","has no Appearance page")
     else
@@ -451,7 +457,7 @@ function ns.standard(ctx,addon,bad)
         local miss=appearance=="Theme" and shows(list,{"Size","Background color","Background opacity","Text opacity","Icon opacity","Default look"})
             or appearance=="Notices" and shows(list,{"Show sample","Show at once","Stack direction","Size","Background color","Background opacity","Text opacity","Icon opacity","Move","Reset position","Default look"})
         if miss then bad(where,"does not show \""..miss.."\"") end
-        if appearance=="Theme" and not has(list,"check","Use its own theme") then bad(where,"is not the Theme tab of LTT") end
+        if (appearance=="Theme" or appearance=="Notices") and LTTRecord.from~=appearance.." "..addon.name then bad(where,"was not made by SettingsTab for this addon") end
         local surface=appearance and appearance~="Theme" and appearance~="Notices" and appearance~="Sound"
         if block and not surface and not addon.looks[where] then bad(where,"has the look of an own surface") end
         if surface and open and not has(list,"button","Show sample") then bad(where,"has no Show sample") end

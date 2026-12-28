@@ -43,6 +43,22 @@ function ns.fixture(ctx,fault)
         {heading="Minimap"},check("Show the minimap button","Opens the settings.")}
     local hide=function() return false end
     if is("blank text") then home[2].description=" " end
+    if is("line breaks only") then home[2].description="|n|n" end
+    if is("look row on Home") then home[4]=range("Size",50,200,5,"%") end
+    if is("toast in a choice") then home[3]=field({kind="choice",title="Style",choices={{id="a",title="Small toasts"},{id="b",title="Large"}},get=function() return "a" end}) end
+    if is("toast box") then home[3].title="Toast" end
+    if is("padded control") or is("padded form") then home[3]={create=function(parent,reflow)
+        local f=CreateFrame("Frame",nil,parent)
+        local inner=is("padded form") and assert(lib.NewForm(f,{check("One","One.")},reflow,LAYOUT)) or assert(lib.NewControl(f,check("One","One.")))
+        return {frame=f,Refresh=function(w)
+            local h=inner.Refresh(w);inner.frame:ClearAllPoints();inner.frame:SetPoint("TOPLEFT",0,-16)
+            f:SetSize(w,h+16);return h+16
+        end} end} end
+    if is("box hidden by its row") then local real=home[6];home[6]={create=function(parent,reflow)
+        local f=CreateFrame("Frame",nil,parent)
+        local t=f:CreateFontString(nil,"ARTWORK","GameFontHighlight");t:SetPoint("TOPLEFT");t:SetText("Later")
+        local inner=assert(lib.NewForm(f,{real},reflow,LAYOUT))
+        return {frame=f,Refresh=function(w) inner.Refresh(w);inner.frame:Hide();f:SetSize(w,20);return 20 end} end} end
     if is("sounds word") then home[3].title="Play sounds" end
     if is("late start") then home[3]=own(function(f)
         local t=f:CreateFontString(nil,"ARTWORK","GameFontHighlight");t:SetPoint("TOPLEFT",0,-16);t:SetText("Low")
@@ -148,7 +164,7 @@ function ns.fixture(ctx,fault)
     if is("form layout") then tabs[3]={id="tracker",title="Tracker",render=function(body)
         local form=assert(lib.NewForm(body,tracker,nil,{maxWidth=600}));form.frame:SetPoint("TOPLEFT");return form.Refresh(600) end} end
     if is("no Theme tab") then table.remove(tabs,1) end
-    if is("own Theme tab") then tabs[1]=page({id="theme",title="Theme"}) end
+    if (is("own Theme tab") or is("Theme tab without rows")) then tabs[1]=page({id="theme",title="Theme"}) end
     if is("no Notices tab") then table.remove(tabs,2) end
     if is("empty tab") then tabs[3]=page({id="tracker",title="Tracker",items={{heading="Tracker",visible=hide}}}) end
     if is("no sound picker") then tabs[4]=page({id="sound",title="Sound",items={words("Sound cue",0),words("Volume channel",0),buttons("Play")}}) end
@@ -228,9 +244,10 @@ function ns.fixture(ctx,fault)
     end
     local addon={name="Fixture",title="Fixture",topicHelp=not is("topic help not listed"),minimap=true,sound=not is("sound not listed"),notices=not is("notices not listed"),noReport=is("report not listed"),pages={{title="Home"},{title="Other",integration=true},
         {title="Appearance",tabs=is("no Theme tab") and {"Notices","Tracker","Sound"} or is("no Notices tab") and {"Theme","Tracker","Sound"} or is("Sound not last") and {"Theme","Notices","Sound","Tracker"} or is("no Sound tab") and {"Theme","Notices","Tracker"} or {"Theme","Notices","Tracker","Sound"}},
-        {title="Advanced",tabs=is("Debug not last") and {"Debug","More"} or nil},{title="Profiles"},{title="About",tabs={"About","CLI"}}}}
+        {title="Advanced",tabs=is("Debug not last") and {"Debug","More"} or nil},{title="Profiles"},{title="About",tabs=is("About tabs not listed") and {"About"} or {"About","CLI"}}}}
     if is("no Advanced page") then table.remove(addon.pages,4) end
     if is("no Appearance page") then table.remove(addon.pages,3) end
+    if is("no Home page") then addon.pages[1].title="Start" end
     if is("group order") then addon.pages[2],addon.pages[3]=addon.pages[3],addon.pages[2] end
     if is("no shared notices") or is("no shared theme") then addon.name="Other" end
     if is("no window") then addon.title="Other" end
@@ -238,48 +255,91 @@ function ns.fixture(ctx,fault)
     return addon
 end
 
--- The commands of the same addon, for docs/COMMANDS-STANDARD.md.
+-- An addon that follows docs/COMMANDS-STANDARD.md, with one planted fault at a time.
 function ns.commandFixture(ctx,fault)
     local lib=LibStub("LibThatThat-1.0")
     local function is(name) return fault==name end
-    local settings
-    local copy=assert(lib.NewCopyWindow(nil,{native=true,style={}}))
-    local ask=assert(lib.NewConfirmation(UIParent,{style={}}))
-    local LIST={{"/fixture","Opens the window."},{"/fixture settings <page>",is("command text") and "Open settings." or "Open a settings page."},
-        {"/fixture status","Show the current settings."},{"/fixture get <key>","Read a setting."},{"/fixture set <key> <value>","Change a setting."},
-        {"/fixture demo","Show a sample tour."},{"/fixture debug on","Start recording. Use /fixture debug off to stop."},
-        {"/fixture log","Open the debug report."},{"/fixture log clear","Ask to clear the recording."},{"/fixture help","List every command."},
+    local LAYOUT={headings="rule",actions="flow",maxWidth=600}
+    local values,saved,events={size=100,color="red"},{look={}},{"start"}
+    local themes=assert(lib.NewThemes({id="StandardCheck",addon="Fixture",saved=saved,look=function() return saved.look end,
+        get=function() return saved.theme end,set=function(v) saved.theme=v end}))
+    local style=themes.Style()
+    local copy=assert(lib.NewCopyWindow(nil,{native=true,style=not is("empty style") and style or {},rgb=is("own color") and {.1,.2,.3} or nil}))
+    local ask=assert(lib.NewConfirmation(UIParent,{style=not is("unthemed question") and style or nil}))
+    local LIST={{"/fixture",is("long command text") and "Opens the window of the fixture, where you can see all that it knows today." or "Open the window."},
+        {"/fixture more","Do more."},{"/fixture settings <page>",is("command text") and "Open settings." or "Open a settings page."},
+        {"/fixture status","Show the current state."},{"/fixture get <key>","Read one setting, or list them all."},{"/fixture set <key> <value>","Change a setting."},
+        {"/fixture demo","Show a sample tour."},{"/fixture debug <on/off>","Start or stop recording."},
+        {"/fixture log","Open the debug report."},{"/fixture log clear","Ask to clear the recording."},{"/fixture help","List the commands."},
         {"/fixture help looks","List the looks."}}
-    if is("command order") then LIST[4],LIST[5]=LIST[5],LIST[4] end
-    if is("own command last") then table.insert(LIST,11,{"/fixture extra","Does more."}) end
-    if is("no help command") then table.remove(LIST,10) end
+    local names={}
+    for i,e in ipairs(LIST) do names[i]=e[1] end
+    local function drop(name) for i=#LIST,1,-1 do if LIST[i][1]==name then table.remove(LIST,i) end end end
+    if is("command order") then LIST[5],LIST[6]=LIST[6],LIST[5] end
+    if is("own command last") then table.insert(LIST,12,{"/fixture extra","Does more."}) end
+    if is("lost command") then drop("/fixture more") end
+    if is("no help command") then drop("/fixture help") end
     if is("no slash") then table.insert(LIST,2,{"extra","Does more."}) end
+    if is("command twice") then table.insert(LIST,3,{"/fixture more","Do more."}) end
+    if is("no bare command") then drop("/fixture") end
+    if is("topics first") then table.insert(LIST,3,{"/fixture help colors","List the colors."}) end
+    if is("too many commands") then for i=1,6 do table.insert(LIST,3,{"/fixture more"..i,"Do more."}) end end
     local function out(t) DEFAULT_CHAT_FRAME:AddMessage((is("no chat title") and "" or "[Fixture] ")..t) end
-    local about=assert(lib.NewTabbedPage({id="about",title="About",group="Addon",help="See the commands.",tabs={
-        assert(lib.NewFormPage({id="summary",title="About",items={{heading="Fixture"}}})),
-        assert(lib.NewFormPage({id="cli",title="CLI",items={{create=function(parent) return assert(lib.NewCommandList(parent,LIST)) end}}})),
+    local settings
+    local function report()
+        if is("no report") then return end
+        copy.Show("diagnostics",is("report title") and "Fixture log" or "Fixture debug report",is("empty report") and " " or "Fixture 1.0\n"..table.concat(events,"\n"),
+            is("report line") and "Copy it." or "Press Ctrl+A to select everything, then Ctrl+C to copy.")
+        if is("report closes") then copy.Close() end
+    end
+    local function clear()
+        if is("no question") then return end
+        ask.Open({title=is("question title") and "Clear?" or "Clear the recording?",label="Recording",reasonFirst=is("no summary") or nil,reason=is("no summary") and "Careful." or nil,
+            summary=not is("no summary") and (is("long question") and "One. Two. Three." or "This removes the recorded events. Your settings stay.") or nil,
+            confirmTitle=is("question button") and "Clear" or is("vague button") and "Yes" or "Clear recording",cancelTitle=is("cancel button") and "Keep" or "Cancel",
+            canConfirm=is("disabled button") and function() return nil,"Not now" end or nil,
+            cancel=function() if is("clears on cancel") then out("Recording cleared.") end end,
+            confirm=function() events={} if not is("silent clear") then out("Recording cleared."..(is("clear reply") and " Bye." or "")) end end})
+    end
+    local function page(o) return assert(lib.NewFormPage(o)) end
+    local aboutTabs={page({id="summary",title="About",items={{heading="Fixture"}}}),
+        page({id="cli",title="CLI",items={{create=function(parent) return assert(lib.NewCommandList(parent,LIST)) end}}})}
+    if is("no command list") then aboutTabs[2]=page({id="cli",title="CLI",items={{heading="Commands"}}}) end
+    settings=assert(lib.NewSettingsWindow({native=true,app="Fixture",title="Fixture",style=not is("no theme") and style or nil,formLayout=LAYOUT,pages={
+        page({id="home",title="Home",items={{heading="Fixture"}}}),
+        page({id="advanced",title="Advanced",items={{actions={{title=is("no report button") and "Report" or "Show debug report",run=report}}},
+            {actions={{title=is("no clear button") and "Clear" or "Clear recording",run=clear}}}}}),
+        assert(lib.NewTabbedPage({id="about",title="About",help="See the commands.",tabs=aboutTabs})),
     }}))
-    local home=assert(lib.NewFormPage({id="home",title="Home",items={{heading="Fixture"}}}))
-    settings=assert(lib.NewSettingsWindow({native=true,app="Fixture",title="Fixture",pages={home,about},style=not is("no theme") and {} or nil}))
     SLASH_FIXTURE1="/fixture"
     SlashCmdList.FIXTURE=function(text)
-        if text:find("^settings") then settings.Open("about")
+        local verb,rest=text:match("^(%S*)%s*(.-)$")
+        if verb=="settings" then
+            local id=rest=="" and (is("settings elsewhere") and "about" or "home") or rest
+            if id=="home" or id=="advanced" or id=="about" then
+                if not (is("page does not open") and id=="about") then settings.Open(id) end
+            else out(is("page reply") and "No." or "Unknown page. Pages: home, advanced, about.") end
         elseif text=="help" then
-            for i,e in ipairs(LIST) do if not (is("short help") and i==3) then out(e[1].."  "..e[2]) end end
+            for i,e in ipairs(LIST) do if not (is("short help") and i==4) then out(e[1]..(is("help form") and " - " or "  ")..e[2]) end end
             if is("long help list") then out("Thanks for reading.") end
-        elseif text=="status" then if not is("silent status") then out("size = 100") end
-        elseif text:find("^get") or text:find("^set") then out(is("setting reply") and "What?" or "Unknown setting. Type /fixture help.")
+        elseif text=="help looks" then if not is("silent topic") then out("Red and blue.") end
+        elseif text=="demo" then if is("no demo") then out("Unknown command. Type /fixture help.") else out("This is a sample.") end
+        elseif text=="status" then if not is("silent status") then out("Everything works.") end
+        elseif text=="get" then if not is("no key list") then out(is("get form") and "size: 100" or "size = "..values.size) out("color = "..values.color) end
+        elseif verb=="get" or verb=="set" then
+            local key,value=rest:match("^(%S+)%s*(.-)$")
+            if not values[key] then return out(is("setting reply") and "What?" or "Unknown setting. Type /fixture get.") end
+            if verb=="set" and not is("set does nothing") then values[key]=value;out(key.." = "..value)
+            elseif verb=="get" then out(is("get reply") and tostring(values[key]) or key.." = "..values[key]) end
         elseif text=="debug on" then out(is("debug reply") and "Recording." or "Debug recording is on. Type /fixture log to see the report.")
-        elseif text=="debug off" then out("Debug recording is off.")
-        elseif text=="log" then
-            if not is("no report") then copy.Show("diagnostics",is("report title") and "Fixture log" or "Fixture debug report","text",
-                is("report line") and "Copy it." or "Press Ctrl+A to select everything, then Ctrl+C to copy.") end
-        elseif text=="log clear" then
-            if not is("no question") then ask.Open({title=is("question title") and "Clear?" or "Clear the recording?",label="Recording",
-                summary=is("long question") and "One. Two. Three." or "This removes the recorded events. Your settings stay.",
-                confirmTitle=is("question button") and "Clear" or "Clear recording",cancelTitle="Cancel",
-                confirm=function() if not is("silent clear") then out("Recording cleared.") end end}) end
+        elseif text=="debug off" then out(is("debug off reply") and "Off." or "Debug recording is off.")
+        elseif text=="log" then report()
+        elseif text=="log clear" then clear()
         else out(is("unknown reply") and "Try again." or "Unknown command. Type /fixture help.") end
     end
-    return {name="StandardCheck",title="Fixture",settings="/fixture settings"}
+    if is("vague question") or is("other cancel") then
+        local other=assert(lib.NewConfirmation(UIParent,{style=style}))
+        other.Open({title="Buy it?",label="Price",summary="It costs one gold.",confirmTitle=is("vague question") and "Accept" or "Buy",cancelTitle=is("other cancel") and "Back" or nil,confirm=function() end});other.Close()
+    end
+    return {name="StandardCheck",title="Fixture",settings="/fixture settings",commands=names,topicHelp=not is("topics not listed"),pages={}}
 end

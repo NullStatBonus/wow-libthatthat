@@ -170,6 +170,8 @@ These entries tell the check what the addon has:
 - `"integration": true` — a page that belongs to another addon.
 - `logWindow` — the button that opens the copy window in the addon's own log window.
 - `command` — the short command when settings opens with another one.
+- `commands` — every row of the **CLI** tab in order.
+- `overview` — one page for all integrations on Classic Era, with a reason.
 
 ## Check it
 
