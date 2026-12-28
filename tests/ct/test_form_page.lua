@@ -118,9 +118,11 @@ ct.test("form page/a change shows and hides the rows that depend on it at once",
         end
         return find(form.rows[i].frame)
     end
-    local high,third=form.height,form.rows[3].frame:GetTop()
+    -- CheckThat 1.5.0 has no screen place for what is inside a scroll frame. The anchor says the same.
+    local function low() local _,_,_,_,y=form.rows[3].frame:GetPoint(1); return y end
+    local high,third=form.height,low()
     ctx.click(box(1));ctx.eq(s.first,false)
-    ctx.eq(form.rows[2].frame:IsShown(),false);ctx.ok(form.height<high);ctx.ok(form.rows[3].frame:GetTop()>third)
+    ctx.eq(form.rows[2].frame:IsShown(),false);ctx.ok(form.height<high);ctx.ok(low()>third)
     ctx.click(box(3));ctx.eq(s.third,true)
     ctx.click(box(1));ctx.eq(form.rows[2].frame:IsShown(),true);ctx.eq(form.height,high)
     ctx.click(box(2));ctx.eq(s.second,false)
@@ -146,6 +148,8 @@ ct.test("form page/a tab that grows can still scroll to its last row",function(c
         for _,c in ipairs({f:GetChildren()}) do local b=box(c);if b then return b end end
     end
     ctx.click(box(form.rows[1].frame));ctx.advance(.1)
+    -- CheckThat 1.5.0 does not send this event inside a scroll frame. The game and newer versions do.
+    if not body:GetTop() then tab:GetScript("OnSizeChanged")(tab,tab:GetSize()) end
     ctx.ok(form.height>600);ctx.ok(body:GetHeight()>=form.height and body:GetHeight()>before,"the page is as high as its rows")
     -- The player leaves the page inside a change. Its rows are not asked again.
     window.Close()
