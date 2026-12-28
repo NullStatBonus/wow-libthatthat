@@ -54,7 +54,7 @@ local editor = lib.NewAppearanceEditor(parent, {
     fields = {
         color = false, icon = false,
         text = {min = 20, max = 100, disabled = hudDisabled},
-        scale = {min = 50, max = 200, step = 5, unit = "%"},
+        scale = {min = 25, max = 250, step = 5, unit = "%"},
     },
     move = false, resetPosition = false,
 })

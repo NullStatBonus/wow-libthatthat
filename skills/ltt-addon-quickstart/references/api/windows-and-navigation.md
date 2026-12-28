@@ -18,7 +18,7 @@ Creates the main settings window with a left navigation rail (switching to a dro
   - `addonTitle` (`string`, default from `profiles`/`about`/`advanced` `.group` or `"Addon"`): Section heading for the Addon group.
   - `personalProfiles` (`boolean`, default `nil`): When `true`, `NewProfilesPage` shows friendlier personal profile display names.
   - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Button palette inherited by child LTT controls.
-  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style (`24x24` `×` or `UIPanelCloseButton`).
+  - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): Close button style (`24x24` `×`, `UIPanelCloseButton`, or the shared close glyph). `"glyph"` puts the close button `4` units from the top and right edge. The older styles stay at `11`. With `"glyph"`, LTT also draws glyphs in place of `×`, `<`, `>`, `+`, and `−` on its own buttons inside.
   - `formLayout` (`table`, default `{}`): Optional `{headings = "rule", actions = "flow", maxWidth = number >= 120}` inherited by `NewFormPage`, `NewProfilesPage`, and nested `NewForm` instances.
   - `recovery` (`table`, default `nil`; native mode enables default recovery `{}`): Optional `{retry = string, message = function(id, title, reason), report = function(id, phase, reason)}` for inline page-failure recovery.
   - `fallback` (`function(id, reason)`, default `nil`): Called for non-native legacy/failed pages (never called for Profiles routes).
@@ -54,7 +54,7 @@ Registers a Blizzard Game Settings → AddOns category (and optional subcategori
 ---
 
 ## `NewWindow(host)`
-*Since minor 6 · `primary` / `FocusAction` / `BlurAction` since minor 14 · `decision = true` since minor 17 · `popupRgb` since minor 18 · `style` since minor 20*
+*Since minor 6 · `primary` / `FocusAction` / `BlurAction` since minor 14 · `decision = true` since minor 17 · `popupRgb` since minor 18 · `style` since minor 20 · `controls` / `closeStyle = "glyph"` since minor 21*
 
 Creates a standalone movable, resizable window with a title bar, Close button, scrollable body, optional status line, and fixed action footer.
 
@@ -63,7 +63,8 @@ Creates a standalone movable, resizable window with a title bar, Close button, s
   - `render` (`function(body, width, view, availableHeight)`, required): Lays out body children and returns total content height.
   - `actions` (`table[]`, default `nil`): Footer buttons `{title, run(view), disabled?, primary?, emphasis?, settings?}`. At most one `primary = true`. `emphasis` accepts `"secondary"` and cannot combine with `primary`. `settings = true` draws a `28x28` gear icon with hover tooltip `title` and cannot combine with `primary` or `emphasis`.
   - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Button palette inherited by child controls.
-  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style.
+  - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): Close button style. With `"glyph"`, LTT also draws glyphs in place of `×`, `<`, `>`, `+`, and `−` on its own buttons inside.
+  - `controls` (`table`, default `nil`, since minor 21): Shared title bar controls `{settings?, lock?, more?, titles?}` placed left of Close via `NewTitleControls` (`settings` and `more` are functions; `lock` is `{get, set}`; `titles` is `{close?, settings?, lock?, unlock?, more?}`). Must not contain `close`, because the window adds its own. Sets `view.controls` and enables shared glyphs on LTT buttons inside. Without `controls`, nothing changes.
   - `compactActions` (`boolean`, default `true`): Uses natural button widths (`<= 228`); pass `false` to stretch buttons evenly across the footer row.
   - `decision` (`boolean`, default `false`): Reserves the single-question slot across all LTT addons (`FULLSCREEN_DIALOG` strata). `Open` returns `nil, "busy"` while another decision or confirmation is open, and `Refresh` catches render errors and returns `nil, "failed"`.
   - `minHeight` (`number`, default `270`, must be `>= 120`): Minimum window height; also grows the window if wrapped footer rows leave less than 86 units above them.
@@ -73,14 +74,14 @@ Creates a standalone movable, resizable window with a title bar, Close button, s
   - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`): Panel backdrop color (`0..1`). Setting only `rgb` does not recolor popups. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
   - `popupRgb` (`{r, g, b}`, default `nil`, since minor 18): Backdrop color (`0..1`) for `NewActionMenu` and `NewConfirmation` popups created inside this window. The nearest owner setting `popupRgb` wins; an explicit `rgb` on the popup wins over `popupRgb`. Read when the popup is created. An invalid `popupRgb` returns `nil, "popupRgb"` and creates no frame.
   - `style` (`table` | `string`, default `nil`, since minor 20): Style table of color groups, role names, `fonts`, and `media`, or a built-in theme id (such as `"frostguard"`), for this window and its popups. Explicit host options win over a style. An invalid `style` returns `nil, "style"` and creates no frame.
-- **Returns & controller**: Returns `view` with fields `frame`, `surface`, `scroll`, `body`, `status`, `buttons`, `close`.
+- **Returns & controller**: Returns `view` with fields `frame`, `surface`, `scroll`, `body`, `status`, `buttons`, `close`, plus optional `controls` (when `host.controls` is set).
   - Methods: `Open(restoreFocus?)` (returns `true` or `nil, reason` when `decision = true`), `Refresh()`, `Close()`, `FocusAction(index)`, `BlurAction()`.
-- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `rgb`, `popupRgb`, `style`, `actions`, `compactActions`, `action`, `primary`, `settings`, `emphasis`, `decision`, `minHeight`, `focus`, `busy`, `hidden`, `failed`.
+- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `controls`, `rgb`, `popupRgb`, `style`, `actions`, `compactActions`, `action`, `primary`, `settings`, `emphasis`, `decision`, `minHeight`, `focus`, `busy`, `hidden`, `failed`.
 
 ---
 
 ## `NewCompanionWindow(host, options)`
-*Since minor 4 · bounded scrolling since minor 6 · `rgb` since minor 18 · `style` since minor 20*
+*Since minor 4 · bounded scrolling since minor 6 · `rgb` since minor 18 · `style` since minor 20 · `controls` / `closeStyle = "glyph"` since minor 21*
 
 Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching its visibility and scale and coordinating space with other LTT companions on the same host.
 
@@ -92,7 +93,8 @@ Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching
   - `rgb` (`{r, g, b}`, default `{0.06, 0.08, 0.11}`, since minor 18): Panel backdrop color (`0..1`). Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
   - `style` (`table` | `string`, default `nil`, since minor 20): Style table of color groups, role names, `fonts`, and `media`, or a built-in theme id (such as `"frostguard"`), for this companion window. Explicit host options win over a style. An invalid `style` returns `nil, "style"` and creates no frame.
   - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Inherited button palette.
-  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style.
+  - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): Close button style. With `"glyph"`, LTT also draws glyphs in place of `×`, `<`, `>`, `+`, and `−` on its own buttons inside. A side window decides for itself about glyphs. It does not take them from the window next to it.
+  - `controls` (`table`, default `nil`, since minor 21): Shared title bar controls `{settings?, lock?, more?, titles?}` placed left of Close via `NewTitleControls` (`settings` and `more` are functions; `lock` is `{get, set}`; `titles` is `{close?, settings?, lock?, unlock?, more?}`). Must not contain `close`, because the window adds its own. Sets `view.controls` (and `view.settings` when `controls.settings` is set) and enables shared glyphs on LTT buttons inside. The older `settings = {title, run}` option still works with `controls` and puts its button in the settings place. `controls.settings` wins when both are set. Without `controls`, nothing changes.
   - `scroll` (`boolean`, default `false`): Mounts a `ScrollFrame` inside the content area.
   - `scrollStep` (`number`, default `nil`, `>= 1`): Sets `scroll.scrollStep`; requires `scroll = true`.
   - `headerHeight` (`number`, default `nil`, `>= 1`): Reserves a fixed header frame above content.
@@ -102,11 +104,11 @@ Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching
   - `onTab` (`function(id)`, required when `tabs` is set): Called when the player selects another tab.
   - `onPage` (`function(page)`, default `nil`): Adds `<` / `>` footer paging controls and calls `onPage` on page change.
   - `onClose` (`function()`, default `nil`): Called when the Close button hides the panel.
-  - `settings` (`{title, run}`, default `nil`): Adds a `24x24` gear button left of Close.
+  - `settings` (`{title, run}`, default `nil`): Adds a `24x24` gear button left of Close. With `controls`, it puts the button in the settings place unless `controls.settings` is also set.
   - `actions` (`{id, title, run}[]`, default `nil`): Footer action bar built via `NewActions`.
-- **Returns & controller**: Returns `view` with fields `frame`, `width`, `height`, `title`, `titleWidth`, `close`, `cycle`, `content`, plus optional `settings`, `tabs`, `tab`, `header`, `scroll`, `detail`, `status`, `previous`, `next`, `page`, `pages`, `actions`.
+- **Returns & controller**: Returns `view` with fields `frame`, `width`, `height`, `title`, `titleWidth`, `close`, `cycle`, `content`, plus optional `controls`, `settings`, `tabs`, `tab`, `header`, `scroll`, `detail`, `status`, `previous`, `next`, `page`, `pages`, `actions`.
   - Methods: `Open()`, `Close()`, `Refresh()`, `SetBackground(alpha)`, `Select(id)` (when `tabs`), `SetContentHeight(h)` (when `scroll`), `SetPages(page, total)` (when `onPage`), `fit(limit)`.
-- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `scrollStep`, `background`, `rgb`, `style`, `settings`, `onClose`, `tabs`, `actions`, `header`, `detail`, `page`, `height`.
+- **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `controls`, `scrollStep`, `background`, `rgb`, `style`, `settings`, `onClose`, `tabs`, `actions`, `header`, `detail`, `page`, `height`.
 
 ---
 
@@ -130,9 +132,9 @@ Mounts a slide-over or split-pane detail surface on `parent` so opening details 
 ---
 
 ## `NewPanel(parent, rgb, style)`
-*Since minor 5 · `style` since minor 20*
+*Since minor 5 · `style` since minor 20 · top-level stacking since minor 21*
 
-Creates a dark-and-gold bordered container frame paired with a surface target table for `ApplySurface`.
+Creates a dark-and-gold bordered container frame paired with a surface target table for `ApplySurface`. Since minor 21, a panel whose `parent` is `UIParent` is drawn in one piece and comes forward when shown or clicked; a panel inside another frame is unchanged.
 
 - **Arguments**: `parent` (required frame), `rgb` (optional `{r, g, b}` with values in `0..1`, default `{0.055, 0.059, 0.067}`), `style` (optional `table` | `string`, since minor 20; a style table or built-in theme id such as `"frostguard"`; with a `style` and no `rgb`, the panel uses the style's surface color).
 - **Returns**: `frame, surface` where `surface` has `fill` (`Texture`), `edge(alpha, visible)`, and `SetEdgeColor(r, g, b)` (returns `true` or `nil, "color"`).
@@ -141,16 +143,64 @@ Creates a dark-and-gold bordered container frame paired with a surface target ta
 ---
 
 ## `NewCloseButton(parent, options)`
-*Since minor 17*
+*Since minor 17 · `closeStyle = "glyph"` since minor 21*
 
 Creates LTT's standard Close button anchored to `parent`'s top-right corner with a localized Close hover tooltip.
 
 - **Options (`options`)** (unknown keys are ignored):
   - `onClose` (`function()`, required): Called on click.
-  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): `24x24` `×` button or `UIPanelCloseButton`.
+  - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): `24x24` `×` button, `UIPanelCloseButton`, or the shared close glyph.
   - `inset` (`number`, default `4`): Offset in units from `TOPRIGHT` (`-inset, -inset`). Must be finite.
 - **Returns**: The created WoW `Button` frame directly (`parent` cannot be `UIParent` and must support `GetFrameLevel` and `HookScript`).
 - **Common reasons**: `close`.
+
+---
+
+## `NewGlyph(parent, name, size)`
+*Since minor 21*
+
+Draws a shared glyph inside a square frame. All glyphs except `"settings"` use lines. The `"settings"` gear uses the game's gear picture, which a theme can replace with `glyph.media.settings`. LTT ships no picture files. The host places `view.frame`. The glyph follows the theme role `glyph.any.line` until `SetColor` sets an own color.
+
+- **Arguments**:
+  - `parent` (`frame`, required): Frame that supports `CreateTexture`.
+  - `name` (`string`, required): Permanent glyph name: `"settings"`, `"close"`, `"more"`, `"search"`, `"lock"`, `"unlock"`, `"plus"`, `"minus"`, `"folder"`, `"folder-open"`, `"chevron-left"`, `"chevron-right"`, `"chevron-up"`, `"chevron-down"`, or `"help"`.
+  - `size` (`number`, default `16`, `8..128`): Width and height in units.
+- **Returns & controller**: `{frame, name, Set(name), SetColor(color)}`.
+  - `Set(name)`: Changes the drawn glyph and updates `view.name`. Returns `true` or `nil, "glyph"`.
+  - `SetColor(color)`: Sets an own `{r, g, b}` color (`0..1`), or passes `nil` to follow the theme again. Returns `true` or `nil, "color"`.
+- **Common reasons**: `parent`, `glyph`, `size`, `color`.
+
+---
+
+## `NewGlyphButton(parent, options)`
+*Since minor 21*
+
+Creates a `24x24` button with a `16`-unit shared glyph and a hover tooltip. The host places the button.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `glyph` (`string`, required): Permanent glyph name (see `NewGlyph`).
+  - `title` (`string`, required): Tooltip text shown on hover.
+  - `run` (`function(button)`, required): Click handler; receives the button so a menu can open from it.
+  - `quiet` (`boolean`, default `false`): Leaves out the button box, for trackers.
+- **Returns**: The created WoW `Button` frame directly, with `glyph` (`NewGlyph` view) and `SetGlyph(name, title?)` (changes the glyph and optional tooltip; returns `true` or `nil, reason`).
+- **Common reasons**: `parent`, `button`, `glyph`, `title`.
+
+---
+
+## `NewTitleControls(parent, options)`
+*Since minor 21*
+
+Places shared title bar controls on any frame of the host, such as a tracker. Only the requested controls show, ordered from the right edge as `close`, `settings`, `lock`, `more`. Each button is `24x24`, `4` units from the top, `4` from the right edge, and `4` apart, with no gap for missing controls.
+
+- **Options (`options`)** (unknown keys are ignored; at least one of `close`, `settings`, `lock`, or `more` is required):
+  - `close` (`function(button)`, default `nil`): Adds the close button.
+  - `settings` (`function(button)`, default `nil`): Adds the settings gear button.
+  - `lock` (`{get, set}`, default `nil`): Adds the lock button. Shows the current state (`lock` or `unlock`), and its tooltip says what a click does.
+  - `more` (`function(button)`, default `nil`): Adds the more actions button.
+  - `quiet` (`boolean`, default `false`): Leaves out the button boxes, for trackers.
+  - `titles` (`{close?, settings?, lock?, unlock?, more?}`, default `nil`): Replaces the default game tooltips.
+- **Returns & controller**: `{buttons, width, Refresh()}` where `buttons` holds `{close?, settings?, lock?, more?}` and `width` is the reserved width in units. Call `Refresh()` after the lock changes elsewhere.
+- **Common reasons**: `parent`, `controls`, `close`, `settings`, `more`, `lock`, `titles`.
 
 ---
 

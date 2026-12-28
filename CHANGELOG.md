@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.21 (minor 21)
+
+- New: **Shared notices** put notices from every joined addon in one fair order. Urgent notices go first. A notice without a picture shows the addon icon.
+- New: **Notice history** lets an addon read the last 100 notice events of the session.
+- New: **Notice categories** group notices by kind in the shared stack or in their own display. An addon can also name the addon a notice belongs to.
+- New: **Notice settings** let an addon give players controls to move notices and pick how many show. Players can also choose which way notices stack and mute or split them.
+- New: **Shared notices window** lets any joined addon open one settings window for all notices. Players can move, mute, limit, and review recent notices there.
+- New: **Notices tab** gives every addon the same settings for size, opacity, color, place, and count. Players change one addon or all of them.
+- New: **Theme tab** gives every addon the same settings for theme, color, opacity, and size (25% to 250%). A change for all compatible addons switches every addon at once. Default profiles follow the shared theme.
+- New: **Look settings** give an addon's trackers and windows the same size, color, and opacity controls as the Theme tab.
+- New: **Shared glyphs and title bar controls** give addons shared button icons and put title buttons in fixed places. LTT ships no picture files.
+- New: **Settings standard** gives every addon the same page layout, names, and buttons.
+- New: **Commands standard** gives every addon the same common chat commands, help list, and replies.
+- New: **Windows standard** gives every addon the same title bar, glyphs, and notice layout.
+- New: **Notice migration** saves an addon's old place and look on first login. The addon joins the shared stack first. Its saved place and look return when players turn on its own group.
+- New: **Profile changes** let an addon copy, reset, or remove notice settings together with its profile.
+- New: **Temporary notices** let addons mark demo, sample, and test notices so history addons can leave them out.
+- New: **Private notices** let addons mark sensitive notices so LTT leaves them out of recent notices. Listeners must not save or repeat them.
+- New: **Addon messages** let addons send messages, share values, and ask questions through LTT.
+- Changed: **Panels** on the screen come to the front when they open or when players click them.
+- Fixed: **Panels, side windows, and tutorial tips** stay in one piece beside other addons. Before, art from another addon could show through them.
+- Fixed: **Open windows** stay above other addons when a second LTT window opens. Before, the first window dropped behind them.
+- Fixed: **Settings pages built from rows** show their help line. Before, they ignored it.
+- Fixed: **Form rows** show or hide at once when another field changes their state. Before, they stayed until the next redraw.
+
 ## 1.0.20 (minor 20)
 
 - New: **[Addon styles](skills/ltt-addon-quickstart/references/styling.md#give-your-addon-its-own-look)** let an addon set colors, fonts, and textures for its own windows, popups, panels, and controls.

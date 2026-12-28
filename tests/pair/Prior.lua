@@ -17,7 +17,12 @@ local function live() return LibStub("LibThatThat-1.0") end
 
 -- Cases run as coroutines, so one can hold its UI open while a newer copy loads.
 local open
-function ns.track(view) open[#open+1]=view; return view end
+local ours={}
+function ns.track(view)
+    open[#open+1]=view
+    if view.frame then ours[view.frame]=true end
+    return view
+end
 local function resume(run,...)
     open=run.open
     local ok,want=coroutine.resume(run.thread,...)
@@ -77,6 +82,13 @@ local older=clickWindow(ns.prior.lib,"Older addon",function() report("older.clic
 older.Open()
 ns.older=older
 
+-- Only one question can be open, whichever addon asks it. A hidden one, or one that a case could
+-- not close, is a bug for the cases to find.
+local function asked()
+    local question=live().layers.question
+    return question and question:IsVisible() and not ours[question]
+end
+
 local problem
 local function check()
     if not LTTLatest then return "enable !LTTLatest" end
@@ -91,8 +103,12 @@ login:SetScript("OnEvent",function()
     ns.results.window=older.frame:IsShown() and "ok" or "the older window closed"
     older.Close()
     if not problem and live().NewWindow~=LTTLatest.newWindow then problem="another addon loaded a newer LibThatThat" end
-    -- The last case to start continues first.
+    -- The last case to start continues first. It holds the one open question, so a question
+    -- that is open after it belongs to another addon. Wait until the player answers that.
+    local first=true
     local function nextCase()
+        if not first and asked() then C_Timer.After(.5,nextCase); return end
+        first=false
         local job=table.remove(held)
         if not job then return end
         finish(job.run,job.want,LTTLatest and LTTLatest.copy,function(result)
@@ -128,9 +144,10 @@ local running
 local turn=0 -- changes with each run, so work from an earlier run stops
 local function case(id,at)
     -- Plans can start cases faster than they end, and combat blocks keyboard changes.
+    -- Another addon can ask a question at any time.
     at=at or turn
     if at~=turn or idle() then return end
-    if running or InCombatLockdown() then C_Timer.After(.1,function() case(id,at) end); return end
+    if running or InCombatLockdown() or asked() then C_Timer.After(.1,function() case(id,at) end); return end
     local key=("following.%s"):format(id)
     if problem then report(key,problem); return end
     for _,found in ipairs(ns.cases) do

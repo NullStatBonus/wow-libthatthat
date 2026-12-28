@@ -269,6 +269,19 @@ class StarterInventoryTests(unittest.TestCase):
         for wrong in ("0" * 40, self.revision.upper(), self.revision[:8]):
             self.reject(metadata, source.replace(self.revision, wrong).encode())
 
+    def test_embed_updates_an_addon_that_grew_from_the_starter(self):
+        self.generate()
+        self.write("Engine.lua", b"local _,ns=...")
+        for toc in self.tocs:
+            toc.write_bytes(toc.read_bytes().replace(b"\nMain.lua", b"\nEngine.lua\nMain.lua"))
+        loader = self.root / "Loader.lua"
+        loader.write_bytes(loader.read_bytes() + b"\n-- changed by the addon\n")
+        with self.assertRaises(ValueError):
+            inventory.inventory(self.root)
+        text = embed.bundle(self.root / "Libs", self.revision)[embed.VERSIONS].decode()
+        for name in ("CallbackHandler-1.0", "AceDB-3.0"):
+            self.assertRegex(text, f'major="{name}".*revision="{inventory.ACE_COMMIT}"')
+
     def test_bootstrap_must_match_declared_preset(self):
         self.generate("foundry")
         for wrong in ("ace3", "native"):

@@ -92,3 +92,69 @@ ct.test("a bad form row names its number and title",function(ctx)
     ctx.ok(why({fieldKey="custom",create=function() error("oops",0) end}):find("NewForm row 2 (custom): oops",1,true)==1)
     ctx.ok(why({title="Tint",kind="color",pick=true,get=function() end}):find("NewForm row 2 (Tint): ",1,true)==1)
 end)
+
+ct.test("form page/the help line of the page shows",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local page=assert(lib.NewFormPage({id="home",title="Home",help="Choose what shows.",items={{heading="One"}}}))
+    ctx.eq(page.help,"Choose what shows.")
+    ctx.eq(assert(lib.NewFormPage({id="home",title="Home",items={{heading="One"}}})).help,nil)
+end)
+
+ct.test("form page/a change shows and hides the rows that depend on it at once",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    UIParent:SetSize(1920,1080)
+    local s={first=true,second=true}
+    local function item(key,title,visible)
+        return {kind="check",fieldKey=key,title=title,visible=visible,get=function() return s[key] end,set=function(on) s[key]=on; return true end}
+    end
+    local window=assert(lib.NewSettingsWindow({native=true,app="Depend",title="Depend",pages={
+        assert(lib.NewFormPage({id="home",title="Home",items={item("first","First"),item("second","Second",function() return s.first end),item("third","Third")}}))}}))
+    assert(window.Open("home"));ctx.advance(.1)
+    local form=window.form
+    local function box(i)
+        local function find(f)
+            if f:GetObjectType()=="CheckButton" then return f end
+            for _,c in ipairs({f:GetChildren()}) do local b=find(c);if b then return b end end
+        end
+        return find(form.rows[i].frame)
+    end
+    local high,third=form.height,form.rows[3].frame:GetTop()
+    ctx.click(box(1));ctx.eq(s.first,false)
+    ctx.eq(form.rows[2].frame:IsShown(),false);ctx.ok(form.height<high);ctx.ok(form.rows[3].frame:GetTop()>third)
+    ctx.click(box(3));ctx.eq(s.third,true)
+    ctx.click(box(1));ctx.eq(form.rows[2].frame:IsShown(),true);ctx.eq(form.height,high)
+    ctx.click(box(2));ctx.eq(s.second,false)
+    window.Close()
+end)
+
+ct.test("form page/a tab that grows can still scroll to its last row",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    UIParent:SetSize(1920,1080)
+    local on=false
+    local items={{kind="check",title="More",get=function() return on end,set=function(v) on=v; return true end}}
+    for i=1,30 do items[#items+1]={kind="check",title="Row "..i,visible=function() return on end,get=function() return true end,set=function() end} end
+    local window=assert(lib.NewSettingsWindow({native=true,app="Grow",title="Grow",pages={
+        assert(lib.NewTabbedPage({id="home",title="Home",tabs={assert(lib.NewFormPage({id="one",title="One",items=items})),
+            assert(lib.NewFormPage({id="two",title="Two",items={{description="Two"}}}))}}))}}))
+    assert(window.Open("home"));ctx.advance(.1)
+    local form=window.form
+    local tab=form.frame:GetParent()
+    local body=tab:GetParent()
+    local before=body:GetHeight()
+    local function box(f)
+        if f:GetObjectType()=="CheckButton" then return f end
+        for _,c in ipairs({f:GetChildren()}) do local b=box(c);if b then return b end end
+    end
+    ctx.click(box(form.rows[1].frame));ctx.advance(.1)
+    ctx.ok(form.height>600);ctx.ok(body:GetHeight()>=form.height and body:GetHeight()>before,"the page is as high as its rows")
+    -- The player leaves the page inside a change. Its rows are not asked again.
+    window.Close()
+    local data={}
+    local leaving
+    leaving=assert(lib.NewSettingsWindow({native=true,app="Leave",title="Leave",pages={
+        assert(lib.NewFormPage({id="home",title="Home",items={
+            {kind="check",title="Go",get=function() return false end,set=function() leaving.Close();data=nil; return true end},
+            {kind="check",title="Row",visible=function() return data.on==nil end,get=function() return true end,set=function() end}}}))}}))
+    assert(leaving.Open("home"));ctx.advance(.1)
+    ctx.click(box(leaving.form.rows[1].frame));ctx.eq(data,nil)
+end)

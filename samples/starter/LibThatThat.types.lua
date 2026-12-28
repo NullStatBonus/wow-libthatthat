@@ -64,7 +64,7 @@
 ---@field action? boolean boolean, required when options is passed; cannot be true when multiple is truthy
 
 ---@class LibThatThat.NewCloseButton.Options
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field inset? number number, default 4
 ---@field onClose (fun(): any) function(), required
 
@@ -72,7 +72,7 @@
 ---@field background? number number, 0..1
 ---@field categories? table[] table[], default {}
 ---@field children? (fun(group: any): any) function(group), default nil
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field detail (fun(group: any, item: any): any) function(group, item), required
 ---@field getMark? (fun(itemID: any, catID: any, groupID: any): any) function(itemID, catID, groupID), required when #categories > 0
 ---@field getMode? (fun(): any) function(), default nil
@@ -91,7 +91,7 @@
 ---@field background? number number, 0..1
 ---@field categories? table[] table[], default {}
 ---@field children? (fun(group: any): any) function(group), default nil
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field detail? (fun(group: any, item: any): any) function(group, item), sometimes required
 ---@field getMark? (fun(itemID: any, catID: any, groupID: any): any) function(itemID, catID, groupID), sometimes required when #categories > 0
 ---@field getMode? (fun(): any) function(), default nil
@@ -110,7 +110,8 @@
 ---@field actions? table {id, title, run}[], default nil
 ---@field background? number number, default 0.96, 0..1
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
+---@field controls? table table, default nil, since minor 21
 ---@field detailHeight? number number, default nil, >= 1
 ---@field headerHeight? number number, default nil, >= 1
 ---@field height number number, required, >= 120
@@ -184,7 +185,7 @@
 
 ---@class LibThatThat.NewCopyWindow.Options
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field closed? (fun(): any) function(), default nil, native mode only
 ---@field compactActions? boolean boolean, default nil / NewWindow default true, native mode only
 ---@field native? boolean boolean, default false
@@ -276,6 +277,7 @@
 ---@class LibThatThat.NewFormPage.Options
 ---@field app? string string, required when any item uses bind
 ---@field group? string string, default nil
+---@field help? string string, default nil
 ---@field id string string, required
 ---@field items table[] table[], required, nonempty
 ---@field onError? (fun(reason: any): any) function(reason), default nil
@@ -283,6 +285,12 @@
 ---@field scope? (fun(): any) function(), default nil
 ---@field strings? table table, default {}
 ---@field targets? table[] table[], default nil
+---@field title string string, required
+
+---@class LibThatThat.NewGlyphButton.Options
+---@field glyph string string, required
+---@field quiet? boolean boolean, default false
+---@field run (fun(button: any): any) function(button), required
 ---@field title string string, required
 
 ---@class LibThatThat.NewIconOverlay.Options
@@ -328,6 +336,19 @@
 ---@field recording? boolean|(fun(): any) boolean | function(), default true
 ---@field setDebug? (fun(on: any): any) function(on), default nil
 ---@field timestamp? (fun(): any) function(), default date("%H:%M:%S")
+
+---@class LibThatThat.NewLookSettings.Options
+---@field defaults? (fun(): any) function(), default nil
+---@field disabled? (fun(): any) function(), default nil
+---@field fields? table table, default {"scale", "color", "opacity", "textOpacity", "iconOpacity"}
+---@field get (fun(name: any): any) function(name), required
+---@field minimum? table table, default nil
+---@field move? (fun(): any) function(), default nil
+---@field resetPosition? (fun(): any) function(), default nil
+---@field sample? (fun(): any) function(), default nil
+---@field scope? (fun(): any) function(), default nil
+---@field set (fun(name: any, value: any): any) function(name, value), required
+---@field strings? table table, default nil
 
 ---@class LibThatThat.NewMove.Options
 ---@field apply? (fun(): any) function()
@@ -396,7 +417,7 @@
 ---@field addonTitle? string string, default from profiles/about/advanced .group or "Addon"
 ---@field app string string, required
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field fallback? (fun(id: any, reason: any): any) function(id, reason), default nil
 ---@field formLayout? table table, default {}
 ---@field guide? table table, default nil
@@ -450,12 +471,24 @@
 ---@field title string string, required
 
 ---@class LibThatThat.NewThemes.Options
+---@field addon? string string, optional, since minor 21
 ---@field applied? (fun(style: any): any) function(style), optional
 ---@field builtin? boolean boolean, default true
 ---@field get (fun(): any) function(), required
+---@field id? string string, optional, since minor 21
+---@field look? (fun(): any) function(), optional, since minor 21
+---@field saved? table table, optional, since minor 21
 ---@field set (fun(id: any): any) function(id), required
 ---@field strings? table table, optional
 ---@field themes? table table, optional
+
+---@class LibThatThat.NewTitleControls.Options
+---@field close? (fun(button: any): any) function(button), default nil
+---@field lock? table {get, set}, default nil
+---@field more? (fun(button: any): any) function(button), default nil
+---@field quiet? boolean boolean, default false
+---@field settings? (fun(button: any): any) function(button), default nil
+---@field titles? table {close?, settings?, lock?, unlock?, more?}, default nil
 
 ---@class LibThatThat.NewToastQueue.Options
 ---@field appearance? (fun(): any) function(), default {}
@@ -497,9 +530,10 @@
 ---@class LibThatThat.NewWindow.Options
 ---@field actions? table[] table[], default nil
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field closed? (fun(view: any): any) function(view), default nil
 ---@field compactActions? boolean boolean, default true
+---@field controls? table table, default nil, since minor 21
 ---@field decision? boolean boolean, default false
 ---@field height? number number, default 620
 ---@field minHeight? number number, default 270, must be >= 120
@@ -512,8 +546,23 @@
 ---@field title string string, required
 ---@field width? number number, default 940, min 340
 
+---@class LibThatThat.NoticeSettings.Options
+---@field changed? (fun(): any) function(), default nil
+---@field saved table table, required
+
 ---@class LibThatThat.PickColor.Options
 ---@field opacity? boolean boolean, default false, since minor 20
+
+---@class LibThatThat.RegisterNotices.Options
+---@field category? string string, default "other"
+---@field icon? string|number string | number, default nil
+---@field notify? (fun(event: any, record: any): any) function(event, record), default nil
+---@field private? boolean boolean, default false
+---@field saved table table, required
+---@field scope? string string, default "default"
+---@field temporary? boolean boolean, default false
+---@field title string string, required
+---@field valid? (fun(record: any): any) function(record), default nil
 
 ---@class LibThatThat.NewAbout.Controller
 ---@field [string] any
@@ -617,6 +666,7 @@
 ---@field actions any
 ---@field close any
 ---@field content any
+---@field controls any
 ---@field cycle any
 ---@field detail any
 ---@field fit function
@@ -747,6 +797,13 @@
 ---@field height any
 ---@field rows any
 
+---@class LibThatThat.NewGlyph.Controller
+---@field [string] any
+---@field Set function
+---@field SetColor function
+---@field frame any
+---@field name any
+
 ---@class LibThatThat.NewIconOverlay.Controller
 ---@field [string] any
 ---@field Clear function
@@ -803,6 +860,11 @@
 ---@field SetLevel function
 ---@field SetLimit function
 ---@field Trim function
+
+---@class LibThatThat.NewLookSettings.Controller
+---@field [string] any
+---@field Refresh function
+---@field frame any
 
 ---@class LibThatThat.NewMove.Controller
 ---@field [string] any
@@ -932,11 +994,24 @@
 ---@class LibThatThat.NewThemes.Controller
 ---@field [string] any
 ---@field Field function
+---@field Join function
+---@field Joined function
+---@field Look function
+---@field Migrate function
 ---@field Refresh function
 ---@field Select function
+---@field SelectShared function
 ---@field Selected function
+---@field SetLook function
+---@field SettingsTab function
 ---@field Style function
 ---@field choices any
+
+---@class LibThatThat.NewTitleControls.Controller
+---@field [string] any
+---@field Refresh function
+---@field buttons any
+---@field width any
 
 ---@class LibThatThat.NewToastQueue.Controller
 ---@field [string] any
@@ -1000,10 +1075,55 @@
 ---@field body any
 ---@field buttons any
 ---@field close any
+---@field controls any
 ---@field frame any
 ---@field scroll any
 ---@field status any
 ---@field surface any
+
+---@class LibThatThat.NoticeSettings.Controller
+---@field [string] any
+---@field Get function
+---@field Move function
+---@field MoveAddon function
+---@field OpenSettings function
+---@field Release function
+---@field Reset function
+---@field SampleAddon function
+---@field SetAddon function
+---@field SetCategory function
+---@field SetDisplay function
+---@field SetLook function
+
+---@class LibThatThat.ObserveNotices.Controller
+---@field [string] any
+---@field Release function
+
+---@class LibThatThat.RegisterMessages.Controller
+---@field [string] any
+---@field Answer function
+---@field Ask function
+---@field AskAll function
+---@field Listen function
+---@field Read function
+---@field Release function
+---@field Send function
+---@field Share function
+
+---@class LibThatThat.RegisterNotices.Controller
+---@field [string] any
+---@field Cancel function
+---@field CopyScope function
+---@field ForgetScope function
+---@field Look function
+---@field Migrate function
+---@field OpenSettings function
+---@field Release function
+---@field Send function
+---@field SetEnabled function
+---@field SetLook function
+---@field SetScope function
+---@field SettingsTab function
 
 ---@class LibThatThat
 local LibThatThat={}
@@ -1230,6 +1350,20 @@ function LibThatThat.NewForm(parent, items, changed, options) end
 ---@return any ...
 function LibThatThat.NewFormPage(host) end
 
+---Draws a shared glyph inside a square frame. All glyphs except "settings" use lines. The "settings" gear uses the game's gear picture, which a theme can replace with glyph.media.settings. LTT ships no picture files. The host places view.frame. The glyph follows the theme role glyph.any.line until SetColor sets an own color.
+---@param parent any
+---@param name? any
+---@param size? any
+---@return LibThatThat.NewGlyph.Controller? controller
+---@return string? reason
+function LibThatThat.NewGlyph(parent, name, size) end
+
+---Creates a 24x24 button with a 16-unit shared glyph and a hover tooltip. The host places the button.
+---@param parent any
+---@param options? LibThatThat.NewGlyphButton.Options
+---@return any ...
+function LibThatThat.NewGlyphButton(parent, options) end
+
 ---Attaches pooled tint, border, corner, and badge regions over an item button or icon texture without mutating Blizzard textures.
 ---@param target any
 ---@param options? LibThatThat.NewIconOverlay.Options
@@ -1271,6 +1405,14 @@ function LibThatThat.NewLoading(parent, options) end
 ---@return string? reason
 function LibThatThat.NewLogger(host) end
 
+---Builds the standard look settings rows (NewForm) for an addon's own surface, using the same labels, limits, and button order as the Theme and Notices tabs.
+---@param parent any
+---@param reflow? any
+---@param options? LibThatThat.NewLookSettings.Options
+---@return LibThatThat.NewLookSettings.Controller? controller
+---@return string? reason
+function LibThatThat.NewLookSettings(parent, reflow, options) end
+
 ---Creates an explicit move-mode state machine (Begin → Done / Cancel) that verifies owner token and lock state immediately before committing a position.
 ---@param host LibThatThat.NewMove.Options
 ---@return LibThatThat.NewMove.Controller? controller
@@ -1291,7 +1433,7 @@ function LibThatThat.NewMultiline(parent, options) end
 ---@return string? reason
 function LibThatThat.NewNotificationPreview(parent, options) end
 
----Creates a dark-and-gold bordered container frame paired with a surface target table for ApplySurface.
+---Creates a dark-and-gold bordered container frame paired with a surface target table for ApplySurface. Since minor 21, a panel whose parent is UIParent is drawn in one piece and comes forward when shown or clicked; a panel inside another frame is unchanged.
 ---@param parent any
 ---@param rgb? any
 ---@param style? any
@@ -1380,11 +1522,18 @@ function LibThatThat.NewSummaryCard(parent, options) end
 ---@return any ...
 function LibThatThat.NewTabbedPage(options) end
 
----Lists the themes that one addon offers, reads its saved choice, changes every window made with Style() at once, and builds a settings field for it.
+---Lists the themes that one addon offers, reads its saved choice, changes every window made with Style() at once, and builds a settings field or tab for it.
 ---@param options LibThatThat.NewThemes.Options
 ---@return LibThatThat.NewThemes.Controller? controller
 ---@return string? reason
 function LibThatThat.NewThemes(options) end
+
+---Places shared title bar controls on any frame of the host, such as a tracker. Only the requested controls show, ordered from the right edge as close, settings, lock, more. Each button is 24x24, 4 units from the top, 4 from the right edge, and 4 apart, with no gap for missing controls.
+---@param parent any
+---@param options? LibThatThat.NewTitleControls.Options
+---@return LibThatThat.NewTitleControls.Controller? controller
+---@return string? reason
+function LibThatThat.NewTitleControls(parent, options) end
 
 ---Manages a timed queue of toasts on top of NewToastStack with entry glide, fade-out, waiting limit, scope cancellation, and lifecycle callbacks.
 ---@param parent any
@@ -1432,6 +1581,20 @@ function LibThatThat.NewTutorial(parent, width, steps, strings, onStep, onClose)
 ---@return string? reason
 function LibThatThat.NewWindow(host) end
 
+---Registers a settings handle on the shared notice bus with a unique, stable string id. The id "LibThatThat" is reserved for LTT's Shared notices window opened by OpenSettings(); NoticeSettings("LibThatThat", options) returns nil, "registered". The handle reads and updates shared look settings, separate displays, category rules, and registered addon choices, and starts interactive move previews. Per-addon category, muted, and maximum are stored account-wide in saved.notices.shared.addons[id] (applying in every scope and syncing across addons); only detached, the own place, locked, and migrated stay per scope in saved.notices.scopes[scope]. A new display without a saved place gets one clear of the shared stack, other displays, and detached addons (trying the screen edges too) when the screen has room, and saves it; a detached addon without its own place also starts clear. New settings take effect at once for shown and waiting notices, including changes synced from another addon's saved copy. A mute ends active notices: listeners hear "muted" if a notice never showed, or "cancelled" if it already showed. A "waited" event can come before "muted". A new maximum changes their level. SetLook, SetDisplay, SetCategory, and SetAddon change only the fields they are given (false clears a field back to its default, or means off for muted and detached; nil fields stay as they are; a copy from Get() is still accepted; unknown saved fields are kept). Player changes write a new stamp to every registered source and settings handle, with mutes and maximums tracked separately in shared.rules (updated by SetCategory and SetAddon, left alone by SetLook, SetDisplay, Move, and Reset, and falling back to the main stamp when absent). LTT reads the saved version again before each write, because an addon can load another profile. Minor 21 is not published yet.
+---@param id any
+---@param options? LibThatThat.NoticeSettings.Options
+---@return LibThatThat.NoticeSettings.Controller? controller
+---@return string? reason
+function LibThatThat.NoticeSettings(id, options) end
+
+---Registers a session history listener on the shared notice bus. The id "LibThatThat" is reserved (ObserveNotices("LibThatThat", callback) returns nil, "registered"). A new listener hears stored session events oldest first, only up to the last delivered event, on the next update (not inside ObserveNotices), so the caller has its handle first. Newer events reach it with everyone else on the next update. Limits such as 100 stored events can grow later. LTT draws each notice at 280 by 56, with up to 3 notices at once in the shared stack (saved.notices.shared.rows), an addon's own group, or a category display until that group gets its own rows (1 to 20, fewer when the screen has no room; a group never follows the shared stack's rows), growing down from the saved place or up in the lower half of the screen. Minor 21 is not published yet.
+---@param id any
+---@param callback? any
+---@return LibThatThat.ObserveNotices.Controller? controller
+---@return string? reason
+function LibThatThat.ObserveNotices(id, callback) end
+
 ---Opens Blizzard's ColorPickerFrame safely across Classic Era and WoW Forever with single-session ownership.
 ---@param original any
 ---@param accept? any
@@ -1452,6 +1615,19 @@ function LibThatThat.ProfileDisplayName(key, character, names) end
 ---@param noDefaultProfiles? any
 ---@return any ...
 function LibThatThat.ProfileOptions(db, noDefaultProfiles) end
+
+---Registers an addon on the shared message bus between addons. Notices are for the player; messages are for other addons and show nothing on screen. They are two separate buses. An addon sends, shares, and answers only under its own id, so two addons cannot clash. Older library copies do not have it, so check lib.RegisterMessages first. Messages arrive in the same frame, in one order for all listeners, including in combat. A message sent by a listener waits for its turn. Every addon gets its own copy of plain data. Minor 21 is not published yet.
+---@param id any
+---@return LibThatThat.RegisterMessages.Controller? controller
+---@return string? reason
+function LibThatThat.RegisterMessages(id) end
+
+---Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). The id "LibThatThat" is reserved (RegisterNotices("LibThatThat", options) returns nil, "registered"). Events go out on the next update. LTT draws each notice at 280 by 56, with up to 3 notices at once in the shared stack (saved.notices.shared.rows), an addon's own group, or a category display until that group gets its own rows (whole number 1 to 20, fewer when the screen has no room; a group never follows the shared stack's rows). When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second "shown" event. The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). saved.notices.shared.grow (and grow in a display entry, falling back to the shared value) can be "up" or "down"; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. NoticeSettings lets an addon give a category its own display, mute it, set its maximum level, and move displays. A notice that has already appeared returns to the same display while that display exists, even if its category moved. A notice with sound plays it. Minor 21 is not published yet.
+---@param id any
+---@param options? LibThatThat.RegisterNotices.Options
+---@return LibThatThat.RegisterNotices.Controller? controller
+---@return string? reason
+function LibThatThat.RegisterNotices(id, options) end
 
 ---Downsamples a single series to at most limit points (limit >= 4) while preserving endpoints, per-bucket min/max, gap breaks, and original row references.
 ---@param rows any

@@ -1,6 +1,6 @@
 # Layout checks for addon authors
 
-Use the available space for what the player reads or edits. Give commands enough room for their labels. Start from the [UX contract](UX-CONTRACT.md) and [audit](ADOPTION.md#start-with-an-audit) before changing a screen.
+Use the available space for what the player reads or edits. Give commands enough room for their labels. Start from the [UX contract](UX-CONTRACT.md), the [Settings standard](SETTINGS-STANDARD.md), and [audit](ADOPTION.md#start-with-an-audit) before changing a screen.
 
 ## Choose by role
 

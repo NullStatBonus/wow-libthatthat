@@ -394,3 +394,164 @@ ct.test("mixed/look defaults match the older copy",function(ctx)
     ctx.ok(#before>50,"too few paint calls: "..#before)
     ctx.eq(table.concat(after,"\n"),table.concat(before,"\n"))
 end)
+
+-- Addons with different copies share one notice bus.
+ct.test("mixed/notices share one stack and one history",function(ctx)
+    local old=ctx.ns.old
+    if not old.RegisterNotices then
+        upgrade(ctx)
+        ctx.ok(ctx.ns.newer.RegisterNotices)
+        return
+    end
+    local log={}
+    local sounds=0
+    PlaySound=function() sounds=sounds+1 end
+    local function send(source,title,urgency)
+        return source.Send({type="t",title=title,urgency=urgency,duration=2,sound={id=1}})
+    end
+    old.notices.settings=nil
+    local split={notices={version=1,shared={changed=1,revision=1,writer="A",displays={mid={}},categories={combat={display="mid"}}}}}
+    local a=assert(old.RegisterNotices("A",{title="A",saved=split}))
+    local listener=assert(old.ObserveNotices("L",function(event,r) log[#log+1]=event.." "..r.title end))
+    local function take() local text=table.concat(log,", "); log={}; return text end
+    for i=1,4 do send(a,"a"..i,"low") end
+    ctx.advance(1)
+    ctx.eq(take(),"shown a1, shown a2, shown a3, waited a4")
+    local impl,root=old.notices.impl,old.notices.root
+    local stored,calls={},0
+    local settings=assert(old.NoticeSettings("S",{saved=stored,changed=function() calls=calls+1 end}))
+    assert(settings.SetAddon("Quiet",{muted=true})==nil) -- not here yet
+    local hushed={}
+    local quiet=assert(old.RegisterNotices("Quiet",{title="Quiet",saved=hushed}))
+    assert(settings.SetAddon("Quiet",{muted=true}))
+    ctx.advance(.01)
+    calls=0
+    assert(settings.Move())
+    assert(a.OpenSettings())
+    local panel=old.notices.panel
+    local drawn,widget=0,nil
+    if a.NewSettings then
+        widget=assert(a.NewSettings(UIParent,function() drawn=drawn+1 end))
+        widget.frame:SetPoint("TOPLEFT")
+        assert(widget.Refresh(400)>0)
+    end
+    local newer=upgrade(ctx)
+    if widget then -- the older copy's settings follow a change that the newer copy makes
+        ctx.advance(.01)
+        drawn=0
+        assert(settings.SetLook({scale=1.1}))
+        ctx.advance(.01)
+        ctx.ok(drawn>0)
+        assert(settings.SetLook({scale=false}))
+        ctx.advance(.01)
+        widget.frame:Hide()
+        calls=0
+    end
+    ctx.ok(not panel.frame:IsShown() and old.notices.panel==nil)
+    assert(a.OpenSettings()) -- the older handle opens the newer window
+    ctx.ok(old.notices.panel~=panel and old.notices.panel.frame:IsShown())
+    old.notices.panel.Close()
+    ctx.eq(newer.notices.move,nil) -- the older copy's samples are gone
+    ctx.eq(select(2,newer.NoticeSettings("S",{saved={}})),"registered")
+    ctx.ok(newer.notices==old.notices and newer.notices.impl~=impl)
+    ctx.advance(.1)
+    ctx.eq(take(),"") -- no replay
+    ctx.eq(sounds,1)
+    -- A mute from the older copy counts in the newer one, also for a notice that another addon sends for it.
+    ctx.eq(hushed.notices.shared.addons.Quiet.muted,true)
+    ctx.eq(select(2,send(quiet,"q")),"muted")
+    ctx.eq(select(2,a.Send({type="t",title="q",origin={id="Quiet",title="Quiet"}})),"muted")
+    quiet.Release()
+    ctx.advance(.01);take()
+    -- The newer copy draws the same notices once.
+    ctx.ok(old.notices.root~=root and not root:IsVisible() and old.notices.root:IsVisible())
+    for i,row in ipairs(old.notices.root.places.shared.rows) do ctx.eq(row.title:GetText(),"a"..i) end
+    ctx.eq(select(2,newer.RegisterNotices("A",{title="A",saved={}})),"registered")
+    local b=assert(newer.RegisterNotices("B",{title="B",saved={}}))
+    send(b,"b1","low")
+    send(a,"fire","emergency")
+    ctx.advance(.1)
+    ctx.eq(take(),"shown fire, waited a1, waited b1")
+    ctx.advance(1.6) -- a2 and a3 keep the second they had used
+    ctx.eq(take(),"expired a2, expired a3, shown b1")
+    ctx.advance(.1)
+    a.Release();b.Release()
+    ctx.advance(.1)
+    ctx.eq(take(),"cancelled fire, cancelled a1, cancelled a4, cancelled b1")
+    -- Both copies follow the display that the player chose.
+    local late={}
+    local c=assert(old.RegisterNotices("C",{title="C",saved=late,category="combat"}))
+    ctx.eq(late.notices.shared.categories.combat.display,"mid")
+    send(c,"c1","normal")
+    ctx.advance(.1)
+    ctx.eq(old.notices.shown["display:mid"][1].title,"c1")
+    c.Release()
+    -- The older settings handle changes what the newer copy draws.
+    ctx.advance(.1);calls=0 -- the addons that came and went
+    assert(settings.Reset())
+    ctx.eq(newer.notices.settings.displays,nil)
+    ctx.eq(late.notices.shared.displays.mid~=nil,true) -- a released addon gets no more changes
+    ctx.eq(stored.notices.shared.writer,"S")
+    ctx.advance(.1)
+    ctx.eq(calls,1)
+    settings.Release()
+    listener.Release()
+    old.notices.settings=nil
+    ctx.eq(next(old.notices.sources),nil)
+end)
+-- Addons with different copies share one theme.
+ct.test("mixed/a shared theme reaches both copies",function(ctx)
+    local old=ctx.ns.old
+    local bus=old.sharedTheme
+    if not bus then
+        upgrade(ctx)
+        ctx.ok(ctx.ns.newer.sharedTheme)
+        return
+    end
+    bus.settings=nil
+    local function addon(lib,id)
+        local db={profile={look={shared=true}},global={}}
+        local themes=assert(lib.NewThemes({id=id,saved=db.global,look=function() return db.profile.look end,
+            get=function() return db.profile.theme end,set=function(v) db.profile.theme=v end}))
+        return themes,db
+    end
+    local a,first=addon(old,"SharedA")
+    assert(a.SelectShared("frostguard"))
+    local newer=upgrade(ctx)
+    ctx.ok(newer.sharedTheme==bus)
+    local b,second=addon(newer,"SharedB")
+    ctx.eq(b.Selected(),"frostguard");ctx.eq(second.global.sharedTheme.theme,"frostguard")
+    assert(b.SelectShared("wildgrove"));assert(b.SetLook({scale=1.2},true))
+    ctx.eq(a.Selected(),"wildgrove");ctx.eq(a.Look().scale,1.2);ctx.eq(first.global.sharedTheme.scale,1.2)
+    assert(a.SelectShared("classic"))
+    ctx.eq(b.Selected(),"classic")
+    bus.settings=nil
+    bus.members.SharedA,bus.members.SharedB=nil,nil
+end)
+
+-- Addons with different copies share one message bus, also when the newer copy loads during a message.
+ct.test("mixed/messages pass between copies",function(ctx)
+    local old=ctx.ns.old
+    if not old.RegisterMessages then
+        ctx.ok(upgrade(ctx).RegisterMessages)
+        return
+    end
+    local log,newer,c={}
+    local a,b=assert(old.RegisterMessages("A")),assert(old.RegisterMessages("B"))
+    assert(b.Listen("A","t",function(v)
+        log[#log+1]="b"..v
+        if v==1 then
+            newer=upgrade(ctx)
+            c=assert(newer.RegisterMessages("C"))
+            assert(c.Listen("A","t",function(x) log[#log+1]="c"..x end))
+            assert(a.Send("t",2));assert(c.Send("t",3))
+        end
+    end))
+    assert(b.Listen("C","t",function(v) log[#log+1]="from c"..v end))
+    assert(a.Send("t",1))
+    ctx.eq(table.concat(log,","),"b1,b2,c2,from c3")
+    ctx.ok(old.messages==newer.messages and next(old.messages.queue)==nil and not old.messages.draining)
+    assert(c.Answer("q",function(v) return v+1 end))
+    ctx.eq(select(2,a.Ask("C","q",1)),2)
+    a.Release();b.Release();c.Release()
+end)

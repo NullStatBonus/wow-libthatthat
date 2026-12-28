@@ -39,7 +39,7 @@ Repeating the previews at the candidate offset stays clear at 0.10 and 0.25 s. T
 
 ## When space runs short
 
-Both reviewers chose **B** from three browser trials. A staggered center fits ordinary 1280 × 900 previews. It conflicts on a translated 940 × 540 burst. B separates the corners and kept that burst clear. C deferred all three unnecessarily. At 580 × 420 and 200%, even B needs a width limit and a host-local fallback. This is a sample layout for testing independent defaults. No shared registry or positioning service.
+Both reviewers chose **B** from three browser trials. A staggered center fits ordinary 1280 × 900 previews. It conflicts on a translated 940 × 540 burst. B separates the corners and kept that burst clear. C deferred all three unnecessarily. At 580 × 420 and 200%, even B needs a width limit and a host-local fallback. This sample layout tests independent defaults and uses no shared registry or positioning service. Contract v2 allows the optional shared notice bus from [#110](https://github.com/NullStatBonus/wow-libthatthat/issues/110), which is not released yet.
 
 Run `/lttux` → **Corners**. Compare ordinary and translated bursts with the sample purchase open. The public fixture measures actual scaled LTT rows at 1280 × 900, 940 × 540 and 580 × 420 at 50%, 100% and 200%, with all three or each pair. It includes glide at entry, 0.10 and 0.25 s, two displayed loot rows, promotion of the third after four seconds, expiry and early cancellation. Every displayed row stays within bounds, mouse disabled, clear of other rows and the reserved centered question. A separate check measures both real confirmation buttons. Hidden queues stop updating.
 

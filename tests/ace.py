@@ -40,13 +40,13 @@ ns.beforeLoad,ns.reason=ns.LTTProvider(8,"NewSettingsWindow")
 function ns.loadNewer(...)
 """
     current = runtime.read_bytes()
-    for old in (8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19):
-        runtime.write_bytes(bundle()[VERSIONS] + f"\nns.frozen={old}\n".encode()
+    number = minor(current)
+    for old in range(8, number):
+        runtime.write_bytes(bundle()[VERSIONS] + f"\nns.frozen,ns.minor={old},{number}\n".encode()
                             + bootstrap + current + b"\nend\n"
                             + Path(f"tests/fixtures/minor{old}.lua").read_bytes())
         test("tests/rollback")
     # Two copies that share state. A changed pane gets a new Ace type and layout, so both panes are live.
-    number = minor(current)
     newer = current
     for old, new in ((b'NewLibrary("LibThatThat-1.0", %d)' % number, b'NewLibrary("LibThatThat-1.0", %d)' % (number + 1)),
                      (b'"LibThatThatSettingsPaneV6"', b'"LibThatThatSettingsPaneV6Next"'),

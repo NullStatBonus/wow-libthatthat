@@ -1,0 +1,297 @@
+{
+  "AttuneEndgame": {
+    "repo": "wow-attune-endgame",
+    "open": "/aeg",
+    "settings": "/aeg settings appearance",
+    "title": "Attune Endgame",
+    "needs": {
+      "Attune": "build/stage/Attune"
+    },
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Navigation"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Tracker"]},
+        {"title": "Advanced"},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "minimap": true,
+      "topicHelp": true,
+      "commands": [
+        "/aeg",
+        "/aeg next",
+        "/aeg goals",
+        "/aeg settings <page>",
+        "/aeg status",
+        "/aeg get <key>",
+        "/aeg set <key> <value>",
+        "/aeg demo",
+        "/aeg debug <on/off>",
+        "/aeg log",
+        "/aeg log clear",
+        "/aeg testsettings <on/off>",
+        "/aeg help",
+        "/aeg help goals",
+        "/aeg help route"
+      ]
+    }
+  },
+  "CheckThat": {
+    "repo": "wow-checkthat",
+    "open": "/ct",
+    "settings": "/ct settings appearance",
+    "title": "CheckThat",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Plans"},
+        {"title": "Appearance", "tabs": ["Theme", "Card", "Sound"]},
+        {"title": "Advanced", "tabs": ["Runs & macro", "Self-check", "Debug"]},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "notices": false,
+      "sound": true,
+      "topicHelp": true,
+      "commands": [
+        "/ct",
+        "/ct import",
+        "/ct start <addon>",
+        "/ct tracker",
+        "/ct export",
+        "/ct end",
+        "/ct settings <page>",
+        "/ct status",
+        "/ct get <key>",
+        "/ct set <key> <value>",
+        "/ct debug <on/off>",
+        "/ct log",
+        "/ct log clear",
+        "/ct help",
+        "/ct help appearance",
+        "/ct help runs",
+        "/ct help diagnostics"
+      ]
+    }
+  },
+  "ClosestVendor": {
+    "repo": "wow-closest-vendor",
+    "open": "/cvn settings",
+    "settings": "/cvn settings theme",
+    "title": "Closest Vendor",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Restock", "tabs": ["Ammo", "Reagents", "Supplies"]},
+        {"title": "Navigation"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Status window", "Sound"]},
+        {"title": "Advanced"},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "sound": true,
+      "topicHelp": true,
+      "commands": [
+        "/cvn",
+        "/cvn find <item>",
+        "/cvn hud <lock/unlock>",
+        "/cvn settings <page>",
+        "/cvn status",
+        "/cvn get <key>",
+        "/cvn set <key> <value>",
+        "/cvn demo",
+        "/cvn preview <name>",
+        "/cvn debug <on/off>",
+        "/cvn log",
+        "/cvn log clear",
+        "/cvn testsettings <on/off>",
+        "/cvn help",
+        "/cvn help appearance",
+        "/cvn help hud",
+        "/cvn help bags",
+        "/cvn help ammo",
+        "/cvn help reagents",
+        "/cvn help supplies",
+        "/cvn help navigation",
+        "/cvn help diagnostics"
+      ]
+    }
+  },
+  "DontDoThat": {
+    "repo": "wow-dontdothat",
+    "open": "/ddt settings",
+    "settings": "/ddt settings theme",
+    "title": "Don't Do That",
+    "replaces": "BuyMerchantItem",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "What to watch"},
+        {"title": "Progress"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Explanations", "Sound"]},
+        {"title": "Advanced", "tabs": ["Tuning", "Classes", "Debug"]},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "sound": true,
+      "custom": {
+        "Advanced > Classes": "a list with details"
+      },
+      "topicHelp": true,
+      "commands": [
+        "/ddt",
+        "/ddt settings <page>",
+        "/ddt status",
+        "/ddt get <key>",
+        "/ddt set <key> <value>",
+        "/ddt demo",
+        "/ddt preview <name>",
+        "/ddt debug <on/off>",
+        "/ddt log",
+        "/ddt log clear",
+        "/ddt testsettings <on/off>",
+        "/ddt help",
+        "/ddt help appearance",
+        "/ddt help rules",
+        "/ddt help diagnostics"
+      ]
+    }
+  },
+  "KeepThat": {
+    "repo": "wow-keepthat",
+    "open": "/kt settings",
+    "settings": "/kt settings appearance",
+    "title": "KeepThat",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Materials"},
+        {"title": "Baganator", "integration": true},
+        {"title": "Bagnon", "integration": true},
+        {"title": "EllesmereUI Bags", "integration": true},
+        {"title": "Auctionator", "integration": true},
+        {"title": "Profession Journal", "integration": true},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Tooltip and tint", "Sound"]},
+        {"title": "Advanced"},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "sound": true,
+      "custom": {
+        "Materials": "a list with details"
+      },
+      "plain": {
+        "Appearance > Tooltip and tint": "colors of marks, not a window"
+      },
+      "topicHelp": true,
+      "commands": [
+        "/kt",
+        "/kt find <name>",
+        "/kt settings <page>",
+        "/kt status",
+        "/kt get <key>",
+        "/kt set <key> <value>",
+        "/kt demo",
+        "/kt preview <name>",
+        "/kt debug <on/off>",
+        "/kt log",
+        "/kt log clear",
+        "/kt testsettings <on/off>",
+        "/kt help",
+        "/kt help appearance",
+        "/kt help domain",
+        "/kt help diagnostics",
+        "/kt help stock"
+      ],
+      "era": {
+        "pages": [
+          {"title": "Home"},
+          {"title": "Materials"},
+          {"title": "Integrations", "integration": true},
+          {"title": "Appearance", "tabs": ["Theme", "Notices", "Tooltip and tint", "Sound"]},
+          {"title": "Advanced"},
+          {"title": "Profiles"},
+          {"title": "About", "tabs": ["About", "CLI"]}
+        ],
+        "overview": "Classic Era has one page for all integrations"
+      }
+    }
+  },
+  "MissedThat": {
+    "repo": "wow-missedthat",
+    "open": "/missedthat",
+    "settings": "/missedthat settings appearance",
+    "title": "MissedThat",
+    "untracked": [
+      "prototypes/capture-probe/addons/*/Libs"
+    ],
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Sources"},
+        {"title": "On screen"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices"]},
+        {"title": "Advanced"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "noticesOnly": "its whole purpose is notices",
+      "noReport": "it has no problem report",
+      "looks": {
+        "On screen": "a look for each category"
+      },
+      "minimap": true,
+      "command": "/mst",
+      "commands": [
+        "/mst",
+        "/mst settings <page>",
+        "/mst help"
+      ]
+    }
+  },
+  "SellThat": {
+    "repo": "wow-sellthat",
+    "open": "/st",
+    "settings": "/st settings appearance",
+    "title": "SellThat",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Vendors"},
+        {"title": "Auction House"},
+        {"title": "Ignored items"},
+        {"title": "Auctionator", "integration": true},
+        {"title": "KeepThat", "integration": true},
+        {"title": "CheckThat", "integration": true},
+        {"title": "Outside price data", "integration": true},
+        {"title": "Appearance", "tabs": ["Theme", "Report window"]},
+        {"title": "Advanced", "tabs": ["Buying rules", "Scan options", "Debug"]},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "enable": {
+        "Auctionator": "no check box: only supplies data",
+        "Outside price data": "the page is not an addon"
+      },
+      "notices": false,
+      "minimap": true,
+      "logWindow": "Support summary",
+      "commands": [
+        "/st",
+        "/st scan",
+        "/st qs",
+        "/st list",
+        "/st audit",
+        "/st bought <item> <count> <total price>",
+        "/st settings <page>",
+        "/st status",
+        "/st get <key>",
+        "/st set <key> <value>",
+        "/st debug <on/off>",
+        "/st log",
+        "/st log clear",
+        "/st help"
+      ]
+    }
+  }
+}

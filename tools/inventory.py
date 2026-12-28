@@ -201,10 +201,10 @@ def _check_starter(evidence, files):
         raise ValueError("Cannot verify starter LTT commit") from exc
 
 
-def modules(root):
+def modules(root, starter=True):
     files = paths(root)
     evidence = startup_evidence(root, files)
-    if evidence["preset"]:
+    if starter and evidence["preset"]:
         _check_starter(evidence, files)
     era, forever = [_library_order(files, order) for order in evidence["scripts"].values()]
     if era != forever:

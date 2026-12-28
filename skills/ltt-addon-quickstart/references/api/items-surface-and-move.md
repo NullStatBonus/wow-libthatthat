@@ -139,6 +139,31 @@ Builds a standard appearance editor with optional live preview stage, color/opac
 
 ---
 
+## `NewLookSettings(parent, reflow, options)`
+*Since minor 21*
+
+Builds the standard look settings rows (`NewForm`) for an addon's own surface, using the same labels, limits, and button order as the Theme and Notices tabs.
+
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `parent` (`frame`, required): Parent frame.
+  - `reflow` (`function()`, default `nil`): Optional reflow callback when height changes.
+  - `options` (`table`, required):
+    - `get` (`function(name)`, required): Reads a field value (`0..1` for opacities, `0.25..2.5` for `scale` shown as `25%` to `250%`, `{r, g, b}` for `color`, `1..20` for `rows`, `"up"`/`"down"`/`nil` for `grow`, boolean for `locked`).
+    - `set` (`function(name, value)`, required): Writes a field value. A choice of `"By position"` sends `set("grow", nil)`.
+    - `fields` (`table`, default `{"scale", "color", "opacity", "textOpacity", "iconOpacity"}`): List of field names to show; also accepts `"rows"`, `"grow"`, `"locked"`. The order of the list does not matter; unknown names are ignored.
+    - `minimum` (`table`, default `nil`): `{name = lowestValue}` with values from `0` to `0.95`.
+    - `strings` (`table`, default `nil`): Maps English text to a translation.
+    - `scope` (`function()`, default `nil`): Scope token.
+    - `disabled` (`function()`, default `nil`): Returns a reason string when controls are disabled.
+    - `sample` (`function()`, default `nil`): Shows the **Show sample** button above the settings.
+    - `move` (`function()`, default `nil`): Shows the **Move** button below the settings. Disabled while `get("locked")` is `true` and in combat.
+    - `resetPosition` (`function()`, default `nil`): Shows the **Reset position** button below the settings. Disabled while `get("locked")` is `true`.
+    - `defaults` (`function()`, default `nil`): Shows the **Default look** button below the settings.
+- **Returns & controller**: `{frame, Refresh(width)}` as from `NewForm`, or `nil, reason`.
+- **Common reasons**: `parent`, `reflow`, `options`, `get`, `set`, the name of a bad option, `minimum`, `fields`.
+
+---
+
 ## `PickColor(original, accept, preview, options)`
 *Since minor 10 · `nil, reason` on failure since minor 18 · `options.opacity` since minor 20*
 
@@ -156,9 +181,9 @@ Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever wi
 ---
 
 ## `NewThemes(options)`
-*Since minor 20*
+*Since minor 20 · shared theme, look & settings tab since minor 21*
 
-Lists the themes that one addon offers, reads its saved choice, changes every window made with `Style()` at once, and builds a settings field for it.
+Lists the themes that one addon offers, reads its saved choice, changes every window made with `Style()` at once, and builds a settings field or tab for it.
 
 - **Options (`options`)** (unknown keys are ignored):
   - `get` (`function()`, required): Returns the saved theme id or `nil`.
@@ -167,15 +192,27 @@ Lists the themes that one addon offers, reads its saved choice, changes every wi
   - `builtin` (`boolean`, default `true`): Set `false` to hide the five built-in themes. Built-in ids stay reserved even with `builtin = false`.
   - `applied` (`function(style)`, optional): Runs after the windows changed, so the addon can recolor what it draws itself. Receives the style table from `Style()`. Wrong type returns `nil, "applied"`.
   - `strings` (`table`, optional): Translated text `{title?, help?, classic?, applying?}` and any built-in theme id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, `"tidecaller"`). `applying` defaults to `"Applying theme"`. Default `help` is `"Changes the colors of this addon."`. When passed, `strings` must be a table and each supplied text must not be empty.
-- **Returns & controller**: `{choices, Selected(), Style(), Refresh(), Select(id), Field()}`.
+  - `id` (`string`, optional, since minor 21): Stable addon id for sharing one theme with other compatible addons.
+  - `addon` (`string`, optional, since minor 21): Display name for the addon. Defaults to `id`.
+  - `saved` (`table`, optional, since minor 21): Account-wide saved table. LTT writes only `saved.sharedTheme`.
+  - `look` (`function()`, optional, since minor 21): Returns the active profile's look table (for `shared`, `color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`).
+- **Returns & controller**: `{choices, Selected(), Joined(), Join(on), Look(all?), SetLook(fields, all?), Migrate(old), Style(options?), Refresh(), Select(id), SelectShared(id), Field(), NewSettings(parent, reflow?, options?), SettingsTab(options?)}`.
   - `choices`: Ordered list of `{id, title}` entries, starting with `"classic"` (`"LTT Classic"`).
   - `Selected()`: Returns the current theme id, or `"classic"` when nothing valid is saved. An unknown saved id gives the default look and stays saved, so a theme that comes back works again.
-  - `Style()`: Always returns a table (empty for LTT Classic). Pass it unchanged as `style`, or to `SetStyle`, so the window follows later choices. A copy, or a style with changes added, does not follow. Call `Style()` again for each window or pass the same table.
+  - `Joined()`: Returns `true` when `look.shared` is `true`, or when `look.shared` is `nil`, the addon has the default look and no own theme, and a shared theme was set (also on a new profile or character). An own theme or look, also from an older version, stays. `look.shared` is `false` after going back.
+  - `Join(on)`: Sets `look.shared` to `true` or `false` for this profile, refreshes windows, and returns `true` or `nil, reason`. Setting `false` returns this addon to its own theme so later shared changes from sharing addons leave it alone.
+  - `Look(all?)`: Returns `{theme, color?, opacity?, textOpacity?, iconOpacity?, scale?}` or `nil, "shared"`. `all = true` reads all compatible addons, `false` this addon, `nil` the one that shows now.
+  - `SetLook(fields, all?)`: Updates look fields (`color`, `opacity`, `textOpacity`, `iconOpacity`, `scale` in `0.25..2.5` for `25%` to `250%`; `false` clears a field). `all` chooses all compatible addons (`true`), this addon (`false`), or the one that shows now (`nil`). A shared `textOpacity` is at least `0.2` (`20%`). A change for all compatible addons switches every addon at once. Returns `true` or `nil, reason` (including `"protected"` for values that the game hides).
+  - `Migrate(old)`: Moves old look fields (`color`, `opacity`, `textOpacity`, `iconOpacity`, `scale` in `0.25..2.5`) into the active profile's `look` table once for each look table (pass `nil` when nothing changed). Returns `true`, `false, "migrated"` when this look table moved before, or `nil, reason` (`look`, `fields`, `protected` for values that the game hides, or the name of a bad field).
+  - `Style(options?)`: Always returns a table (empty for LTT Classic). Pass it unchanged as `style`, or to `SetStyle`, so the window follows later choices. Carries opacity and size in `style.look`; an older copy ignores it. When a window would not fit the screen at a large size, LTT reduces its frame size (never below its smallest size) so its content still grows to the chosen size; its old frame size returns at a smaller setting. Pass `{look = false}` for a panel made with LTT that has its own size and opacity settings, such as a tracker: it follows the theme colors, but not the opacity and size of the Theme tab. A copy, or a style with changes added, does not follow. Call `Style()` again for each window or pass the same table.
   - `Refresh()`: Shows the saved theme now on every window made with `Style()`. Call it after the addon changes the saved choice itself, for example on a profile change. Returns `true`. Does nothing when the theme already shows. Open windows are locked for about half a second with an `"Applying theme"` popup, then unlock; popups opened from them follow.
-  - `Select(id)`: Calls `set(id)`, calls `Refresh()` when `set` does not return `false`, and returns what `set` returns, or `nil, "theme"` for an unknown id.
+  - `Select(id)`: Calls `set(id)`, ends the shared theme for this addon when `set` does not return `false`, calls `Refresh()`, and returns what `set` returns, or `nil, "theme"` for an unknown id.
+  - `SelectShared(id)`: Picks `"classic"` or a built-in theme id for all compatible addons, making every joined addon share when the calling addon does not share yet and leaving out addons with `look.shared = false` when it already shares. Returns `true` or `nil, reason`.
   - `Field()`: Returns a form item (`kind = "choice"`) for `NewForm`, `NewFormPage`, or `NewFieldRow`. Default help is `"Changes the colors of this addon."`. A choice changes every window made with `Style()` at once, without `/reload`.
+  - `NewSettings(parent, reflow?, {strings?})`: Builds the standard theme settings as one form row for custom page renderers. Returns `{frame, Refresh(width)}` or `nil, reason`.
+  - `SettingsTab({id?, title?, before?, after?, visible?, scope?, strings?, app?, registry?, formStrings?})`: Returns a tab for `NewTabbedPage`, or `nil, reason`.
 - **Limits**: Colors change live. Fonts and textures (`fonts`, `media`) of a theme change for controls made later, or after a reload. Explicit `rgb` and `popupRgb` of the addon stay. Colors the addon paints itself need `applied`.
-- **Common reasons**: `themes`, `theme`, `strings`, `applied`.
+- **Common reasons**: `themes`, `theme`, `strings`, `applied`, `look`, `id`, `addon`, `saved`, `shared`, `migrated`, `fields`, `protected`, `color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`.
 
 ---
 
@@ -184,7 +221,7 @@ Lists the themes that one addon offers, reads its saved choice, changes every wi
 
 Sets or clears the inherited style for future LTT controls created under `root`.
 
-- **Arguments**: `root` (frame with `GetParent`, cannot be `UIParent`), `style` (`table` | `string` | `nil` to clear). A string selects a built-in theme by id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, or `"tidecaller"`); an unknown string returns `nil, "style"`. Style keys are color groups or single role names from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.20/docs/design-contract.json), plus optional `fonts` and `media` tables. Returns `nil, "style"` when `style` is not a table or built-in id, a color group has a bad color, or `fonts`/`media` is not a table or gives a known group a bad value. A single role with a bad value and every unknown name are ignored. In `media`, `highlight`, `thumb`, and `icon` work as groups (`icon` replaces every picture that LTT supplies, though a host icon still wins; a single role such as `"settings.media.coin"` is usually the better choice). LTT copies the table, so later edits have no effect. The nearest styled parent wins as a whole; styles do not merge. Call before you create child controls.
+- **Arguments**: `root` (frame with `GetParent`, cannot be `UIParent`), `style` (`table` | `string` | `nil` to clear). A string selects a built-in theme by id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, or `"tidecaller"`); an unknown string returns `nil, "style"`. Style keys are color groups or single role names from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.21/docs/design-contract.json), plus optional `fonts` and `media` tables. Returns `nil, "style"` when `style` is not a table or built-in id, a color group has a bad color, or `fonts`/`media` is not a table or gives a known group a bad value. A single role with a bad value and every unknown name are ignored. In `media`, `highlight`, `thumb`, and `icon` work as groups (`icon` replaces every picture that LTT supplies, though a host icon still wins; a single role such as `"settings.media.coin"` is usually the better choice). LTT copies the table, so later edits have no effect. The nearest styled parent wins as a whole; styles do not merge. Call before you create child controls.
 - **Returns**: `true` or `nil, reason`.
 - **Common reasons**: `parent`, `style`.
 

@@ -2,7 +2,7 @@
 
 [Start from scratch](../skills/ltt-addon-quickstart/references/first-addon.md) · [Add to an existing addon](INTEGRATION.md) · [Work with an agent](AGENT-GUIDE.md) · [Offline browser examples](EXAMPLES.md)
 
-Use this handbook to pick the right LibThatThat (LTT) API for your player task and follow the path from prototype to verified ZIP. All guides target [v1.0.20](../CHANGELOG.md) (LibStub minor **20**) on Classic Era and WoW Forever.
+Use this handbook to pick the right LibThatThat (LTT) API for your player task and follow the path from prototype to verified ZIP. All guides target [v1.0.21](../CHANGELOG.md) (LibStub minor **21**) on Classic Era and WoW Forever.
 
 ## Pick your path
 
@@ -40,6 +40,7 @@ Start with what the player needs to do. LTT draws the interface and returns user
 | Dock a panel beside a Blizzard frame, move or restore it | [Companion windows](INTEGRATION.md#companion-windows), [movement](REFERENCE.md#move) and [position recovery](GALLERY.md#window-recovery) | The Blizzard host frame, saved coordinates and lock rules |
 | Follow a multi-step scan with or without a known total | [`NewProgress` walkthrough](INTEGRATION.md#show-your-first-widget) | Scan scheduling, counts, cancellation and labels |
 | Confirm a risky action or show an alert | [Decisions and status](WIDGETS.md#decisions-and-feedback) and [shared notifications](NOTICES.md) | Consequences, eligibility checks, timing and sound |
+| Send events, share values, or ask another addon | [Messages between addons](MESSAGES.md) | Topic names, plain-data values, and safe defaults |
 | Copy a frozen support report or read live history | [Copy snapshot](../skills/ltt-addon-quickstart/references/player-tasks.md#snapshot) and [inline history](GALLERY-TEXT.md) | Redaction allowlist, retention and validation |
 | Format chat lines or record debug logs | [Local chat](COMMUNICATIONS.md#local-chat-api) and [logging](LOGGING.md) | Log levels, privacy rules and storage |
 | Walk a player through a screen | [Tutorials](INTEGRATION.md#tutorials) | Approved steps and visible control anchors |
@@ -61,6 +62,6 @@ Start with what the player needs to do. LTT draws the interface and returns user
 
 Older version numbers in reference titles show when a feature first appeared. Always check the active LibStub provider and required methods before calling an API.
 
-- **Core contracts.** [Embedding, surfaces and movement](REFERENCE.md) · [Shared settings shell](SETTINGS.md) · [Profiles](PROFILES.md) · [Shared UX contract](UX-CONTRACT.md)
+- **Core contracts.** [Embedding, surfaces and movement](REFERENCE.md) · [Shared settings shell](SETTINGS.md) · [Profiles](PROFILES.md) · [Shared UX contract](UX-CONTRACT.md) · [Settings standard](SETTINGS-STANDARD.md) · [Commands standard](COMMANDS-STANDARD.md) · [Windows standard](WINDOWS-STANDARD.md)
 - **Widget details.** [Standalone controls and charts](STANDALONE.md) · [Settings rows, trackers and cues](WIDGETS.md) · [Minor 15 interactions](GALLERY.md) · [Collections](COLLECTIONS.md) · [Buttons and focus](BUTTONS.md)
 - **Contributing to LTT.** [Contributor setup](../CONTRIBUTING.md) · [Library verification](VERIFICATION.md) · [Earlier design archive](EXAMPLES.md#design-archive)

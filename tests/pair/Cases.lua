@@ -177,6 +177,116 @@ case("theme",20,function(old,upgrade)
     assert(newer.styles[parent] and newer.styles[parent].focus[1]==1,"the style was lost")
 end)
 
+-- Real time passes before the upgrade at login, so give each notice more than it needs.
+case("notices",21,function(old,upgrade)
+    local id,bus=app(),old.notices
+    local events,sequences={},{}
+    local source=assert(old.RegisterNotices(id,{title="LTT test",temporary=true,saved={},valid=function(r) return r.title~="stale" end}))
+    ns.track({Close=source.Release})
+    -- An error in a callback does not fail this case. Only record here.
+    ns.track({Close=assert(old.ObserveNotices(id,function(event,r)
+        if r.source~=id and r.source~=id.."other" then return end
+        sequences[#sequences+1]=r.sequence
+        events[#events+1]=event.." "..r.title
+    end)).Release})
+    local other=assert(old.RegisterNotices(id.."other",{title="LTT test",temporary=true,saved={}}))
+    ns.track({Close=other.Release})
+    local chooser=assert(old.NoticeSettings(id,{saved={}}))
+    ns.track({Close=chooser.Release})
+    -- The player's own settings must not change this test. Put them back at every exit.
+    local mine,plain=bus.settings,{rows=3}
+    bus.settings=plain
+    ns.track({Close=function() if bus.settings==plain then bus.settings=mine end end})
+    local function send(title,urgency,from)
+        assert((from or source).Send({type="t",title=title,key=title,urgency=urgency}))
+        for _,e in ipairs(bus.waiting) do if e.title==title then e.left=1000 end end
+    end
+    local function step(title)
+        if title then source.Cancel(title) end
+        events={}
+        bus.impl.Tick(0)
+        return table.concat(events,", ")
+    end
+    local function expect(got,want,why) assert(got==want,why..": "..got) end
+    send("one","high");send("two","high");send("back","low")
+    step()
+    send("next","low",other);send("fire","emergency");send("stale","low")
+    for _,e in ipairs(bus.waiting) do if e.title=="stale" then e.held=true end end -- as in combat
+    local entry
+    for _,e in ipairs(bus.shown.shared) do if e.title=="back" then entry=e end end
+    expect(step(),"cancelled stale, shown fire, waited back, waited next","the older copy")
+    send("stale","low")
+    for _,e in ipairs(bus.waiting) do if e.title=="stale" then e.held=true end end
+    -- This event has not gone out yet.
+    source.Cancel("two")
+    events={}
+    local left,newest=entry.left,bus.nextNotice
+    -- Put the player's own settings back before anything else can read these.
+    local settings,mark=bus.settings,{displays={}}
+    bus.settings=mark
+    local newer=upgrade()
+    local kept=bus.settings==mark
+    bus.settings=settings
+    assert(kept,"the notice settings were lost")
+    assert(newer.notices==bus,"the notice bus was replaced")
+    assert(select(2,newer.NoticeSettings(id,{saved={}}))=="registered","an open settings handle was lost")
+    local function late()
+        local count=0
+        local listener=assert(newer.ObserveNotices(id.."late",function(_,r)
+            if r.source==id or r.source==id.."other" then count=count+1 end
+        end))
+        bus.impl.Tick(0) -- it hears the stored events on the next update
+        listener.Release()
+        assert(count==#sequences,"a late listener heard "..count.." of "..#sequences.." events")
+    end
+    late()
+    bus.impl.Tick(0) -- the game can update the bus before this, so keep what arrived since the upgrade
+    expect(table.concat(events,", "),"cancelled two, cancelled stale","what waited did not carry over")
+    assert(entry.left<=left and entry.left>900,"a notice changed its remaining time")
+    expect(step("fire"),"cancelled fire, shown next","a replaced notice lost its turn")
+    local real,reached=bus.impl.Send,false
+    bus.impl.Send=function(...) reached=true; return real(...) end
+    send("after")
+    bus.impl.Send=real
+    assert(reached,"the older handle runs old code")
+    assert(bus.waiting[#bus.waiting].id>newest,"two notices share an ID")
+    expect(step("back"),"cancelled back, shown after","the older handle lost its notice")
+    source.Cancel()
+    bus.impl.Tick(0)
+    for i=2,#sequences do assert(sequences[i]>sequences[i-1],"an event was heard again") end
+    late()
+end)
+
+case("messages",21,function(old,upgrade)
+    local id,bus,heard=app(),old.messages,0
+    local function peer(lib,name)
+        local v=assert(lib.RegisterMessages(name))
+        ns.track({Close=v.Release})
+        return v
+    end
+    local a,b=peer(old,id),peer(old,id.."b")
+    assert(b.Listen(id,"sold",function() heard=heard+1 end))
+    assert(a.Answer("kept",function(item) return item==1 end))
+    assert(a.Share("profile",{name="x"}));assert(a.Send("sold"))
+    local newer=upgrade()
+    assert(newer.messages==bus,"the message bus was replaced")
+    assert(select(2,newer.RegisterMessages(id))=="registered","an addon lost its place on the message bus")
+    local c=peer(newer,id.."c")
+    local state=c.Read(id,"profile")
+    assert(state and state.name=="x","a shared value was lost")
+    local ok,kept=c.Ask(id,"kept",1)
+    assert(ok and kept,"the older addon does not answer")
+    local real,reached=bus.impl.Send,false
+    bus.impl.Send=function(...) reached=true; return real(...) end
+    a.Send("sold")
+    bus.impl.Send=real
+    assert(heard==2,"the older listener heard "..heard.." of 2 messages")
+    assert(reached,"the older handle runs old code")
+    local got
+    assert(b.Listen(id.."c","sold",function(v) got=v end));assert(c.Send("sold",3))
+    assert(got==3,"the older addon does not hear the newer one")
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)
@@ -220,9 +330,11 @@ case("stale",19,function(old,upgrade)
     local before={}
     for k,v in pairs(lib) do before[k]=v end
     for _,load in ipairs({ns.loadOlder,function() ns.load(minor) end}) do
+        local open=#lib.windows
         load()
         local same,now=LibStub("LibThatThat-1.0")
         assert(same==lib and now==minor,"an older copy took over")
+        assert(#lib.windows==open,"the open windows were forgotten")
         for k,v in pairs(lib) do assert(before[k]==v,k.." was replaced") end
         for k in pairs(before) do assert(lib[k]~=nil,k.." was removed") end
         local b=window(lib)

@@ -115,7 +115,7 @@ local editor = assert(lib.NewAppearanceEditor(parent, {
         color = false, -- omit color swatch (no picker required)
         icon = false,  -- omit icon opacity
         text = {min = 20, max = 100, disabled = hudDisabledReason},
-        scale = {min = 50, max = 200, step = 5, unit = "%", exact = true},
+        scale = {min = 25, max = 250, step = 5, unit = "%", exact = true},
     },
     move = false,          -- omit drag/move controls
     resetPosition = false, -- omit position reset
