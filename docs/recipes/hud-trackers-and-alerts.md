@@ -137,7 +137,7 @@ local picker = assert(lib.NewSoundPicker(parent, {
 
 - **Borderless vs. outlined side buttons**: Side buttons on `NewTracker` start borderless; call `hud.SetOutline(true)` if you want visible button borders.
 - **Fixed sound channel**: Pass `channel = "SFX"` instead of `channels = {...}` to `NewSoundPicker` when your addon uses a single audio channel.
-- **HUD scale + opacity**: Combine `NewAppearanceEditor` with `fields = {color = false, scale = {min = 50, max = 200, step = 5, unit = "%"}}`.
+- **HUD scale + opacity**: Combine `NewAppearanceEditor` with `fields = {color = false, scale = {min = 25, max = 250, step = 5, unit = "%"}}`.
 
 ## Edge cases handled for you
 

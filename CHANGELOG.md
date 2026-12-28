@@ -8,7 +8,7 @@
 - New: **Notice settings** let an addon give players controls to move notices and pick how many show. Players can also choose which way notices stack and mute or split them.
 - New: **Shared notices window** lets any joined addon open one settings window for all notices. Players can move, mute, limit, and review recent notices there.
 - New: **Notices tab** gives every addon the same settings for size, opacity, color, place, and count. Players change one addon or all of them.
-- New: **Theme tab** gives every addon the same settings for theme, color, opacity, and size. A change for all compatible addons switches every addon at once. Default profiles follow the shared theme.
+- New: **Theme tab** gives every addon the same settings for theme, color, opacity, and size (25% to 250%). A change for all compatible addons switches every addon at once. Default profiles follow the shared theme.
 - New: **Look settings** give an addon's trackers and windows the same size, color, and opacity controls as the Theme tab.
 - New: **Shared glyphs and title bar controls** draw icons with lines and put title buttons in fixed places.
 - New: **Settings standard** gives every addon the same page layout, names, and buttons.

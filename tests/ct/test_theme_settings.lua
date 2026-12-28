@@ -70,11 +70,26 @@ ct.test("theme settings/a look changes the windows of one addon at once",functio
     near(ctx,win.surface.fill:GetAlpha(),1);near(ctx,win.frame:GetScale(),1);near(ctx,select(4,win.status:GetTextColor()),1)
     ctx.eq(next(a.Style()),nil);ctx.eq(db.profile.look.shared,false)
     for name in pairs(db.profile.look) do ctx.eq(name,"shared") end
-    -- A big size never leaves the screen.
+    -- A big window never leaves the screen. Its frame gets smaller, so its content still grows to the whole size.
     win.frame:SetSize(1200,800)
-    assert(a.SetLook({scale=2}))
-    ctx.advance(.1)
-    ctx.ok(win.frame:GetScale()<1.4 and win.frame:GetScale()>1.2)
+    for _,size in ipairs({2,2.5,.25}) do
+        assert(a.SetLook({scale=size}));ctx.advance(.1)
+        near(ctx,win.frame:GetScale(),size)
+        ctx.ok(win.frame:GetWidth()*size<=UIParent:GetWidth() and win.frame:GetHeight()*size<=UIParent:GetHeight(),"on the screen")
+    end
+    near(ctx,win.frame:GetWidth(),1200);near(ctx,win.frame:GetHeight(),800)
+    -- Also on the smallest usual screen.
+    local W,H=UIParent:GetSize()
+    UIParent:SetSize(1024,768)
+    for _,size in ipairs({2,2.5}) do
+        assert(a.SetLook({scale=size}));ctx.advance(.1);near(ctx,win.frame:GetScale(),size)
+    end
+    UIParent:SetSize(W,H);assert(a.SetLook({scale=1}));ctx.advance(.1)
+    -- What the player drags to at a big size stays.
+    assert(a.SetLook({scale=2}));ctx.advance(.1);win.frame:SetSize(500,300)
+    assert(a.SetLook({scale=false}));ctx.advance(.1)
+    near(ctx,win.frame:GetScale(),1);near(ctx,win.frame:GetWidth(),500);near(ctx,win.frame:GetHeight(),300)
+    ctx.eq(select(2,a.SetLook({scale=.24})),"scale");ctx.eq(select(2,a.SetLook({scale=2.51})),"scale")
     win.Close();other.Close();late.Close()
 end)
 

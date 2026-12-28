@@ -11,7 +11,7 @@ local FAULTS={
     {"inner indent","rows inside a row start at 218"},
     {"own look rows","Background opacity is out of order"},
     {"wrong step","in steps of 10"},
-    {"wrong limit","Size goes from 25"},
+    {"wrong limit","Size goes from 50"},
     {"old row name","old name \"Scale\""},
     {"old button name","old button name \"Preview\""},
     {"sample below","Show sample is below"},

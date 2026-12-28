@@ -90,7 +90,7 @@ function skin.copy(style)
             local look=type(value)=="table" and value or {}
             for _,key in ipairs({"opacity","textOpacity","iconOpacity","scale"}) do
                 local v=rawget(look,key)
-                if type(v)=="number" and v>=(key=="scale" and .5 or 0) and v<=(key=="scale" and 2 or 1) then
+                if type(v)=="number" and v>=(key=="scale" and .25 or 0) and v<=(key=="scale" and 2.5 or 1) then
                     copy.look=copy.look or {}
                     copy.look[key]=v
                 end
@@ -329,12 +329,28 @@ function skin.fit(f,now)
     end
     surface.scale=look.scale
     local size=look.scale or 1
+    local w,h,W,H=f:GetWidth(),f:GetHeight(),UIParent:GetWidth()-16,UIParent:GetHeight()-16
+    -- The size without this limit. It returns when there is room, unless the player gave the window another one.
+    local full=surface.full
+    if not full or math.abs(w-full.nowW)>1 or math.abs(h-full.nowH)>1 then full={w=w,h=h} end
+    surface.full=full
+    local nowW,nowH=full.w,full.h
     if size>1 then
-        size=math.max(1,math.min(size,(UIParent:GetWidth()-16)/f:GetWidth(),(UIParent:GetHeight()-16)/f:GetHeight()))
+        -- A big window gets a smaller frame, so what is in it can still grow.
+        local minW,minH=nowW,nowH
+        if f:IsResizable() then
+            minW,minH=f:GetResizeBounds()
+            minW,minH=math.min(nowW,minW),math.min(nowH,minH)
+        end
+        size=math.max(1,math.min(size,W/minW,H/minH))
+        nowW,nowH=math.min(nowW,math.max(minW,W/size)),math.min(nowH,math.max(minH,H/size))
     end
-    if math.abs(f:GetScale()-size)<.001 then return end
+    full.nowW,full.nowH=nowW,nowH
+    local resized=math.abs(w-nowW)>.01 or math.abs(h-nowH)>.01
+    if math.abs(f:GetScale()-size)<.001 and not resized then return end
     local spot=f:GetCenter() and lib.CapturePosition(f,UIParent,"CENTER")
     f:SetScale(size)
+    if resized then f:SetSize(nowW,nowH) end
     spot=spot and lib.FitPosition(f,UIParent,spot)
     if spot then
         f:ClearAllPoints()
@@ -10164,8 +10180,8 @@ end
             locked={title=tr("Lock position"),kind="check",get=function() return read("locked")==true end},
         }
         for name,title in pairs({scale="Size",opacity="Background opacity",textOpacity="Text opacity",iconOpacity="Icon opacity"}) do
-            rows[name]={title=tr(title),kind="range",min=o.low and o.low[name] or name=="scale" and 50 or 0,
-                max=name=="scale" and 200 or 100,step=5,unit="%",exact=true,
+            rows[name]={title=tr(title),kind="range",min=o.low and o.low[name] or name=="scale" and 25 or 0,
+                max=name=="scale" and 250 or 100,step=5,unit="%",exact=true,
                 get=function() return math.floor((read(name) or 1)*100+.5) end,set=function(v) return write(name,v/100) end}
         end
         for _,name in ipairs({"rows","grow","scale","color","opacity","textOpacity","iconOpacity","locked"}) do
@@ -10208,7 +10224,7 @@ end
     local bus=lib.sharedTheme
     bus.members,bus.views=bus.members or {},bus.views or {}
     skin.lookFields={color=rgb,opacity=level,textOpacity=level,iconOpacity=level,
-        scale=function(v) return type(v)=="number" and v>=.5 and v<=2 end}
+        scale=function(v) return type(v)=="number" and v>=.25 and v<=2.5 end}
     -- Handles call bus.impl, so a handle from an older copy runs the newest code.
     skin.shared={}
     local impl={}
@@ -10377,7 +10393,7 @@ end)();
         x=finite,y=finite,
         rows=function(v) return finite(v) and v>=1 and v<=20 and v%1==0 end,
         grow=function(v) return v=="up" or v=="down" end,
-        scale=function(v) return finite(v) and v>=.5 and v<=2 end,
+        scale=function(v) return finite(v) and v>=.25 and v<=2.5 end,
         opacity=level,textOpacity=level,iconOpacity=level,color=rgb,title=validText,display=validText,category=validText,
         muted=flag,detached=flag,locked=flag,maximum=function(v) return rank[v] end,
     }

@@ -56,7 +56,7 @@ Use `lib.NewLookSettings` for each own surface. The **Theme** and **Notices** ta
 | --- | --- | --- |
 | Show at once | `rows` | `1`–`20` |
 | Stack direction | `grow` | By position / Up / Down |
-| Size | `scale` | `50`–`200%` |
+| Size | `scale` | `25`–`250%` |
 | Background color | `color` | Color picker |
 | Background opacity | `opacity` | `0`–`100%` |
 | Text opacity | `textOpacity` | `0`–`100%` (`20`–`100%` on the Theme tab so a window stays readable) |
@@ -67,6 +67,8 @@ Use `lib.NewLookSettings` for each own surface. The **Theme** and **Notices** ta
 - `NewLookSettings` also sets the names from translations. The English text must stay the text in this table.
 - Put the look of an own surface on its own **Appearance** tab. Do not put it on **Theme**, **Notices**, or another page.
 - Percent sliders move in steps of `5`. **Show at once** moves in steps of `1`. Each slider has a number box.
+- A size setting for an addon's own tracker, card, or panel also goes from `25` to `250%`.
+- When a window would not fit the screen at a large size, LTT reduces its frame size (never below its smallest size) so its content still grows. Its old frame size returns at a smaller setting.
 - Never use `Scale`, `Text and icon opacity`, `Background`, or `Text` for these rows.
 
 ## Buttons

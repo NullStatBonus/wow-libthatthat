@@ -166,7 +166,7 @@ local function words(addon,window,where,list,bad)
                 if kind=="range" then
                     local low,high,step=0,100,5
                     if t=="Show at once" then low,high,step=1,20,1
-                    elseif t=="Size" then low,high=50,200
+                    elseif t=="Size" then low,high=25,250
                     elseif t=="Text opacity" and where=="Appearance > Theme" then low=20 end
                     local a,b,c=value(o.min),value(o.max),value(o.step)
                     if a~=low or b~=high or c~=step then bad(where,("%s goes from %s to %s in steps of %s"):format(t,tostring(a),tostring(b),tostring(c))) end

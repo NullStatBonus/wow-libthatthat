@@ -28,6 +28,11 @@ settled("an addon in its own group can have its own look",function(ctx,lib,sourc
     local got=h.Get()
     ctx.eq(got.sources.A.scale,1.5);ctx.eq(got.sources.A.color[2],.2);ctx.eq(got.textOpacity,.7)
     ctx.eq(select(2,h.SetAddon("A",{scale=9})),"scale")
+    for _,size in ipairs({.25,2.5}) do
+        assert(h.SetAddon("A",{scale=size}));ctx.advance(.01);near(mine:GetScale(),size)
+        ctx.ok(mine.rows[1]:GetRight()*size<=UIParent:GetWidth()+1 and mine.rows[1]:GetLeft()*size>=-1,"on the screen")
+    end
+    assert(h.SetAddon("A",{scale=1.5}))
     -- The look belongs to one profile, and leaving the group keeps it for later.
     assert(h.SetAddon("A",{detached=false}))
     ctx.eq(saved.notices.scopes.default.own.scale,1.5)

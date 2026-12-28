@@ -25,11 +25,11 @@ Offer Black as a choice with `themes = {{id = "black", title = L["Black"], style
 
 ## Step 2. Pass the style to LTT windows
 
-Pass `style = themes.Style()` to `NewSettingsWindow`, `NewWindow`, and other LTT windows. Remove `rgb` and `popupRgb` there, because an explicit `rgb` never follows a theme. For a panel made with LTT that has its own size and opacity settings, such as a tracker, pass `style = themes.Style({look = false})`. It follows the theme colors, but not the opacity and size of the Theme tab. Call `themes.Refresh()` after a profile change.
+Pass `style = themes.Style()` to `NewSettingsWindow`, `NewWindow`, and other LTT windows. Remove `rgb` and `popupRgb` there, because an explicit `rgb` never follows a theme. For a panel made with LTT that has its own size and opacity settings, such as a tracker, pass `style = themes.Style({look = false})`. It follows the theme colors, but not the opacity and size of the Theme tab. When a window would not fit the screen at a large size, LTT reduces its frame size (never below its smallest size) so its content still grows to the chosen size. Its old frame size returns at a smaller setting. Call `themes.Refresh()` after a profile change.
 
 ## Step 3. Apply the look to your own panels
 
-For panels that the addon draws itself, read `style.look` in `applied(style)`: `opacity`, `textOpacity`, and `iconOpacity` (`0` to `1`) and `scale` (`0.5` to `2`). `style.look` is `nil` when the player changed nothing, and a missing value means the default:
+For panels that the addon draws itself, read `style.look` in `applied(style)`: `opacity`, `textOpacity`, and `iconOpacity` (`0` to `1`) and `scale` (`0.25` to `2.5`). `style.look` is `nil` when the player changed nothing, and a missing value means the default:
 
 ```lua
 local look = style.look or {}
@@ -89,9 +89,9 @@ local function MigrateNotices(raw)
 end
 ```
 
-Fields: `point`, `x`, `y` (all three or none), `locked` (works without a place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), `grow`. Pass `rows` only when the old toast showed another number than 3; an addon's own group shows 3 until it gets its own `rows` and never follows the shared stack's `rows`.
+Fields: `point`, `x`, `y` (all three or none), `locked` (works without a place), `scale` (`0.25` to `2.5`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), `grow`. Pass `rows` only when the old toast showed another number than 3; an addon's own group shows 3 until it gets its own `rows` and never follows the shared stack's `rows`.
 
-Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` only when the player changed nothing. An old place or look from `Migrate` no longer gives the addon its own group. The addon joins the shared stack once. The old place and look wait, and return when the player turns on **Show in its own group**. A choice the player already made stays. Never delete the old saved values.
+Convert percentages to `0` to `1` (or `0.25` to `2.5` for `scale`). Pass `nil` only when the player changed nothing. An old place or look from `Migrate` no longer gives the addon its own group. The addon joins the shared stack once. The old place and look wait, and return when the player turns on **Show in its own group**. A choice the player already made stays. Never delete the old saved values.
 
 ## Step 6. Remove duplicate controls
 
@@ -101,7 +101,7 @@ For a surface with its own size and opacity, such as a tracker or status window,
 
 ```lua
 assert(lib.NewLookSettings(parent, reflow, {
-    get = function(name) return look[name] end,          -- 0 to 1; scale 0.5 to 2; color {r, g, b}; locked true or false
+    get = function(name) return look[name] end,          -- 0 to 1; scale 0.25 to 2.5; color {r, g, b}; locked true or false
     set = function(name, value) look[name] = value; Paint(); return true end,
     fields = {"scale", "color", "opacity", "textOpacity", "iconOpacity", "locked"},
     strings = L, scope = function() return db.profile end,

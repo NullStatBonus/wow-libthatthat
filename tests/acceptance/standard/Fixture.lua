@@ -45,7 +45,7 @@ function ns.fixture(ctx,fault)
     local hide=function() return false end
     if is("blank text") then home[2].description=" " end
     if is("line breaks only") then home[2].description="|n|n" end
-    if is("look row on Home") then home[4]=range("Size",50,200,5,"%") end
+    if is("look row on Home") then home[4]=range("Size",25,250,5,"%") end
     if is("toast in a choice") then home[3]=field({kind="choice",title="Style",choices={{id="a",title="Small toasts"},{id="b",title="Large"}},get=function() return "a" end}) end
     if is("toast box") then home[3].title="Toast" end
     if is("padded control") or is("padded form") then home[3]={create=function(parent,reflow)
@@ -136,21 +136,21 @@ function ns.fixture(ctx,fault)
         set=function() end,move=function() end,resetPosition=function() end,defaults=function() end})) end}}
     if is("hidden look block") then tracker[2].visible=hide end
     if is("no sample") then tracker[1]=buttons("Demo") end
-    if is("row twice") then tracker={buttons("Show sample"),range("Size",50,200,5,"%"),range("Size",50,200,5,"%")} end
+    if is("row twice") then tracker={buttons("Show sample"),range("Size",25,250,5,"%"),range("Size",25,250,5,"%")} end
     if is("other direction") then tracker={buttons("Show sample"),field({kind="choice",title="Stack direction",choices={{id="a",title="Above"},{id="b",title="Below"}},get=function() return "a" end})} end
     if is("no look block") then tracker={check("Show the tracker","Shows it.")} end
-    if is("buttons above") then tracker={buttons("Show sample"),buttons("Move"),range("Size",50,200,5,"%")} end
-    if is("buttons in rows") then tracker={buttons("Show sample"),range("Size",50,200,5,"%"),buttons("Reset position"),buttons("Move")} end
-    if is("example last") then tracker={buttons("Show sample"),range("Size",50,200,5,"%"),field({kind="choice",title="Example",choices={{id="a",title="A"},{id="b",title="B"}},get=function() return "a" end})} end
-    if is("own look rows") then tracker={buttons("Show sample"),range("Size",50,200,5,"%"),range("Text opacity",0,100,5,"%"),range("Background opacity",0,100,5,"%")} end
-    if is("wrong step") then tracker={buttons("Show sample"),range("Size",50,200,10,"%")} end
-    if is("wrong limit") then tracker={buttons("Show sample"),range("Size",25,200,5,"%")} end
+    if is("buttons above") then tracker={buttons("Show sample"),buttons("Move"),range("Size",25,250,5,"%")} end
+    if is("buttons in rows") then tracker={buttons("Show sample"),range("Size",25,250,5,"%"),buttons("Reset position"),buttons("Move")} end
+    if is("example last") then tracker={buttons("Show sample"),range("Size",25,250,5,"%"),field({kind="choice",title="Example",choices={{id="a",title="A"},{id="b",title="B"}},get=function() return "a" end})} end
+    if is("own look rows") then tracker={buttons("Show sample"),range("Size",25,250,5,"%"),range("Text opacity",0,100,5,"%"),range("Background opacity",0,100,5,"%")} end
+    if is("wrong step") then tracker={buttons("Show sample"),range("Size",25,250,10,"%")} end
+    if is("wrong limit") then tracker={buttons("Show sample"),range("Size",50,250,5,"%")} end
     if is("row kind") then tracker={buttons("Show sample"),check("Size","Changes it.")} end
-    if is("no unit") then tracker={buttons("Show sample"),range("Size",50,200,5)} end
-    if is("old row name") then tracker={buttons("Show sample"),range("Scale",50,200,5,"%")} end
+    if is("no unit") then tracker={buttons("Show sample"),range("Size",25,250,5)} end
+    if is("old row name") then tracker={buttons("Show sample"),range("Scale",25,250,5,"%")} end
     if is("old button name") then tracker[1]=buttons("Preview") end
-    if is("sample below") then tracker={range("Size",50,200,5,"%"),buttons("Show sample")} end
-    if is("button order") then tracker={buttons("Show sample"),range("Size",50,200,5,"%"),buttons("Reset position","Move","Default look")} end
+    if is("sample below") then tracker={range("Size",25,250,5,"%"),buttons("Show sample")} end
+    if is("button order") then tracker={buttons("Show sample"),range("Size",25,250,5,"%"),buttons("Reset position","Move","Default look")} end
     if is("example") then tracker={field({kind="choice",title="Example",choices={{id="a",title="A"},{id="b",title="B"}},get=function() return "a" end}),check("Between","Between."),buttons("Show sample")} end
     local sound
     if is("sound words") then sound=page({id="sound",title="Sound",items={words("Sound cue",0),words("Volume channel",0),buttons("Test")}})
