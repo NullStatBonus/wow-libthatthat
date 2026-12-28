@@ -151,6 +151,12 @@ def faults():
     """The faults that the fixture can plant. Each one needs a test that finds it."""
     return sorted(set(re.findall(r'\bis\("([^"]+)"\)', (STANDARD / "Fixture.lua").read_text())))
 
+def knows_level(folder):
+    """An older CheckThat ignores CT_TEST_LEVEL and runs at its own level. A newer one refuses level 1."""
+    done = run([CT, "test", str(folder), "--tests", str(STANDARD / "tests"), "--client", "era"], stdout=PIPE, stderr=STDOUT,
+               text=True, errors="replace", env={**os.environ, "CT_TEST_LEVEL": "1"})
+    return "CT_TEST_LEVEL must be" in done.stdout
+
 def check_standard(latest, stage, out):
     """Prove that the settings check finds each planted fault before it judges an addon."""
     record(latest, stage)
@@ -203,6 +209,9 @@ def main():
     bad = 0
     with TemporaryDirectory(prefix="ltt-acceptance-") as tmp:
         tmp = Path(tmp).resolve()
+        (tmp / "level").mkdir()
+        if not knows_level(host(tmp / "level", "LevelCheck", [], [])):
+            raise SystemExit(f"This CheckThat ignores the offline level {args.level}. Use a newer one: CT=/path/to/ct")
         latest, sources = staged_latest(tmp / "latest"), {}
         for name, addon in chosen.items():
             repo, ref = args.projects / addon["repo"], refs.get(name, "origin/main")
