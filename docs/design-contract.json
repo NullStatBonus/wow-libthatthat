@@ -252,6 +252,7 @@
     {"role": "collection.media.missing-icon", "kind": "media", "group": "icon", "value": "134400", "site": "Collections"},
     {"role": "command.media.hover", "kind": "media", "group": "highlight", "value": "Interface/QuestFrame/UI-QuestTitleHighlight", "site": "Commands"},
     {"role": "companion.media.scroll-frame", "kind": "media", "group": "native", "value": "UIPanelScrollFrameTemplate", "site": "Companion"},
+    {"role": "glyph.media.settings", "kind": "media", "group": "icon", "value": "Interface/WorldMap/GEAR_64GREY", "site": "Header"},
     {"role": "companion.media.settings-icon", "kind": "media", "group": "icon", "value": "Interface/Icons/Trade_Engineering", "site": "Companion"},
     {"role": "control.media.hover", "kind": "media", "group": "highlight", "value": "Interface/Buttons/UI-Listbox-Highlight2", "site": "Appearance"},
     {"role": "field.media.checkbox", "kind": "media", "group": "native", "value": "UICheckButtonTemplate", "site": "Controls"},

@@ -10,7 +10,7 @@
 - New: **Notices tab** gives every addon the same settings for size, opacity, color, place, and count. Players change one addon or all of them.
 - New: **Theme tab** gives every addon the same settings for theme, color, opacity, and size (25% to 250%). A change for all compatible addons switches every addon at once. Default profiles follow the shared theme.
 - New: **Look settings** give an addon's trackers and windows the same size, color, and opacity controls as the Theme tab.
-- New: **Shared glyphs and title bar controls** draw icons with lines and put title buttons in fixed places.
+- New: **Shared glyphs and title bar controls** give addons shared button icons and put title buttons in fixed places. LTT ships no picture files.
 - New: **Settings standard** gives every addon the same page layout, names, and buttons.
 - New: **Commands standard** gives every addon the same common chat commands, help list, and replies.
 - New: **Windows standard** gives every addon the same title bar, glyphs, and notice layout.

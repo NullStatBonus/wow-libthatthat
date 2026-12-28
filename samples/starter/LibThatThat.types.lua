@@ -1350,7 +1350,7 @@ function LibThatThat.NewForm(parent, items, changed, options) end
 ---@return any ...
 function LibThatThat.NewFormPage(host) end
 
----Draws a shared line glyph inside a square frame. There are no picture files. The host places view.frame. The glyph follows the theme role glyph.any.line until SetColor sets an own color.
+---Draws a shared glyph inside a square frame. All glyphs except "settings" use lines. The "settings" gear uses the game's gear picture, which a theme can replace with glyph.media.settings. LTT ships no picture files. The host places view.frame. The glyph follows the theme role glyph.any.line until SetColor sets an own color.
 ---@param parent any
 ---@param name? any
 ---@param size? any

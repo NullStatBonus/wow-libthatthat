@@ -64,7 +64,7 @@ ct.test("glyphs/a glyph changes its picture and follows the theme",function(ctx)
     assert(lib.SetStyle(f,themes.Style()))
     local function pick(id) assert(themes.Select(id)~=false);ctx.advance(1) end
     local seen,stop=recorder()
-    local g=assert(lib.NewGlyph(f,"settings"))
+    local g=assert(lib.NewGlyph(f,"search"))
     local function shown(red,why)
         local n=0
         for _,r in ipairs({g.frame:GetRegions()}) do if r:IsShown() then
@@ -74,13 +74,13 @@ ct.test("glyphs/a glyph changes its picture and follows the theme",function(ctx)
         return n
     end
     ctx.ok(shown(.2,"first color")>10)
-    ctx.eq(select(2,g.Set("cog")),"glyph");ctx.eq(g.name,"settings")
+    ctx.eq(select(2,g.Set("cog")),"glyph");ctx.eq(g.name,"search")
     assert(g.Set("minus"));ctx.eq(shown(.2,"other glyph"),1)
     pick("b");shown(.7,"other theme")
     ctx.eq(select(2,g.SetColor({2,0,0})),"color")
     assert(g.SetColor({.9,0,0}));shown(.9,"own color")
     pick("c");shown(.9,"own color in another theme")
-    assert(g.Set("settings"));shown(.9,"own color in another glyph")
+    assert(g.Set("lock"));shown(.9,"own color in another glyph")
     assert(g.SetColor(nil));shown(.3,"theme again")
     -- On a gold button the glyph is dark, like the label.
     local host=frame(120,30)
@@ -90,6 +90,38 @@ ct.test("glyphs/a glyph changes its picture and follows the theme",function(ctx)
     g=assert(lib.NewGlyph(b,"plus",12))
     ctx.ok(shown(.16,"on gold")==2)
     stop()
+end)
+ct.test("glyphs/the gear is a picture that follows the theme and stays a picture",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local f=frame(300,300)
+    local db={theme="a"}
+    local themes=assert(lib.NewThemes({get=function() return db.theme end,set=function(id) db.theme=id end,themes={
+        {id="a",title="A",style={surface={.05,.05,.05},icon={.2,.8,.8}}},
+        {id="b",title="B",style={surface={.05,.05,.05},icon={.7,.8,.1},look={iconOpacity=.5}}}}}))
+    themes.Refresh()
+    assert(lib.SetStyle(f,themes.Style()))
+    local g=assert(lib.NewGlyph(f,"settings"))
+    local function gear(parts,red,alpha,why)
+        local n=0
+        for _,r in ipairs({g.frame:GetRegions()}) do if r:IsShown() then
+            n=n+1
+            ctx.eq(r:GetObjectType(),"Texture",why)
+            ctx.ok(tostring(r:GetTexture()):upper():find("GEAR_64GREY",1,true) or tostring(r:GetTexture())=="311226",why.." lost its picture")
+            local R,_,_,A=r:GetVertexColor()
+            near(ctx,R,red,why);near(ctx,A,alpha*(n==3 and .5 or 1),why)
+            ctx.eq(r:GetBlendMode(),n==1 and "BLEND" or "ADD",why)
+        end end
+        ctx.eq(n,parts,why)
+    end
+    gear(3,.2,1,"first theme")
+    assert(themes.Select("b")~=false);ctx.advance(1)
+    gear(3,.7,.5,"second theme")
+    assert(g.SetColor({.9,0,0}));gear(3,.9,1,"own color")
+    assert(g.Set("close"))
+    local lines=0
+    for _,r in ipairs({g.frame:GetRegions()}) do if r:IsShown() then lines=lines+1;ctx.eq(r:GetObjectType(),"Line") end end
+    ctx.eq(lines,2)
+    assert(g.Set("settings"));gear(3,.9,1,"gear again")
 end)
 ct.test("glyphs/title controls keep their places and only show what the addon asks for",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
