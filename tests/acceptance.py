@@ -127,12 +127,13 @@ def record(latest, stage):
         at = next(i for i, line in enumerate(lines) if line.replace("\\", "/").endswith("LibThatThat-1.0.lua"))
         toc.write_text("\n".join(lines[:at + 1] + ["Record.lua"] + lines[at + 1:]) + "\n")
 
-def run_host(folder, tests, out, wanted):
+def run_host(folder, tests, out, wanted, level=None):
     """Run tests against a host on both clients. Every wanted test must have a result."""
     out.mkdir(parents=True)
     result = out / "0.json"
     done = run([CT, "test", str(folder), "--tests", str(tests), "--client", "both", "--confidence",
-                "--format", "json", "-o", str(result)], stdout=PIPE, stderr=STDOUT, text=True, errors="replace")
+                "--format", "json", "-o", str(result)], stdout=PIPE, stderr=STDOUT, text=True, errors="replace",
+               env={**os.environ, "CT_TEST_LEVEL": level or os.environ["CT_TEST_LEVEL"]})
     (out / "log.txt").write_text(done.stdout)
     if not result.exists():
         raise SystemExit(f"The addons did not load together. See {out / 'log.txt'}")
@@ -164,7 +165,8 @@ def check_standard(latest, stage, out):
     for name in ("Standard.lua", "Commands.lua", "Fixture.lua"):
         copy(STANDARD / name, folder)
     return run_host(folder, STANDARD / "tests", out,
-                    ["standard/no difference in an addon that follows it", "standard/no difference in commands that follow it", *(f"standard/finds {name}" for name in faults())])
+                    ["standard/no difference in an addon that follows it", "standard/no difference in commands that follow it", *(f"standard/finds {name}" for name in faults())],
+                    "9")  # they prove the rules, and Blizzard's own UI code of level 10 makes each test ten times slower
 
 def together(addons, sources, latest, stage, out):
     """Load every addon with !LTTLatest behind one host and run tests/acceptance/together."""
@@ -182,7 +184,16 @@ def together(addons, sources, latest, stage, out):
     listed = [{"name": name, "open": addon["open"], "settings": addon["settings"], "title": addon["title"],
                "replaces": "replaces" in addon, **addon["standard"]} for name, addon in addons.items()]
     (folder / "Addons.lua").write_text(f"local _,ns=...\nns.addons={lua(listed)}\n")
-    return run_host(folder, "tests/acceptance/together", out, [f"{name} follows the {what} standard" for name in addons for what in ("settings", "commands")])
+    # CheckThat stops a file after 300 seconds, so each addon gets its own.
+    tests = stage / "tests"
+    tests.mkdir()
+    for path in Path("tests/acceptance/together").glob("*.lua"):
+        text = path.read_text()
+        names = re.search(r'ipairs\(\{("[^}]*)\}\)', text)
+        for name in addons if names else [None]:
+            (tests / (f"{path.stem}_{name}.lua" if name else path.name)).write_text(
+                text.replace(names.group(1), f'"{name}"') if name else text)
+    return run_host(folder, tests, out, [f"{name} follows the {what} standard" for name in addons for what in ("settings", "commands")])
 
 def line(key, test):
     return f"    {key[1]:8} {key[2]}: {key[3]}\n             {(test.get('detail') or '').strip()}"

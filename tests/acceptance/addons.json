@@ -17,7 +17,24 @@
         {"title": "About", "tabs": ["About", "CLI"]}
       ],
       "minimap": true,
-      "topicHelp": true
+      "topicHelp": true,
+      "commands": [
+        "/aeg",
+        "/aeg next",
+        "/aeg goals",
+        "/aeg settings <page>",
+        "/aeg status",
+        "/aeg get <key>",
+        "/aeg set <key> <value>",
+        "/aeg demo",
+        "/aeg debug <on/off>",
+        "/aeg log",
+        "/aeg log clear",
+        "/aeg testsettings <on/off>",
+        "/aeg help",
+        "/aeg help goals",
+        "/aeg help route"
+      ]
     }
   },
   "ClosestVendor": {
@@ -83,7 +100,24 @@
       "custom": {
         "Advanced > Classes": "a list with details"
       },
-      "topicHelp": true
+      "topicHelp": true,
+      "commands": [
+        "/ddt",
+        "/ddt settings <page>",
+        "/ddt status",
+        "/ddt get <key>",
+        "/ddt set <key> <value>",
+        "/ddt demo",
+        "/ddt preview <name>",
+        "/ddt debug <on/off>",
+        "/ddt log",
+        "/ddt log clear",
+        "/ddt testsettings <on/off>",
+        "/ddt help",
+        "/ddt help appearance",
+        "/ddt help rules",
+        "/ddt help diagnostics"
+      ]
     }
   },
   "KeepThat": {
