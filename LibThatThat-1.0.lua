@@ -11624,8 +11624,10 @@ end)();
 -- newest code. Peers and queued messages stay plain data on the bus.
 (function()
     local bus=lib.messages
+    -- listeners[topic] is a list. The queue runs from head to tail, so a long one costs no more than a short one.
     for _,name in ipairs({"peers","listeners","queue"}) do bus[name]=bus[name] or {} end
-    bus.sequence,bus.hop,bus.asking=bus.sequence or 0,bus.hop or 0,bus.asking or 0
+    for _,name in ipairs({"sequence","hop","asking","tail"}) do bus[name]=bus[name] or 0 end
+    bus.head=bus.head or 1
     local impl,secret={},skin.sync.secret
     local function call(f,...) return xpcall(f,geterrorhandler(),...) end
     -- A copy of plain data. No addon can change the table of another one.
@@ -11652,6 +11654,16 @@ end)();
         return new
     end
     local function plain(v) return copy(v,1,{n=0}) end
+    -- For data that plain() made, so it needs no test again.
+    local function clone(v)
+        if type(v)~="table" then return v end
+        local new={}
+        for key,item in next,v do
+            if type(item)=="table" then item=clone(item) end
+            new[key]=item
+        end
+        return new
+    end
     -- Can this peer use this topic now? A third value names the other addon.
     local function usable(peer,topic,...)
         local from=...
@@ -11680,33 +11692,38 @@ end)();
     end
     function impl.Deliver(m)
         local all={}
-        for _,to in ipairs(bus.listeners) do
+        for _,to in ipairs(bus.listeners[m.topic] or {}) do
             -- A listener hears only what comes after it joined. "*" is every other addon.
-            if to.topic==m.topic and to.after<m.sequence and (to.from==m.from or to.from=="*" and to.peer.id~=m.from) then all[#all+1]=to end
+            if to.after<m.sequence and (to.from==m.from or to.from=="*" and to.peer.id~=m.from) then all[#all+1]=to end
         end
-        for _,to in ipairs(all) do
-            if to.live then call(to.notify,(plain(m.value)),{topic=m.topic,from=m.from,kind=m.kind}) end
+        for i,to in ipairs(all) do
+            -- The last listener gets the message itself. Everyone before got a copy.
+            if to.live then call(to.notify,i==#all and m.value or clone(m.value),{topic=m.topic,from=m.from,kind=m.kind}) end
         end
     end
     -- Everyone hears a message in the same frame, before the first Send returns. A message that a
     -- listener sends waits for its turn, so all listeners hear all messages in one order.
     local function drain()
-        while bus.queue[1] do
-            local m=table.remove(bus.queue,1)
+        while bus.head<=bus.tail do
+            local m=bus.queue[bus.head]
+            bus.queue[bus.head]=nil
+            bus.head=bus.head+1
             bus.hop=m.hop
             call(bus.impl.Deliver,m)
         end
+        bus.head,bus.tail=1,0
     end
     -- Return why there is no room. Addons that answer each other without end stop here.
     local function closed()
         if not bus.draining then return true end
         if bus.hop>=16 then return nil,"depth" end
-        if #bus.queue>=1000 then return false,"full" end
+        if bus.tail-bus.head>=999 then return false,"full" end
         return true
     end
     local function add(peer,topic,value,kind)
         bus.sequence=bus.sequence+1
-        bus.queue[#bus.queue+1]={from=peer.id,topic=topic,value=value,kind=kind,sequence=bus.sequence,
+        bus.tail=bus.tail+1
+        bus.queue[bus.tail]={from=peer.id,topic=topic,value=value,kind=kind,sequence=bus.sequence,
             hop=bus.draining and bus.hop+1 or 1}
     end
     local function flush()
@@ -11735,7 +11752,7 @@ end)();
         if why then return nil,why end
         ok,why=closed()
         if not ok then return ok,why end
-        peer.states[topic]=value
+        peer.states[topic]=clone(value)
         add(peer,topic,value,"state")
         flush()
         return true
@@ -11745,21 +11762,25 @@ end)();
         if not ok then return nil,why end
         local other=bus.peers[from]
         if not other or other.states[topic]==nil then return nil,"none" end
-        return (plain(other.states[topic]))
+        return clone(other.states[topic])
     end
     function impl.Listen(peer,from,topic,callback)
         local ok,why=usable(peer,topic,from)
         if not ok then return nil,why end
         if type(callback)~="function" then return nil,"callback" end
         local to={peer=peer,from=from,topic=topic,notify=callback,live=true,after=bus.sequence}
-        bus.listeners[#bus.listeners+1]=to
+        local list=bus.listeners[topic] or {}
+        bus.listeners[topic]=list
+        list[#list+1]=to
         local v={}
         function v.Release() return bus.impl.Unlisten(to) end
         return v
     end
     function impl.Unlisten(to)
         to.live=false
-        for i=#bus.listeners,1,-1 do if bus.listeners[i]==to then table.remove(bus.listeners,i) end end
+        local list=bus.listeners[to.topic] or {}
+        for i=#list,1,-1 do if list[i]==to then table.remove(list,i) end end
+        if #list==0 then bus.listeners[to.topic]=nil end
         return true
     end
     function impl.Answer(peer,topic,callback)
@@ -11782,7 +11803,7 @@ end)();
         if not entry then return nil,"nobody" end
         if bus.asking>=8 then return nil,"depth" end
         bus.asking=bus.asking+1
-        local ok,answer=call(entry.notify,(plain(question)),{topic=topic,from=peer.id,kind="question"})
+        local ok,answer=call(entry.notify,clone(question),{topic=topic,from=peer.id,kind="question"})
         bus.asking=bus.asking-1
         if not ok then return nil,"error" end
         local why
@@ -11817,10 +11838,11 @@ end)();
         if not peer.live then return true end
         peer.live=false
         if bus.peers[peer.id]==peer then bus.peers[peer.id]=nil end
-        for i=#bus.listeners,1,-1 do
-            local to=bus.listeners[i]
-            if to.peer==peer then to.live=false; table.remove(bus.listeners,i) end
+        local mine={}
+        for _,list in pairs(bus.listeners) do
+            for _,to in ipairs(list) do if to.peer==peer then mine[#mine+1]=to end end
         end
+        for _,to in ipairs(mine) do impl.Unlisten(to) end
         -- What it shared is not true any more.
         local topics={}
         for topic in pairs(peer.states) do topics[#topics+1]=topic end

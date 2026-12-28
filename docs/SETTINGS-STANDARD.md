@@ -91,7 +91,7 @@ Use these fixed button names and positions:
 ## Notices
 
 - Use the word **notice** for a message on the screen.
-- **Home** has a **Notices** section with the check box **Show notices on screen** when the addon can turn notices off.
+- **Home** has the heading **Notices** with the check box **Show notices on screen** in every addon that sends notices. An addon whose whole purpose is notices can leave it out.
 - The two styles are:
   - **Toast** — help: `"A small notice in a group."`
   - **Warning** — help: `"A large message in the center."`

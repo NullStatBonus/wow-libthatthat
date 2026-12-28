@@ -14,7 +14,7 @@ local function test(name,run)
         run(ctx,lib,peer,errors)
         geterrorhandler=handler
         for _,v in ipairs(open) do v.Release() end
-        ctx.eq(next(lib.messages.peers),nil);ctx.eq(#lib.messages.listeners,0);ctx.eq(#lib.messages.queue,0)
+        ctx.eq(next(lib.messages.peers),nil);ctx.eq(next(lib.messages.listeners),nil);ctx.eq(next(lib.messages.queue),nil)
         ctx.eq(lib.messages.draining,nil);ctx.eq(lib.messages.asking,0)
     end)
 end
@@ -201,6 +201,20 @@ test("many messages arrive, and a flood from one listener is refused",function(c
         if ok==false and why=="full" then full=full+1 end
     end end))
     assert(a.Send("go"));ctx.eq(count,4000);ctx.eq(full,100)
+end)
+
+test("a stream of rows arrives whole and in order",function(ctx,lib,peer)
+    local a,b,c=peer("A"),peer("B"),peer("C")
+    local rows,last=0,0
+    assert(b.Listen("A","rows",function(list) list[1].n=-1 end)) -- must not reach the next listener
+    assert(c.Listen("A","rows",function(list) for _,row in ipairs(list) do ctx.eq(row.n,last+1); last=row.n; rows=rows+1 end end))
+    local n=0
+    for _=1,50 do
+        local list={}
+        for i=1,200 do n=n+1; list[i]={n=n,item=117} end
+        assert(a.Send("rows",list));ctx.eq(list[1].n,n-199)
+    end
+    ctx.eq(rows,10000)
 end)
 
 test("messages do not wait for combat and show nothing",function(ctx,lib,peer)
