@@ -14,7 +14,7 @@ Creates a reusable read-only copy/export window with Select All and Escape dismi
   - `options` (`table`, default `nil`):
     - `native` (`boolean`, default `false`): When `true`, uses LTT's native `NewWindow` + `NewMultiline` without AceGUI (`gui` must be `nil`).
     - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Button palette.
-    - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style.
+    - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): Close button style.
     - `selectTitle` (`string`, default `nil`, native mode only): Adds a footer Select All button with this localized caption.
     - `compactActions` (`boolean`, default `nil` / `NewWindow` default `true`, native mode only): Forwarded to `NewWindow`.
     - `closed` (`function()`, default `nil`, native mode only): Called after the window closes and clears text.

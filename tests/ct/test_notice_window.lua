@@ -71,6 +71,11 @@ settled("the player moves one addon and drops it on the stack to join again",fun
     local x=mine.own.x
     drag("TOP",10,-150)
     ctx.eq(mine.detached,nil);ctx.eq(mine.own.x,x) -- the own place is remembered
+    -- The two stacks can have other lengths.
+    assert(lib.notices.impl.Change(h,"look",nil,{rows=1}));assert(lib.notices.impl.Change(h,"addon","A",{detached=true,rows=5}))
+    drag("TOP",0,-140)
+    ctx.eq(mine.detached,nil,"it joins the shorter stack")
+    assert(lib.notices.impl.Change(h,"look",nil,{rows=false}));assert(lib.notices.impl.Change(h,"addon","A",{rows=false}))
     assert(lib.notices.impl.Change(h,"addon","A",{detached=true}))
     assert(lib.notices.impl.Move(h,nil,record))
     a.SetScope("other")
@@ -191,8 +196,7 @@ settled("an old place moves over once and never replaces a choice",function(ctx,
     ctx.eq(saved.notices,nil)
     assert(a.Migrate({point="CENTER",x=120,y=-80,locked=true}))
     local mine=saved.notices.scopes.default
-    ctx.eq(mine.own.point..mine.own.x..mine.own.y,"CENTER120-80");ctx.ok(mine.detached and mine.locked and mine.migrated)
-    mine.detached=nil -- the player joined the stack
+    ctx.eq(mine.own.point..mine.own.x..mine.own.y,"CENTER120-80");ctx.ok(mine.detached==nil and mine.locked and mine.migrated)
     local ok,why=a.Migrate({point="CENTER",x=1,y=1})
     ctx.eq(ok,false);ctx.eq(why,"migrated");ctx.eq(mine.detached,nil);ctx.eq(mine.own.x,120)
     a.SetScope("other") -- each profile moves over on its own

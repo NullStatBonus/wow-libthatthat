@@ -152,6 +152,9 @@ def faults():
     """The faults that the fixture can plant. Each one needs a test that finds it."""
     return sorted(set(re.findall(r'\bis\("([^"]+)"\)', (STANDARD / "Fixture.lua").read_text())))
 
+def window_faults():
+    return re.findall(r'^    \{"([^"]+)",', (STANDARD / "tests/test_windows.lua").read_text(), re.M)
+
 def knows_level(folder):
     """An older CheckThat ignores CT_TEST_LEVEL and runs at its own level. A newer one refuses level 1."""
     done = run([CT, "test", str(folder), "--tests", str(STANDARD / "tests"), "--client", "era"], stdout=PIPE, stderr=STDOUT,
@@ -161,11 +164,13 @@ def knows_level(folder):
 def check_standard(latest, stage, out):
     """Prove that the settings check finds each planted fault before it judges an addon."""
     record(latest, stage)
-    folder = host(stage, "StandardCheck", [LATEST], ["Standard.lua", "Commands.lua", "Fixture.lua"])
-    for name in ("Standard.lua", "Commands.lua", "Fixture.lua"):
+    folder = host(stage, "StandardCheck", [LATEST], ["Standard.lua", "Commands.lua", "Windows.lua", "Fixture.lua"])
+    for name in ("Standard.lua", "Commands.lua", "Windows.lua", "Fixture.lua"):
         copy(STANDARD / name, folder)
     return run_host(folder, STANDARD / "tests", out,
-                    ["standard/no difference in an addon that follows it", "standard/no difference in commands that follow it", *(f"standard/finds {name}" for name in faults())],
+                    ["standard/no difference in an addon that follows it", "standard/no difference in commands that follow it",
+                     "windows/no difference in a window that follows it", *(f"standard/finds {name}" for name in faults()),
+                     *(f"windows/finds {name}" for name in window_faults())],
                     "9")  # they prove the rules, and Blizzard's own UI code of level 10 makes each test ten times slower
 
 def together(addons, sources, latest, stage, out):
@@ -178,8 +183,8 @@ def together(addons, sources, latest, stage, out):
         for need, path in addon.get("needs", {}).items():
             copytree(sources[name] / path, stage / need)
             needs.append(need)
-    folder = host(stage, "Together", [LATEST, *needs, *addons], ["Addons.lua", "Standard.lua", "Commands.lua"])
-    for name in ("Standard.lua", "Commands.lua"):
+    folder = host(stage, "Together", [LATEST, *needs, *addons], ["Addons.lua", "Standard.lua", "Commands.lua", "Windows.lua", "Player.lua"])
+    for name in ("Standard.lua", "Commands.lua", "Windows.lua", "Player.lua"):
         copy(STANDARD / name, folder)
     listed = [{"name": name, "open": addon["open"], "settings": addon["settings"], "title": addon["title"],
                "replaces": "replaces" in addon, **addon["standard"]} for name, addon in addons.items()]
@@ -196,7 +201,10 @@ def together(addons, sources, latest, stage, out):
         for name in addons if names else [None]:
             (tests / (f"{path.stem}_{name}.lua" if name else path.name)).write_text(
                 text.replace(names.group(1), f'"{name}"') if name else text)
-    return run_host(folder, tests, out, [f"{name} follows the {what} standard" for name in addons for what in ("settings", "commands")])
+    return run_host(folder, tests, out, [f"{name} {what}" for name in addons for what in (
+        "follows the settings standard", "follows the commands standard", "changes the theme of every addon",
+        "shows its notices like the others", "follows the window standard", "keeps every changed setting")]
+                    + ["the windows that show at login follow the window standard"])
 
 def line(key, test):
     return f"    {key[1]:8} {key[2]}: {key[3]}\n             {(test.get('detail') or '').strip()}"

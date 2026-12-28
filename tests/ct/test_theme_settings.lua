@@ -1,4 +1,4 @@
--- The theme and look of one addon, or of all compatible addons that the player joins.
+-- The theme and look of one addon, or of all compatible addons.
 local ct=...
 local function text(frame,want)
     for _,r in ipairs({frame:GetRegions()}) do
@@ -68,7 +68,8 @@ ct.test("theme settings/a look changes the windows of one addon at once",functio
     assert(a.SetLook({color=false,opacity=false,textOpacity=false,scale=false}))
     ctx.advance(.1)
     near(ctx,win.surface.fill:GetAlpha(),1);near(ctx,win.frame:GetScale(),1);near(ctx,select(4,win.status:GetTextColor()),1)
-    ctx.eq(next(a.Style()),nil);ctx.eq(next(db.profile.look),nil)
+    ctx.eq(next(a.Style()),nil);ctx.eq(db.profile.look.shared,false)
+    for name in pairs(db.profile.look) do ctx.eq(name,"shared") end
     -- A big size never leaves the screen.
     win.frame:SetSize(1200,800)
     assert(a.SetLook({scale=2}))
@@ -77,29 +78,57 @@ ct.test("theme settings/a look changes the windows of one addon at once",functio
     win.Close();other.Close();late.Close()
 end)
 
-ct.test("theme settings/a theme changes other addons only when the player joins them",function(ctx)
+ct.test("theme settings/a change for all compatible addons reaches each one at once",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     clear(lib)
     local a,winA,dbA=addon(lib,"A")
     local b,winB,dbB=addon(lib,"B")
+    dbB.profile.theme="wildgrove";b.Refresh()
     ctx.advance(1)
-    assert(a.SelectShared("frostguard"));assert(a.SetLook({opacity=.4},true))
-    ctx.advance(1)
-    ctx.eq(a.Selected(),"classic");ctx.eq(b.Selected(),"classic")
-    near(ctx,winA.surface.fill:GetAlpha(),1);near(ctx,winB.surface.fill:GetAlpha(),1)
-    assert(b.Join(true))
-    ctx.advance(1)
-    ctx.eq(b.Selected(),"frostguard");ctx.eq(a.Selected(),"classic")
-    near(ctx,winB.surface.fill:GetAlpha(),.4);near(ctx,winA.surface.fill:GetAlpha(),1)
-    near(ctx,lib.styles[winB.frame].surface[1],46/255)
-    assert(a.SelectShared("hearthforge"));ctx.advance(1)
-    near(ctx,lib.styles[winB.frame].surface[1],29/255)
-    -- Its own theme comes back when it leaves. Picking a theme for the addon also leaves.
-    dbB.profile.theme="wildgrove"
+    -- Choosing nothing changes nothing.
+    assert(a.SetLook({},true));ctx.advance(1)
+    ctx.eq(a.Joined(),false);ctx.eq(b.Joined(),false);ctx.eq(b.Selected(),"wildgrove")
+    assert(a.SelectShared("frostguard"));ctx.advance(1)
+    ctx.eq(a.Joined(),true);ctx.eq(b.Joined(),true)
+    ctx.eq(a.Selected(),"frostguard");ctx.eq(b.Selected(),"frostguard")
+    near(ctx,lib.styles[winA.frame].surface[1],46/255);near(ctx,lib.styles[winB.frame].surface[1],46/255)
+    -- Size, color and opacity follow the same rule.
+    assert(b.SetLook({opacity=.4,scale=1.2,color={.2,.3,.4}},true));ctx.advance(1)
+    for _,win in ipairs({winA,winB}) do
+        near(ctx,win.surface.fill:GetAlpha(),.4);near(ctx,win.frame:GetScale(),1.2);near(ctx,lib.styles[win.frame].surface[2],.3)
+    end
+    -- Each addon kept its own theme. It comes back and stays while the others change.
+    ctx.eq(dbB.profile.theme,"wildgrove");ctx.eq(dbB.profile.look.opacity,nil)
     assert(b.Join(false));ctx.advance(1)
-    ctx.eq(b.Selected(),"wildgrove");near(ctx,winB.surface.fill:GetAlpha(),1)
-    assert(b.Join(true));b.Select("tidecaller")
-    ctx.eq(b.Joined(),false);ctx.eq(b.Selected(),"tidecaller");ctx.eq(b.Look(true).theme,"hearthforge")
+    ctx.eq(b.Selected(),"wildgrove");near(ctx,winB.surface.fill:GetAlpha(),1);near(ctx,winB.frame:GetScale(),1)
+    assert(a.SelectShared("hearthforge"));assert(a.SetLook({opacity=.6}));ctx.advance(1)
+    ctx.eq(a.Selected(),"hearthforge");ctx.eq(b.Selected(),"wildgrove");near(ctx,winB.surface.fill:GetAlpha(),1)
+    -- A new addon, profile or character follows the shared theme. An older theme or look that the player set stays.
+    local c,winC,dbC=addon(lib,"C")
+    ctx.advance(1)
+    ctx.eq(c.Selected(),"hearthforge");near(ctx,winC.surface.fill:GetAlpha(),.6)
+    dbC.profile={look={},theme="tidecaller"};c.Refresh();ctx.advance(1);ctx.eq(c.Selected(),"tidecaller")
+    dbC.profile={look={scale=1.1}};c.Refresh();ctx.advance(1);ctx.eq(c.Selected(),"classic")
+    dbC.profile={look={}};c.Refresh()
+    assert(a.SetLook({opacity=.7}));ctx.advance(1)
+    ctx.eq(c.Selected(),"hearthforge");near(ctx,winC.surface.fill:GetAlpha(),.7);ctx.eq(b.Selected(),"wildgrove")
+    -- Clearing the last own value is still a choice for the own look.
+    dbC.profile={look={opacity=.8}};c.Refresh();assert(c.SetLook({opacity=false},false));ctx.advance(1)
+    ctx.eq(c.Joined(),false);ctx.eq(c.Selected(),"classic")
+    dbC.profile={look={}};c.Refresh()
+    -- An older test version could save a shared text that nobody can read.
+    lib.sharedTheme.settings.textOpacity=0;near(ctx,c.Look().textOpacity,.2);lib.sharedTheme.settings.textOpacity=nil
+    -- Nobody can read a shared text at 0%.
+    assert(a.SetLook({textOpacity=0}));near(ctx,c.Look().textOpacity,.2);assert(a.SetLook({textOpacity=false}))
+    -- All compatible addons means all, also when the player chooses it in an addon with its own theme.
+    assert(c.Join(false));assert(b.SelectShared("frostguard"));ctx.advance(1)
+    ctx.eq(a.Selected(),"frostguard");ctx.eq(b.Selected(),"frostguard");ctx.eq(c.Selected(),"frostguard")
+    -- Picking a theme for one addon also leaves.
+    b.Select("tidecaller");ctx.advance(1)
+    ctx.eq(b.Joined(),false);ctx.eq(b.Selected(),"tidecaller");ctx.eq(b.Look(true).theme,"frostguard");ctx.eq(a.Selected(),"frostguard")
+    assert(a.SelectShared("hearthforge"));ctx.advance(1)
+    ctx.eq(b.Selected(),"tidecaller")
+    winC.Close();lib.sharedTheme.members.C=nil
     -- Every addon keeps a copy. The newest change wins at the next login, in both orders.
     ctx.eq(dbA.global.sharedTheme.theme,"hearthforge");ctx.eq(dbB.global.sharedTheme.theme,"hearthforge")
     local old=lib.sharedTheme.settings
@@ -143,18 +172,39 @@ ct.test("theme settings/one tab with the rows of the addon around it",function(c
     ctx.click(text(f,"Frostguard"));ctx.advance(1)
     ctx.eq(db.profile.theme,"frostguard");ctx.eq(b.Selected(),"classic")
     ctx.click(text(f,"All compatible addons"))
-    ctx.ok(text(f,"every compatible addon"))
+    ctx.ok(text(f,"gives every compatible addon this theme"))
+    ctx.eq(a.Joined(),false);ctx.eq(a.Selected(),"frostguard")
     ctx.click(text(f,"Tidecaller"));ctx.advance(1)
     ctx.eq(db.profile.theme,"frostguard");ctx.eq(a.Look(true).theme,"tidecaller")
-    ctx.click(box(text(f,"Use its own theme")));ctx.advance(1)
-    ctx.eq(a.Joined(),true);ctx.eq(a.Selected(),"tidecaller")
+    ctx.eq(a.Joined(),true);ctx.eq(a.Selected(),"tidecaller");ctx.eq(b.Selected(),"tidecaller")
+    ctx.eq(box(text(f,"Use its own theme")):GetChecked() and true or false,false)
+    ctx.ok(text(f,"every compatible addon that shares this theme"))
     ctx.ok(not text(f,"Change settings for"),"one choice left")
     -- A change in another addon shows here at once.
     b.SelectShared("wildgrove");ctx.advance(1)
     near(ctx,lib.styles[f].surface[1],30/255)
     ctx.click(box(text(f,"Use its own theme")));ctx.advance(1)
     ctx.eq(a.Selected(),"frostguard")
+    ctx.ok(text(f,"only the windows of this addon"),"the choice starts at this addon again")
     window.Close();winB.Close()
+end)
+
+ct.test("theme settings/an addon that builds its tab again keeps the choice of the player",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    clear(lib)
+    UIParent:SetSize(1920,1080)
+    local a,win,db=addon(lib,"A")
+    local function open()
+        local f=CreateFrame("Frame",nil,UIParent);f:SetSize(700,900);f:SetPoint("CENTER")
+        a.SettingsTab().render(f,700,{Refresh=function() end,OnLeave=function() end})
+        return f
+    end
+    local f=open()
+    ctx.click(text(f,"All compatible addons"));f:Hide()
+    f=open()
+    ctx.click(text(f,"Frostguard"));ctx.advance(1)
+    ctx.eq(a.Look(true).theme,"frostguard");ctx.eq(a.Joined(),true);ctx.eq(db.profile.theme,nil)
+    f:Hide();win.Close()
 end)
 
 ct.test("theme settings/an older theme, size and opacity stay after the update",function(ctx)

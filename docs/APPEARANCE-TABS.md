@@ -4,6 +4,8 @@ Every addon that joins shared notices adds both tabs to its Appearance page in t
 
 The player sees one set of controls, a choice between **Only this addon** and **All compatible addons**, and a bar that says what changes. The choice shows only when the addon has its own group or its own theme.
 
+On the **Theme** tab, clicking **All compatible addons** alone changes nothing. Changing theme, size, color, or opacity there makes every compatible addon use the shared theme and look at once. Each addon keeps its own saved theme. **Use its own theme** in an addon brings that theme back. Later changes in an addon that shares the theme leave it alone. The player can also choose **All compatible addons** in an addon that has its own theme. A change made there makes every addon follow again, including addons that went back.
+
 ## Step 1. Create the theme controller
 
 Create one controller after the saved variables load:
@@ -89,7 +91,7 @@ end
 
 Fields: `point`, `x`, `y` (all three or none), `locked` (works without a place), `scale` (`0.5` to `2`), `opacity`, `textOpacity`, `iconOpacity` (`0` to `1`), `color` (`{r, g, b}`), `rows` (`1` to `20`), `grow`. Pass `rows` only when the old toast showed another number than 3; an addon's own group shows 3 until it gets its own `rows` and never follows the shared stack's `rows`.
 
-Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` only when the player changed nothing. An addon with an old look starts in its own group, so its look changes no other addon. When a test build already moved the place, the look still arrives once and the addon gets its own group, unless the player chose the shared stack. Never delete the old saved values.
+Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` only when the player changed nothing. An old place or look from `Migrate` no longer gives the addon its own group. The addon joins the shared stack once. The old place and look wait, and return when the player turns on **Show in its own group**. A choice the player already made stays. Never delete the old saved values.
 
 ## Step 6. Remove duplicate controls
 
@@ -109,7 +111,7 @@ assert(lib.NewLookSettings(parent, reflow, {
 
 ## Step 7. Keep what players already chose
 
-The update must not change what a player sees, except the new standard shape of the notice. The saved theme id stays valid: keep the same `get`, `set`, and custom themes, such as `"black"`. An addon starts with its own theme. LTT never turns on the shared theme by itself.
+The update must not change what a player sees, except the new standard shape of the notice. The saved theme id stays valid: keep the same `get`, `set`, and custom themes, such as `"black"`. An addon with the default look and no player choice follows the shared theme, also on a new profile or character. An own theme or look, also from an older version, stays. A change for all compatible addons switches every addon at once. Shared text opacity is at least `20%`. In `look.shared`, `nil` means no choice yet, `true` means sharing, and `false` means the player went back.
 
 If the addon had its own window size or opacity settings that covered its LTT windows, move them once for each profile. Pass every old value that differs from LTT's own default (all `1`), including old addon defaults such as a background of `0.8`. Pass `nil` only when every old value is `1`:
 
@@ -162,9 +164,14 @@ Verify these checks on Classic Era and WoW Forever:
 - Both tabs open.
 - A change for only this addon changes no other addon.
 - A change for all compatible addons changes them.
+- Clicking **All compatible addons** on the Theme tab changes nothing by itself.
+- A Theme tab change under **All compatible addons** updates every compatible addon at once.
+- **Use its own theme** restores the addon's saved theme, and later shared changes from sharing addons leave it alone.
+- Choosing **All compatible addons** in a non-sharing addon and changing a setting makes every addon follow again.
 - Own rows show above and below the shared settings.
 - The shared settings hide for another style.
-- A changed old look arrives after the update, and an unchanged one stays in the shared stack.
+- An addon with an old place or look joins the shared stack, and its old place and look return when the player turns on **Show in its own group**.
+- A new profile or character with the default look follows the shared theme, and shared text opacity stays at least `20%`.
 - An existing profile with a theme, size, and opacity looks the same after the update, on both clients.
 - A reset stays after a reload.
 - Old commands still work.

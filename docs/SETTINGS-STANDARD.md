@@ -6,7 +6,7 @@ Every addon that uses LibThatThat settings follows these rules. Each rule applie
 
 - Call `NewSettingsWindow` without `width` and `height`. LTT opens the window at `940 × 620`. Do not pass another size.
 - Pass `formLayout = {headings = "rule", actions = "flow", maxWidth = 600}`. It gives every page the same section lines, gaps, button rows and width.
-- Pass the addon icon as `icon`.
+- Pass the addon icon as `icon`. Pass the same icon as `icon` to `RegisterNotices`.
 - Show the addon icon, the addon title, and, when the addon has profiles, `Profile: <name>`.
 
 ## Sidebar headings
@@ -178,6 +178,11 @@ These entries tell the check what the addon has:
 - Open each page on Classic Era and WoW Forever.
 - Compare each page against this standard.
 - Run `make acceptance`. It opens every page and tab of every addon on both clients. It compares each one with this standard.
+- For each addon, `make acceptance` also checks:
+  - Every check box in settings changes when the player clicks it. It keeps that state after a reload.
+  - A theme for all compatible addons reaches every window.
+  - Notices are the same in all addons.
+  - Windows follow the [Windows standard](WINDOWS-STANDARD.md).
 - `tests/acceptance/standard` has the rules.
 - Planted faults prove the check first. Each new rule needs a planted fault in `Fixture.lua` and its test.
 - `tests/acceptance/addons.json` names the pages and tabs of each addon. Add every new page there.

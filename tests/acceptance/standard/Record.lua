@@ -74,6 +74,9 @@ do
     wrap("NewThemes",function(v,a) record.themes[#record.themes+1]={view=v,options=a[1]};tabs(v,"Theme",a[1].id) end)
     wrap("NewSoundPicker",function(v,a) record.sounds[#record.sounds+1]={view=v,parent=a[1],options=a[2]} end)
     wrap("RegisterNotices",function(v,a) record.notices[a[1]]={view=v,options=a[2]};tabs(v,"Notices",a[1]) end)
+    -- How many sounds play.
+    record.played=0
+    for _,name in ipairs({"PlaySound","PlaySoundFile"}) do hooksecurefunc(name,function() record.played=record.played+1 end) end
     -- Every chat line and the code that wrote it.
     local add=DEFAULT_CHAT_FRAME.AddMessage
     DEFAULT_CHAT_FRAME.AddMessage=function(self,text,...)

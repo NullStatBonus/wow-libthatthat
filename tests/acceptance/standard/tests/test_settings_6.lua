@@ -5,6 +5,8 @@ local FAULTS={
     {"Debug not last","Debug is not the last tab"},
     {"group order","out of order"},
     {"no shared notices","does not send shared notices"},
+    {"notices without icon","registers its notices without its icon"},
+    {"notices with another icon","registers its notices with another icon"},
     {"no shared theme","does not join the shared theme"},
     {"no window","no settings window"},
     {"box for data","only supplies data but has a check box"},

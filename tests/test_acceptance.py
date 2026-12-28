@@ -9,6 +9,7 @@ import acceptance
 ADDONS = {"AttuneEndgame", "CheckThat", "ClosestVendor", "DontDoThat", "KeepThat", "MissedThat", "SellThat"}
 STANDARD = Path("tests/acceptance/standard")
 PLANTED = "\n".join(path.read_text() for path in sorted((STANDARD / "tests").glob("test_*.lua")))
+WINDOWS = (STANDARD / "tests/test_windows.lua").read_text()
 KEYS = {"pages", "era", "overview", "sound", "minimap", "topicHelp", "notices", "noticesOnly", "noReport",
         "custom", "enable", "looks", "plain", "command", "commands", "logWindow"}
 # Rules that a sample addon cannot break, because the library itself would have to fail.
@@ -24,7 +25,7 @@ class Acceptance(unittest.TestCase):
     def test_every_addon_names_its_pages(self):
         addons = json.loads(Path("tests/acceptance/addons.json").read_text())
         self.assertLessEqual(ADDONS, set(addons))
-        tests = [Path(f"tests/acceptance/together/test_{name}.lua").read_text() for name in ("standard", "commands")]
+        tests = [Path(f"tests/acceptance/together/test_{name}.lua").read_text() for name in ("standard", "commands", "shared_theme")]
         for name, addon in addons.items():
             self.assertTrue(addon["standard"]["pages"], name)
             for text in tests:
@@ -48,9 +49,9 @@ class Acceptance(unittest.TestCase):
 
     def test_every_rule_has_a_planted_fault(self):
         found = re.findall(r'^    \{"[^"]+",(.+)\}', PLANTED, re.M)
-        found = [text.strip()[1:-1].replace('\\"', '"') for text in found]
+        found = [text.strip()[1:-1].replace('\\"', '"') for text in found] + re.findall(r'^    \{"[^"]+","([^"]+)"', WINDOWS, re.M)
         missing = []
-        for rules in ("Standard.lua", "Commands.lua"):
+        for rules in ("Standard.lua", "Commands.lua", "Windows.lua"):
             for line in (STANDARD / rules).read_text().splitlines():
                 for call in re.findall(r'\bbad\([^,]+,(.*)', line):
                     parts = [part.strip() for text in re.findall(r'"((?:[^"\\]|\\.)*)"', call)
@@ -60,9 +61,10 @@ class Acceptance(unittest.TestCase):
         self.assertEqual(sorted(set(missing) - UNPLANTED), [])
 
     def test_every_planted_fault_has_a_test(self):
-        listed = re.findall(r'^    \{"([^"]+)",', PLANTED, re.M)
+        listed = re.findall(r'^    \{"([^"]+)",', PLANTED.replace(WINDOWS, ""), re.M)
         self.assertEqual(sorted(listed), acceptance.faults())
-        self.assertGreaterEqual(len(listed), 190)
+        self.assertGreaterEqual(len(acceptance.window_faults()), 7)
+        self.assertGreaterEqual(len(listed), 192)
 
 
 if __name__ == "__main__":

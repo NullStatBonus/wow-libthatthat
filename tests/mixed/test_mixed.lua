@@ -499,7 +499,7 @@ ct.test("mixed/notices share one stack and one history",function(ctx)
     old.notices.settings=nil
     ctx.eq(next(old.notices.sources),nil)
 end)
--- Addons with different copies share one theme when the player joins them.
+-- Addons with different copies share one theme.
 ct.test("mixed/a shared theme reaches both copies",function(ctx)
     local old=ctx.ns.old
     local bus=old.sharedTheme

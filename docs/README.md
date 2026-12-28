@@ -62,6 +62,6 @@ Start with what the player needs to do. LTT draws the interface and returns user
 
 Older version numbers in reference titles show when a feature first appeared. Always check the active LibStub provider and required methods before calling an API.
 
-- **Core contracts.** [Embedding, surfaces and movement](REFERENCE.md) · [Shared settings shell](SETTINGS.md) · [Profiles](PROFILES.md) · [Shared UX contract](UX-CONTRACT.md)
+- **Core contracts.** [Embedding, surfaces and movement](REFERENCE.md) · [Shared settings shell](SETTINGS.md) · [Profiles](PROFILES.md) · [Shared UX contract](UX-CONTRACT.md) · [Settings standard](SETTINGS-STANDARD.md) · [Commands standard](COMMANDS-STANDARD.md) · [Windows standard](WINDOWS-STANDARD.md)
 - **Widget details.** [Standalone controls and charts](STANDALONE.md) · [Settings rows, trackers and cues](WIDGETS.md) · [Minor 15 interactions](GALLERY.md) · [Collections](COLLECTIONS.md) · [Buttons and focus](BUTTONS.md)
 - **Contributing to LTT.** [Contributor setup](../CONTRIBUTING.md) · [Library verification](VERIFICATION.md) · [Earlier design archive](EXAMPLES.md#design-archive)

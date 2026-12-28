@@ -64,7 +64,7 @@
 ---@field action? boolean boolean, required when options is passed; cannot be true when multiple is truthy
 
 ---@class LibThatThat.NewCloseButton.Options
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field inset? number number, default 4
 ---@field onClose (fun(): any) function(), required
 
@@ -72,7 +72,7 @@
 ---@field background? number number, 0..1
 ---@field categories? table[] table[], default {}
 ---@field children? (fun(group: any): any) function(group), default nil
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field detail (fun(group: any, item: any): any) function(group, item), required
 ---@field getMark? (fun(itemID: any, catID: any, groupID: any): any) function(itemID, catID, groupID), required when #categories > 0
 ---@field getMode? (fun(): any) function(), default nil
@@ -91,7 +91,7 @@
 ---@field background? number number, 0..1
 ---@field categories? table[] table[], default {}
 ---@field children? (fun(group: any): any) function(group), default nil
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field detail? (fun(group: any, item: any): any) function(group, item), sometimes required
 ---@field getMark? (fun(itemID: any, catID: any, groupID: any): any) function(itemID, catID, groupID), sometimes required when #categories > 0
 ---@field getMode? (fun(): any) function(), default nil
@@ -110,7 +110,8 @@
 ---@field actions? table {id, title, run}[], default nil
 ---@field background? number number, default 0.96, 0..1
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
+---@field controls? table table, default nil, since minor 21
 ---@field detailHeight? number number, default nil, >= 1
 ---@field headerHeight? number number, default nil, >= 1
 ---@field height number number, required, >= 120
@@ -184,7 +185,7 @@
 
 ---@class LibThatThat.NewCopyWindow.Options
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field closed? (fun(): any) function(), default nil, native mode only
 ---@field compactActions? boolean boolean, default nil / NewWindow default true, native mode only
 ---@field native? boolean boolean, default false
@@ -284,6 +285,12 @@
 ---@field scope? (fun(): any) function(), default nil
 ---@field strings? table table, default {}
 ---@field targets? table[] table[], default nil
+---@field title string string, required
+
+---@class LibThatThat.NewGlyphButton.Options
+---@field glyph string string, required
+---@field quiet? boolean boolean, default false
+---@field run (fun(button: any): any) function(button), required
 ---@field title string string, required
 
 ---@class LibThatThat.NewIconOverlay.Options
@@ -410,7 +417,7 @@
 ---@field addonTitle? string string, default from profiles/about/advanced .group or "Addon"
 ---@field app string string, required
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field fallback? (fun(id: any, reason: any): any) function(id, reason), default nil
 ---@field formLayout? table table, default {}
 ---@field guide? table table, default nil
@@ -475,6 +482,14 @@
 ---@field strings? table table, optional
 ---@field themes? table table, optional
 
+---@class LibThatThat.NewTitleControls.Options
+---@field close? (fun(button: any): any) function(button), default nil
+---@field lock? table {get, set}, default nil
+---@field more? (fun(button: any): any) function(button), default nil
+---@field quiet? boolean boolean, default false
+---@field settings? (fun(button: any): any) function(button), default nil
+---@field titles? table {close?, settings?, lock?, unlock?, more?}, default nil
+
 ---@class LibThatThat.NewToastQueue.Options
 ---@field appearance? (fun(): any) function(), default {}
 ---@field duration number number, required, >= 0.01
@@ -515,9 +530,10 @@
 ---@class LibThatThat.NewWindow.Options
 ---@field actions? table[] table[], default nil
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
----@field closeStyle? "slate"|"blizzard" "slate" | "blizzard", default "slate"
+---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
 ---@field closed? (fun(view: any): any) function(view), default nil
 ---@field compactActions? boolean boolean, default true
+---@field controls? table table, default nil, since minor 21
 ---@field decision? boolean boolean, default false
 ---@field height? number number, default 620
 ---@field minHeight? number number, default 270, must be >= 120
@@ -650,6 +666,7 @@
 ---@field actions any
 ---@field close any
 ---@field content any
+---@field controls any
 ---@field cycle any
 ---@field detail any
 ---@field fit function
@@ -779,6 +796,13 @@
 ---@field frame any
 ---@field height any
 ---@field rows any
+
+---@class LibThatThat.NewGlyph.Controller
+---@field [string] any
+---@field Set function
+---@field SetColor function
+---@field frame any
+---@field name any
 
 ---@class LibThatThat.NewIconOverlay.Controller
 ---@field [string] any
@@ -983,6 +1007,12 @@
 ---@field Style function
 ---@field choices any
 
+---@class LibThatThat.NewTitleControls.Controller
+---@field [string] any
+---@field Refresh function
+---@field buttons any
+---@field width any
+
 ---@class LibThatThat.NewToastQueue.Controller
 ---@field [string] any
 ---@field Cancel function
@@ -1045,6 +1075,7 @@
 ---@field body any
 ---@field buttons any
 ---@field close any
+---@field controls any
 ---@field frame any
 ---@field scroll any
 ---@field status any
@@ -1319,6 +1350,20 @@ function LibThatThat.NewForm(parent, items, changed, options) end
 ---@return any ...
 function LibThatThat.NewFormPage(host) end
 
+---Draws a shared line glyph inside a square frame. There are no picture files. The host places view.frame. The glyph follows the theme role glyph.any.line until SetColor sets an own color.
+---@param parent any
+---@param name? any
+---@param size? any
+---@return LibThatThat.NewGlyph.Controller? controller
+---@return string? reason
+function LibThatThat.NewGlyph(parent, name, size) end
+
+---Creates a 24x24 button with a 16-unit shared glyph and a hover tooltip. The host places the button.
+---@param parent any
+---@param options? LibThatThat.NewGlyphButton.Options
+---@return any ...
+function LibThatThat.NewGlyphButton(parent, options) end
+
 ---Attaches pooled tint, border, corner, and badge regions over an item button or icon texture without mutating Blizzard textures.
 ---@param target any
 ---@param options? LibThatThat.NewIconOverlay.Options
@@ -1482,6 +1527,13 @@ function LibThatThat.NewTabbedPage(options) end
 ---@return LibThatThat.NewThemes.Controller? controller
 ---@return string? reason
 function LibThatThat.NewThemes(options) end
+
+---Places shared title bar controls on any frame of the host, such as a tracker. Only the requested controls show, ordered from the right edge as close, settings, lock, more. Each button is 24x24, 4 units from the top, 4 from the right edge, and 4 apart, with no gap for missing controls.
+---@param parent any
+---@param options? LibThatThat.NewTitleControls.Options
+---@return LibThatThat.NewTitleControls.Controller? controller
+---@return string? reason
+function LibThatThat.NewTitleControls(parent, options) end
 
 ---Manages a timed queue of toasts on top of NewToastStack with entry glide, fade-out, waiting limit, scope cancellation, and lifecycle callbacks.
 ---@param parent any

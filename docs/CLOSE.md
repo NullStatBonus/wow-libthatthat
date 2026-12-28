@@ -28,7 +28,7 @@ collapse:ClearAllPoints()
 collapse:SetPoint("RIGHT", close, "LEFT", -4, 0)
 ```
 
-Construct once per header. The slate button is 24 × 24. Set `closeStyle="blizzard"` to use the client’s `UIPanelCloseButton` instead. Its size varies by client. The choice applies only to this instance. The same option works on `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewCopyWindow` and the collection inspector via the browser source. Omit the option or use `"slate"` for the default.
+Construct once per header. The slate button is 24 × 24. Set `closeStyle="glyph"` to draw the shared close glyph with lines, or `closeStyle="blizzard"` to use the client’s `UIPanelCloseButton` instead (its size varies by client). The choice applies only to this instance. The same option works on `NewWindow`, `NewSettingsWindow`, `NewCompanionWindow`, `NewCopyWindow` and the collection inspector via the browser source. Omit the option or use `"slate"` for the default.
 
 Anchor to the button instead of assuming a width. For an ordinary window omit `inset`. It defaults to 4 units inward from the top and right edges. Zero aligns the corners. Negative values move up and right.
 

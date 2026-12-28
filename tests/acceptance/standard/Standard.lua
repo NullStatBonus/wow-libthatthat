@@ -339,6 +339,11 @@ function ns.forClient(addon)
     return era
 end
 
+-- The same picture can be written with either slash and without its extension.
+local function art(icon) return tostring(icon):lower():gsub("/","\\"):gsub("%.%a+$","") end
+
+ns.art=art
+
 -- Check one addon. bad(where,why) gets each difference.
 function ns.standard(ctx,addon,bad)
     addon=ns.forClient(addon)
@@ -403,6 +408,8 @@ function ns.standard(ctx,addon,bad)
     elseif #advanced>0 and advanced[#advanced]~="Debug" then bad("Advanced","Debug is not the last tab") end
     local notices=LTTRecord.notices[addon.name]
     if (notices~=nil)~=(addon.notices~=false) then bad("Window",notices and "sends notices, but addons.json says that it does not" or "does not send shared notices") end
+    if notices and not notices.options.icon then bad("Window","registers its notices without its icon")
+    elseif notices and art(notices.options.icon)~=art(host.icon) then bad("Window","registers its notices with another icon") end
 
     local function visit(p,tab)
         local where=p.title..(tab and " > "..plain(tab.title) or "")

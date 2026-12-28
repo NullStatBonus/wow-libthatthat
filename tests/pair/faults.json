@@ -25,8 +25,8 @@
     "symptom": "no result"
   },
   "upgrading.lifecycle": {
-    "find": "function view.Close() f:Hide() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
-    "change": "function view.Close() end\n    view.close=closeButton(f,view,4,host.closeStyle)",
+    "find": "function view.Close() f:Hide() end\n    if host.controls then",
+    "change": "function view.Close() end\n    if host.controls then",
     "symptom": "did not close"
   },
   "following.press": {
@@ -40,8 +40,8 @@
     "symptom": "became"
   },
   "following.options": {
-    "find": "if type(host)~=\"table\" or not validText(host.title) or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
-    "change": "if type(host)~=\"table\" or not validText(host.title) or host.lttUnknownOption or type(host.render)~=\"function\" then return nil,\"window\" end\n    local tint=gallery.colors(host)",
+    "find": "if type(host)~=\"table\" or not validText(host.title) or type(host.render)~=\"function\" then return nil,\"window\" end\n    if not gallery.controls(host) then return nil,\"controls\" end",
+    "change": "if type(host)~=\"table\" or not validText(host.title) or host.lttUnknownOption or type(host.render)~=\"function\" then return nil,\"window\" end\n    if not gallery.controls(host) then return nil,\"controls\" end",
     "symptom": "window"
   },
   "following.windows": {

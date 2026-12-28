@@ -1,5 +1,6 @@
 -- An addon that follows docs/SETTINGS-STANDARD.md, with one planted fault at a time.
 local _,ns=...
+local ICON="Interface/Icons/INV_Misc_QuestionMark"
 local LAYOUT={headings="rule",actions="flow",maxWidth=600}
 
 function ns.fixture(ctx,fault)
@@ -12,7 +13,7 @@ function ns.fixture(ctx,fault)
     local themes=assert(lib.NewThemes({id="Fixture",addon="Fixture",saved=db.global,look=function() return db.profile.look end,
         get=function() return db.profile.theme end,set=function(v) db.profile.theme=v end,
         themes={{id="black",title="Black",style={["surface.panel.fill"]={0,0,0}}}}}))
-    local notices=assert(lib.RegisterNotices("Fixture",{title="Fixture",saved=db.global}))
+    local notices=assert(lib.RegisterNotices("Fixture",{title="Fixture",saved=db.global,icon=not is("notices without icon") and (is("notices with another icon") and "Interface/Icons/INV_Misc_Map_01" or ICON) or nil}))
     if is("start notice") then assert(assert(lib.NoticeSettings("Fixture",{title="Fixture",saved=db.global})).SetLook({opacity=.5})) end
     local function field(o)
         local key=o.title
@@ -234,7 +235,7 @@ function ns.fixture(ctx,fault)
     if is("page cannot load") then pages[2].render=function() error("planted",0) end end
     if is("blank page") then pages[1]=page({id="home",title="Home",group="Setup",help=help,items={{heading="Feature",visible=hide}}}) end
     if is("extra page") then table.insert(pages,1,page({id="more",title="More",group="Setup",help="Shows more."})) end
-    local w=assert(lib.NewSettingsWindow({native=true,app="Fixture",title="Fixture",icon=not is("no icon") and "Interface/Icons/INV_Misc_QuestionMark" or nil,
+    local w=assert(lib.NewSettingsWindow({native=true,app="Fixture",title="Fixture",icon=not is("no icon") and ICON or nil,
         width=is("window size") and 900 or nil,height=is("window size") and 600 or nil,style=not is("unthemed window") and themes.Style() or nil,
         addonTitle=is("sidebar heading") and "Tools" or nil,scope=function() return is("no profile") and "Shared" or "Profile: Default" end,
         formLayout=not is("layout") and LAYOUT or {headings="rule",actions="flow",maxWidth=500},pages=pages}))

@@ -89,7 +89,7 @@ Mounts a three-mode browser (**Tree**, **Ledger**, **Gallery**) with search, cat
   - `scope` (`function()`, default `nil`): Scope token checked before showing details, flushing delayed search, or resuming from `Suspend()`.
   - `matches` (`function(group, item, query)`, default substring match on `item.title`): Custom search matcher.
   - `getMode` (`function()`, default `nil`) & `setMode` (`function(mode)`, default `nil`): Optional persisted mode (`"tree"` | `"ledger"` | `"gallery"`).
-  - `closeStyle` (`"slate"` | `"blizzard"`, default `"slate"`): Close button style for the floating Gallery/Inspect window.
+  - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): Close button style for the floating Gallery/Inspect window.
   - `searchDelay` (`number`, default `0`, `>= 0`): Debounce delay in seconds for the search box.
   - `tabStyle` (`"underline"` | `nil`, default `nil`): Pass `"underline"` to render mode switcher as underline tabs instead of buttons.
   - `rgb` (`{r, g, b}`, default `{0.058, 0.061, 0.07}`): Panel backdrop color (`0..1`). An invalid `rgb` returns `nil, "rgb"` and creates no frame.

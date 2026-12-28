@@ -38,7 +38,7 @@ settled("an addon in its own group can have its own look",function(ctx,lib,sourc
     ctx.eq(h.Get().sources.A.scale,nil);ctx.eq(h.Get().sources.A.rows,2)
     h.Release()
 end)
-settled("an old look moves over once and changes no other addon",function(ctx,lib,source)
+settled("an old look waits for the addon's own group and changes no other addon",function(ctx,lib,source)
     UIParent:SetSize(1920,1080)
     local saved={}
     local a,b=source("A",{saved=saved}),source("B")
@@ -46,11 +46,17 @@ settled("an old look moves over once and changes no other addon",function(ctx,li
     ctx.eq(select(2,a.Migrate({scale=1.5,x=1})),"point")
     assert(a.Migrate({scale=1.5,opacity=.3,textOpacity=.4}))
     local mine=saved.notices.scopes.default
-    ctx.eq(mine.detached,true);ctx.eq(mine.own.scale,1.5);ctx.eq(mine.own.point,nil)
+    ctx.eq(mine.detached,nil);ctx.eq(mine.own.scale,1.5);ctx.eq(mine.own.point,nil)
     send(a,"a");send(b,"b")
     ctx.advance(.1)
-    ctx.eq(shows(lib,"own:A"),"a");ctx.eq(shows(lib,"shared"),"b")
+    ctx.eq(shows(lib,"shared"),"a,b","an older player joins the stack")
     ctx.eq(lib.notices.root.places.shared:GetScale(),1)
+    -- The player gives it its own group again. The old look comes back, and that choice stays.
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SetAddon("A",{detached=true}))
+    send(a,"again");ctx.advance(.1)
+    ctx.eq(shows(lib,"own:A"):find("again",1,true)~=nil,true);ctx.eq(a.Look().scale,1.5)
+    ctx.eq(a.Migrate({scale=2}),false);ctx.eq(mine.detached,true)
     local ok,why=a.Migrate({scale=2})
     ctx.eq(ok,false);ctx.eq(why,"migrated");ctx.eq(mine.own.scale,1.5)
     -- A test build already moved the place over. The look still follows, unless the player chose the shared stack.
@@ -59,7 +65,7 @@ settled("an old look moves over once and changes no other addon",function(ctx,li
     ctx.eq(chosen.notices.scopes.default.own.scale,.8);ctx.eq(chosen.notices.scopes.default.detached,false)
     local early={notices={version=1,scopes={default={migrated=true}}}}
     assert(source("C",{saved=early}).Migrate({scale=.8}))
-    ctx.eq(early.notices.scopes.default.own.scale,.8);ctx.eq(early.notices.scopes.default.detached,true)
+    ctx.eq(early.notices.scopes.default.own.scale,.8);ctx.eq(early.notices.scopes.default.detached,nil)
     ctx.eq(select(2,source("D",{saved=early}).Migrate({scale=.8})),"migrated")
 end)
 settled("an addon shows the shared settings on its own page",function(ctx,lib,source)
@@ -106,7 +112,7 @@ settled("an addon shows the shared settings on its own page",function(ctx,lib,so
     ctx.eq(saved.notices.scopes.default.own.scale,1.5)
     ctx.eq(saved.notices.shared and saved.notices.shared.scale,nil)
     ctx.click(text(f,"All compatible addons"))
-    ctx.ok(text(f,"every compatible addon") and not text(f,"Lock position"))
+    ctx.ok(text(f,"This addon keeps its own group") and not text(f,"Lock position"))
     slide("Size",80)
     ctx.advance(.1)
     ctx.eq(saved.notices.scopes.default.own.scale,1.5);ctx.eq(saved.notices.shared.scale,.8)
@@ -145,7 +151,7 @@ settled("the commands of an addon read and change the look that shows now",funct
     ctx.eq(select(2,a.SetLook()),"fields");ctx.eq(select(2,a.SetLook({scale=9})),"scale")
     assert(a.SetLook({scale=1.2}))
     ctx.eq(saved.notices.shared.scale,1.2)
-    assert(a.Migrate({opacity=.4}))
+    assert(a.Migrate({opacity=.4}));saved.notices.scopes.default.detached=true
     assert(a.SetLook({scale=.8}))
     ctx.eq(saved.notices.shared.scale,1.2);ctx.eq(saved.notices.scopes.default.own.scale,.8)
     ctx.eq(a.Look().scale,.8);ctx.eq(a.Look().opacity,.4);ctx.eq(a.Look(true).scale,1.2)
@@ -158,17 +164,18 @@ settled("an old look also shows after an earlier move, and a lock needs no place
     assert(a.Migrate(nil))
     ctx.eq(tested.notices.scopes.default.detached,nil)
     assert(a.Migrate({scale=.8}))
-    ctx.eq(tested.notices.scopes.default.detached,true);ctx.eq(a.Look().scale,.8)
+    ctx.eq(tested.notices.scopes.default.detached,nil);ctx.eq(a.Look().scale,1);ctx.eq(a.Look(false).scale,.8)
     local locked={}
     assert(source("B",{saved=locked}).Migrate({locked=true}))
-    ctx.eq(locked.notices.scopes.default.locked,true);ctx.eq(locked.notices.scopes.default.detached,true)
+    ctx.eq(locked.notices.scopes.default.locked,true);ctx.eq(locked.notices.scopes.default.detached,nil)
     ctx.eq(select(2,source("C",{saved={}}).Migrate({})),"point")
 end)
 settled("a copied, reset or deleted profile takes its notice settings along",function(ctx,lib,source)
     UIParent:SetSize(1920,1080)
     local saved={}
     local a=source("A",{saved=saved})
-    a.SetScope("One");assert(a.Migrate({scale=1.5,locked=true}))
+    local function apart(scope) saved.notices.scopes[scope].detached=true end
+    a.SetScope("One");assert(a.Migrate({scale=1.5,locked=true}));apart("One")
     ctx.eq(a.Look().locked,true)
     a.SetScope("Two");assert(a.Migrate(nil))
     ctx.eq(a.Look().scale,1)
@@ -180,7 +187,7 @@ settled("a copied, reset or deleted profile takes its notice settings along",fun
     assert(a.CopyScope("Two"));ctx.eq(a.Look().scale,.7)
     assert(a.ForgetScope())
     ctx.eq(a.Look().scale,1);ctx.eq(a.Look().locked,false)
-    assert(a.Migrate({scale=.9}));ctx.eq(a.Look().scale,.9)
+    assert(a.Migrate({scale=.9}));apart("Two");ctx.eq(a.Look().scale,.9)
     assert(a.ForgetScope("One"));ctx.eq(saved.notices.scopes.One,nil);ctx.eq(a.Look().scale,.9)
     local revision=lib.notices.settings and lib.notices.settings.revision
     ctx.eq(select(2,a.SetLook({locked=1})),"locked")
@@ -228,12 +235,12 @@ settled("an addon with its own sample hides the one of LTT, and knows its group"
     style="toast";page.Refresh();button():Click();ctx.eq(shown,3)
     assert(h.SetAddon("A",{muted=false}));page.Close()
     ctx.eq(a.Look().shared,true)
-    assert(a.Migrate({scale=.8}));ctx.eq(a.Look().shared,false)
+    assert(a.Migrate({scale=.8}));ctx.eq(a.Look().shared,true)
 end)
 settled("each group shows three notices until it gets its own number",function(ctx,lib,source,_,handle)
     UIParent:SetSize(1920,1080)
     local a,b=source("A",{saved={}}),source("B",{category="loot",saved={}})
-    assert(a.Migrate({scale=1.1}))
+    assert(a.Migrate({scale=1.1}));assert(assert(lib.NoticeSettings("Own",{saved={}})).SetAddon("A",{detached=true}))
     local s=assert(lib.NoticeSettings("Rows",{saved={}}))
     assert(s.SetDisplay("side",{title="Side"}));assert(s.SetCategory("loot",{display="side"}))
     local function count(place) return #(lib.notices.shown[place] or {}) end
@@ -261,7 +268,7 @@ settled("a group can be locked and gets a free place back",function(ctx,lib,sour
     ctx.eq(select(2,h.Move("side")),"locked")
     assert(h.SetDisplay("side",{locked=false}));assert(h.Move("side"));lib.notices.move.Finish(false)
     assert(h.SetDisplay("side",{point=false,x=false,y=false}));ctx.ok(h.Get().displays.side.point)
-    assert(a.Migrate({point="TOPLEFT",x=10,y=-300,locked=true}))
+    assert(a.Migrate({point="TOPLEFT",x=10,y=-300,locked=true}));saved.notices.scopes.default.detached=true
     local own=saved.notices.scopes.default.own
     ctx.eq(own.x,10)
     ctx.eq(select(2,lib.notices.impl.ResetPosition(lib.notices.sources.A)),"locked");ctx.eq(own.x,10)
@@ -305,4 +312,47 @@ settled("a notice addon gives another addon its own place, lock, and sample",fun
     assert(h.SetAddon("A",{muted=true}));ctx.eq(select(2,h.SampleAddon("A")),"muted")
     ctx.eq(h.Get().opacity,1)
     h.Release();ctx.eq(select(2,h.SampleAddon("A")),"released")
+end)
+settled("a notice without a picture shows the icon of its addon",function(ctx,lib,source)
+    local a,b,c=source("A",{icon=11}),source("B",{icon=22}),source("C")
+    for _,ok in ipairs({(send(a,"own")),(send(a,"picture",nil,{image=33})),(send(a,"other",nil,{origin={id="B",title="B"}})),(send(c,"none")),
+        (send(c,"named",nil,{origin={id="B",title="B"}})),(send(a,"gone",nil,{origin={id="Z",title="Z"}}))}) do ctx.eq(ok,true) end
+    ctx.advance(.1)
+    local seen={}
+    for _,place in pairs(lib.notices.shown) do for _,e in ipairs(place) do seen[e.title]=e.image or "none" end end
+    for _,e in ipairs(lib.notices.waiting) do seen[e.title]=e.image or "none" end
+    ctx.eq(seen.own,11);ctx.eq(seen.picture,33);ctx.eq(seen.other,22);ctx.eq(seen.none,"none");ctx.eq(seen.named,22);ctx.eq(seen.gone,11)
+    local row=lib.notices.root.places.shared.rows[1]
+    ctx.ok(row.icon:IsVisible() and row.icon:GetTexture()==11,"the first row shows the icon")
+end)
+settled("a sample follows the category that the player chose",function(ctx,lib,source)
+    local a=source("A",{category="loot"})
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SetAddon("A",{category="combat"}));assert(h.SetCategory("loot",{muted=true}))
+    ctx.eq((h.SampleAddon("A")),true)
+    ctx.advance(.1);ctx.eq(shows(lib,"shared"),"A")
+    assert(h.SetCategory("loot",{muted=false}));assert(h.SetCategory("combat",{muted=true}))
+    ctx.eq(select(2,h.SampleAddon("A")),"muted")
+end)
+settled("recent notices show the latest text of a notice",function(ctx,lib,source)
+    local a=source("A")
+    send(a,"Ore x1",nil,{key="ore"});ctx.advance(.1);send(a,"Ore x3",nil,{key="ore"});ctx.advance(.1)
+    a.OpenSettings()
+    local function lists(want) return text(lib.notices.panel.frame,want) end
+    ctx.ok(lists("A: Ore x3"));ctx.ok(not lists("Ore x1"))
+    -- Many updates push its first event out of the list, and later the notice ends. It stays listed.
+    for i=4,120 do send(a,"Ore x"..i,nil,{key="ore"}) end
+    ctx.advance(.1);lib.notices.panel.Refresh();ctx.ok(lists("A: Ore x120"),"after many updates")
+    ctx.advance(20);ctx.eq(shows(lib,"shared"),"");lib.notices.panel.Refresh();ctx.ok(lists("A: Ore x120"),"after its end")
+    lib.notices.panel.Close()
+end)
+settled("a new sample moves to the group that the player just chose",function(ctx,lib,source)
+    source("A")
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SampleAddon("A"));ctx.advance(.1);ctx.eq(shows(lib,"shared"),"A")
+    assert(h.SetAddon("A",{detached=true}))
+    assert(h.SampleAddon("A"));ctx.advance(.1)
+    ctx.eq(shows(lib,"own:A"),"A");ctx.eq(shows(lib,"shared"),"")
+    -- A second click only updates it.
+    assert(h.SampleAddon("A"));ctx.advance(.1);ctx.eq(shows(lib,"own:A"),"A")
 end)
