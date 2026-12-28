@@ -9,6 +9,7 @@ Welcome to **LibThatThat-1.0** (`minor 21`), an embeddable UX framework for Worl
 - **[Developer Quickstart & Agent Skill](guide/getting-started.md)** — Install the `ltt-addon-quickstart` agent skill, generate a new addon in 60 seconds, or embed LTT into an existing Native, Ace3, or Foundry addon.
 - **[Joining Shared Notices](JOIN-NOTICES.md)** — Register on the shared notice bus, migrate old notice positions, and keep an older-LTT fallback.
 - **[Notices and Theme tabs](APPEARANCE-TABS.md)** — Add the standard Theme and Notices tabs to your Appearance page and migrate old toast looks.
+- **[Settings standard](SETTINGS-STANDARD.md)** — Rules for window size, sidebar headings, Appearance tabs, look rows, and button names across all addons.
 - **[Architecture & Ownership](guide/architecture.md)** — How LibStub versioning, `ns.LTTProvider`, host ownership, and zero-lock-in fallbacks work.
 - **[Customization Guide](guide/customization.md)** — Button styles, primary/secondary emphasis, 4-channel independent opacity, disclosure icons, scale, responsive layouts, localization, and custom form widgets.
 - **[Capabilities Showcase](https://nullstatbonus.github.io/ltt/)** — Rendered previews of settings, charts, companion docking, collections, trackers, and alerts.
@@ -44,7 +45,7 @@ All **68 public exports** in [LibThatThat-1.0.lua](../LibThatThat-1.0.lua), grou
 | [Lists, Tables & Collections](../skills/ltt-addon-quickstart/references/api/lists-and-collections.md) | `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar` |
 | [Charts, Cards & Status](../skills/ltt-addon-quickstart/references/api/charts-and-status.md) | `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewLoading`, `NewStatus` |
 | [Decisions, Alerts & Tutorials](../skills/ltt-addon-quickstart/references/api/decisions-and-alerts.md) | `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial` |
-| [Items, Surface, Color & Movement](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `NewThemes`, `SetStyle`, `SetButtonStyle` |
+| [Items, Surface, Color & Movement](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md) | `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `NewLookSettings`, `PickColor`, `NewThemes`, `SetStyle`, `SetButtonStyle` |
 | [Diagnostics, Copy & Logging](../skills/ltt-addon-quickstart/references/api/diagnostics-and-comms.md) | `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport` |
 
 ---

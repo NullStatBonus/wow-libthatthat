@@ -332,7 +332,7 @@ When a newer library wrote `saved.notices` or the game hides its version, `readO
 - **THEN** passing only `category`, `muted`, or `maximum` succeeds, while passing `detached` returns `nil, "version"` or `nil, "protected"` and changes nothing
 
 ### Requirement: Shared notices settings window
-`source.OpenSettings()` and `settings.OpenSettings()` SHALL open one `Shared notices` window (`NewForm`), returning `true` or `nil, "released"`. It SHALL offer shared look controls (no color), per-addon highest level, mute, own place (omitted for temporary sources), `Lock its place` and Move, and the last 10 non-private session notices. A locked place SHALL NOT move until unlocked. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
+`source.OpenSettings()` and `settings.OpenSettings()` SHALL open one `Shared notices` window (`NewForm`), returning `true` or `nil, "released"`. It SHALL offer shared look controls, per-addon highest level, mute, own place (omitted for temporary sources), `Lock position`, `Move`, and `Reset position`, and the last 10 non-private session notices. A locked place SHALL NOT move until unlocked. Closing it SHALL NOT cancel a move. A newer copy SHALL close it.
 
 #### Scenario: Start another move
 - **WHEN** the player clicks Move in the window while another move is open
@@ -340,7 +340,7 @@ When a newer library wrote `saved.notices` or the game hides its version, `readO
 
 #### Scenario: Open the shared notices window from a source or settings handle
 - **WHEN** a joined source or a `NoticeSettings` handle (including an addon that sends no notices) calls `OpenSettings()`, and a released handle calls `OpenSettings()`
-- **THEN** the live handle opens the one `Shared notices` window and returns `true`, the released handle returns `nil, "released"`, and the window shows shared look controls (without color), registered addon controls and the last 10 non-private session notices
+- **THEN** the live handle opens the one `Shared notices` window and returns `true`, the released handle returns `nil, "released"`, and the window shows shared look controls, registered addon controls and the last 10 non-private session notices
 
 ### Requirement: Return to one display
 Without MissedThat, the `Shared notices` window SHALL show no category choices, and saved displays SHALL keep working. When separate displays exist or a writable addon is in its own place, the window SHALL show a `Put everything in one stack` button that puts all notices back in one stack while keeping mutes, maximums, the shared look and remembered addon places.
@@ -383,7 +383,7 @@ Each joined addon SHALL pass an account-wide `saved` table; LTT SHALL write only
 
 #### Scenario: Preserve moved and locked positions on first login
 - **WHEN** a player updates with one addon moved, one locked at its default position, and one untouched, and each calls `source.Migrate(old)`
-- **THEN** the moved addon stays detached with Rejoin available, the locked addon stays detached and locked until `Lock its place` is turned off, the untouched addon joins the shared stack, a second call returns `false, "migrated"`, and an existing player choice wins
+- **THEN** the moved addon stays detached with Rejoin available, the locked addon stays detached and locked until `Lock position` is turned off, the untouched addon joins the shared stack, a second call returns `false, "migrated"`, and an existing player choice wins
 
 ### Requirement: First login state, sound and warning migration
 During first-login migration, a disabled notice SHALL stay off. A chosen sound or silence SHALL stay unchanged with no substitute. A Warning-style source SHALL keep Warning and stay out of the stack until warnings are supported.

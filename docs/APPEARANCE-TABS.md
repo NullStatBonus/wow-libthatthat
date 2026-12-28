@@ -1,6 +1,6 @@
 # Notices and Theme tabs
 
-Every addon that joins shared notices should add both tabs to its Appearance page, before its own tabs: **Theme**, **Notices**, then its own tabs.
+Every addon that joins shared notices adds both tabs to its Appearance page in the standard order: **Theme**, **Notices**, its own surface tabs, and **Sound** last. Follow the [Settings standard](SETTINGS-STANDARD.md) for page names, controls, and buttons.
 
 The player sees one set of controls, a choice between **Only this addon** and **All compatible addons**, and a bar that says what changes. The choice shows only when the addon has its own group or its own theme.
 
@@ -19,7 +19,7 @@ local themes = assert(LTT.NewThemes({
 }))
 ```
 
-An addon with black windows keeps them: pass `themes = {{id = "black", title = L["Black"], style = {["surface.panel.fill"] = {0, 0, 0}}}}` and use `theme = "black"` as the default in the profile.
+Offer Black as a choice with `themes = {{id = "black", title = L["Black"], style = {["surface.panel.fill"] = {0, 0, 0}}}}`, but start new players and new profiles with `"classic"`. Keep `"black"` for a player who already sees it.
 
 ## Step 2. Pass the style to LTT windows
 
@@ -42,14 +42,15 @@ local page = assert(LTT.NewTabbedPage({id = "appearance", title = L["Appearance"
     assert(themes.SettingsTab({strings = L})),
     assert(notices.SettingsTab({strings = L,
         before = {styleRow},                                          -- the addon's own rows above
+        sample = function() ShowSample() end,                         -- the addon's own sample
         visible = function() return db.profile.style == "toast" end,  -- hide the shared settings for another style
-        after = {soundRow},                                           -- the addon's own rows below
+        after = {extraRow},                                           -- the addon's own rows below
     })),
     myStatusWindowTab, mySoundTab,
 }}))
 ```
 
-`before` and `after` are `NewFormPage` items (fields, `heading`, `description`, `actions`, `create`). A bound item (`bind`) also needs `app` and `registry` in the options; its page texts go in `formStrings`. Pass `sample = false` to hide LTT's **Show a sample** button when the addon puts its own sample button in `before`. `strings` maps the English text to a translation, so a table like `L` with English keys works.
+`before` and `after` are `NewFormPage` items (fields, `heading`, `description`, `actions`, `create`). A bound item (`bind`) also needs `app` and `registry` in the options; its page texts go in `formStrings`. `sample` is `true` (default, LTT's own sample), `false` (no button), or a function (the addon's own sample, shown by the same **Show sample** button). The button is always after the `before` rows and above the shared settings, and it stays when `visible` hides the shared settings. `strings` maps the English text to a translation, so a table like `L` with English keys works.
 
 An addon with its own page renderer uses one row instead:
 
@@ -93,6 +94,18 @@ Convert percentages to `0` to `1` (or `0.5` to `2` for `scale`). Pass `nil` only
 ## Step 6. Remove duplicate controls
 
 Remove the addon's own controls for toast size, opacity, color, and place. Keep the row that turns notices on or off, the choice of style, and sounds. Keep the old controls only as a fallback for an LTT without `notices.SettingsTab`.
+
+For a surface with its own size and opacity, such as a tracker or status window, use `lib.NewLookSettings`:
+
+```lua
+assert(lib.NewLookSettings(parent, reflow, {
+    get = function(name) return look[name] end,          -- 0 to 1; scale 0.5 to 2; color {r, g, b}; locked true or false
+    set = function(name, value) look[name] = value; Paint(); return true end,
+    fields = {"scale", "color", "opacity", "textOpacity", "iconOpacity", "locked"},
+    strings = L, scope = function() return db.profile end,
+    sample = ShowSample, move = StartMove, resetPosition = ResetPosition, defaults = DefaultLook,
+}))
+```
 
 ## Step 7. Keep what players already chose
 

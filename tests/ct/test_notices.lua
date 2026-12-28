@@ -1341,9 +1341,9 @@ settled("the settings window follows profiles and addons that come back",functio
     local again={notices={version=1,scopes={default={detached=true}}}}
     a=source("A",{saved=again})
     a.OpenSettings()
-    ctx.click(box(text(f,"Lock its place")))
+    ctx.click(box(text(f,"Lock position")))
     ctx.eq(again.notices.scopes.default.locked,true)
-    ctx.click(box(text(f,"Lock its place")))
+    ctx.click(box(text(f,"Lock position")))
     assert(lib.notices.impl.Move(lib.notices.handles.LibThatThat,nil,lib.notices.sources.A))
     lib.notices.move.Finish(true)
     ctx.ok(again.notices.scopes.default.own)
@@ -1476,7 +1476,7 @@ settled("samples show where the real notices go, never in an own place",function
     demo.OpenSettings()
     local f=lib.notices.panel.frame
     ctx.ok(text(f,"Demo") and text(f,"Mute"))
-    ctx.ok(not text(f,"Show in its own group") and not text(f,"Lock its place"))
+    ctx.ok(not text(f,"Show in its own group") and not text(f,"Lock position"))
     -- A real addon keeps the choice, and the saved one counts again, also after a reset.
     assert(s.Reset())
     demo.Release()
@@ -1571,7 +1571,7 @@ end)
 settled("a settings handle opens the shared window",function(ctx,lib,source)
     handle(ctx,lib,function(s,saved)
         ctx.ok(s.OpenSettings() and lib.notices.panel.frame:IsVisible())
-        ctx.click(text(lib.notices.panel.frame,"Back to the top center"))
+        ctx.click(text(lib.notices.panel.frame,"Reset position"))
         ctx.eq(saved.notices.shared.point,"TOP")
         s.Release()
         ctx.eq(select(2,s.OpenSettings()),"released")
@@ -1727,11 +1727,11 @@ settled("an addon shows the shared settings on its own page",function(ctx,lib,so
         "Background color","All compatible addons","Alpha","Rows of the addon"}) do
         ctx.ok(text(f,want),want.." is missing")
     end
-    ctx.ok(not text(f,"Beta") and not text(f,"Lock its place") and not text(f,"Change settings for"))
+    ctx.ok(not text(f,"Beta") and not text(f,"Lock position") and not text(f,"Change settings for"))
     ctx.click(box(text(f,"Show in its own group")))
     ctx.advance(.1)
     ctx.eq(saved.notices.scopes.default.detached,true)
-    ctx.ok(text(f,"Lock its place") and text(f,"Change settings for"))
+    ctx.ok(text(f,"Lock position") and text(f,"Change settings for"))
     ctx.ok(text(f,"only the notices of this addon"))
     -- The same slider changes this addon or all of them, and the bar says which.
     local function slide(want,value)
@@ -1749,13 +1749,13 @@ settled("an addon shows the shared settings on its own page",function(ctx,lib,so
     ctx.eq(saved.notices.scopes.default.own.scale,1.5)
     ctx.eq(saved.notices.shared and saved.notices.shared.scale,nil)
     ctx.click(text(f,"All compatible addons"))
-    ctx.ok(text(f,"every compatible addon") and not text(f,"Lock its place"))
+    ctx.ok(text(f,"every compatible addon") and not text(f,"Lock position"))
     slide("Size",80)
     ctx.advance(.1)
     ctx.eq(saved.notices.scopes.default.own.scale,1.5);ctx.eq(saved.notices.shared.scale,.8)
     ctx.click(text(f,"Only this addon"))
-    ctx.ok(text(f,"Lock its place"))
-    ctx.click(text(f,"Show a sample"))
+    ctx.ok(text(f,"Lock position"))
+    ctx.click(text(f,"Show sample"))
     ctx.advance(.1)
     ctx.eq(shows(lib,"own:Alpha"),"Alpha")
     ctx.eq(lib.notices.shown["own:Alpha"][1].temporary,true)
@@ -1763,7 +1763,7 @@ settled("an addon shows the shared settings on its own page",function(ctx,lib,so
     local h=assert(lib.NoticeSettings("S",{saved={}}))
     assert(h.SetAddon("Alpha",{detached=false}))
     ctx.advance(.1)
-    ctx.ok(not text(f,"Lock its place"))
+    ctx.ok(not text(f,"Lock position"))
     ctx.click(text(f,"All addons and recent notices"))
     ctx.ok(lib.notices.panel.frame:IsVisible() and text(lib.notices.panel.frame,"Beta"))
     lib.notices.panel.Close()
@@ -1838,7 +1838,7 @@ settled("an addon with its own sample hides the one of LTT, and knows its group"
     local function has(view)
         local hit
         local function find(f)
-            for _,r in ipairs({f:GetRegions()}) do if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetText()=="Show a sample" then hit=true end end
+            for _,r in ipairs({f:GetRegions()}) do if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetText()=="Show sample" then hit=true end end
             for _,c in ipairs({f:GetChildren()}) do find(c) end
         end
         view.frame:SetPoint("TOPLEFT");view.frame:Show();view.Refresh(600);find(view.frame)
@@ -1846,7 +1846,30 @@ settled("an addon with its own sample hides the one of LTT, and knows its group"
     end
     ctx.eq(has(assert(a.NewSettings(UIParent))),true)
     ctx.eq(has(assert(a.NewSettings(UIParent,nil,{sample=false}))),false)
-    ctx.eq(select(2,a.SettingsTab({sample=1})),"sample")
+    ctx.eq(select(2,a.SettingsTab({sample=1})),"sample");ctx.eq(select(2,a.SettingsTab(1)),"options")
+    -- The addon's own sample uses the same button. It stays when another style hides the shared settings.
+    local style,shown,muted="toast",0,nil
+    local tab=assert(a.SettingsTab({sample=function() shown=shown+1 end,visible=function() return style=="toast" end}))
+    local page=assert(lib.NewSettingsWindow({title="A",app="A",native=true,pages={{id="home",title="Home",render=function() return 20 end},
+        assert(lib.NewTabbedPage({id="appearance",title="Appearance",tabs={tab,{id="more",title="More",render=function() return 20 end}}}))}}))
+    page.Open("appearance")
+    local function button()
+        local hits={}
+        local function find(f)
+            for _,r in ipairs({f:GetRegions()}) do if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetText()=="Show sample" then hits[#hits+1]=f end end
+            for _,c in ipairs({f:GetChildren()}) do find(c) end
+        end
+        find(page.frame)
+        ctx.eq(#hits,1,"one sample button")
+        return hits[1]
+    end
+    ctx.click(button());ctx.eq(shown,1)
+    style="warning";page.Refresh();ctx.click(button());ctx.eq(shown,2)
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SetAddon("A",{muted=true}))
+    page.Refresh();ctx.click(button());ctx.eq(shown,3,"mute stops only shared notices")
+    style="toast";page.Refresh();button():Click();ctx.eq(shown,3)
+    assert(h.SetAddon("A",{muted=false}));page.Close()
     ctx.eq(a.Look().shared,true)
     assert(a.Migrate({scale=.8}));ctx.eq(a.Look().shared,false)
 end)
@@ -1869,4 +1892,23 @@ settled("each group shows three notices until it gets its own number",function(c
     ctx.advance(.1)
     ctx.eq(count("display:side"),2)
     s.Release()
+end)
+settled("a group can be locked and gets a free place back",function(ctx,lib,source)
+    UIParent:SetSize(1920,1080)
+    local saved={}
+    local a=source("A",{category="loot",saved=saved})
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SetDisplay("side",{title="Side",point="TOPLEFT",x=10,y=-300}));assert(h.SetCategory("loot",{display="side"}))
+    ctx.eq(select(2,h.SetDisplay("side",{locked=1})),"locked")
+    assert(h.SetDisplay("side",{locked=true}));ctx.eq(h.Get().displays.side.locked,true)
+    ctx.eq(select(2,h.Move("side")),"locked")
+    assert(h.SetDisplay("side",{locked=false}));assert(h.Move("side"));lib.notices.move.Finish(false)
+    assert(h.SetDisplay("side",{point=false,x=false,y=false}));ctx.ok(h.Get().displays.side.point)
+    assert(a.Migrate({point="TOPLEFT",x=10,y=-300,locked=true}))
+    local own=saved.notices.scopes.default.own
+    ctx.eq(own.x,10)
+    ctx.eq(select(2,lib.notices.impl.ResetPosition(lib.notices.sources.A)),"locked");ctx.eq(own.x,10)
+    assert(a.SetLook({locked=false}))
+    assert(lib.notices.impl.ResetPosition(lib.notices.sources.A));ctx.eq(own.point,nil)
+    ctx.ok(send(a,"again"))
 end)

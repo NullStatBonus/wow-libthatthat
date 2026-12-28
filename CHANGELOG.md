@@ -9,6 +9,8 @@
 - New: **Shared notices window** lets any joined addon open one settings window for all notices. Players can move, mute, limit, and review recent notices there.
 - New: **Notices tab** gives every addon the same settings for size, opacity, color, place, and count. Players change one addon or all of them.
 - New: **Theme tab** gives every addon the same settings for theme, color, opacity, and size. Players can share one theme between compatible addons.
+- New: **Look settings** give an addon's trackers and windows the same size, color, and opacity controls as the Theme tab.
+- New: **Settings standard** gives every addon the same page layout, names, and buttons.
 - New: **Notice migration** keeps the place, lock, size, opacity, and color of an addon's old notices on first login.
 - New: **Profile changes** let an addon copy, reset, or remove notice settings together with its profile.
 - New: **Temporary notices** let addons mark demo, sample, and test notices so history addons can leave them out.

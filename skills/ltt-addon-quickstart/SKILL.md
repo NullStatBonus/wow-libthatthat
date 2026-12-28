@@ -15,7 +15,7 @@ Follow these steps in order. All guides target **LibThatThat-1.0 minor 21 (`v1.0
    - [lists-and-collections.md](references/api/lists-and-collections.md) — `NewTracker`, `NewList`, `NewDataTable`, `NewCollectionBrowser`, `NewCollectionPage`, `NewScrollArea`, `NewScrollbar`
    - [charts-and-status.md](references/api/charts-and-status.md) — `NewChart`, `ChartLayout`, `SampleSeries`, `NewSummaryCard`, `NewProgress`, `NewLoading`, `NewStatus`
    - [decisions-and-alerts.md](references/api/decisions-and-alerts.md) — `NewConfirmation`, `NewToastQueue`, `NewToastStack`, `NewSoundPicker`, `NewNotificationPreview`, `NewActionMenu`, `NewTutorial`
-   - [items-surface-and-move.md](references/api/items-surface-and-move.md) — `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ItemTooltips.AttachWithShift`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `PickColor`, `NewThemes`, `SetStyle`, `SetButtonStyle`
+   - [items-surface-and-move.md](references/api/items-surface-and-move.md) — `NewIconOverlay`, `NewItemCue`, `ItemTooltips`, `NewTooltipSections`, `ItemTooltips.AttachWithShift`, `ApplySurface`, `NewMove`, `CapturePosition`, `FitPosition`, `NewAppearanceEditor`, `NewLookSettings`, `PickColor`, `NewThemes`, `SetStyle`, `SetButtonStyle`
    - [diagnostics-and-comms.md](references/api/diagnostics-and-comms.md) — `NewCopyWindow`, `NewMultiline`, `NewLogger`, `FormatChatLine`, `NewAbout`, `LibraryVersions`, `VersionReport`
 4. **Match the addon's style.** Use [styling.md](references/styling.md) for supported tints, opacity, button palettes, and host-painted frame composition.
 5. **Handle `nil, reason`.** Check [errors.md](references/errors.md) for return reasons and safe fallbacks.

@@ -329,6 +329,19 @@
 ---@field setDebug? (fun(on: any): any) function(on), default nil
 ---@field timestamp? (fun(): any) function(), default date("%H:%M:%S")
 
+---@class LibThatThat.NewLookSettings.Options
+---@field defaults? (fun(): any) function(), default nil
+---@field disabled? (fun(): any) function(), default nil
+---@field fields? table table, default {"scale", "color", "opacity", "textOpacity", "iconOpacity"}
+---@field get (fun(name: any): any) function(name), required
+---@field minimum? table table, default nil
+---@field move? (fun(): any) function(), default nil
+---@field resetPosition? (fun(): any) function(), default nil
+---@field sample? (fun(): any) function(), default nil
+---@field scope? (fun(): any) function(), default nil
+---@field set (fun(name: any, value: any): any) function(name, value), required
+---@field strings? table table, default nil
+
 ---@class LibThatThat.NewMove.Options
 ---@field apply? (fun(): any) function()
 ---@field candidate? (fun(): any) function()
@@ -822,6 +835,11 @@
 ---@field SetLevel function
 ---@field SetLimit function
 ---@field Trim function
+
+---@class LibThatThat.NewLookSettings.Controller
+---@field [string] any
+---@field Refresh function
+---@field frame any
 
 ---@class LibThatThat.NewMove.Controller
 ---@field [string] any
@@ -1327,6 +1345,14 @@ function LibThatThat.NewLoading(parent, options) end
 ---@return LibThatThat.NewLogger.Controller? controller
 ---@return string? reason
 function LibThatThat.NewLogger(host) end
+
+---Builds the standard look settings rows (NewForm) for an addon's own surface, using the same labels, limits, and button order as the Theme and Notices tabs.
+---@param parent any
+---@param reflow? any
+---@param options? LibThatThat.NewLookSettings.Options
+---@return LibThatThat.NewLookSettings.Controller? controller
+---@return string? reason
+function LibThatThat.NewLookSettings(parent, reflow, options) end
 
 ---Creates an explicit move-mode state machine (Begin → Done / Cancel) that verifies owner token and lock state immediately before committing a position.
 ---@param host LibThatThat.NewMove.Options

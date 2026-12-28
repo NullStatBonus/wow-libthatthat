@@ -28,6 +28,7 @@ local known={
     NewList={at=2,names="alternating bind disabled empty measure navigation select selected",nested={}},
     NewLoading={at=2,names="rgb style text",nested={}},
     NewLogger={at=1,names="addon clock debug entries level limit onChange onError recording setDebug timestamp",nested={}},
+    NewLookSettings={at=3,names="defaults disabled fields get minimum move resetPosition sample scope set strings",nested={}},
     NewMove={at=1,names="apply candidate commit finish locked owner preview stop",nested={}},
     NewMultiline={at=2,names="cancel cancelTitle commit disabled escape get height invalidReason limitReason maxBytes mode nextField rgb submitTitle textAlpha validate",nested={}},
     NewNotificationPreview={at=2,names="actions appearance channel channels get muted play preview previewTitle previewWidth reflow samples scope set showAudio sounds strings",nested={actions="disabled run title",}},

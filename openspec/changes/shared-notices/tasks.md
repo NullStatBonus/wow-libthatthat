@@ -42,7 +42,7 @@
 
 ## 6. Control panel
 - [x] 6.1 Implement `source.OpenSettings()` opening one shared `Shared notices` window (`lib.notices.panel`, reserved handle ID `LibThatThat`) from any registered source.
-- [x] 6.2 Build the `Shared notices` window with `NewForm` (instead of `NewAppearanceEditor`, with no color control): how many show, direction, size, background opacity, Move, Back to the top center, per-addon highest level, mute, own place and Move, and the last 10 session notices (including muted and not shown ones).
+- [x] 6.2 Build the `Shared notices` window with `NewForm` (instead of `NewAppearanceEditor`): how many show, direction, size, background color, background opacity, text opacity, icon opacity, Move, Reset position, per-addon highest level, mute, own place, Lock position, Move, and Reset position, and the last 10 session notices (including muted and not shown ones).
 - [x] 6.3 Add API docs, annotations, mixed/pair tests with planted faults, focused dual-client tests and `make test-compat`.
 - [x] 6.4 Implement `lib.NoticeSettings(id, {saved, changed?})` (`Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `Release`) with whole-entry replacement preserving unknown fields, next-update `changed()` delivery, and `readOnly` (`nil, "version"`) on a newer schema.
 - [x] 6.5 Add the `Put everything in one stack` button to the `Shared notices` window when separate displays exist or an addon is in its own place (showing no category choices and keeping mutes, maximums, the shared look and remembered addon places).

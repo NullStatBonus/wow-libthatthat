@@ -139,6 +139,31 @@ Builds a standard appearance editor with optional live preview stage, color/opac
 
 ---
 
+## `NewLookSettings(parent, reflow, options)`
+*Since minor 21*
+
+Builds the standard look settings rows (`NewForm`) for an addon's own surface, using the same labels, limits, and button order as the Theme and Notices tabs.
+
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `parent` (`frame`, required): Parent frame.
+  - `reflow` (`function()`, default `nil`): Optional reflow callback when height changes.
+  - `options` (`table`, required):
+    - `get` (`function(name)`, required): Reads a field value.
+    - `set` (`function(name, value)`, required): Writes a field value. A choice of `"By position"` sends `set("grow", nil)`.
+    - `fields` (`table`, default `{"scale", "color", "opacity", "textOpacity", "iconOpacity"}`): List of field names to show; also accepts `"rows"`, `"grow"`, `"locked"`. The order of the list does not matter; unknown names are ignored.
+    - `minimum` (`table`, default `nil`): `{name = lowestValue}` with values from `0` to `0.95`.
+    - `strings` (`table`, default `nil`): Maps English text to a translation.
+    - `scope` (`function()`, default `nil`): Scope token.
+    - `disabled` (`function()`, default `nil`): Returns a reason string when controls are disabled.
+    - `sample` (`function()`, default `nil`): Shows the **Show sample** button above the settings.
+    - `move` (`function()`, default `nil`): Shows the **Move** button below the settings. Disabled while `get("locked")` is `true` and in combat.
+    - `resetPosition` (`function()`, default `nil`): Shows the **Reset position** button below the settings. Disabled while `get("locked")` is `true`.
+    - `defaults` (`function()`, default `nil`): Shows the **Default look** button below the settings.
+- **Returns & controller**: `{frame, Refresh(width)}` as from `NewForm`, or `nil, reason`.
+- **Common reasons**: `parent`, `reflow`, `options`, `get`, `set`, the name of a bad option, `minimum`, `fields`.
+
+---
+
 ## `PickColor(original, accept, preview, options)`
 *Since minor 10 · `nil, reason` on failure since minor 18 · `options.opacity` since minor 20*
 
