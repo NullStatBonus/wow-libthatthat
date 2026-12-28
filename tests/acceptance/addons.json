@@ -237,7 +237,23 @@
       },
       "notices": false,
       "minimap": true,
-      "logWindow": "Support summary"
+      "logWindow": "Support summary",
+      "commands": [
+        "/st",
+        "/st scan",
+        "/st qs",
+        "/st list",
+        "/st audit",
+        "/st bought <item> <count> <total price>",
+        "/st settings <page>",
+        "/st status",
+        "/st get <key>",
+        "/st set <key> <value>",
+        "/st debug <on/off>",
+        "/st log",
+        "/st log clear",
+        "/st help"
+      ]
     }
   }
 }
