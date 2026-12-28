@@ -1,6 +1,6 @@
 # Joining Shared Notices
 
-Shared notices put alerts from every joined addon into one fair stack so addons do not overlap on screen. Every notice uses the same 280 by 56 layout, shared scale, and shared opacity (an addon in its own group can have its own), while each addon keeps control of its own triggers, text, and sound choices. See [Notices and Theme tabs](APPEARANCE-TABS.md) to add the standard Theme and Notices tabs to your Appearance page.
+Shared notices put alerts from every joined addon into one fair stack so addons do not overlap on screen. Every notice uses the same 280 by 56 layout, shared scale, and shared opacity (an addon in its own group can have its own), while each addon keeps control of its own triggers, text, and sound choices. See [Notices and Theme tabs](APPEARANCE-TABS.md) to add the standard Theme and Notices tabs to your Appearance page. Notices are for the player; to pass events, values, or questions between addons without showing anything on screen, see [Messages Between Addons](MESSAGES.md).
 
 ## 1. Check that shared notices exist
 
@@ -17,7 +17,7 @@ end
 
 ## 2. Register once
 
-Call `lib.RegisterNotices` once after your SavedVariables load. Pass a stable `id` (normally your addon folder name), a display `title`, an **account-wide** `saved` table (LTT writes only under `saved.notices`), a default `category`, and the active `scope` (such as your current profile name).
+Call `lib.RegisterNotices` once after your SavedVariables load. Pass a stable `id` (normally your addon folder name; `"LibThatThat"` is reserved for `RegisterNotices`, `ObserveNotices`, and `NoticeSettings`), a display `title`, an **account-wide** `saved` table (LTT writes only under `saved.notices`), a default `category`, and the active `scope` (such as your current profile name).
 
 Standard categories: `"combat"`, `"group"`, `"loot"`, `"money"`, `"quests"`, `"world"`, `"skills"`, `"supplies"`, `"addons"`, `"other"`.
 
@@ -56,7 +56,9 @@ end
 
 `Send` returns `true, "muted"` when a notice is muted. That is not a failure, so do not show your own toast instead; only `"disabled"` and `"full"` return `false`.
 
-For demos, samples, and tests, set `temporary = true` on `Send` (or on `RegisterNotices` options for a whole source). The notice still shows and plays its sound, and addons that keep a history leave it out. A temporary source never has its own place. Its notices use their category display or the shared stack. Temporary notices show above open windows; real notices stay below them. For sensitive notices that listeners must not save, repeat, or send anywhere, set `private = true` on `Send` (or on `RegisterNotices`); it still shows and plays its sound, and LTT leaves it out of **Recent notices** (LTT cannot enforce this on other addons).
+For demos, samples, and tests, set `temporary = true` on `Send` (or on `RegisterNotices` options for a whole source). The notice still shows and plays its sound, and addons that keep a history leave it out. A temporary source never has its own place. Its notices use their category display or the shared stack. Temporary notices show above open windows; real notices stay below them. For sensitive notices that listeners must not save, repeat, or send anywhere, set `private = true` on `Send` (or on `RegisterNotices`); it still shows and plays its sound, and LTT leaves it out of **Recent notices** (LTT cannot enforce this on other addons). Both private and temporary notices still reach listeners (`notify` and `ObserveNotices`), so listeners must check and respect those fields.
+
+When observing notices with `ObserveNotices`, stored session events arrive on the next update, not inside the `ObserveNotices` call. A notice `id` and its `sequence` count only for this session; do not save them as a lasting identity. Limits such as 20 open notices per addon and 100 stored events can grow later.
 
 ```lua
 notices.Send({ type = "sample", title = "Sample notice", temporary = true })

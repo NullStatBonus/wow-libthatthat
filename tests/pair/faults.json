@@ -170,7 +170,7 @@
     "symptom": "a late listener heard"
   },
   "upgrading.notices/replayed": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    for _,to in pairs(bus.listeners) do to.heard=0 end\n    bus.pending={unpack(bus.events)}\n",
     "symptom": "a late listener heard"
   },
@@ -180,27 +180,27 @@
     "symptom": "the older handle runs old code"
   },
   "upgrading.notices/held": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    for _,e in ipairs(bus.waiting) do e.held=nil end\n",
     "symptom": "what waited did not carry over"
   },
   "upgrading.notices/replaced": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    for _,e in ipairs(bus.waiting) do e.replaced=nil end\n",
     "symptom": "what waited did not carry over"
   },
   "upgrading.notices/time": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    for _,e in ipairs(bus.waiting) do e.left=e.left+5 end\n",
     "symptom": "changed its remaining time"
   },
   "upgrading.notices/pending": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    bus.pending={}\n",
     "symptom": "a late listener heard"
   },
   "upgrading.notices/ids": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    bus.nextNotice=bus.nextNotice-1\n",
     "symptom": "two notices share an ID"
   },
@@ -210,13 +210,38 @@
     "symptom": "an open settings handle was lost"
   },
   "upgrading.notices/settings": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    bus.settings=nil\n",
     "symptom": "the notice settings were lost"
   },
   "following.notices/delivered": {
-    "find": "    bus.impl=impl\n",
+    "find": "    bus.impl=impl\n    -- This copy draws its own rows on the next update.\n",
     "change": "    bus.impl=impl\n    bus.delivered=0\n",
     "symptom": "a late listener heard"
+  },
+  "upgrading.messages/peers": {
+    "find": "    local bus=lib.messages\n",
+    "change": "    local bus=lib.messages\n    bus.peers={}\n",
+    "symptom": "lost its place on the message bus"
+  },
+  "upgrading.messages/listeners": {
+    "find": "    local bus=lib.messages\n",
+    "change": "    local bus=lib.messages\n    bus.listeners={}\n",
+    "symptom": "the older listener heard"
+  },
+  "upgrading.messages/order": {
+    "find": "    local bus=lib.messages\n",
+    "change": "    local bus=lib.messages\n    bus.sequence=-9\n",
+    "symptom": "the older listener heard"
+  },
+  "upgrading.messages/values": {
+    "find": "    local bus=lib.messages\n",
+    "change": "    local bus=lib.messages\n    for _,peer in pairs(bus.peers or {}) do peer.states={} end\n",
+    "symptom": "a shared value was lost"
+  },
+  "following.messages/handle": {
+    "find": "function v.Send(topic,value) return bus.impl.Send(peer,topic,value) end",
+    "change": "function v.Send(topic,value) return impl.Send(peer,topic,value) end",
+    "symptom": "the older handle runs old code"
   }
 }

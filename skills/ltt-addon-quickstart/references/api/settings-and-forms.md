@@ -16,6 +16,7 @@ Builds a measured settings page descriptor for `NewSettingsWindow` supporting di
     - Direct items: `{heading, rule?}`, `{description}`, `{actions = {{title, run, disabled?}}, disabled?, scope?}`, `{create(parent, reflow, advance), visible?, disabled?}`, `{kind = "multi", title, choices = {{id, title, disabledReason?}}, get(id), set(id, on), layout?, choose?, help?, invalid?, scope?, disabled?, visible?}`, or any `NewFieldRow` descriptor (including `popupRgb`, since minor 18). Any field or custom item may set a unique `fieldKey` (`string`, disallowed on `actions`/`heading`/`description`).
     - Bound items: `{bind = {"group", "key", ...}, layout?, choose?, reason?, confirmTitle?, target?, order?, fieldKey?, compact?, exact?, unit?, arrows?, invalid?, popupRgb?}`. Cannot include `"profiles"` in `bind` or combine `bind` with `create`, `actions`, `get`, `set`, `heading`, `description`, or `scope`. `layout` accepts `"wrap"` (default) or `"expand"`.
   - `group` (`string`, default `nil`): Optional navigation group heading.
+  - `help` (`string`, default `nil`): Optional subtitle text below the page heading. Since minor 21.
   - `scope` (`function()`, default `nil`): Returns the active scope token; inherited by items without their own `scope`.
   - `app` (`string`, required when any item uses `bind`): Registered AceConfig app name.
   - `registry` (`table`, required when any item uses `bind`): Controller from `NewSettingsRegistry()` (must expose `Resolve` and `Subscribe`).
@@ -23,7 +24,7 @@ Builds a measured settings page descriptor for `NewSettingsWindow` supporting di
   - `targets` (`table[]`, default `nil`): Reveal targets passed through to `NewSettingsWindow`.
   - `onError` (`function(reason)`, default `nil`): Called when a bound execute action fails or is rejected.
 - **Confirmed bound actions** (updated in minor 18): A bound execute item with `confirm` (`confirm = true` + `confirmText`, or a `confirm` function) and `target` opens its `NewConfirmation` centered on the settings window instead of inside the scrolling form, so short pages do not clip its title or description. It shows no failure text while the selection and scope stay valid. If the selection or scope changes, Confirm is disabled and the status line shows `strings.unavailable · strings.stale` (default `"Unavailable"` and `"Selection changed. Try again."`). If the action is hidden or disabled, Confirm is disabled and the status line shows `strings.unavailable · item.reason`, or `strings.disabled`, or `"This action is no longer available."`.
-- **Returns**: Page descriptor `{id, title, group, targets, render}` for `NewSettingsWindow`. At render time sets `window.form`.
+- **Returns**: Page descriptor `{id, title, group, help, targets, render}` for `NewSettingsWindow`. At render time sets `window.form`.
 - **Common reasons**: `page`, `fieldKey`, `item`, `layout`, `registry`, `path`, `binding`, `multi`.
 
 ---

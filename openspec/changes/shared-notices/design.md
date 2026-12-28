@@ -38,7 +38,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `lib.RegisterNotices` | `nil` | `"saved"` (proposed) | `saved` is missing or not a table. |
 | `lib.RegisterNotices` | `nil` | `"title"` (proposed) | `title` is missing or not a string. |
 | `lib.RegisterNotices` | `nil` | `"icon"`, `"category"`, `"scope"`, `"valid"`, `"notify"`, `"temporary"`, `"private"` (proposed) | Optional field is present with an invalid type or blank string. Unknown `category` names are not rejected. |
-| `lib.RegisterNotices` | `nil` | `"registered"` | A live source with that `id` already exists. |
+| `lib.RegisterNotices` | `nil` | `"registered"` | A live source with that `id` already exists, or `id` is the reserved `"LibThatThat"`. |
 | `source.Send` | `true` | `nil` | Notice accepted for scheduling or updated in place. |
 | `source.Send` | `true` | `"muted"` | Source, `origin` addon, or category is muted by the player; nothing shows or plays, LTT records a `"muted"` event, and returning `true` keeps callers from showing a fallback message. |
 | `source.Send` | `false` | `"disabled"` (proposed) | Source is currently off. |
@@ -65,10 +65,10 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `source.OpenSettings` | `true` | `nil` | Shared notice control panel opened. |
 | `source.OpenSettings` | `nil` | `"released"` | Handle was released. |
 | `source.Release` | `true` | `nil` | Source released and writes stopped; safe to call twice. |
-| `lib.ObserveNotices` | `listener` | `nil` | Listener registered and buffered events delivered. |
+| `lib.ObserveNotices` | `listener` | `nil` | Listener registered; stored session events arrive on the next update. |
 | `lib.ObserveNotices` | `nil` | `"id"` (proposed) | `id` is missing or not a string. |
 | `lib.ObserveNotices` | `nil` | `"callback"` (proposed) | `callback` is missing or not a function. |
-| `lib.ObserveNotices` | `nil` | `"registered"` | A live listener with that `id` already exists. |
+| `lib.ObserveNotices` | `nil` | `"registered"` | A live listener with that `id` already exists, or `id` is the reserved `"LibThatThat"`. |
 | `listener.Release` | `true` | `nil` | Listener removed; safe to call twice. |
 | `lib.NoticeSettings` | `settings` | `nil` | Settings handle registered and active. |
 | `lib.NoticeSettings` | `settings` | `"version"` | Registered in read-only mode because `saved.notices` comes from a newer schema (`readOnly` is `true`). |
@@ -105,7 +105,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 - **Mute**: Mute is a separate account-wide player choice for each addon (`shared.addons[id].muted`) and each category (`shared.categories[category].muted`). Mute by the source, the `origin` addon, or the category mutes the notice. When muted, nothing shows and nothing plays, LTT records a `"muted"` event, and `source.Send` returns `true, "muted"` — because muting is a player choice rather than a failure, so addons must not show a fallback message.
 - **Queue eviction at 20 active notices**: When a source already holds 20 active notices, a more important notice replaces the least important waiting one (reporting `"skipped"`, or `"expired"` if it already showed), and only an `emergency` can also end a shown one; otherwise `Send` returns `false, "full"`. This keeps important alerts from being dropped behind a burst of lower-priority notices.
 - **Record fields and private notices**: Each notice record stores the lowered level in `urgency`, the addon's own level in `requested`, the resolved `category` (an unknown category stays in the record as sent), and `temporary` / `private` (`true` or `nil`). When `Send` passes `origin = {id, title}`, the record also stores `origin` and `originTitle`, while `source` stays the addon that called `Send`. `private = true` on `RegisterNotices` (which `Send` with `private = false` cannot undo) or on `Send` lets sensitive notices show and play sound normally while keeping them out of Recent notices and signaling listeners not to save, repeat, or send them anywhere (LTT cannot enforce this on other addons).
-- **Callback errors and listener rules**: Errors in `notify`, `valid`, `changed`, or an `ObserveNotices` callback go to `geterrorhandler()` so addon bugs stay visible to players without stopping other callbacks or the bus; a failing `valid` callback counts as no. Listeners must accept unknown event names and record fields, not rely on listener call order, expect stored events to replay during `ObserveNotices` before it returns, not save `temporary` or `private` records, and treat each record as a private copy.
+- **Callback errors and listener rules**: Errors in `notify`, `valid`, `changed`, or an `ObserveNotices` callback go to `geterrorhandler()` so addon bugs stay visible to players without stopping other callbacks or the bus; a failing `valid` callback counts as no. Listeners must accept unknown event names and record fields, not rely on listener call order, expect stored events to arrive on the next update (not inside `ObserveNotices`), not save a notice `id` or `sequence` as a lasting identity, respect `temporary` and `private` (do not save them, and do not repeat or send `private` records), and treat each record as a private copy.
 
 ### Timing and layout
 
@@ -160,7 +160,7 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 | `SetLook(fields)` | Changes shared `point`, `x`, `y`, `rows`, `grow`, `scale` (`0.5` to `2`), `opacity` and `color` |
 | `SetDisplay(displayId, fields or nil)` | Creates, changes (`title` plus the `SetLook` fields) or removes a display |
 | `SetCategory(category, fields or nil)` | Changes (`display`, `muted`, `maximum`) or clears a category |
-| `SetAddon(sourceId, fields)` | Changes only `category`, `muted`, `maximum` and `detached` on a registered source. Never changes the saved place. Returns `nil, "temporary"` for `detached = true` on a temporary source |
+| `SetAddon(sourceId, fields)` | Changes `category`, `muted`, `maximum` (account-wide), and `detached`, `locked`, `point`/`x`/`y` (all three, or all three `false` for a new free place), `rows`, `grow`, `scale`, `opacity`, `textOpacity`, `iconOpacity`, and `color` for a registered source's own group. Returns `nil, "locked"` when moving a locked place, `nil, "point"` for incomplete coordinates, and `nil, "temporary"` for `detached = true` on a temporary source |
 | `Move(displayId or nil)` | Shows one draggable sample notice at the place of the first notice, with Done and Cancel buttons next to it. `nil` means the shared stack. Does not use `NewMove`, because the bus has one simple move at a time |
 | `MoveAddon(sourceId)` | Starts a move of that addon's own group and returns `true`, or `nil` plus `"addon"`, `"shared"`, `"locked"`, `"combat"`, `"busy"`, `"protected"`, `"version"` or `"released"` |
 | `SampleAddon(sourceId)` | Shows LTT's sample where the notices of that addon go and returns what `Send` returns, or `nil` plus `"addon"`, `"muted"`, `"protected"` or `"released"` |
@@ -175,7 +175,7 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 - The sample notice marks the first notice and says whether other notices stack up or down from there. The player drags it to move the stack. Done saves the place, measured from `"TOP"` or `"BOTTOM"` of the screen, whichever is nearer. Combat, removing the display, releasing the handle or a newer library copy cancels the move without saving.
 - A display uses the shared `rows`, `grow`, `scale`, `opacity` and `color` unless it has its own.
 - `changed()` runs once on the next update after any settings change, including changes from another addon's saved copy. If a callback changes settings during an update, `changed()` runs on the next update.
-- When a newer library wrote the settings or the game hides the saved version, `readOnly` is `true`, `NoticeSettings` returns `handle, "version"` or `handle, "protected"`, and every change on that handle returns `nil, "version"` or `nil, "protected"`. On a writable handle, `sources[id].readOnly` means only `detached` cannot change: `SetAddon` with only `category`, `muted`, or `maximum` works because those live in `shared.addons`, while passing `detached` returns `nil, "version"` or `nil, "protected"` and changes nothing.
+- When a newer library wrote the settings or the game hides the saved version, `readOnly` is `true`, `NoticeSettings` returns `handle, "version"` or `handle, "protected"`, and every change on that handle returns `nil, "version"` or `nil, "protected"`. On a writable handle, `sources[id].readOnly` means only own-group fields (`detached`, `locked`, `point`/`x`/`y`, and own-group look fields) cannot change: `SetAddon` with only `category`, `muted`, or `maximum` works because those live in `shared.addons`, while passing own-group fields returns `nil, "version"` or `nil, "protected"` and changes nothing.
 - A source registered with `temporary = true` never has its own place. Its notices follow their category display or the shared stack. `Get().sources[id].temporary` is `true` (`nil` otherwise) and its `detached` is `nil`. LTT ignores a saved detached choice without deleting it, and applies it again if the addon registers without `temporary`. `SetAddon` with `detached = true` returns `nil, "temporary"`. Addon settings pages should hide their own-place control when `temporary` is `true`.
 - The settings handle ID `"LibThatThat"` is reserved for LTT's `Shared notices` window opened by `OpenSettings()`; `NoticeSettings("LibThatThat", ...)` returns `nil, "registered"`.
 - Failure reasons: `"released"`, `"version"`, `"protected"`, `"display"` / `"category"` / `"addon"` for a bad ID (or an unregistered source), `"fields"` when `fields` is not a table, `"temporary"` for `SetAddon` with `detached = true` on a temporary source, or the name of the first bad field. `Move` also returns `"combat"`, `"display"` and `"busy"`.
@@ -214,7 +214,7 @@ The bus lives on `lib.notices = lib.notices or {}`. The field names below are **
 | `nextArrival` | integer | Rising arrival counter for fair ordering. |
 | `delivered` | integer | Sequence number of the last event sent to listeners. |
 
-A handle holds only its registration table (and its released state) and dispatches every call through `bus.impl`. Old copies keep reading these fields, so later versions only add fields and never remove or rename them. Events caused by a listener or `notify` callback go out on the next update, so a callback cannot loop. Events caused by a `valid` callback go out in the same update, in order. Listeners hear one event at a time. Live listeners get every event, even when more than 100 arrive in one update. Only the stored history in `events` is limited to 100. A new listener hears stored events only up to `delivered`. Newer events reach it with everyone else on the next update, and a listener that joins during delivery hears the rest of that batch with everyone else.
+A handle holds only its registration table (and its released state) and dispatches every call through `bus.impl`. Old copies keep reading these fields, so later versions only add fields and never remove or rename them. Events caused by a listener or `notify` callback go out on the next update, so a callback cannot loop. Events caused by a `valid` callback go out in the same update, in order. Listeners hear one event at a time. Live listeners get every event, even when more than 100 arrive in one update. Only the stored history in `events` is limited to 100. A new listener hears stored events only up to `delivered`, on the next update (not inside `ObserveNotices`), so the caller has its handle first. Newer events reach it with everyone else on the next update, and a listener that joins during delivery hears the rest of that batch with everyone else.
 
 ## Saved settings
 
@@ -325,13 +325,33 @@ Storage: AceDB profile. Fields: `toast` (default `true`). Fixed place `TOP 0 -15
 | Replaced emergency waiting | Older copy holds a notice replaced by an emergency, with 2 seconds left. | Newer copy loads; emergency expires. | Replaced notice returns ahead of same-level notices with 2 seconds left, no sound and no second `shown` event. | Drop the replaced flag or emit a second `shown` event and sound on return. |
 | Combat waiting | Older copy holds a `low` notice during combat. | Newer copy loads during combat; combat then ends. | Newer copy rechecks the held notice (`valid`, scope, enabled, muted, maximum) and shows, mutes, or cancels it properly. | Lose combat state or fail to reattach the event handler on `lib.notices.frame`. |
 | Listener not replayed | Older copy delivered events 1..5 to a listener. | Newer copy loads and event 6 occurs. | Listener receives only event 6 and does not receive 1..5 again. | Re-deliver `lib.notices.events` to existing listeners on takeover. |
-| Late listener | Older copy recorded events 1..5 before upgrade. | Newer copy loads; a new listener calls `ObserveNotices`. | Late listener receives events 1..5 oldest first, then later events in order. | Clear `lib.notices.events` on takeover. |
+| Late listener | Older copy recorded events 1..5 before upgrade. | Newer copy loads; a new listener calls `ObserveNotices`. | Late listener receives events 1..5 on the next update, oldest first, then later events in order. | Clear `lib.notices.events` on takeover. |
 | Sound not repeated | Older copy already played the sound for a shown notice. | Newer copy loads while that notice is still on screen. | No sound plays during takeover. | Re-render active notices through the sound-playing path on takeover. |
-| Equal or older copy loads | Newer copy already owns `lib.notices`. | Equal or older minor loads afterward. | `lib.notices.minor`, `impl` and live state remain unchanged. | Overwrite `bus.impl` without checking `minor > bus.minor`. |
+| Equal or older copy loads | Newer copy already owns `lib.notices`. | Equal or older minor loads afterward. | LibStub skips loading the equal or older minor; `lib.notices.impl` and live state remain unchanged. There is no `bus.minor` field: a later copy recognises older state by missing fields. | Overwrite `bus.impl` when an older or equal copy runs. |
 | Released handle | Older copy registered and released a handle; newer copy registers the same `id`. | Caller invokes `Send` or `Cancel` on the old released handle. | Returns `nil, "released"` and leaves the new registration untouched. | Look up `bus.sources[id]` without checking the handle's registration identity. |
 | Shared settings with equal clocks | Older copy registered Addon A with `changed = T, revision = 2, writer = "A"`. | Newer copy loads; Addon B registers with `changed = T, revision = 2, writer = "B"`. | `"B"` wins deterministically and syncs to Addon A with stamp intact. | Break ties by load order instead of `revision` then `writer`. |
 | Both load orders | Older copy loads before newer copy, and newer copy loads before older copy. | Run registration, send, combat wait and settings sync in both orders. | Both load orders produce identical notice order, events and winning settings. | Initialize `lib.notices` by resetting fields when loaded first vs second. |
 | Candidate to next minor | First minor with the bus holds live sources, notices and listeners. | Next minor loads on top of the candidate minor. | All live state, handles and saved settings carry forward cleanly. | Rename or drop a field in `lib.notices` between the two minors. |
+
+## Messages between addons
+
+**Decision**: Addon-to-addon messaging uses a separate bus (`lib.messages`) instead of `lib.notices`. A message between addons shows nothing on screen and must not follow notice mutes, combat waiting, notice limits, or notice history. Handles dispatch through `lib.messages.impl` so handles from older copies run newer code.
+
+```text
+peer, reason = lib.RegisterMessages(id)
+ok, reason = peer.Send(topic, value?)
+ok, reason = peer.Share(topic, value?)
+value, reason = peer.Read(from, topic)
+listener, reason = peer.Listen(from, topic, callback)
+listener.Release()
+answerer, reason = peer.Answer(topic, callback)
+answerer.Release()
+ok, answerOrReason = peer.Ask(from, topic, question?)
+answers, failed = peer.AskAll(topic, question?)
+peer.Release()
+```
+
+When an `Answer` callback returns `nil` (it has no answer to this question), `Ask` returns `nil, "none"` and `AskAll` records `"none"` in `failed` for that addon. `AskAll`'s `failed` table never contains `"nobody"` because it only asks addons that currently answer `topic`.
 
 ## Live test
 

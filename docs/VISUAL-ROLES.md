@@ -43,7 +43,7 @@ The table maps the entire library entry surface, including helpers with no frame
 
 | Family | Entry points | Defaults and exceptions | Detached or reused elements |
 | --- | --- | --- | --- |
-| Local output | `FormatChatLine`, `NewLogger` | Mint 8ee6c2 bracketed header. Log storage has no visual treatment. | Preserve links and host header overrides. |
+| Local output | `FormatChatLine`, `NewLogger`, `RegisterMessages` | Mint 8ee6c2 bracketed header. Log storage and addon messages have no visual treatment. | Preserve links and host header overrides. |
 | Surface | `ApplySurface`, `NewPanel` | Fill, edge, accent, text and icon. The four rim segments share one edge level. | Never fade a parent and its children twice. |
 | Placement | `CapturePosition`, `FitPosition`, `NewMove` | Parent-relative units and effective scale. No separate paint. | Restore original position on cancelled movement. |
 | Commands | `NewThemes`, `SetStyle`, `SetButtonStyle`, `NewActions` | Shared palette, one-unit edges, focus ring and 28-high action bar with 8-unit gaps. | Resolve style at creation. Remove borrowed decorations on release. |

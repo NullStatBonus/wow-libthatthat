@@ -15,9 +15,11 @@
 - New: **Profile changes** let an addon copy, reset, or remove notice settings together with its profile.
 - New: **Temporary notices** let addons mark demo, sample, and test notices so history addons can leave them out.
 - New: **Private notices** let addons mark sensitive notices so LTT leaves them out of recent notices. Listeners must not save or repeat them.
+- New: **Addon messages** let addons send messages, share values, and ask questions through LTT.
 - Changed: **Panels** on the screen come to the front when they open or when players click them.
 - Fixed: **Panels, side windows, and tutorial tips** stay in one piece beside other addons. Before, art from another addon could show through them.
 - Fixed: **Open windows** stay above other addons when a second LTT window opens. Before, the first window dropped behind them.
+- Fixed: **Settings pages built from rows** show their help line. Before, they ignored it.
 
 ## 1.0.20 (minor 20)
 

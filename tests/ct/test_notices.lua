@@ -464,7 +464,7 @@ test("a late listener hears each event once, in order",function(ctx,lib,source)
     local got={}
     send(a,"a",nil,{key=1}) -- recorded, not sent yet
     local late=assert(lib.ObserveNotices("late",function(_,r) got[#got+1]=r.sequence end))
-    ctx.eq(table.concat(got," "),"1")
+    ctx.eq(#got,0,"a listener hears nothing before it has its handle")
     ctx.advance(.1)
     ctx.advance(.1)
     ctx.eq(table.concat(got," "),"1 2")
@@ -478,10 +478,26 @@ test("a late listener hears each event once, in order",function(ctx,lib,source)
     end))
     send(a,"b");send(a,"c")
     ctx.advance(.01)
-    ctx.eq(table.concat(early," "),"1 2 3 4") -- c follows b for everyone
+    ctx.eq(#early,0)
     ctx.advance(.01)
     ctx.eq(table.concat(early," "),"1 2 3 4 5 6 7")
     late.Release();first.Release();second.Release()
+end)
+
+test("a listener that joins during many events misses none",function(ctx,lib,source)
+    local a,heard,late=source("A"),{}
+    local first=assert(lib.ObserveNotices("first",function()
+        if not late then
+            late=assert(lib.ObserveNotices("late",function(_,r) heard[#heard+1]=r.sequence end))
+            send(a,"new",nil,{key="new"})
+        end
+    end))
+    for _=1,150 do send(a,"x",nil,{key="same"}) end
+    ctx.advance(.01);ctx.eq(#heard,0)
+    ctx.advance(.01)
+    for i=2,#heard do ctx.eq(heard[i],heard[i-1]+1) end
+    ctx.ok(#heard>=150);ctx.eq(heard[#heard],lib.notices.nextEvent)
+    first.Release();late.Release()
 end)
 
 test("listeners cannot break each other",function(ctx,lib,source,take)
@@ -1912,6 +1928,21 @@ settled("a group can be locked and gets a free place back",function(ctx,lib,sour
     assert(lib.notices.impl.ResetPosition(lib.notices.sources.A));ctx.eq(own.point,nil)
     ctx.ok(send(a,"again"))
 end)
+settled("an unknown setting or a reserved name changes nothing",function(ctx,lib,source)
+    local saved={}
+    local a=source("A",{saved=saved})
+    local h=assert(lib.NoticeSettings("S",{saved={}}))
+    assert(h.SetLook({rows=4}))
+    local stamp=lib.notices.settings.revision
+    assert(h.SetLook({later=1}));assert(h.SetCategory("loot",{later=1}));assert(a.SetLook({later=1},true))
+    ctx.eq(lib.notices.settings.revision,stamp);ctx.eq(lib.notices.settings.categories,nil)
+    local got=h.Get();ctx.eq(got.changed,nil);ctx.eq(got.revision,nil);ctx.eq(got.writer,nil)
+    ctx.eq(saved.notices.version,1)
+    ctx.eq(select(2,lib.RegisterNotices("LibThatThat",{title="x",saved={}})),"registered")
+    ctx.eq(select(2,lib.ObserveNotices("LibThatThat",function() end)),"registered")
+    h.Release();ctx.eq(select(2,h.MoveAddon("A")),"released")
+end)
+
 settled("a notice addon gives another addon its own place, lock, and sample",function(ctx,lib,source)
     UIParent:SetSize(1920,1080)
     local saved={}

@@ -59,6 +59,7 @@ sections:
     - { addon: LTTPrior, entry: login, args: [formLayout] }
     - { addon: LTTPrior, entry: login, args: [theme] }
     - { addon: LTTPrior, entry: login, args: [notices] }
+    - { addon: LTTPrior, entry: login, args: [messages] }
     - { addon: LTTPrior, entry: login, args: [launcher] }
     - { addon: LTTPrior, entry: login, args: [profiles] }
     - { addon: LTTPrior, entry: login, args: [stale] }
@@ -78,6 +79,7 @@ sections:
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.formLayout, op: in, value: [ok, before 19], label: Login formLayout }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.theme, op: in, value: [ok, before 20], label: Login theme }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.notices, op: in, value: [ok, before 21], label: Login notices }
+    - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.messages, op: in, value: [ok, before 21], label: Login messages }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.launcher, op: in, value: [ok, before 19], label: Login launcher }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.profiles, op: in, value: [ok, before 19], label: Login profiles }
     - { kind: fact, source: facts, addon: LTTPrior, key: upgrading.stale, op: in, value: [ok, before 19], label: Login stale }
@@ -118,6 +120,7 @@ sections:
     - { addon: LTTPrior, entry: following, args: [formLayout] }
     - { addon: LTTPrior, entry: following, args: [theme] }
     - { addon: LTTPrior, entry: following, args: [notices] }
+    - { addon: LTTPrior, entry: following, args: [messages] }
     - { addon: LTTPrior, entry: following, args: [launcher] }
     - { addon: LTTPrior, entry: following, args: [profiles] }
     - { addon: LTTPrior, entry: following, args: [stale] }
@@ -136,6 +139,7 @@ sections:
     - { kind: fact, source: facts, addon: LTTPrior, key: following.formLayout, op: eq, value: ok, label: Later formLayout }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.theme, op: eq, value: ok, label: Later theme }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.notices, op: eq, value: ok, label: Later notices }
+    - { kind: fact, source: facts, addon: LTTPrior, key: following.messages, op: eq, value: ok, label: Later messages }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.launcher, op: eq, value: ok, label: Later launcher }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.profiles, op: eq, value: ok, label: Later profiles }
     - { kind: fact, source: facts, addon: LTTPrior, key: following.stale, op: eq, value: ok, label: Later stale }

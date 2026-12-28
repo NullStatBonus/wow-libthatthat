@@ -40,6 +40,7 @@ Start with what the player needs to do. LTT draws the interface and returns user
 | Dock a panel beside a Blizzard frame, move or restore it | [Companion windows](INTEGRATION.md#companion-windows), [movement](REFERENCE.md#move) and [position recovery](GALLERY.md#window-recovery) | The Blizzard host frame, saved coordinates and lock rules |
 | Follow a multi-step scan with or without a known total | [`NewProgress` walkthrough](INTEGRATION.md#show-your-first-widget) | Scan scheduling, counts, cancellation and labels |
 | Confirm a risky action or show an alert | [Decisions and status](WIDGETS.md#decisions-and-feedback) and [shared notifications](NOTICES.md) | Consequences, eligibility checks, timing and sound |
+| Send events, share values, or ask another addon | [Messages between addons](MESSAGES.md) | Topic names, plain-data values, and safe defaults |
 | Copy a frozen support report or read live history | [Copy snapshot](../skills/ltt-addon-quickstart/references/player-tasks.md#snapshot) and [inline history](GALLERY-TEXT.md) | Redaction allowlist, retention and validation |
 | Format chat lines or record debug logs | [Local chat](COMMUNICATIONS.md#local-chat-api) and [logging](LOGGING.md) | Log levels, privacy rules and storage |
 | Walk a player through a screen | [Tutorials](INTEGRATION.md#tutorials) | Approved steps and visible control anchors |

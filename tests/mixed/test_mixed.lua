@@ -528,3 +528,30 @@ ct.test("mixed/a shared theme reaches both copies",function(ctx)
     bus.settings=nil
     bus.members.SharedA,bus.members.SharedB=nil,nil
 end)
+
+-- Addons with different copies share one message bus, also when the newer copy loads during a message.
+ct.test("mixed/messages pass between copies",function(ctx)
+    local old=ctx.ns.old
+    if not old.RegisterMessages then
+        ctx.ok(upgrade(ctx).RegisterMessages)
+        return
+    end
+    local log,newer,c={}
+    local a,b=assert(old.RegisterMessages("A")),assert(old.RegisterMessages("B"))
+    assert(b.Listen("A","t",function(v)
+        log[#log+1]="b"..v
+        if v==1 then
+            newer=upgrade(ctx)
+            c=assert(newer.RegisterMessages("C"))
+            assert(c.Listen("A","t",function(x) log[#log+1]="c"..x end))
+            assert(a.Send("t",2));assert(c.Send("t",3))
+        end
+    end))
+    assert(b.Listen("C","t",function(v) log[#log+1]="from c"..v end))
+    assert(a.Send("t",1))
+    ctx.eq(table.concat(log,","),"b1,b2,c2,from c3")
+    ctx.ok(old.messages==newer.messages and #old.messages.queue==0 and not old.messages.draining)
+    assert(c.Answer("q",function(v) return v+1 end))
+    ctx.eq(select(2,a.Ask("C","q",1)),2)
+    a.Release();b.Release();c.Release()
+end)

@@ -232,9 +232,11 @@ case("notices",21,function(old,upgrade)
     assert(select(2,newer.NoticeSettings(id,{saved={}}))=="registered","an open settings handle was lost")
     local function late()
         local count=0
-        assert(newer.ObserveNotices(id.."late",function(_,r)
+        local listener=assert(newer.ObserveNotices(id.."late",function(_,r)
             if r.source==id or r.source==id.."other" then count=count+1 end
-        end)).Release()
+        end))
+        bus.impl.Tick(0) -- it hears the stored events on the next update
+        listener.Release()
         assert(count==#sequences,"a late listener heard "..count.." of "..#sequences.." events")
     end
     late()
@@ -253,6 +255,36 @@ case("notices",21,function(old,upgrade)
     bus.impl.Tick(0)
     for i=2,#sequences do assert(sequences[i]>sequences[i-1],"an event was heard again") end
     late()
+end)
+
+case("messages",21,function(old,upgrade)
+    local id,bus,heard=app(),old.messages,0
+    local function peer(lib,name)
+        local v=assert(lib.RegisterMessages(name))
+        ns.track({Close=v.Release})
+        return v
+    end
+    local a,b=peer(old,id),peer(old,id.."b")
+    assert(b.Listen(id,"sold",function() heard=heard+1 end))
+    assert(a.Answer("kept",function(item) return item==1 end))
+    assert(a.Share("profile",{name="x"}));assert(a.Send("sold"))
+    local newer=upgrade()
+    assert(newer.messages==bus,"the message bus was replaced")
+    assert(select(2,newer.RegisterMessages(id))=="registered","an addon lost its place on the message bus")
+    local c=peer(newer,id.."c")
+    local state=c.Read(id,"profile")
+    assert(state and state.name=="x","a shared value was lost")
+    local ok,kept=c.Ask(id,"kept",1)
+    assert(ok and kept,"the older addon does not answer")
+    local real,reached=bus.impl.Send,false
+    bus.impl.Send=function(...) reached=true; return real(...) end
+    a.Send("sold")
+    bus.impl.Send=real
+    assert(heard==2,"the older listener heard "..heard.." of 2 messages")
+    assert(reached,"the older handle runs old code")
+    local got
+    assert(b.Listen(id.."c","sold",function(v) got=v end));assert(c.Send("sold",3))
+    assert(got==3,"the older addon does not hear the newer one")
 end)
 
 case("formLayout",19,function(old,upgrade)

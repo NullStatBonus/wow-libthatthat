@@ -276,6 +276,7 @@
 ---@class LibThatThat.NewFormPage.Options
 ---@field app? string string, required when any item uses bind
 ---@field group? string string, default nil
+---@field help? string string, default nil
 ---@field id string string, required
 ---@field items table[] table[], required, nonempty
 ---@field onError? (fun(reason: any): any) function(reason), default nil
@@ -1067,6 +1068,17 @@
 ---@field [string] any
 ---@field Release function
 
+---@class LibThatThat.RegisterMessages.Controller
+---@field [string] any
+---@field Answer function
+---@field Ask function
+---@field AskAll function
+---@field Listen function
+---@field Read function
+---@field Release function
+---@field Send function
+---@field Share function
+
 ---@class LibThatThat.RegisterNotices.Controller
 ---@field [string] any
 ---@field Cancel function
@@ -1524,7 +1536,7 @@ function LibThatThat.NewWindow(host) end
 ---@return string? reason
 function LibThatThat.NoticeSettings(id, options) end
 
----Registers a session history listener on the shared notice bus. A new listener hears stored session events oldest first, only up to the last delivered event, replayed during ObserveNotices before it returns. Newer events reach it with everyone else on the next update. LTT draws each notice at 280 by 56, with up to 3 notices at once in the shared stack (saved.notices.shared.rows), an addon's own group, or a category display until that group gets its own rows (1 to 20, fewer when the screen has no room; a group never follows the shared stack's rows), growing down from the saved place or up in the lower half of the screen. Minor 21 is not published yet.
+---Registers a session history listener on the shared notice bus. The id "LibThatThat" is reserved (ObserveNotices("LibThatThat", callback) returns nil, "registered"). A new listener hears stored session events oldest first, only up to the last delivered event, on the next update (not inside ObserveNotices), so the caller has its handle first. Newer events reach it with everyone else on the next update. Limits such as 100 stored events can grow later. LTT draws each notice at 280 by 56, with up to 3 notices at once in the shared stack (saved.notices.shared.rows), an addon's own group, or a category display until that group gets its own rows (1 to 20, fewer when the screen has no room; a group never follows the shared stack's rows), growing down from the saved place or up in the lower half of the screen. Minor 21 is not published yet.
 ---@param id any
 ---@param callback? any
 ---@return LibThatThat.ObserveNotices.Controller? controller
@@ -1552,7 +1564,13 @@ function LibThatThat.ProfileDisplayName(key, character, names) end
 ---@return any ...
 function LibThatThat.ProfileOptions(db, noDefaultProfiles) end
 
----Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). Events go out on the next update. LTT draws each notice at 280 by 56, with up to 3 notices at once in the shared stack (saved.notices.shared.rows), an addon's own group, or a category display until that group gets its own rows (whole number 1 to 20, fewer when the screen has no room; a group never follows the shared stack's rows). When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second "shown" event. The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). saved.notices.shared.grow (and grow in a display entry, falling back to the shared value) can be "up" or "down"; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. NoticeSettings lets an addon give a category its own display, mute it, set its maximum level, and move displays. A notice that has already appeared returns to the same display while that display exists, even if its category moved. A notice with sound plays it. Minor 21 is not published yet.
+---Registers an addon on the shared message bus between addons. Notices are for the player; messages are for other addons and show nothing on screen. They are two separate buses. An addon sends, shares, and answers only under its own id, so two addons cannot clash. Older library copies do not have it, so check lib.RegisterMessages first. Messages arrive in the same frame, in one order for all listeners, including in combat. A message sent by a listener waits for its turn. Every addon gets its own copy of plain data. Minor 21 is not published yet.
+---@param id any
+---@return LibThatThat.RegisterMessages.Controller? controller
+---@return string? reason
+function LibThatThat.RegisterMessages(id) end
+
+---Registers a notice source on the shared notice bus with a unique, stable string id (normally the addon folder name). The id "LibThatThat" is reserved (RegisterNotices("LibThatThat", options) returns nil, "registered"). Events go out on the next update. LTT draws each notice at 280 by 56, with up to 3 notices at once in the shared stack (saved.notices.shared.rows), an addon's own group, or a category display until that group gets its own rows (whole number 1 to 20, fewer when the screen has no room; a group never follows the shared stack's rows). When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second "shown" event. The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). saved.notices.shared.grow (and grow in a display entry, falling back to the shared value) can be "up" or "down"; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. NoticeSettings lets an addon give a category its own display, mute it, set its maximum level, and move displays. A notice that has already appeared returns to the same display while that display exists, even if its category moved. A notice with sound plays it. Minor 21 is not published yet.
 ---@param id any
 ---@param options? LibThatThat.RegisterNotices.Options
 ---@return LibThatThat.RegisterNotices.Controller? controller
