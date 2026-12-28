@@ -6,6 +6,7 @@ Every addon that uses LibThatThat settings follows these rules. Each rule applie
 
 - Call `NewSettingsWindow` without `width` and `height`. LTT opens the window at `940 × 620`. Do not pass another size.
 - Pass `formLayout = {headings = "rule", actions = "flow", maxWidth = 600}`. It gives every page the same section lines, gaps, button rows and width.
+- Pass the addon icon as `icon`.
 - Show the addon icon, the addon title, and, when the addon has profiles, `Profile: <name>`.
 
 ## Sidebar headings
@@ -28,8 +29,10 @@ Always show **Setup**, **Display**, and **Addon**, even for a short page list. A
 
 ## Layout
 
-- Build pages with `NewFormPage`, `NewTabbedPage`, or `NewForm`.
+- Build pages with `NewFormPage`, `NewTabbedPage`, or `NewForm`. Each page has one form.
+- Rows are `600` wide on every page and tab. `NewFormPage` sets this width itself. A tab that draws its own content gets the full body width. Pass `math.min(width, 600)` to `NewForm` and `NewAbout`.
 - LTT sets the left edge, the widths, and the gaps: `8` between rows and `24` before a section heading. Do not add your own offsets, indents, or gaps.
+- A row that the addon draws itself starts at the same left edge as LTT rows. Its height is the height of what it shows.
 - With this `formLayout` every heading gets a line and a gap of `24`. Do not set `rule` on single headings.
 - Text below a heading is a `description` of one or two sentences.
 - Text for one row is its `help` of one sentence.
@@ -61,7 +64,9 @@ Use `lib.NewLookSettings` for each own surface. The **Theme** and **Notices** ta
 | Lock position | `locked` | Check box |
 
 - Always keep the order of this table.
-- Each slider moves in steps of `5` and has a number box.
+- `NewLookSettings` also sets the names from translations. The English text must stay the text in this table.
+- Put the look of an own surface on its own **Appearance** tab. Do not put it on **Theme**, **Notices**, or another page.
+- Percent sliders move in steps of `5`. **Show at once** moves in steps of `1`. Each slider has a number box.
 - Never use `Scale`, `Text and icon opacity`, `Background`, or `Text` for these rows.
 
 ## Buttons
@@ -76,7 +81,7 @@ Use these fixed button names and positions:
 | **Default look** | Below the settings, third |
 
 - Never use `Preview`, `Show a sample`, `Move preview`, or `Move on screen`.
-- When the addon has several samples, put a choice named **Example** above **Show sample**.
+- When the addon has several samples, put a choice named **Example** directly above **Show sample**.
 
 ## On and off
 
@@ -90,11 +95,16 @@ Use these fixed button names and positions:
 
 ## Notices
 
-- Use the word **notice** for a message on the screen.
+- Use the word **notice** for a message on the screen. **Toast** is only the name of the small style. Settings text says **notice**, not **toast**.
 - **Home** has the heading **Notices** with the check box **Show notices on screen** in every addon that sends notices. An addon whose whole purpose is notices can leave it out.
 - The two styles are:
   - **Toast** — help: `"A small notice in a group."`
   - **Warning** — help: `"A large message in the center."`
+
+## Minimap button
+
+- When the addon has a minimap button, **Home** has the check box **Show the minimap button**.
+- Use this name and place only.
 
 ## Sound tab
 
@@ -110,12 +120,14 @@ The problem report has three sections with these texts:
 | **Debug report** | Button | Show debug report |
 | **Clear** | Button | Clear recording |
 
-When **Advanced** has tabs, this is the last tab, named **Debug**.
+When **Advanced** has tabs, this is the last tab, named **Debug**. An addon without a problem report leaves these three sections out.
 
 ## Integration pages
 
 1. First, a `NewStatus` bar with title **Status** and one of **Available**, **Not installed**, or **Turned off**.
 2. Next, the check box **Enable \<addon\>**.
+
+The title of the check box uses the title of the page. An addon that only supplies data has no check box.
 
 ## About
 
@@ -127,7 +139,9 @@ Use two tabs: **About** and **CLI**.
   - **Libraries** — help: `"Compare the included versions with the ones loaded for this session."`
 - **CLI** has:
   - **Commands** — help: `"Enter commands in chat. Replace text in angle brackets with your own value."`
-  - **Find the right command** — help: `"Use topic help for more options and examples."` (when the addon has topic help)
+  - **Find the right command** — help: `"Use topic help for more options and examples."`
+
+**Find the right command** shows only when the addon has topic help.
 
 ## Starting look
 
@@ -139,8 +153,31 @@ Use two tabs: **About** and **CLI**.
 
 Addons may add their own feature pages, own rows, extra header actions such as **Undo**, and own surfaces. Their controls follow the rules above. An addon that saves nothing per profile has no **Profiles** page.
 
+List each accepted difference in `tests/acceptance/addons.json`. These entries take a reason as their text:
+
+- `custom` — a page with its own layout, such as a list with details.
+- `enable` — a page without the usual check box.
+- `looks` — a look block on another page.
+- `plain` — an own tab without a look block.
+- `noticesOnly` — an addon whose whole purpose is notices.
+- `noReport` — an addon without a problem report.
+
+These entries tell the check what the addon has:
+
+- `"notices": false` — an addon that sends no notices.
+- `"minimap": true` — an addon with a minimap button.
+- `"topicHelp": true` — the **CLI** tab lists topic help commands.
+- `"integration": true` — a page that belongs to another addon.
+- `logWindow` — the button that opens the copy window in the addon's own log window.
+- `command` — the short command when settings opens with another one.
+
 ## Check it
 
 - Open each page on Classic Era and WoW Forever.
 - Compare each page against this standard.
-- Run `make acceptance`, which compares the settings pages of all addons.
+- Run `make acceptance`. It opens every page and tab of every addon on both clients. It compares each one with this standard.
+- `tests/acceptance/standard` has the rules.
+- Planted faults prove the check first. Each new rule needs a planted fault in `Fixture.lua` and its test.
+- `tests/acceptance/addons.json` names the pages and tabs of each addon. Add every new page there.
+
+See also [Commands, reports and questions standard](COMMANDS-STANDARD.md).

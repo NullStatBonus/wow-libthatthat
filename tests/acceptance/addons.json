@@ -2,30 +2,159 @@
   "AttuneEndgame": {
     "repo": "wow-attune-endgame",
     "open": "/aeg",
+    "settings": "/aeg settings appearance",
+    "title": "Attune Endgame",
     "needs": {
       "Attune": "build/stage/Attune"
+    },
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Navigation"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Tracker"]},
+        {"title": "Advanced"},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "minimap": true
     }
   },
   "ClosestVendor": {
     "repo": "wow-closest-vendor",
-    "open": "/cvn settings"
+    "open": "/cvn settings",
+    "settings": "/cvn settings theme",
+    "title": "Closest Vendor",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Restock", "tabs": ["Ammo", "Reagents", "Supplies"]},
+        {"title": "Navigation"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Status window", "Sound"]},
+        {"title": "Advanced"},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "sound": true,
+      "topicHelp": true
+    }
   },
   "DontDoThat": {
     "repo": "wow-dontdothat",
     "open": "/ddt settings",
-    "replaces": "BuyMerchantItem"
+    "settings": "/ddt settings theme",
+    "title": "Don't Do That",
+    "replaces": "BuyMerchantItem",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "What to watch"},
+        {"title": "Progress"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Explanations", "Sound"]},
+        {"title": "Advanced", "tabs": ["Tuning", "Classes", "Debug"]},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "sound": true,
+      "custom": {
+        "Advanced > Classes": "a list with details"
+      },
+      "topicHelp": true
+    }
   },
   "KeepThat": {
     "repo": "wow-keepthat",
-    "open": "/kt settings"
+    "open": "/kt settings",
+    "settings": "/kt settings appearance",
+    "title": "KeepThat",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Materials"},
+        {"title": "Baganator", "integration": true},
+        {"title": "Bagnon", "integration": true},
+        {"title": "EllesmereUI Bags", "integration": true},
+        {"title": "Auctionator", "integration": true},
+        {"title": "Profession Journal", "integration": true},
+        {"title": "Appearance", "tabs": ["Theme", "Notices", "Tooltip and tint", "Sound"]},
+        {"title": "Advanced"},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "sound": true,
+      "custom": {
+        "Materials": "a list with details"
+      },
+      "plain": {
+        "Appearance > Tooltip and tint": "colors of marks, not a window"
+      },
+      "topicHelp": true,
+      "era": {
+        "pages": [
+          {"title": "Home"},
+          {"title": "Materials"},
+          {"title": "Integrations", "integration": true},
+          {"title": "Appearance", "tabs": ["Theme", "Notices", "Tooltip and tint", "Sound"]},
+          {"title": "Advanced"},
+          {"title": "Profiles"},
+          {"title": "About", "tabs": ["About", "CLI"]}
+        ],
+        "overview": "Classic Era has one page for all integrations"
+      }
+    }
   },
   "MissedThat": {
     "repo": "wow-missedthat",
     "open": "/missedthat",
-    "untracked": ["prototypes/capture-probe/addons/*/Libs"]
+    "settings": "/missedthat settings appearance",
+    "title": "MissedThat",
+    "untracked": [
+      "prototypes/capture-probe/addons/*/Libs"
+    ],
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Sources"},
+        {"title": "On screen"},
+        {"title": "Appearance", "tabs": ["Theme", "Notices"]},
+        {"title": "Advanced"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "noticesOnly": "its whole purpose is notices",
+      "noReport": "it has no problem report",
+      "looks": {
+        "On screen": "a look for each category"
+      },
+      "minimap": true,
+      "command": "/mst"
+    }
   },
   "SellThat": {
     "repo": "wow-sellthat",
-    "open": "/st"
+    "open": "/st",
+    "settings": "/st settings appearance",
+    "title": "SellThat",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Vendors"},
+        {"title": "Auction House"},
+        {"title": "Ignored items"},
+        {"title": "Auctionator", "integration": true},
+        {"title": "KeepThat", "integration": true},
+        {"title": "CheckThat", "integration": true},
+        {"title": "Outside price data", "integration": true},
+        {"title": "Appearance", "tabs": ["Theme", "Report window"]},
+        {"title": "Advanced", "tabs": ["Buying rules", "Scan options", "Debug"]},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "enable": {
+        "Auctionator": "no check box: only supplies data",
+        "Outside price data": "the page is not an addon"
+      },
+      "notices": false,
+      "minimap": true,
+      "logWindow": "Support summary"
+    }
   }
 }
