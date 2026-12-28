@@ -78,7 +78,7 @@ Every return value and failure reason (items marked `(proposed)` are not named i
 | `lib.NoticeSettings` | `nil` | `"saved"` | `saved` is missing or not a table. |
 | `lib.NoticeSettings` | `nil` | `"changed"` | Optional `changed` field is present and not a function. |
 | `lib.NoticeSettings` | `nil` | `"registered"` | A live settings handle with that `id` already exists, or `id` is the reserved `"LibThatThat"`. |
-| `settings.Get` | `table` | `nil` | Flat copy: `point`, `x`, `y`, `rows`, `scale`, `opacity` with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen by the player, `displays`, `categories`, `order`, `sources` and `readOnly`. |
+| `settings.Get` | `table` | `nil` | Flat copy: `point`, `x`, `y`, `rows`, `scale`, `opacity` with defaults (`TOP`, `0`, `-140`, `3`, `1`, `1`), `grow` and `color` only when chosen by the player, `displays`, `categories`, `order`, `sources` and `readOnly`. |
 | `settings.Get` | `nil` | `"released"` | Handle was released. |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `true` | `nil` | Setting updated and synced to registered sources and settings handles. |
 | `settings.SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Reset` | `nil` | `"version"` | `readOnly` is `true` because a newer library wrote the settings (or, for `SetAddon` with `detached`, that source's saved table is from a newer library). |
@@ -156,12 +156,14 @@ settings, reason = lib.NoticeSettings(id, {saved, changed?})
 
 | Call | Result |
 | --- | --- |
-| `Get()` | One flat copy: `point`, `x`, `y`, `rows`, `scale`, `opacity` with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when the player chose them, `displays`, `categories`, `order` (category IDs), `sources` (`{[id] = {title, icon, scope, defaultCategory, readOnly, temporary, category, muted, maximum, detached}}`) and `readOnly` |
+| `Get()` | One flat copy: `point`, `x`, `y`, `rows`, `scale`, `opacity` with defaults (`TOP`, `0`, `-140`, `3`, `1`, `1`), `grow` and `color` only when the player chose them, `displays`, `categories`, `order` (category IDs), `sources` (`{[id] = {title, icon, scope, defaultCategory, readOnly, temporary, category, muted, maximum, detached}}`) and `readOnly` |
 | `SetLook(fields)` | Changes shared `point`, `x`, `y`, `rows`, `grow`, `scale` (`0.5` to `2`), `opacity` and `color` |
 | `SetDisplay(displayId, fields or nil)` | Creates, changes (`title` plus the `SetLook` fields) or removes a display |
 | `SetCategory(category, fields or nil)` | Changes (`display`, `muted`, `maximum`) or clears a category |
 | `SetAddon(sourceId, fields)` | Changes only `category`, `muted`, `maximum` and `detached` on a registered source. Never changes the saved place. Returns `nil, "temporary"` for `detached = true` on a temporary source |
 | `Move(displayId or nil)` | Shows one draggable sample notice at the place of the first notice, with Done and Cancel buttons next to it. `nil` means the shared stack. Does not use `NewMove`, because the bus has one simple move at a time |
+| `MoveAddon(sourceId)` | Starts a move of that addon's own group and returns `true`, or `nil` plus `"addon"`, `"shared"`, `"locked"`, `"combat"`, `"busy"`, `"protected"`, `"version"` or `"released"` |
+| `SampleAddon(sourceId)` | Shows LTT's sample where the notices of that addon go and returns what `Send` returns, or `nil` plus `"addon"`, `"muted"`, `"protected"` or `"released"` |
 | `Reset()` | Removes displays and each category's display choice, and rejoins detached addons that are registered now. Keeps mutes, maximums, the shared look and each addon's own place |
 | `OpenSettings()` | Opens the same `Shared notices` window as `source.OpenSettings()` (returns `true` or `nil, "released"`), so addons that send no notices can open it too |
 | `Release()` | Ends the handle and cancels any move that it started without saving |

@@ -1053,9 +1053,11 @@
 ---@field [string] any
 ---@field Get function
 ---@field Move function
+---@field MoveAddon function
 ---@field OpenSettings function
 ---@field Release function
 ---@field Reset function
+---@field SampleAddon function
 ---@field SetAddon function
 ---@field SetCategory function
 ---@field SetDisplay function

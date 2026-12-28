@@ -64,7 +64,7 @@ Use `themes.NewSettings(parent, reflow, {strings = L})` the same way.
 
 Carry over the old look of the addon's own toast, together with the old place, once for each profile, after `SetScope`.
 
-When the player changed **any** look value, pass the **whole** old look: every old value, including values still at the old default (for example `opacity = 1`). Any value left out comes from the look of all notices (background `0.85`, text and icons `1`, scale `1`), so the notice would change. Pass the old place with it too, else LTT picks a free place. Pass `nil` only when the player changed nothing.
+When the player changed **any** look value, pass the **whole** old look: every old value, including values still at the old default (for example `opacity = 1`). Any value left out comes from the look of all notices (background `1`, text and icons `1`, scale `1`), so the notice would change. Pass the old place with it too, else LTT picks a free place. Pass `nil` only when the player changed nothing.
 
 ```lua
 local function MigrateNotices(raw)

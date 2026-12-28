@@ -10068,7 +10068,7 @@ end)();
     local ownFields=fieldsOf("rows","grow","scale","opacity","textOpacity","iconOpacity","color")
     local settingFields={look=fieldsOf("point","x","y","rows","grow","scale","opacity","textOpacity","iconOpacity","color"),
         display=fieldsOf("title","point","x","y","rows","grow","scale","opacity","textOpacity","iconOpacity","color","locked"),
-        category=fieldsOf("display","muted","maximum"),addon=fieldsOf("category","muted","maximum","detached")}
+        category=fieldsOf("display","muted","maximum"),addon=fieldsOf("category","muted","maximum","detached","locked","point","x","y")}
     -- These follow the addon in every profile. Its own place belongs to one profile.
     local ruleFields=fieldsOf("category","muted","maximum")
     -- Return a copy of the known fields, or nil and the first bad one.
@@ -10402,7 +10402,7 @@ end)();
         local tint=look(place,"color")
         if tint then row.fill:SetColorTexture(tint[1],tint[2],tint[3],1)
         else row.fill:SetColorTexture(skin.tone(row.fill,"surface","toast.panel.fill",0,0,0,1)) end
-        row.fill:SetAlpha(look(place,"opacity") or .85)
+        row.fill:SetAlpha(look(place,"opacity") or 1)
         for i,t in ipairs(row.edges) do
             local width,r,g,b=bars[e.urgency](t)
             t:SetColorTexture(r,g,b,1)
@@ -10834,17 +10834,12 @@ end)();
         local p=bus.root and bus.root.places["own:"..source.id]
         if p then p.spot=nil end
     end
-    -- LTT picks a free place again for the addon's own group.
-    function impl.ResetPosition(source)
-        if not source.live then return nil,"released" end
-        if newerSaved(source) then return nil,newerSaved(source) end
-        if choice(source,"locked")==true then return nil,"locked" end
-        local entry=entryOf(source)
-        if not entry then return nil,"protected" end
-        if secret(entry.own) then return nil,"protected" end
-        if type(entry.own)=="table" then entry.own.point,entry.own.x,entry.own.y=nil,nil,nil end
+    -- The place of the addon's own group. Without one, LTT picks a free place again.
+    function impl.PlaceOwn(source,spot)
+        local own=child(entryOf(source),"own")
+        if not own then return nil,"protected" end
+        own.point,own.x,own.y=spot.point or nil,spot.x or nil,spot.y or nil
         forget(source)
-        share()
         return true
     end
     function impl.SetScope(source,scope)
@@ -11020,6 +11015,19 @@ end)();
         if kind=="addon" then
             local source=bus.sources[id]
             if not source then return nil,"addon" end
+            local placed=values.point~=nil or values.x~=nil or values.y~=nil
+            if placed or values.locked~=nil then
+                -- Test everything first, so a refused change changes nothing.
+                if newerSaved(source) then return nil,newerSaved(source) end
+                local entry=entryOf(source)
+                if not entry or secret(entry.own) then return nil,"protected" end
+                if placed then
+                    if not (values.point==false and values.x==false and values.y==false) and not spotOf(values) then return nil,"point" end
+                    local held=values.locked
+                    if held==nil then held=choice(source,"locked")==true end
+                    if held and choice(source,"locked")==true then return nil,"locked" end
+                end
+            end
             if values.detached~=nil then
                 if newerSaved(source) then return nil,newerSaved(source) end
                 if values.detached and source.temporary then return nil,"temporary" end
@@ -11034,6 +11042,11 @@ end)();
                 local own=child(entryOf(source),"own")
                 if not own then return nil,"protected" end
                 assign(own,style,ownFields)
+            end
+            if values.locked~=nil then entryOf(source).locked=values.locked or nil end
+            if placed then
+                ok,why=impl.PlaceOwn(source,values)
+                if not ok then return nil,why end
             end
             if values.category~=nil or values.muted~=nil or values.maximum~=nil then
                 bus.settings=bus.settings or {}
@@ -11067,7 +11080,7 @@ end)();
         all.color=all.color and clone(all.color)
         local spot=spotOf(all) or home()
         all.point,all.x,all.y=spot.point,spot.x,spot.y
-        all.rows,all.scale,all.opacity=all.rows or 3,all.scale or 1,all.opacity or .85
+        all.rows,all.scale,all.opacity=all.rows or 3,all.scale or 1,all.opacity or 1
         all.textOpacity,all.iconOpacity=all.textOpacity or 1,iconOpacity("shared")
         -- Leave out saved values that a setter would refuse.
         for key,fields in pairs({displays=settingFields.display,categories=settingFields.category}) do
@@ -11088,6 +11101,8 @@ end)();
             for _,field in ipairs(settingFields.addon) do
                 local v=ofAddon(id,field[1])
                 if field[1]=="detached" then v=choice(source,"detached"); if source.temporary then v=nil end end
+                if field[1]=="locked" then v=choice(source,"locked") or nil end
+                if field[1]=="point" or field[1]=="x" or field[1]=="y" then v=at(choice(source,"own"),field[1]) end
                 if v~=nil and field[2](v) then mine[field[1]]=v end
             end
             for _,field in ipairs(ownFields) do
@@ -11151,6 +11166,8 @@ end)();
         local place="shared"
         if source then
             if newerSaved(source) then return nil,newerSaved(source) end
+            if not detached(source) then return nil,"shared" end
+            if choice(source,"locked")==true then return nil,"locked" end
             place="own:"..source.id
         elseif id~=nil then
             if not validText(id) or type(displayOf("display:"..id))~="table" then return nil,"display" end
@@ -11250,6 +11267,15 @@ end)();
         h.changed=function() bus.impl.Redraw() end
         return h
     end
+    function impl.ResetPosition(source)
+        if not source.live then return nil,"released" end
+        return impl.Change(ours(),"addon",source.id,{point=false,x=false,y=false})
+    end
+    function impl.Sample(source,text)
+        if muted(source,source.category or "other") then return nil,"muted" end
+        return impl.Send(source,{type="ltt.sample",key="ltt.sample",title=source.title,detail=text or "This is a sample notice.",
+            image=source.icon,temporary=true})
+    end
     -- The one sample button of an addon. shown() is false while the addon shows its messages in another way.
     local function sampleAction(source,strings,run,shown)
         local tr,id=gallery.reader(strings),source.id
@@ -11259,9 +11285,7 @@ end)();
             if shown and not shown() then return nil end
             return muted(now,now.category or "other") and tr("This addon is muted.") or nil
         end,run=type(run)=="function" and run or function()
-            local now=bus.sources[id]
-            bus.impl.Send(now,{type="ltt.sample",key="ltt.sample",title=now.title,detail=tr("This is a sample notice."),
-                image=now.icon,temporary=true})
+            bus.impl.Sample(bus.sources[id],tr("This is a sample notice."))
         end}
     end
     local function panelItems(sources,embedded,strings,sample)
@@ -11498,6 +11522,20 @@ end)();
         function v.SetCategory(category,fields) return bus.impl.Change(h,"category",category,fields) end
         function v.SetAddon(source,fields) return bus.impl.Change(h,"addon",source,fields) end
         function v.Move(display) return bus.impl.Move(h,display) end
+        -- The own group of one addon, and a sample that shows where its notices go.
+        function v.MoveAddon(source)
+            if secret(source) then return nil,"protected" end
+            local found=source~=nil and bus.sources[source]
+            if not found then return nil,"addon" end
+            return bus.impl.Move(h,nil,found)
+        end
+        function v.SampleAddon(source)
+            if not h.live then return nil,"released" end
+            if secret(source) then return nil,"protected" end
+            local found=source~=nil and bus.sources[source]
+            if not found then return nil,"addon" end
+            return bus.impl.Sample(found)
+        end
         function v.Reset() return bus.impl.Reset(h) end
         function v.OpenSettings() return bus.impl.OpenSettings(h) end
         function v.Release() return bus.impl.ReleaseSettings(h) end

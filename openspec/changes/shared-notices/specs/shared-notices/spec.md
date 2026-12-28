@@ -285,7 +285,7 @@ The player SHALL be able to detach, move via a simple draggable preview, reset a
 
 #### Scenario: Open a settings handle and read current settings
 - **WHEN** a caller calls `lib.NoticeSettings(id, {saved = saved, changed = changed})` and calls `Get()`
-- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `OpenSettings` and `Release`, and `Get()` returns one flat copy with defaults (`TOP`, `0`, `-140`, `3`, `1`, `0.85`), `grow` and `color` only when chosen, `displays`, `categories`, `order`, `sources` (with `readOnly` meaning only `detached` cannot change, and `temporary` set to `true` with `detached = nil` for temporary sources) and `readOnly`
+- **THEN** LTT returns a handle with `Get`, `SetLook`, `SetDisplay`, `SetCategory`, `SetAddon`, `Move`, `Reset`, `OpenSettings` and `Release`, and `Get()` returns one flat copy with defaults (`TOP`, `0`, `-140`, `3`, `1`, `1`), `grow` and `color` only when chosen, `displays`, `categories`, `order`, `sources` (with `readOnly` meaning only `detached` cannot change, and `temporary` set to `true` with `detached = nil` for temporary sources) and `readOnly`
 
 #### Scenario: Omit invalid saved display and category values from Get
 - **WHEN** `saved.notices.shared` contains display or category values that a setter would refuse and a caller calls `Get()`
