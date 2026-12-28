@@ -8,6 +8,7 @@ import acceptance
 
 ADDONS = {"AttuneEndgame", "ClosestVendor", "DontDoThat", "KeepThat", "MissedThat", "SellThat"}
 STANDARD = Path("tests/acceptance/standard")
+PLANTED = "\n".join(path.read_text() for path in sorted((STANDARD / "tests").glob("test_*.lua")))
 KEYS = {"pages", "era", "overview", "sound", "minimap", "topicHelp", "notices", "noticesOnly", "noReport",
         "custom", "enable", "looks", "plain", "command", "commands", "logWindow"}
 # Rules that a sample addon cannot break, because the library itself would have to fail.
@@ -46,7 +47,7 @@ class Acceptance(unittest.TestCase):
                     self.assertIn(where.split(" > ")[0], titles, f"{name} {kind}")
 
     def test_every_rule_has_a_planted_fault(self):
-        found = re.findall(r'^    \{"[^"]+",(.+)\}', (STANDARD / "tests/test_fixture.lua").read_text(), re.M)
+        found = re.findall(r'^    \{"[^"]+",(.+)\}', PLANTED, re.M)
         found = [text.strip()[1:-1].replace('\\"', '"') for text in found]
         missing = []
         for rules in ("Standard.lua", "Commands.lua"):
@@ -59,7 +60,7 @@ class Acceptance(unittest.TestCase):
         self.assertEqual(sorted(set(missing) - UNPLANTED), [])
 
     def test_every_planted_fault_has_a_test(self):
-        listed = re.findall(r'^    \{"([^"]+)",', (STANDARD / "tests/test_fixture.lua").read_text(), re.M)
+        listed = re.findall(r'^    \{"([^"]+)",', PLANTED, re.M)
         self.assertEqual(sorted(listed), acceptance.faults())
         self.assertGreaterEqual(len(listed), 189)
 

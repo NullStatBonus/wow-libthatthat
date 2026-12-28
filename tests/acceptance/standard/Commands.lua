@@ -118,10 +118,6 @@ function ns.commands(ctx,addon,bad)
         local got=run("help "..topic)
         if #got==0 or got[1]:find("^Unknown") then bad(short.." help "..topic,"does not help") end
     end
-    if has.demo then
-        if tostring(run("demo")[1]):find("^Unknown") then bad(short.." demo","is an unknown command") end
-        ctx.advance(20)
-    end
 
     -- Read every setting, then set the first one to the value that it has.
     if has["get <key>"] then
@@ -203,6 +199,9 @@ function ns.commands(ctx,addon,bad)
         window.Close()
         reply("debug off","Debug recording is off.")
     end
+
+    -- Last, because a tour can write in chat for a while.
+    if has.demo and tostring(run("demo")[1]):find("^Unknown") then bad(short.." demo","is an unknown command") end
 
     -- Every question names its action.
     for _,q in ipairs(record.questions) do if mine(q.stack,addon) then

@@ -41,8 +41,9 @@ Show commands in the **CLI** tab in this order:
 
 - `/x settings` opens **Home**. `/x settings <page>` opens the page with that id, such as `home`, `appearance`, `advanced`, or `about`. Older page names keep working.
 - `/x help` prints each row of the **CLI** tab as the command, two spaces, and the text. `/x help <topic>` prints the commands of the topic.
-- `/x get` prints one line `key = value` for each setting. `/x get <key>` prints that line. `/x set <key> <value>` changes the setting and prints the same line. A value that does not fit gets one line that starts with `Wrong value.` and names the values that fit.
+- `/x get` prints one line `key = value` for each setting. `/x get <key>` prints that line. `/x set <key> <value>` changes the setting and prints the same line. When the addon shares its notice look with other addons, `/x set` of a notice setting prints a second line: `All compatible addons use this value for their notices.` `/x get` prints one line. A value that does not fit gets one line that starts with `Wrong value.` and names the values that fit.
 - `/x status` says what the addon does now, in a few lines.
+- A known command without its value prints the help of its topic or how to use it.
 
 ## Replies
 

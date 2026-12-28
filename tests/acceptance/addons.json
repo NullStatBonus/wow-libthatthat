@@ -35,7 +35,31 @@
         {"title": "About", "tabs": ["About", "CLI"]}
       ],
       "sound": true,
-      "topicHelp": true
+      "topicHelp": true,
+      "commands": [
+        "/cvn",
+        "/cvn find <item>",
+        "/cvn hud <lock/unlock>",
+        "/cvn settings <page>",
+        "/cvn status",
+        "/cvn get <key>",
+        "/cvn set <key> <value>",
+        "/cvn demo",
+        "/cvn preview <name>",
+        "/cvn debug <on/off>",
+        "/cvn log",
+        "/cvn log clear",
+        "/cvn testsettings <on/off>",
+        "/cvn help",
+        "/cvn help appearance",
+        "/cvn help hud",
+        "/cvn help bags",
+        "/cvn help ammo",
+        "/cvn help reagents",
+        "/cvn help supplies",
+        "/cvn help navigation",
+        "/cvn help diagnostics"
+      ]
     }
   },
   "DontDoThat": {
@@ -88,6 +112,25 @@
         "Appearance > Tooltip and tint": "colors of marks, not a window"
       },
       "topicHelp": true,
+      "commands": [
+        "/kt",
+        "/kt find <name>",
+        "/kt settings <page>",
+        "/kt status",
+        "/kt get <key>",
+        "/kt set <key> <value>",
+        "/kt demo",
+        "/kt preview <name>",
+        "/kt debug <on/off>",
+        "/kt log",
+        "/kt log clear",
+        "/kt testsettings <on/off>",
+        "/kt help",
+        "/kt help appearance",
+        "/kt help domain",
+        "/kt help diagnostics",
+        "/kt help stock"
+      ],
       "era": {
         "pages": [
           {"title": "Home"},
