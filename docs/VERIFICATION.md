@@ -12,7 +12,7 @@ Building an addon? Start with the [TrailKit walkthrough](../skills/ltt-addon-qui
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
 | `make pair` | Offline upgrade-pair and planted-bug checks on both clients, plus `build/LTTPair.zip` and `build/ltt-pair.ct` for live runs |
-| `make acceptance PROJECTS=/path/to/projects CT=/path/to/ct` | Required pre-release check at CheckThat level 11 (after 1.8.1, with Blizzard UI code) across the owner's six addons on both clients, alone and together with `!LTTLatest`. Results go to `build/acceptance`. |
+| `make acceptance PROJECTS=/path/to/projects CT=/path/to/ct` | Required pre-release check at CheckThat level 11 (with Blizzard UI code). It runs across the owner's seven addons, CheckThat included, on both clients, alone and together with `!LTTLatest`. Use CheckThat `main` at `4ccb501d` or newer (after 1.8.1). The check needs this version because it loads the real CheckThat addon beside the others. Results go to `build/acceptance`. |
 
 [CheckThat cases](../tests/ct/test_embeds.lua) cover missing runtime CheckThat, reload, hidden surfaces, late text, stale clicks, combat, text edits and release. The copy test uses a small widget adapter over a fake-client EditBox. CheckThat dispatches key-down and key-up only, so the test invokes the installed Escape script directly. The optional real AceGUI check exercises widget pooling separately. No in-game plan, player logs or CheckThat addon install are needed.
 

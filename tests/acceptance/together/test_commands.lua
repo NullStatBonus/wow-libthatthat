@@ -17,7 +17,7 @@ local function calm(ctx)
         ctx.advance(.5)
     end
 end
-for _,name in ipairs({"AttuneEndgame","ClosestVendor","DontDoThat","KeepThat","MissedThat","SellThat"}) do ct.test(name.." follows the commands standard",function(ctx)
+for _,name in ipairs({"AttuneEndgame","CheckThat","ClosestVendor","DontDoThat","KeepThat","MissedThat","SellThat"}) do ct.test(name.." follows the commands standard",function(ctx)
     local ns=ctx.ns
     local addon
     for _,a in ipairs(ns.addons) do if a.name==name then addon=a end end

@@ -6,7 +6,7 @@ import unittest
 
 import acceptance
 
-ADDONS = {"AttuneEndgame", "ClosestVendor", "DontDoThat", "KeepThat", "MissedThat", "SellThat"}
+ADDONS = {"AttuneEndgame", "CheckThat", "ClosestVendor", "DontDoThat", "KeepThat", "MissedThat", "SellThat"}
 STANDARD = Path("tests/acceptance/standard")
 PLANTED = "\n".join(path.read_text() for path in sorted((STANDARD / "tests").glob("test_*.lua")))
 KEYS = {"pages", "era", "overview", "sound", "minimap", "topicHelp", "notices", "noticesOnly", "noReport",

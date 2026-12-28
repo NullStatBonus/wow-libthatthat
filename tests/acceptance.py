@@ -189,6 +189,9 @@ def together(addons, sources, latest, stage, out):
     tests.mkdir()
     for path in Path("tests/acceptance/together").glob("*.lua"):
         text = path.read_text()
+        if "CheckThat" in addons:  # without this option the tests get a stand-in and not the real addon
+            text, count = re.subn(r'^(.*\bct\.test\(.*),function\(ctx\)', r'\1,{checkThat="installed"},function(ctx)', text, flags=re.M)
+            assert count == text.count("ct.test("), f"{path.name}: a test does not load the real CheckThat"
         names = re.search(r'ipairs\(\{("[^}]*)\}\)', text)
         for name in addons if names else [None]:
             (tests / (f"{path.stem}_{name}.lua" if name else path.name)).write_text(

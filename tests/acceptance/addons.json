@@ -37,6 +37,44 @@
       ]
     }
   },
+  "CheckThat": {
+    "repo": "wow-checkthat",
+    "open": "/ct",
+    "settings": "/ct settings appearance",
+    "title": "CheckThat",
+    "standard": {
+      "pages": [
+        {"title": "Home"},
+        {"title": "Plans"},
+        {"title": "Appearance", "tabs": ["Theme", "Card", "Sound"]},
+        {"title": "Advanced", "tabs": ["Runs & macro", "Self-check", "Debug"]},
+        {"title": "Profiles"},
+        {"title": "About", "tabs": ["About", "CLI"]}
+      ],
+      "notices": false,
+      "sound": true,
+      "topicHelp": true,
+      "commands": [
+        "/ct",
+        "/ct import",
+        "/ct start <addon>",
+        "/ct tracker",
+        "/ct export",
+        "/ct end",
+        "/ct settings <page>",
+        "/ct status",
+        "/ct get <key>",
+        "/ct set <key> <value>",
+        "/ct debug <on/off>",
+        "/ct log",
+        "/ct log clear",
+        "/ct help",
+        "/ct help appearance",
+        "/ct help runs",
+        "/ct help diagnostics"
+      ]
+    }
+  },
   "ClosestVendor": {
     "repo": "wow-closest-vendor",
     "open": "/cvn settings",
