@@ -1,7 +1,12 @@
 -- Every addon works in a dungeon, where the game hides who a creature is.
 local ct=...
 local PLATES={{name="Trogg",guid="Creature-0-4372-0-55-1234-0000A1B2C3"},{name="Shaman",guid="Creature-0-4372-0-55-1235-0000A1B2C4"}}
+-- Only Blizzard's own code asks for these two. Nobody has read them in the game, so this is an assumption.
+local function assume(ctx)
+    if select(4,GetBuildInfo())>=16000 then ctx.state({adventureJournal={canBeShown=false},petJournal={}}) end
+end
 ct.test("no addon fails near creatures in a dungeon",function(ctx)
+    assume(ctx)
     ctx.character({instance={name="Cave",type="party"},nameplates=PLATES})
     ctx.advance(6)
     local list={}
@@ -22,6 +27,7 @@ ct.test("no addon fails near creatures in a dungeon",function(ctx)
 end)
 ct.test("the simulator hides who a creature is in a dungeon",function(ctx)
     if select(4,GetBuildInfo())<16000 then return end
+    assume(ctx)
     ctx.character({instance={name="Cave",type="party"},nameplates=PLATES})
     assert(issecretvalue(UnitGUID("nameplate1")),"UnitGUID is readable, so the test above proves nothing")
 end)
