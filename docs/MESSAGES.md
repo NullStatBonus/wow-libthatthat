@@ -135,7 +135,7 @@ A shared topic has one meaning in every addon, so one `AskAll` reaches all of th
 - **Do not rely on listener order.**
 - **Keep callbacks quick.** Messages run in the same frame.
 - **Check combat before touching protected frames.** Messages run in combat too.
-- **Choose a safe default when nobody answers.** For example, a selling addon does not sell.
+- **Choose a safe default when an addon you need does not answer.** A failed answer never means no.
 - **Send no player data that the player did not agree to share.**
 - **Treat addon ids as names, not proof of who sends.**
 
