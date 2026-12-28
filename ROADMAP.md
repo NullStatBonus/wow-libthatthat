@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current runtime** [1.0.21](CHANGELOG.md#1021-minor-21) (minor 21) · **Last tag** [v1.0.20](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.20) · [Master roadmap #119](https://github.com/NullStatBonus/wow-libthatthat/issues/119) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+**Current runtime** [1.0.21](CHANGELOG.md#1021-minor-21) (minor 21) · **Last tag** [v1.0.21](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.21) · [Master roadmap #119](https://github.com/NullStatBonus/wow-libthatthat/issues/119) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -48,6 +48,7 @@ Each milestone and release needs a comprehensive interactive mockup and approval
 | [1.0.15](#1015-reusable-interactions) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.15) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 278,050 | 360 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 | [1.0.16](#1016-shared-profiles) | [Commit](https://github.com/NullStatBonus/wow-libthatthat/commit/v1.0.16) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/workflows/verify.yml) | 296,261 | Manual matrix of 440 standalone and mixed cases, 4 simultaneous notice and 2 normal dependency cases per pair. |
 | [1.0.17](#1017-ux-foundation) | [#92](https://github.com/NullStatBonus/wow-libthatthat/pull/92) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/pull/92/checks) | 374,810 | Both simulations passed the 40 mapped flows. Five-host rehearsal and limits. Use the merge commit without a tag. |
+| [1.0.21](CHANGELOG.md#1021-minor-21) | [#136](https://github.com/NullStatBonus/wow-libthatthat/pull/136) · [#138](https://github.com/NullStatBonus/wow-libthatthat/pull/138) · [Checks](https://github.com/NullStatBonus/wow-libthatthat/actions/runs/52389886988) | 609,068 | Tag v1.0.21. The full check passed on Era and Forever. The live run of an old and a new copy is still open. |
 
 [1.0.8 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.8/SHA256SUMS) · [1.0.9 hashes](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.9/SHA256SUMS)
 
@@ -115,7 +116,18 @@ The expanded offline matrix covers 80 standalone and mixed cases, four notificat
 
 ## Current work
 
-Track planned library work in the [master roadmap (#119)](https://github.com/NullStatBonus/wow-libthatthat/issues/119). Track addon migrations and pins in [adoption issue #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1).
+The [master roadmap (#119)](https://github.com/NullStatBonus/wow-libthatthat/issues/119) holds the full list and its state. Track addon migrations and pins in [adoption issue #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1).
+
+| Release | Value | For |
+| --- | --- | --- |
+| 1.0.22 | My settings, item marks and warnings are right | Players |
+| 1.0.23 | I can try LTT on my addon without rewriting it | Addon authors |
+| 1.0.24 | Every window remembers its place and closes the way I expect | Players |
+| 1.0.25 | My whole addon follows my look, and its settings pages fit | Players and authors |
+| 1.0.26 | The addon shows me what to do next, and why | Players |
+| 1.0.27 | I can make it look like mine and still read it | Players and theme makers |
+
+New looks are always opt-in. New widgets wait for the trial with one outside author ([#117](https://github.com/NullStatBonus/wow-libthatthat/issues/117)).
 
 ## 1.0.8 consolidation
 
