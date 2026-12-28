@@ -62,7 +62,7 @@ class Acceptance(unittest.TestCase):
     def test_every_planted_fault_has_a_test(self):
         listed = re.findall(r'^    \{"([^"]+)",', PLANTED, re.M)
         self.assertEqual(sorted(listed), acceptance.faults())
-        self.assertGreaterEqual(len(listed), 189)
+        self.assertGreaterEqual(len(listed), 190)
 
 
 if __name__ == "__main__":

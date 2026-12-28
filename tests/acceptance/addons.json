@@ -16,7 +16,8 @@
         {"title": "Profiles"},
         {"title": "About", "tabs": ["About", "CLI"]}
       ],
-      "minimap": true
+      "minimap": true,
+      "topicHelp": true
     }
   },
   "ClosestVendor": {
@@ -168,7 +169,12 @@
         "On screen": "a look for each category"
       },
       "minimap": true,
-      "command": "/mst"
+      "command": "/mst",
+      "commands": [
+        "/mst",
+        "/mst settings <page>",
+        "/mst help"
+      ]
     }
   },
   "SellThat": {

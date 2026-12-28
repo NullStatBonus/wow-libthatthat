@@ -41,6 +41,8 @@ function ns.commands(ctx,addon,bad)
     local function reply(command,want,open)
         local got=run(command)
         want=say(want)
+        -- A shared notice look changes the notices of other addons too.
+        if command:find("^set ") and got[2]=="All compatible addons use this value for their notices." then table.remove(got,2) end
         if #got~=1 or (open and got[1]:sub(1,#want) or got[1])~=want then
             bad(short.." "..command,"says \""..tostring(got[1]):sub(1,90).."\""..(#got>1 and " and "..(#got-1).." more lines" or "").." and not \""..want.."\"")
         end

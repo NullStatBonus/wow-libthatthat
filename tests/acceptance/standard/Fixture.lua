@@ -329,7 +329,7 @@ function ns.commandFixture(ctx,fault)
         elseif verb=="get" or verb=="set" then
             local key,value=rest:match("^(%S+)%s*(.-)$")
             if not values[key] then return out(is("setting reply") and "What?" or "Unknown setting. Type /fixture get.") end
-            if verb=="set" and not is("set does nothing") then values[key]=value;out(key.." = "..value)
+            if verb=="set" and not is("set does nothing") then values[key]=value;out(key.." = "..value) if is("set says more") then out("Done.") end
             elseif verb=="get" then out(is("get reply") and tostring(values[key]) or key.." = "..values[key]) end
         elseif text=="debug on" then out(is("debug reply") and "Recording." or "Debug recording is on. Type /fixture log to see the report.")
         elseif text=="debug off" then out(is("debug off reply") and "Off." or "Debug recording is off.")

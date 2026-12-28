@@ -27,7 +27,8 @@ local COMMANDS={
     {"own color","CopyWindow has a color of its own"},
     {"unthemed question","Confirmation does not follow the theme"},
     {"no theme","SettingsWindow Fixture does not follow the theme"},
-    {"other cancel","has \"Back\" and not Cancel"}
+    {"other cancel","has \"Back\" and not Cancel"},
+    {"set says more","/fixture set size 100 says \"size = 100\" and 1 more lines"}
 }
 local function commands(ctx,fault)
     ctx.advance(1)
