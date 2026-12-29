@@ -2,10 +2,11 @@
 
 Use the [layout guide](docs/LAYOUT.md#choose-focused-checks) for changes to player-facing behavior.
 
-- Test the affected flows on simulated Classic Era and WoW Forever. Record results and confidence separately. Skip browser verification for a flow that passes with HIGH confidence on both clients. For lower confidence, investigate the gap and use the browser only where it adds evidence. Keep interactive design approval for new visual decisions.
-- Once focused offline tests pass, prepare the exact candidate for in-game review immediately. For an authorized install, back up the affected addon folders, preserve saved variables, install on both clients and verify the files against the candidate. Do not wait for CI to finish or a PR to merge. Start CI in parallel.
-- Tell the owner which versions to test, the short in-game checks and where the backups are. Distinguish installed builds from live results. Report any CI failure affecting the candidate.
-- Keep player-facing PRs open until the owner approves the tested build and CI is green. Recheck changes that affect playtesting before asking for approval again. Do not tag or release without authorization.
+- Test affected flows on simulated Era and Forever. Report results and confidence per client. Keep interactive owner approval for new designs.
+- Use a toolkit that supports CT Visual for the browser check. Keep frozen compatibility pins unchanged.
+- For authorized installs, preserve local edits and saved variables. Verify `!LTTLatest` on both clients.
+- Give the owner the tested versions, install status per client and one live check. Report any later failure on that build.
+- Require separate authorization for tagging and publication.
 - Before each release, run `make pair` and install both addons from `build/LTTPair.zip` on both clients. Import `build/ltt-pair.ct` in CheckThat and run the plan. An offline pass does not replace this live run. Remove only `LTTPrior` after the run. `!LTTLatest` can stay to test other addons.
 - Before each release, run `make acceptance PROJECTS=/path/to/projects CT=/path/to/ct` on the Linux machine over ssh. It tests the owner's addons with `!LTTLatest` at CheckThat level 11 on both clients, alone and together. Require no new failures, no missing tests, and all combined checks to pass. Report solo failures to the addon and simulator faults to CheckThat. Never skip a test or edit `tests/acceptance/addons.json` to pass. Add each new owner addon that uses LTT to `addons.json`. It does not replace the live `make pair` run.
 
@@ -45,11 +46,19 @@ The gates cannot see everything. They do not cover every default look or option 
 ## Testing by development stage
 
 - **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
-- `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
-- **Run the full suite once per piece of work.** Run `make test-full` when the code is complete and name the commit in the PR. The maintainer runs it on the `wsl` machine over ssh, not on the main computer. Fix a failure and rerun only the tests that failed.
-- **Do not repeat the full suite** after a merge from the base branch, a conflict fix, a review fix or a docs edit. Run focused tests for the files that changed. Repeat it only when the owner asks.
-- Before merge, require the green required GitHub checks, the owner's approval and any required owner playtest. Do not run `make verify-release` for a merge.
-- Run `make verify-release` only before a release tag. A failure blocks the tag.
+- When the code is complete, use CT Visual in a browser to test the changed control in a test host on Era and Forever.
+  Verify the changed state, clipping, overlap and expected interaction. HIGH confidence never waives this.
+  Fix defects and recheck affected cases. Missing, failed or incomplete browser checks block playtesting.
+- After direct and visual checks pass, prepare the final build for an authorized install on both clients.
+- `make ci` covers routine and compatibility checks. Keep browser and integration coverage in the full suite.
+- After owner playtest approval, open the PR and run the full suite once per piece of work alongside CI.
+  Use `make test-full` on the test host over SSH. Record the tested commit in the PR. Count equivalent required checks where permitted.
+  Do not repeat the full suite for pushes, merges or fixes. Rerun failed and affected cases. Get fresh playtest approval for player-facing fixes.
+  When the full result and required CI are green, ask for separate merge approval.
+- For work with no playable changes, keep the applicable checks and approvals. Skip the game install and playtest.
+- Before a release tag, require a passing `make verify-release` record for the exact clean commit.
+  Reuse a valid record. Join an active run. Otherwise run it once. A missing or failed result blocks the tag.
+  A playtest, PR or merge alone never requires release verification.
 - Run `make acceptance` once on the release candidate commit on the Linux machine over ssh. Rerun it only if the library changes.
 
 ## Changelog
