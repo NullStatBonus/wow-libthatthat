@@ -7,8 +7,8 @@ Small fixes and documentation PRs do **not** require sibling addon checkouts, pr
 1. Fork and clone the repository.
 2. Install prerequisites: **LuaJIT** (Lua 5.1), **Python 3.9+**, **Git**, and **make**.
 3. Run `make setup` to download the checksum-pinned Ace3 and Foundry archives into `build/starter-cache` (used offline by starter and CI checks).
-4. Run `make test-standard` for a quick check that needs no extra tools.
-5. Run `make ci` for the full PR gate (also needs **Conftest 0.71.1** on `PATH` and the **CheckThat CLI 1.9.0**; run `ct setup --ui-source` once first; pass `CT=/path/to/ct` if `ct` is not on `PATH`).
+4. Choose a focused check for the change. For standalone unit and package checks use `make test-standard`.
+5. PR CI runs `make ci`, including `make test-standard`. Reproduce that gate locally only when needed (also needs **Conftest 0.71.1** on `PATH` and the **CheckThat CLI 1.9.0**; run `ct setup --ui-source` once first; pass `CT=/path/to/ct` if `ct` is not on `PATH`).
 6. Open a pull request describing what changed, which checks ran, which clients were simulated, and any remaining native gaps.
 
 Never report a skipped gate as passing. No game account, player data, or network access is required by the test suites after `make setup`.
@@ -43,9 +43,7 @@ The workflows below apply to maintainer releases, addon integrations, and coordi
 
 For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) the first task in the host issue. Link the findings from the [adoption tracker](https://github.com/NullStatBonus/wow-libthatthat/issues/1) and follow the [integration contract](docs/INTEGRATION.md). Open an OpenSpec change for a behavior or API change. Include a failing consumer scenario before modifying the runtime.
 
-Run [focused checks](docs/LAYOUT.md) locally and leave full suites to CI. Skip browser testing for flows that pass offline with HIGH confidence on both clients.
-
-For player-facing changes, prepare the playtest as soon as focused offline checks pass. CI runs in parallel. An authorized install can use an unmerged candidate. Check the installed files, report the version and wait for explicit owner playtest approval and green CI before merging.
+Start with [focused checks](docs/LAYOUT.md). For player-facing changes, verify the affected flow in CT Visual on both clients even at HIGH confidence. After the direct and browser checks pass, prepare the candidate for an authorized playtest. Verify the installed files and report the version. Open the PR after owner playtest approval. Keep merge approval separate.
 
 Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.9.0 installed.
 
@@ -112,9 +110,11 @@ This is a heavy run. Run it on the Linux machine over ssh, not on the main compu
 
 During development select one behavior, for example `make test-fast FOCUS="visible row updates"`. Use the smallest relevant command for non-simulator work. `make ci` checks standard units, pins, policies, package integrity and a two-client startup scenario from the extracted review ZIP.
 
-Run `make test-full` once per piece of work and name the commit in the PR. Run `make verify-release` only before a release tag, from the committed checkout. This runs the CI checks, browser cases and full integration tests, including starter builds, input, real Ace3 and rollback. For local dependencies follow the pinned versions and checksums in [verify.yml](.github/workflows/verify.yml). Set `CT` to the CheckThat executable, `LTT_CACHE` to the starter archive directory, `ACE_LIBS` to the staged Ace3 checkout and both UI source variables as described above. Set `NODE_PATH` to the directory containing playwright-core and install its Chromium browser. Use `make verify-status` before the tag. Local pass records live under `git rev-parse --git-path verified-release` and apply only to that clean commit. A manual workflow run cannot supply this local record.
+Record the commit and results in the PR. PR CI covers `make ci`. A manual verification run also covers `make test-full`. Rejoin pending jobs. When both browser and integration checks are missing, use `make test-full` once. Otherwise run only the missing `make test-browser` or `make integration` target. Integration covers starter builds, input, real Ace3 and rollback.
 
-For a coordinated release run `python3 tools/verify-family.py /path/to/projects` from this checkout after all six candidates are complete. The parent directory should contain the five addon checkouts named wow-checkthat, wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat. Use each project's documented dependencies and set `GATE_BASE` to CheckThat's PR base when needed. Check the six records with `--status`. Rerun `make verify-release` in any changed repository. The separate pinned consumer matrix tests historic versions and remains manual.
+Before a release tag, check `make verify-status`. If the exact clean commit has no valid record or active run, run `make verify-release` once. It includes CI, browser and integration checks. For local dependencies follow the pinned versions and checksums in [verify.yml](.github/workflows/verify.yml). Set `CT` to the CheckThat executable, `LTT_CACHE` to the starter archive directory, `ACE_LIBS` to the staged Ace3 checkout and both UI source variables as described above. Set `NODE_PATH` to the directory containing playwright-core and install its Chromium browser. Local pass records live under `git rev-parse --git-path verified-release` and apply only to that clean commit. A manual workflow run cannot supply this local record.
+
+For a coordinated release run `python3 tools/verify-family.py /path/to/projects` from this checkout after all six candidates are complete. The parent directory should contain the five addon checkouts named wow-checkthat, wow-keepthat, wow-sellthat, wow-closest-vendor and wow-dontdothat. Use each project's documented dependencies and set `GATE_BASE` to CheckThat's PR base when needed. Check the six records with `--status`. Run `make verify-release` only for changed candidates that still need a record. Rejoin an active run. The separate pinned consumer matrix tests historic versions and remains manual.
 
 ### CI workflows and roadmap
 

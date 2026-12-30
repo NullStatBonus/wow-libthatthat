@@ -50,10 +50,19 @@ The gates cannot see everything. They do not cover every default look or option 
   Verify the changed state, clipping, overlap and expected interaction. HIGH confidence never waives this.
   Fix defects and recheck affected cases. Missing, failed or incomplete browser checks block playtesting.
 - After direct and visual checks pass, prepare the final build for an authorized install on both clients.
-- `make ci` covers routine and compatibility checks. Keep browser and integration coverage in the full suite.
-- After owner playtest approval, open the PR and run the full suite once per piece of work alongside CI.
-  Use `make test-full` on the test host over SSH. Record the tested commit in the PR. Count equivalent required checks where permitted.
-  Do not repeat the full suite for pushes, merges or fixes. Rerun failed and affected cases. Get fresh playtest approval for player-facing fixes.
+- After owner playtest approval, open the PR. Account for the full suite once per piece of work.
+  PR CI runs `make ci` including `make test-standard`, compatibility, policy and startup.
+  Keep required local checks. PR CI leaves browser and integration coverage pending.
+  Check manual CI for a matching `make test-full` result. On the test host over SSH,
+  run `make test-full` if both parts are missing, or only the missing `make test-browser`
+  or `make integration` target. Keep release acceptance and live pair testing separate.
+- Record the commit, results and any skips in the PR. Before a broad run, name the missing
+  gate or explicit request. Rejoin pending jobs. Reuse passing results only for matching
+  inputs and pins where allowed. Keep independent local requirements and push safeguards.
+- Do not repeat the full suite for pushes, merges or fixes. Confirm the selected cases ran,
+  preserve the exit status and recheck only failed or affected cases before returning to CI.
+  Profile a timeout at the original limit. Preserve assertions, coverage and timeouts unless approved.
+  Get fresh playtest approval for player-facing fixes.
   When the full result and required CI are green, ask for separate merge approval.
 - For work with no playable changes, keep the applicable checks and approvals. Skip the game install and playtest.
 - Before a release tag, require a passing `make verify-release` record for the exact clean commit.

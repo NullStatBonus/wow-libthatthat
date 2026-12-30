@@ -35,7 +35,7 @@ Read `LibThatThat-1.0.lua` only when these pages have no answer, and tell the us
 
 ## Verification and playtests
 
-- Run focused CheckThat offline checks for the affected flows on both simulated clients with `--confidence`; leave full suites to CI.
-- Skip browser verification for any flow that passes with HIGH confidence on both clients; for lower or unknown confidence, investigate the gap and use a focused browser check only where it adds evidence. Report native in-game checks separately.
-- Once focused offline checks pass, prepare the exact candidate for playtesting immediately and start CI in parallel. With authorization, back up affected addon folders, preserve SavedVariables, install on both clients, verify installed files against the candidate, and give the owner the version, backup locations, and focused test steps.
-- Keep player-facing PRs open until the owner approves the tested build in game and CI is green.
+- Run focused CheckThat offline checks on both simulated clients with `--confidence`. Confirm the intended cases ran.
+- After direct checks pass, use CT Visual in a browser on Era and Forever even at HIGH confidence. Verify the affected interaction and layout. Report native checks separately.
+- Once direct and browser checks pass, prepare the exact candidate for playtesting. With authorization, back up affected addon folders, preserve SavedVariables, install on both clients, verify installed files against the candidate, and give the owner the version, backup locations, and focused test steps.
+- Open player-facing PRs after owner playtest approval. Count the host project's CI checks once. Rejoin active jobs and run only missing or independently required checks. Record results and get separate merge approval.
