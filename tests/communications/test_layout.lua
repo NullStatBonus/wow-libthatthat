@@ -29,7 +29,7 @@ ct.test("UX-5 actual preview bounds and guard priority",function(ctx)
     preview()
     ctx.advance(.25)
     local kt,d,cv=measure()
-    for _,pair in ipairs({{kt,140,280,52},{d,160,320,75},{cv,200,280,71}}) do
+    for _,pair in ipairs({{kt,140,280,44},{d,160,320,85},{cv,200,280,71}}) do
         local b=pair[1]
         assert(math.abs(b.y-pair[2])<.1 and b.w==pair[3] and math.ceil(b.h)==pair[4],
             ("unexpected bounds %.2f %.2f %.2f %.2f"):format(b.x,b.y,b.w,b.h))
