@@ -113,7 +113,9 @@ end
 local function clear(a,b)
     return a.right<=b.left or b.right<=a.left or a.top<=b.bottom or b.top<=a.bottom
 end
-ct.test("two and three rendered queues during entry, translation, burst and release",function(ctx)
+-- Level 9: 72 layouts of about 8 seconds each pass the 300 second limit of a file at level 11.
+-- The test measures LTT's own frames and uses none of Blizzard's code. The other tests here stay at level 11.
+ct.test("two and three rendered queues during entry, translation, burst and release",{level=9},function(ctx)
     local ux=open(ctx,"Corners")
     local screenFrame=CreateFrame("Frame",nil,UIParent)
     screenFrame:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",0,0)
