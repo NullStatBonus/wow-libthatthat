@@ -27,17 +27,18 @@ jobs:
       - name: Prepare pinned test dependencies
         run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 https://github.com/NullStatBonus/wow-checkthat/releases/download/v1.5.0/CheckThat-toolkit-1.5.0.zip -o toolkit.zip
-          echo '953a8581f3def0ffb407f3357ffd5c9ca5b2a9648b46a2bc53f170298bdb0e35  toolkit.zip' | sha256sum -c -
+          # CheckThat v1.9.0, commit 0463d7ce929e0216084e0ee798d174b4da5d78a6
+          curl -fsSL --retry 3 https://github.com/NullStatBonus/wow-checkthat/releases/download/v1.9.0/CheckThat-toolkit-1.9.0.zip -o toolkit.zip
+          echo '9da117ebc8b8f17163477e721c214b10de12fdb2d00230e6368669476135c1f7  toolkit.zip' | sha256sum -c -
           unzip -q toolkit.zip 'ct-test-plan/ct/*'
           runner="$RUNNER_TEMP/ct-test-plan/ct"
           chmod +x "$runner/tools/ct"
           python3 -m venv "$runner/.venv"
           "$runner/.venv/bin/pip" install -r "$runner/requirements.txt"
           echo "CT=$runner/tools/ct" >> "$GITHUB_ENV"
-          # The upgrade pair shows a real item tooltip on Era.
-          "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare era --helper GameTooltipMixin.OnLoadGameTooltip
-          echo "CT_UI_SOURCE_ERA=$runner/build/wus-classic_era" >> "$GITHUB_ENV"
+          # Tests run at level 11, which needs Blizzard's own UI code. Never upload or cache that code.
+          "$runner/tools/ct" setup --ui-source > ui-source.txt
+          grep '^CT_UI_SOURCE_' ui-source.txt >> "$GITHUB_ENV"
           ace=ac3d1225037e0dc74e025a72342c0f7824aae147
           curl -fsSL --retry 3 "https://codeload.github.com/WoWUIDev/Ace3/tar.gz/$ace" -o ace3.tar.gz
           echo 'b7e14bfe7c73c6b3f38af285d7916905c8298f3779012c8430180e770c2968d1  ace3.tar.gz' | sha256sum -c -
@@ -64,9 +65,6 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/ux" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           echo "NODE_PATH=$RUNNER_TEMP/ux/node_modules" >> "$GITHUB_ENV"
-          runner="$RUNNER_TEMP/ct-test-plan/ct"
-          "$runner/.venv/bin/python" "$runner/tools/ui_source.py" --prepare forever
-          echo "CT_UI_SOURCE_FOREVER=$runner/build/wus-forever" >> "$GITHUB_ENV"
       - name: Browser, full simulation, startup and rollback
         if: github.event_name == 'workflow_dispatch'
         run: make test-full

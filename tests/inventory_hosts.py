@@ -10,7 +10,7 @@ from consumers import pins
 from tools.inventory import CLIENTS, inventory, package, paths, libraries
 
 projects = Path(sys.argv[1] if len(sys.argv) > 1 else "..")
-hosts = {**pins, "CheckThat": ("checkthat", "806f51ec482719320e281de100aca0445d0fbcfd")}
+hosts = {**pins, "CheckThat": ("checkthat", "0463d7ce929e0216084e0ee798d174b4da5d78a6")}  # v1.9.0
 with TemporaryDirectory(dir=".") as temp:
     base = Path(temp)
     tests = base / "tests"

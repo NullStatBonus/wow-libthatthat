@@ -11,7 +11,7 @@ from packages import clients
 
 FIXTURES = Path("tests/communications")
 KT, ST, CV, DDT, CT = "KeepThat", "SellThat", "ClosestVendor", "DontDoThat", "CheckThat"
-CHECKTHAT = ("checkthat", "806f51ec482719320e281de100aca0445d0fbcfd")
+CHECKTHAT = ("checkthat", "0463d7ce929e0216084e0ee798d174b4da5d78a6")  # v1.9.0
 KEEPTHAT = ("keepthat", "cbccea520e08671c89cc196c48b814da63c1770e")
 
 
