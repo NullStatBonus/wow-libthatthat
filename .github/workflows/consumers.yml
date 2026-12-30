@@ -72,6 +72,8 @@ jobs:
         run: |
           python3 -m venv .consumers/wow-checkthat/.venv
           .consumers/wow-checkthat/.venv/bin/pip install -r .consumers/wow-checkthat/requirements.txt
+          # Tests run at level 11, which needs Blizzard's own UI code. Never upload or cache that code.
+          .consumers/wow-checkthat/tools/ct setup --ui-source
           CT=.consumers/wow-checkthat/tools/ct python3 tests/checklist.py .consumers/wow-checkthat
       - name: UX-10 · Unchanged integrations and prior saved runs
         run: python3 tests/ux/replay.py .consumers/checkthat-1.4 .consumers/wow-checkthat .consumers/wow-dontdothat
