@@ -24,14 +24,14 @@ Run `/lttux` → **Alerts**. Low ammo starts as recap only. Repeat it, resolve i
 
 [Owner fixture](../tests/communications/test_layout.lua) · [Public fixture](../tests/release/test_notices.lua) · [Older reproduction](../tests/consumers/test_hosts.lua)
 
-CheckThat Era and Forever, both load orders, at 0.25 s after issuing all three preview commands. UIParent units from the top, heights rounded up. X is relative to center. The original KT pin 08dec92 gave 140–187.
+CheckThat 1.9.0 Era and Forever, both load orders, at 0.25 s after issuing all three preview commands. It measures text with real font sizes. UIParent units from the top, heights rounded up. X is relative to center. The original KT pin 08dec92 gave 140–187 in CheckThat 1.5.0.
 
 | Command and pin | Horizontal span | Vertical span | Collision |
 | --- | --- | --- | --- |
-| `/kt preview toast` cbccea5 | −140 to +140 | 140–192 | DDT |
-| `/ddt preview toast` a14f445 | −160 to +160 | 160–235 | KT, CV |
+| `/kt preview toast` cbccea5 | −140 to +140 | 140–184 | DDT |
+| `/ddt preview toast` a14f445 | −160 to +160 | 160–245 | KT, CV |
 | `/cvn preview notice` 64f26c6 | −140 to +140 | 200–271 | DDT |
-| DDT candidate Y −288 | −160 to +160 | 288–363 | Neither at this size |
+| DDT candidate Y −288 | −160 to +160 | 288–373 | Neither at this size |
 
 Repeating the previews at the candidate offset stays clear at 0.10 and 0.25 s. The test reloads a deliberate Y −140 overlap and resets DDT alone. A real DDT warning survives sample cancellation. [DDT #122](https://github.com/NullStatBonus/wow-dontdothat/issues/122) owns the production change. No existing position is migrated by LTT.
 
