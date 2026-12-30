@@ -7,7 +7,7 @@ local hosts = {
     DontDoThat = {"ddt", "dontdothat", 5, 4, 2, 1, "warns before", "Nudge:", "/ddt", "debug "},
     KeepThat = {"kt", nil, 1, 14, 1, 1, "/kt help", "Shared settings", "/kt help", "Debug recording is "},
     SellThat = {"st", "sellthat", 3, 3, 3, 3, "/st opens", "/st opens", "/st opens"},
-    CheckThat = {"ct", "checkthat", 1, 7, 1, 1, "/ct help", "No run", "/ct help", "Debug recording is "},
+    CheckThat = {"ct", "checkthat", 17, 7, 1, 1, "/ct help", "No run", "/ct help", "Debug recording is "},
 }
 
 local function reply(ctx, alias, command)
