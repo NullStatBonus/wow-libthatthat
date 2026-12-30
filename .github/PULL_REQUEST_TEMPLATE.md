@@ -4,9 +4,11 @@
 
 ## Tests run
 
-- [ ] `make test-standard`
-- [ ] `make ci`
-- [ ] Other (describe):
+Record the tested commit and link results. Identify skips and pending checks.
+
+- [ ] PR CI (`make ci` includes `make test-standard`)
+- [ ] Browser and integration results, or explain which checks apply
+- [ ] Other required local checks
 
 ## Clients simulated
 
