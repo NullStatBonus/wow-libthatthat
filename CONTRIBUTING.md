@@ -8,7 +8,7 @@ Small fixes and documentation PRs do **not** require sibling addon checkouts, pr
 2. Install prerequisites: **LuaJIT** (Lua 5.1), **Python 3.9+**, **Git**, and **make**.
 3. Run `make setup` to download the checksum-pinned Ace3 and Foundry archives into `build/starter-cache` (used offline by starter and CI checks).
 4. Run `make test-standard` for a quick check that needs no extra tools.
-5. Run `make ci` for the full PR gate (also needs **Conftest 0.71.1** on `PATH` and the **CheckThat CLI 1.5.0**; pass `CT=/path/to/ct` if `ct` is not on `PATH`).
+5. Run `make ci` for the full PR gate (also needs **Conftest 0.71.1** on `PATH` and the **CheckThat CLI 1.9.0**; run `ct setup --ui-source` once first; pass `CT=/path/to/ct` if `ct` is not on `PATH`).
 6. Open a pull request describing what changed, which checks ran, which clients were simulated, and any remaining native gaps.
 
 Never report a skipped gate as passing. No game account, player data, or network access is required by the test suites after `make setup`.
@@ -47,7 +47,7 @@ Run [focused checks](docs/LAYOUT.md) locally and leave full suites to CI. Skip b
 
 For player-facing changes, prepare the playtest as soon as focused offline checks pass. CI runs in parallel. An authorized install can use an unmerged candidate. Check the installed files, report the version and wait for explicit owner playtest approval and green CI before merging.
 
-Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.5.0 installed.
+Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.9.0 installed.
 
 ### Test gates
 
@@ -57,13 +57,13 @@ Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` 
 | --- | --- |
 | `make test-standard` | LuaJIT contracts, frozen minors through 16, compatible synthetic revisions, pinned sample installs and doc integrity checks |
 | `make test-ace ACE_LIBS=../wow-keepthat/KeepThat/Libs` | Real Ace3 settings, profile persistence, and minor 8 through 18 → 19 → original rollback across both clients. Two library copies also share one pooled Ace button and return it to Ace unchanged (`tests/ace_mixed`). |
-| `make test-ct` | CheckThat level 9 fake clients on fresh direct and XML installs, strict and HIGH confidence. Conftest checks [layout coverage](docs/LAYOUT.md) per client. Override the toolkit with `make test-ct CT=/path/to/ct`. |
+| `make test-ct` | CheckThat level 11 fake clients on fresh direct and XML installs, strict and HIGH confidence. Conftest checks [layout coverage](docs/LAYOUT.md) per client. Override the toolkit with `make test-ct CT=/path/to/ct`. |
 | `make check-policy` | Conftest unit tests, independent runtime traces and six temporary source mutations |
 | `make check-specs` | Strict OpenSpec validation |
 
 [CheckThat cases](tests/ct/test_embeds.lua) cover missing runtime CheckThat, reload, hidden surfaces, late text, stale clicks, combat, text edits and release. [Holdout observations](tests/holdout/observe.lua) run in a fresh process without importing the standard fixtures or reading their results. [Rego](policy/embed.rego) owns the expected traces for revision, duplicate registration, rendering, invalid inputs, transactions, copy selection, cleanup and side effects. Review trace changes with the contract; never regenerate the expected policy from a candidate run.
 
-For `make test-ace`, run `python3 tools/ui_source.py --prepare era` and `python3 tools/ui_source.py --prepare forever` from the pinned CheckThat checkout. Export both printed `CT_UI_SOURCE` paths. AceGUI and AceConfigDialog create game tooltips at load time. The pinned UI source provides the Era tooltip initializer. The offline suite requires both providers and keeps strict checks enabled. No UI source enters addon packages.
+For `make test-ace`, run `ct setup --ui-source`. Export the two printed `CT_UI_SOURCE` lines. AceGUI and AceConfigDialog create game tooltips at load time. The pinned UI source provides the Era tooltip initializer. The offline suite requires both providers and keeps strict checks enabled. No UI source enters addon packages.
 
 ### Release candidate checks
 

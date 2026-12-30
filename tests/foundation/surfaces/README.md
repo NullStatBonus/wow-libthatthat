@@ -2,7 +2,7 @@
 
 These six synthetic probes replay [audit flows 01–04, 07 and 08](../evidence/audit.md#first-pass). They inspect the historical widgets to identify the renderer. An addon should never inspect these children. Passing an observation of an Ace popup **confirms a gap**. Candidate tests must instead require the shared presentation.
 
-Run from the repository root with the 1.0.16 commit available locally. Use the [verification workflow](../../../.github/workflows/verify.yml) to prepare CheckThat 1.5.0, Ace3 `ac3d1225037e0dc74e025a72342c0f7824aae147` and the matching UI sources. Set `CT`, `ACE_LIBS`, `CT_UI_SOURCE_ERA` and `CT_UI_SOURCE_FOREVER`. The runner reads frozen sources from Git, stages an isolated addon and writes `build/foundation/surfaces/report.json`.
+Run from the repository root with the 1.0.16 commit available locally. Use the [verification workflow](https://github.com/NullStatBonus/wow-libthatthat/blob/3cbcd09/.github/workflows/verify.yml) to prepare CheckThat 1.5.0, Ace3 `ac3d1225037e0dc74e025a72342c0f7824aae147` and the matching UI sources. Set `CT`, `ACE_LIBS`, `CT_UI_SOURCE_ERA` and `CT_UI_SOURCE_FOREVER`. The runner reads frozen sources from Git, stages an isolated addon and writes `build/foundation/surfaces/report.json`.
 
 ```sh
 python3 -B tests/foundation/surfaces/run.py

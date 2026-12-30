@@ -2,7 +2,7 @@
 
 Use this only with local access to all five projects, including private SellThat. Keep the run directory private. It contains copies of those sources. No consumer files enter the LTT package or release CI. No game mount or player data is used.
 
-From the LTT root, supply the CheckThat 1.5.0 toolkit ZIP and both UI trees from the [pinned setup](../../../.github/workflows/verify.yml). The ZIP and UI pins must match. The example uses the owner's existing cache.
+From the LTT root, supply the CheckThat 1.5.0 toolkit ZIP and both UI trees from the [pinned setup](https://github.com/NullStatBonus/wow-libthatthat/blob/3cbcd09/.github/workflows/verify.yml). The ZIP and UI pins must match. The example uses the owner's existing cache.
 
 ```sh
 export CT_UI_SOURCE_ERA="$PWD/../wow-checkthat/build/wus-classic_era"
