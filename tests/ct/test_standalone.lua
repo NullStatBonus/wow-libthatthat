@@ -239,8 +239,10 @@ end)
 ct.test("nested sale rows hand wheel to window only at scroll limits",function(ctx)
     local lib,p=fixture()
     local outer=lib.NewScrollArea(p)
+    outer.frame:SetPoint("TOPLEFT") -- a scroll frame without a place has no range
     outer.Refresh(340,180,800,100)
     local t=lib.NewDataTable(outer.body,{columns={{id="sale",title="Sale"}}})
+    t.frame:SetPoint("TOPLEFT")
     local rows={}
     for i=1,30 do rows[i]={id=i,sale="Sale "..i} end
     local function wheel(delta,inner,parent)

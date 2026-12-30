@@ -210,11 +210,13 @@ ct.test("UX06 page at the edge, recycle the row and let a declined wheel reach a
     local rows=categories(30)
     local pages=0
     local outer=assert(tracker({items=function()return rows end,search=false,rowHeight=20}))
+    outer.frame:SetPoint("CENTER") -- a scroll frame without a place has no range
     assert(outer.Refresh(380,250))
     local v=assert(LibStub("LibThatThat-1.0").NewTracker(outer.scroll:GetScrollChild(),{
         items=function()return rows end,search=false,rowHeight=20,
         page=function(delta) pages=pages+delta;return pages==1 end,
         expand=function(id)ctx.eq(id,"c2")end}))
+    v.frame:SetPoint("TOPLEFT")
     assert(v.Refresh(250,80))
     ctx.advance(.05)
     local s=v.scroll
