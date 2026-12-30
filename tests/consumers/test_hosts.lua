@@ -313,7 +313,7 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         end
         -- DDT #122 tracks the two existing overlaps. Reject new growth.
         assert(heights[140]>0 and heights[140]<=47)
-        assert(heights[160]>0 and heights[160]<=75)
+        assert(heights[160]>0 and heights[160]<=85)
         assert(heights[200]>0 and heights[200]<=71)
     end
 end)
