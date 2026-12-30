@@ -42,13 +42,13 @@ Check the visible button, its click target and its open menu at 340, 580 and 940
 
 ## Choose focused checks
 
-Run only the affected flows locally with `ct test <Addon> --tests tests/ct --name "<flow>" --client both --confidence`. Leave full suites to CI. Record the confidence per flow and client.
+Run only the affected flows locally with `ct test <Addon> --tests tests/ct --name "<flow>" --client both --confidence`. Count the checks the host's CI runs and cover any remaining required checks once. Record the confidence per flow and client.
 
-When both clients pass with HIGH confidence, skip browser testing for that flow. For lower or missing confidence, identify what the simulator could not establish. Use a focused browser check for visible layout or interaction gaps. Reserve real client behavior for playtesting. A browser cannot certify protected actions, real fonts or native focus. Keep the [approval step for a new visual design](ADOPTION.md#browser-approval-before-addon-implementation) separate from verification.
+After direct checks pass, use CT Visual in a browser on Era and Forever, even at HIGH confidence. Exercise the affected control and inspect its changed state, clipping and overlap. Investigate any remaining confidence gaps. Reserve real client behavior for playtesting. A browser cannot certify protected actions, real fonts or native focus. Keep the [approval step for a new visual design](ADOPTION.md#browser-approval-before-addon-implementation) separate from verification.
 
 ## When to install a playtest
 
-After focused offline checks pass, prepare the candidate immediately and run CI in parallel. For an authorized install, back up the affected folders on both clients, preserve saved variables and verify installed files against that candidate. Record the version, runtime digest and short test steps. A game install is ready for review even while CI runs. Follow the [playtesting rule](../AGENTS.md) and wait for owner approval of the tested build and green CI before merging.
+After focused offline and browser checks pass, prepare the candidate for playtesting. For an authorized install, back up the affected folders on both clients, preserve saved variables and verify installed files against that candidate. Record the version, runtime digest and short test steps. Follow the [playtesting rule](../AGENTS.md). Open the PR after owner playtest approval. Wait for the required results and get separate merge approval.
 
 ## What blocks merging
 
