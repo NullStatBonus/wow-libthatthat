@@ -50,8 +50,7 @@ local function markers(entries, word)
     return n
 end
 
-local popups = {ClosestVendor="CLOSESTVENDOR_CLEAR_LOG", DontDoThat="DONTDOTHAT_LOG_CLEAR",
-                CheckThat="WOWCHECKTHAT_CONFIRM"}
+local popups = {ClosestVendor="CLOSESTVENDOR_CLEAR_LOG", DontDoThat="DONTDOTHAT_LOG_CLEAR"}
 
 local function commands(ctx, name)
     local ns, spec = LTTObserved[name], hosts[name]
@@ -116,8 +115,8 @@ local function commands(ctx, name)
         local dialog = assert(StaticPopup_FindVisible(popups[name]),name.." clear prompt")
         dialog:GetButton2():Click()
         ctx.eq(StaticPopup_FindVisible(popups[name]),nil)
-    elseif name=="KeepThat" then
-        local dialog = assert(ns.Adapter.clearDialog)
+    elseif name=="KeepThat" or name=="CheckThat" then
+        local dialog = assert(name=="CheckThat" and ns.Review.confirm or ns.Adapter.clearDialog)
         assert(dialog.frame:IsShown())
         dialog.cancel:Click()
         ctx.eq(dialog.frame:IsShown(),false)
