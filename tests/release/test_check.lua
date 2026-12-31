@@ -102,6 +102,7 @@ ct.test("Sales passes wheel to the test page while tabs stay fixed",{checkThat="
     ctx.slash("/lttcheck9")
     local ns=ctx.ns
     ns.tabs.buttons[6]:Click()
+    ctx.advance(.1) -- the game answers a scroll range one frame after the page is drawn
     local scroll=ns.sales.scroll
     local wheel=scroll:GetScript("OnMouseWheel")
     wheel(scroll,-1)
@@ -109,6 +110,7 @@ ct.test("Sales passes wheel to the test page while tabs stay fixed",{checkThat="
     ctx.eq(ns.check.scroll:GetVerticalScroll(),0)
     ns.period.buttons[1]:Click()
     ns.period.menu.buttons[2]:Click()
+    ctx.advance(.1)
     wheel(scroll,-1)
     ctx.eq(scroll:GetVerticalScroll(),32)
     ctx.eq(ns.area.frame:GetVerticalScroll(),0)

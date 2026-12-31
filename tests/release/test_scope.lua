@@ -156,6 +156,7 @@ ct.test("short merchant, cycling and return preserve filter, scroll and focus",f
         ctx.eq(a.query,"Silk")
         a.search.Focus();a.panel.actions.inspect:Click();a.drawer.back:Click()
         assert(box:HasFocus())
+        ctx.advance(.1) -- the game answers a scroll range one frame after the page is drawn
         local offset=a.panel.scroll:GetVerticalScrollRange()
         assert(offset>60)
         a.panel.scroll:SetVerticalScroll(offset)

@@ -199,11 +199,15 @@ ct.test("ordinary Ace rows align without changing the global checkbox",function(
     ctx.eq(line.text:GetText(),"Tooltip line")
     ctx.eq(line.help:GetText(),"Show information")
     local check=control(v,"tooltip")
-    -- The simulator does not propagate SetAllPoints through Ace's scroll child.
     local scroll=v.pane.children[1]
     for _,width in ipairs({340,399,400,401,580,940}) do
-        scroll.content.width=width+24
-        scroll:DoLayout()
+        -- Give AceGUI the width, or it restores the old one when its scroll bar changes. The first
+        -- layout decides if the bar shows. The second one leaves room for it.
+        for _=1,2 do
+            scroll:OnWidthSet(width+24+(scroll.scrollBarShown and 20 or 0))
+            scroll:DoLayout()
+        end
+        ctx.eq(scroll.content.width,width+24)
         local expected=width<400 and "BOTTOMLEFT" or "RIGHT"
         ctx.eq(check.checkbg:GetPoint(1),expected)
         ctx.eq(control(v,"tint").colorSwatch:GetPoint(1),expected)

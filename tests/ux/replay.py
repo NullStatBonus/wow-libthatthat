@@ -23,7 +23,7 @@ def verify_source(toolkit, source, frozen):
             raise SystemExit(f"Source differs from {frozen}: {source}")
 
 
-for folder, version in ((prior, "1.4.0"), (current, "1.5.0")):
+for folder, version in ((prior, "1.4.0"), (current, "1.9.0")):
     if "## Version: " + version not in (folder / "CheckThat/CheckThat_Vanilla.toc").read_text().splitlines():
         raise SystemExit(f"Expected CheckThat {version} in {folder}")
     verify_source(folder, root / "wayfarer.yaml", "wayfarer-1.4.ct")

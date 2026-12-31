@@ -90,6 +90,7 @@ ct.test("multiline paste uses byte bounds, never commits on validation or refres
     o.commit=function() calls=calls+1 end
     o.cancel=function() cancelled=cancelled+1 end
     local v=assert(lib.NewMultiline(p,o))
+    v.frame:SetPoint("TOPLEFT") -- a scroll frame without a place has no range
     local h=v.Refresh(270)
     ctx.ok(h>100 and h<300)
     ctx.ok(not v.submit:IsEnabled())

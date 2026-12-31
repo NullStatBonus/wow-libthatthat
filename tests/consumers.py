@@ -27,7 +27,9 @@ def scenario(base, case, **options):
         run_case(base, Path(temp), case, **options)
 
 
-def run_case(base, root, case, notices=False, normal=False, mutation=False):
+def run_case(base, root, case, notices=False, normal=False, mutation=False, level="9"):
+    # Level 9: level 11 builds Blizzard's whole interface for each of 480 runs, which takes hours.
+    # The matrix checks which library copy wins. The current pair and the chat cases run at level 11.
     runner = root / "Matrix"
     runner.mkdir(parents=True, exist_ok=True)
     expected = []
@@ -87,7 +89,7 @@ def run_case(base, root, case, notices=False, normal=False, mutation=False):
         cmd.append("--no-optional-deps")
     print(case, "mutation" if mutation else "notices" if notices else "normal" if normal else "forced", flush=True)
     report.unlink(missing_ok=True)
-    proc = run(cmd)
+    proc = run(cmd, env={**os.environ, "CT_TEST_LEVEL": level})
     result = json.loads(report.read_text())
     if mutation:
         failures = [r for r in result["tests"] if not r["ok"]]
@@ -139,8 +141,8 @@ def main():
                 scenario(base, pair[::-1])
         pair = [(KT, 21), (peer, 21)]
         for order in (pair, pair[::-1]):
-            scenario(base, order, notices=True)
-        scenario(base, pair, normal=True)
+            scenario(base, order, notices=True, level="11")
+        scenario(base, pair, normal=True, level="11")
         print(f"{KT} + {peer} passed 960 standalone and mixed, 4 notice and 2 normal cells")
         scenario(base, [(KT, 6), (peer, 21)], mutation=True)
 

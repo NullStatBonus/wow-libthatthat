@@ -38,7 +38,7 @@ Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones
 
 | Sibling folder | Git commit | Role |
 | --- | --- | --- |
-| wow-checkthat | `806f51ec482719320e281de100aca0445d0fbcfd` | CheckThat 1.5.0 CLI and player addon |
+| wow-checkthat | `0463d7ce929e0216084e0ee798d174b4da5d78a6` | CheckThat 1.9.0 CLI and player addon |
 | wow-keepthat | `08dec92c63b548aa8a171cf386e6b25487073117` | LTT minor 6, original matrix and command regression |
 | wow-keepthat | `cbccea520e08671c89cc196c48b814da63c1770e` | LTT minor 11, current command, merchant and protection tests |
 | wow-closest-vendor | `64f26c60fc1ddc7b4f9a605eee80a6d9e964d24b` | Public repository `NullStatBonus/wow-closestvendor` |
@@ -57,12 +57,12 @@ Run the first command after `export` on a public checkout. The Make target inclu
 
 ## Frozen CheckThat replay
 
-UX-10 protects a working integration when only CheckThat changes. Run `python3 tests/ux/replay.py PATH_TO_CT_1_4 PATH_TO_CT_1_5 PATH_TO_DDT` with the exact [CI checkouts](../.github/workflows/verify.yml). This developer check uses LuaJIT. It never opens a client, modifies another checkout or imports player data.
+UX-10 protects a working integration when only CheckThat changes. Run `python3 tests/ux/replay.py PATH_TO_CT_1_4 PATH_TO_CT_1_9 PATH_TO_DDT` with the exact [CI checkouts](../.github/workflows/consumers.yml). This developer check uses LuaJIT. It never opens a client, modifies another checkout or imports player data.
 
 - The two [frozen plan strings](../tests/ux/) were compiled once using `tools/ct compile` from CheckThat v1.4.0 (`f80e05d`). Their sources are [Wayfarer](../tests/ux/wayfarer.yaml) and [DDT purchases](https://github.com/NullStatBonus/wow-dontdothat/blob/a14f4452e103aa8e3850e0a33bdb3b87104b8d35/plans/dontdothat.purchases.yaml). Replay those bytes unchanged. Preserve this baseline when adding new integrations.
 - For each client, the independent Wayfarer fixture starts a run on 1.4, records a decline and saves the run while awaiting a total. Both harnesses must resume that same state, recognize the callback and match the verdicts from fresh imports. Old or unanchored log entries, missing values and a wrong total cannot pass. Only an explicit zero satisfies the second assertion.
 - The real DDT bridge registers when CheckThat arrives late. An API 1 stub without command or callback support is skipped. On Forever both versions run the trainer category of the original purchases plan from a fresh start and a saved attempt. Check the exported verdict for `ddt.p.8`. A decline passes, a missing decline stays unverified, and a later purchase line forces failure. Replay also opens the pinned host's sample trainer prompt and executes its Accept and Cancel callbacks. Neither writes gameplay evidence nor invokes a purchase. The positive and contradictory evidence controls use simulated logs. Action tests observe purchase calls separately.
-- Separately, [revised Wayfarer](../tests/ux/wayfarer-facts.yaml) on CheckThat 1.5 uses a `training_declined` fact instead of the decline line. Replay the [matching compiled plan](../tests/ux/wayfarer-facts-1.5.ct), check the missing Report message and observe the simulated purchase count independently. A practice response cannot settle the step.
+- Separately, [revised Wayfarer](../tests/ux/wayfarer-facts.yaml) on CheckThat 1.9 uses a `training_declined` fact instead of the decline line. Replay the [matching compiled plan](../tests/ux/wayfarer-facts-1.5.ct), check the missing Report message and observe the simulated purchase count independently. A practice response cannot settle the step.
 - The [support copy test](../tests/copy.lua) selects only the reviewed summary and library inventory. It excludes synthetic identities, profile names, private history, chat and gameplay markers, even after a newer event. [Log tests](../tests/ct/test_logging.lua) verify cancellation, superseded approvals, changed storage and a confirmed clear confined to the intended history.
 - Test a changed integration with its matching plan and declared requirements. Preserve the earlier pair for the harness comparison. Do not require a revised host to keep writing retired evidence. See [the version rules](UX-CONTRACT.md#ux-10--communications-and-checkthat-compatibility).
 

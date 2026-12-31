@@ -74,6 +74,7 @@ ct.test("layout/history-fill multiline uses the available height without changin
     ctx.eq(h.Refresh(300),natural)
     local value=encoded
     local b=assert(lib.NewMultiline(parent,{mode="history",height=92,get=function()return value end}))
+    b.frame:SetPoint("TOPLEFT") -- a scroll frame without a place has no range
     b.Refresh(340)
     checkWrap(ctx,b,b.scroll)
     b.scroll:SetVerticalScroll(32)

@@ -158,7 +158,8 @@ ct.test("revalidate before each purchase or lasting exception, even after A to B
     ctx.eq(m.submitted,0)
     assert(ux.dialog.frame:IsShown())
     ux.window.Close()
-    ctx.eq(m.orders[1].state,"expired")
+    -- The game hides the question before the window, so the question answers first, with its cancel.
+    ctx.eq(m.orders[1].state,"declined")
 end)
 
 ct.test("busy fallback, stale callbacks, refused order and independent sale settlement",settings,function(ctx)

@@ -11,7 +11,7 @@ reentrant dismissal, first construction in combat and legacy pooled receivers.
 Run `python3 tests/foundation/input/run.py` from a checkout with commit
 `617f688f80f56a14695883863dc699a361852948` available. Use the CheckThat 1.5.0
 `CT`, `CT_UI_SOURCE_ERA`, `CT_UI_SOURCE_FOREVER` and `ACE_LIBS` from the
-[verification workflow](../../../.github/workflows/verify.yml). The runner
+[verification workflow](https://github.com/NullStatBonus/wow-libthatthat/blob/3cbcd09/.github/workflows/verify.yml). The runner
 extracts the frozen 1.0.16 runtime and LibStub from Git. It never installs an
 addon. CheckThat writes `build/foundation/input/report.json`.
 

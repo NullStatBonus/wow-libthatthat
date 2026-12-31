@@ -81,8 +81,7 @@ local function walk(ctx,judge)
 end
 
 ct.test("pair/plan older UI survives the upgrade and both copies act as one",function(ctx)
-    -- CheckThat 1.5.0 reports taint on Forever for an empty addon. Later versions do not.
-    local clean=pcall(ctx.assertClean)
+    ctx.assertClean()
     walk(ctx,function(key,value)
         local case=key:match("^upgrading%.(%w+)$")
         local promised,first=true
@@ -91,7 +90,7 @@ ct.test("pair/plan older UI survives the upgrade and both copies act as one",fun
         end
         ctx.eq(value,want[key] or promised and "ok" or "before "..first,key)
     end)
-    ctx.assertClean({allowTaint=not clean})
+    ctx.assertClean()
     ctx.reload()
     ctx.ok(LTTLatest.ours and LibStub("LibThatThat-1.0").NewWindow==LTTLatest.newWindow,"the test build is live again")
     ctx.run("end",{addon="LTTPrior"})

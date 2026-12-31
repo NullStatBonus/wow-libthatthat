@@ -7,7 +7,7 @@ local hosts = {
     DontDoThat = {"ddt", "dontdothat", 5, 4, 2, 1, "warns before", "Nudge:", "/ddt", "debug "},
     KeepThat = {"kt", nil, 1, 14, 1, 1, "/kt help", "Shared settings", "/kt help", "Debug recording is "},
     SellThat = {"st", "sellthat", 3, 3, 3, 3, "/st opens", "/st opens", "/st opens"},
-    CheckThat = {"ct", "checkthat", 1, 7, 1, 1, "/ct help", "No run", "/ct help", "Debug recording is "},
+    CheckThat = {"ct", "checkthat", 17, 7, 1, 1, "/ct help", "No run", "/ct help", "Debug recording is "},
 }
 
 local function reply(ctx, alias, command)
@@ -50,8 +50,7 @@ local function markers(entries, word)
     return n
 end
 
-local popups = {ClosestVendor="CLOSESTVENDOR_CLEAR_LOG", DontDoThat="DONTDOTHAT_LOG_CLEAR",
-                CheckThat="WOWCHECKTHAT_CONFIRM"}
+local popups = {ClosestVendor="CLOSESTVENDOR_CLEAR_LOG", DontDoThat="DONTDOTHAT_LOG_CLEAR"}
 
 local function commands(ctx, name)
     local ns, spec = LTTObserved[name], hosts[name]
@@ -116,8 +115,8 @@ local function commands(ctx, name)
         local dialog = assert(StaticPopup_FindVisible(popups[name]),name.." clear prompt")
         dialog:GetButton2():Click()
         ctx.eq(StaticPopup_FindVisible(popups[name]),nil)
-    elseif name=="KeepThat" then
-        local dialog = assert(ns.Adapter.clearDialog)
+    elseif name=="KeepThat" or name=="CheckThat" then
+        local dialog = assert(name=="CheckThat" and ns.Review.confirm or ns.Adapter.clearDialog)
         assert(dialog.frame:IsShown())
         dialog.cancel:Click()
         ctx.eq(dialog.frame:IsShown(),false)

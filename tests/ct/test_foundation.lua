@@ -233,11 +233,11 @@ ct.test("inherited hide cannot bring back an empty report or an empty settings s
     assert(copy.Show("quick","Report","safe","Copy"))
     local frame=GetCurrentKeyBoardFocus()
     while frame:GetParent()~=UIParent do frame=frame:GetParent() end
+    -- On Forever, Blizzard's backpack button also hides. Its two functions are empty in the game,
+    -- but CheckThat 1.9.0 counts them as unanswered.
+    local pack=MainMenuBarBackpackButton
+    if pack and pack.BagSlotOnHide then pack.BagSlotOnHide=function() end; pack.BagSlotOnShow=function() end end
     UIParent:Hide()
-    -- CT may omit the inherited hide. Deliver it only to roots still shown.
-    for _,f in ipairs({frame,settings.frame}) do
-        if f:IsShown() then f:GetScript("OnHide")(f) end
-    end
     UIParent:Show()
     ctx.ok(not frame:IsVisible() and not settings.frame:IsVisible())
     ctx.eq(closed,1)

@@ -115,6 +115,7 @@ ct.test("UX05 alternate picker filter, scroll, combat and reuse",function(ctx)
     local selected
     local t=assert(lib.NewTracker(p,{rowHeight=20,items=function()return items end,
         select=function(id) selected=id end}))
+    t.frame:SetPoint("TOPLEFT") -- a scroll frame without a place has no range
     assert(t.Refresh(195,150))
     ctx.scroll(t.scroll,-1)
     ctx.ok(t.scroll:GetVerticalScroll()>0)
