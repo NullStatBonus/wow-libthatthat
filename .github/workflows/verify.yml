@@ -27,12 +27,13 @@ jobs:
       - name: Prepare pinned test dependencies
         run: |
           cd "$RUNNER_TEMP"
-          # CheckThat v1.9.0, commit 0463d7ce929e0216084e0ee798d174b4da5d78a6
-          curl -fsSL --retry 3 https://github.com/NullStatBonus/wow-checkthat/releases/download/v1.9.0/CheckThat-toolkit-1.9.0.zip -o toolkit.zip
-          echo '9da117ebc8b8f17163477e721c214b10de12fdb2d00230e6368669476135c1f7  toolkit.zip' | sha256sum -c -
-          unzip -q toolkit.zip 'ct-test-plan/ct/*'
-          runner="$RUNNER_TEMP/ct-test-plan/ct"
-          chmod +x "$runner/tools/ct"
+          # CheckThat main after v1.9.0 (PR #1290). Offline tools only.
+          ct=00475281bc9532bc00636caeebf6c06720396df5
+          curl -fsSL --retry 3 "https://codeload.github.com/NullStatBonus/wow-checkthat/tar.gz/$ct" -o checkthat.tar.gz
+          echo '70ff7c229b0e2e6c26e64cfe6b905580e83a2c736eaff458299c04fa68a16a69  checkthat.tar.gz' | sha256sum -c -
+          runner="$RUNNER_TEMP/checkthat"
+          mkdir "$runner"
+          tar -xzf checkthat.tar.gz --strip-components=1 -C "$runner"
           python3 -m venv "$runner/.venv"
           "$runner/.venv/bin/pip" install -r "$runner/requirements.txt"
           echo "CT=$runner/tools/ct" >> "$GITHUB_ENV"

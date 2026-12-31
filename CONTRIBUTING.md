@@ -8,7 +8,7 @@ Small fixes and documentation PRs do **not** require sibling addon checkouts, pr
 2. Install prerequisites: **LuaJIT** (Lua 5.1), **Python 3.9+**, **Git**, and **make**.
 3. Run `make setup` to download the checksum-pinned Ace3 and Foundry archives into `build/starter-cache` (used offline by starter and CI checks).
 4. Choose a focused check for the change. For standalone unit and package checks use `make test-standard`.
-5. PR CI runs `make ci`, including `make test-standard`. Reproduce that gate locally only when needed (also needs **Conftest 0.71.1** on `PATH` and the **CheckThat CLI 1.9.0**; run `ct setup --ui-source` once first; pass `CT=/path/to/ct` if `ct` is not on `PATH`).
+5. PR CI runs `make ci`, including `make test-standard`. Reproduce that gate locally only when needed (also needs **Conftest 0.71.1** on `PATH` and the **[CheckThat CLI at main commit `0047528`](https://github.com/NullStatBonus/wow-checkthat/tree/00475281bc9532bc00636caeebf6c06720396df5)**; run `ct setup --ui-source` once first; pass `CT=/path/to/ct` if `ct` is not on `PATH`).
 6. Open a pull request describing what changed, which checks ran, which clients were simulated, and any remaining native gaps.
 
 Never report a skipped gate as passing. No game account, player data, or network access is required by the test suites after `make setup`.
@@ -45,7 +45,7 @@ For addon integrations, make the [audit](docs/ADOPTION.md#start-with-an-audit) t
 
 Start with [focused checks](docs/LAYOUT.md). For player-facing changes, verify the affected flow in CT Visual on both clients even at HIGH confidence. After the direct and browser checks pass, prepare the candidate for an authorized playtest. Verify the installed files and report the version. Open the PR after owner playtest approval. Keep merge approval separate.
 
-Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI 1.9.0 installed.
+Use OpenSpec 1.14.3 and Conftest 0.71.1 for `make verify`. The full `make test` target includes the additional offline client gate with CheckThat CLI at main commit `0047528` installed.
 
 ### Test gates
 

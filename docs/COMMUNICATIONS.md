@@ -34,18 +34,19 @@ reply(L["Selected 20 × "], {link = itemLink})
 
 ## Run locally
 
-Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits must both be present. For review commits outside the default branch, fetch the corresponding PR refs before running locally.
+Start in the LTT checkout with LuaJIT, Python 3, Git and tar. Use sibling clones with the commits below available locally. The public path never reads SellThat. The two KeepThat commits and the two CheckThat commits must be present. For review commits outside the default branch, fetch the corresponding PR refs before running locally.
 
 | Sibling folder | Git commit | Role |
 | --- | --- | --- |
-| wow-checkthat | `0463d7ce929e0216084e0ee798d174b4da5d78a6` | CheckThat 1.9.0 CLI and player addon |
+| wow-checkthat | `00475281bc9532bc00636caeebf6c06720396df5` | CheckThat offline tools, main after 1.9.0 |
+| wow-checkthat | `0463d7ce929e0216084e0ee798d174b4da5d78a6` | CheckThat 1.9.0 player addon |
 | wow-keepthat | `08dec92c63b548aa8a171cf386e6b25487073117` | LTT minor 6, original matrix and command regression |
 | wow-keepthat | `cbccea520e08671c89cc196c48b814da63c1770e` | LTT minor 11, current command, merchant and protection tests |
 | wow-closest-vendor | `64f26c60fc1ddc7b4f9a605eee80a6d9e964d24b` | Public repository `NullStatBonus/wow-closestvendor` |
 | wow-dontdothat | `a14f4452e103aa8e3850e0a33bdb3b87104b8d35` | Guard and confirmation callbacks |
 | wow-sellthat | `8920ee9ab150303db804c6cd95b1e2a01d2bf633` | Private owner run, LTT minor 7 |
 
-Use a separate checkout of CheckThat at the listed commit for exact CLI parity. Install its requirements into its `.venv` as in [CI](../.github/workflows/verify.yml).
+Use a separate checkout of CheckThat at the tools commit for exact CLI parity. Install its requirements into its `.venv` as in [CI](../.github/workflows/verify.yml).
 
 ```sh
 export CT=../wow-checkthat/tools/ct
