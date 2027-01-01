@@ -243,5 +243,25 @@
     "find": "function v.Send(topic,value) return bus.impl.Send(peer,topic,value) end",
     "change": "function v.Send(topic,value) return impl.Send(peer,topic,value) end",
     "symptom": "the older handle runs old code"
+  },
+  "upgrading.guide/active": {
+    "find": "    local bus,impl=lib.guides,{}\n",
+    "change": "    local bus,impl=lib.guides,{}\n    bus.active=nil\n",
+    "symptom": "the active trip was lost"
+  },
+  "upgrading.guide/members": {
+    "find": "    local bus,impl=lib.guides,{}\n",
+    "change": "    local bus,impl=lib.guides,{}\n    bus.members=nil\n",
+    "symptom": "an addon lost its guide"
+  },
+  "upgrading.guide/state": {
+    "find": "lib.guides=lib.guides or {}",
+    "change": "lib.guides={}",
+    "symptom": "the guide state was replaced"
+  },
+  "following.guide/handle": {
+    "find": "function v.Start(points,options) return bus.impl.Start(g,points,options) end",
+    "change": "function v.Start(points,options) return impl.Start(g,points,options) end",
+    "symptom": "the older handle runs old code"
   }
 }

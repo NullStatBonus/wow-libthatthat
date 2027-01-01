@@ -555,3 +555,34 @@ ct.test("mixed/messages pass between copies",function(ctx)
     ctx.eq(select(2,a.Ask("C","q",1)),2)
     a.Release();b.Release();c.Release()
 end)
+
+-- Addons with different copies share one active guide and one clock.
+ct.test("mixed/guide one trip for both copies",function(ctx)
+    local old=ctx.ns.old
+    if not old.NewGuide then
+        ctx.ok(upgrade(ctx).NewGuide)
+        return
+    end
+    local log={}
+    local function guide(lib,id)
+        return assert(lib.NewGuide({id=id,title=id,settings={provider="ltt"},changed=function(what,why)
+            log[#log+1]=id.." "..what..(why and " "..why or "") end}))
+    end
+    local way={{map=1411,x=.01,y=.01,title="Far"}}
+    local a=guide(old,"A")
+    assert(a.Start(way))
+    local bus,trip=old.guides,old.guides.active
+    local newer=upgrade(ctx)
+    ctx.ok(newer.guides==bus and bus.active==trip and a.Active())
+    ctx.eq(select(2,newer.NewGuide({id="A",title="A",settings={}})),"registered")
+    local b=guide(newer,"B")
+    ctx.eq(select(2,b.Start(way)),"busy")
+    assert(b.Start(way,{takeOver=true}))
+    ctx.ok(b.Active() and not a.Active());ctx.eq(a.Status().state,"off")
+    ctx.eq(table.concat(log,","),"A started,A stopped replaced,B started")
+    ctx.eq(select(2,a.Start(way)),"busy")
+    ctx.advance(.3) -- one clock draws for both
+    a.Release();b.Release()
+    ctx.advance(.3)
+    ctx.eq(next(bus.members),nil);ctx.eq(bus.frame:GetScript("OnUpdate"),nil)
+end)

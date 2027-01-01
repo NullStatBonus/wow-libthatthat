@@ -293,6 +293,17 @@
 ---@field run (fun(button: any): any) function(button), required
 ---@field title string string, required
 
+---@class LibThatThat.NewGuide.Options
+---@field changed? (fun(what: any, detail: any): any) function(what, detail), default nil
+---@field character? table|(fun(): any) table | function(), default settings
+---@field icon? string|number string | number, default nil
+---@field id string string, required
+---@field reducedMotion? (fun(): any) function(), default nil
+---@field settings table|(fun(): any) table | function(), required
+---@field strings? table table, default nil
+---@field style? table|string table | string, default nil
+---@field title string string, required
+
 ---@class LibThatThat.NewIconOverlay.Options
 ---@field parent? any frame, default target if it has CreateTexture, else target:GetParent()
 ---@field tintLayer? "BACKGROUND"|"BORDER"|"ARTWORK"|"OVERLAY" "BACKGROUND" | "BORDER" | "ARTWORK" | "OVERLAY", default "OVERLAY"
@@ -803,6 +814,15 @@
 ---@field SetColor function
 ---@field frame any
 ---@field name any
+
+---@class LibThatThat.NewGuide.Controller
+---@field [string] any
+---@field Active function
+---@field Refresh function
+---@field Release function
+---@field Start function
+---@field Status function
+---@field Stop function
 
 ---@class LibThatThat.NewIconOverlay.Controller
 ---@field [string] any
@@ -1363,6 +1383,12 @@ function LibThatThat.NewGlyph(parent, name, size) end
 ---@param options? LibThatThat.NewGlyphButton.Options
 ---@return any ...
 function LibThatThat.NewGlyphButton(parent, options) end
+
+---Shows the way to a place. The addon owns the route, its words and when to start. LTT owns the drawing, the progress along the route, the one waypoint of the game and the player's settings. Only one trip is active across all addons. It needs no protected call, so it also works in combat.
+---@param options LibThatThat.NewGuide.Options
+---@return LibThatThat.NewGuide.Controller? controller
+---@return string? reason
+function LibThatThat.NewGuide(options) end
 
 ---Attaches pooled tint, border, corner, and badge regions over an item button or icon texture without mutating Blizzard textures.
 ---@param target any

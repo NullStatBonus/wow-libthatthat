@@ -287,6 +287,33 @@ case("messages",21,function(old,upgrade)
     assert(got==3,"the older addon does not hear the newer one")
 end)
 
+case("guide",22,function(old,upgrade)
+    local id,bus=app(),old.guides
+    local function guide(lib,name)
+        local v=assert(lib.NewGuide({id=name,title="LTT test",settings={provider="ltt"}}))
+        ns.track({Close=v.Release})
+        return v
+    end
+    local way={{map=1411,x=.01,y=.01,title="LTT test"}}
+    local a=guide(old,id)
+    assert(a.Start(way,{takeOver=true}))
+    local newer=upgrade()
+    assert(newer.guides==bus,"the guide state was replaced")
+    assert(a.Active(),"the active trip was lost")
+    assert(select(2,newer.NewGuide({id=id,title="LTT test",settings={}}))=="registered","an addon lost its guide")
+    local b=guide(newer,id.."b")
+    local ok,why=b.Start(way)
+    assert(not ok and why=="busy","two trips are active")
+    local real,reached=bus.impl.Start,false
+    bus.impl.Start=function(...) reached=true; return real(...) end
+    a.Start(way)
+    bus.impl.Start=real
+    assert(reached,"the older handle runs old code")
+    assert(b.Start(way,{takeOver=true}))
+    assert(b.Active() and not a.Active(),"the newer addon could not take over")
+    b.Stop()
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

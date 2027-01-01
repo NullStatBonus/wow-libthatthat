@@ -34,6 +34,7 @@ lib.notices=lib.notices or {} -- the shared notice bus. See RegisterNotices
 lib.messages=lib.messages or {} -- the shared message bus between addons. See RegisterMessages
 lib.sharedTheme=lib.sharedTheme or {} -- members[id]={saved,refresh}, settings=one theme and look for all who join, views[frame]=redraw
 lib.tooltipShift=lib.tooltipShift or {watched={}} -- watched[tip]={{redraw}}, down=last Shift state, events=frame
+lib.guides=lib.guides or {} -- the one active guide and its clock. See NewGuide
 -- The registry of a copy before minor 19, if one loaded first. It can vouch for its own claims.
 if lib.legacyRegistry==nil then lib.legacyRegistry=lib.NewSettingsRegistry or false end
 local roots,popupColors,formLayouts,focusState=lib.buttonStyles,lib.popupColors,lib.formLayouts,lib.focus
@@ -13529,3 +13530,475 @@ do
         return {id=host.id,title=host.title,group=host.group,help=host.help,targets=host.targets,render=render}
     end
 end
+
+-- Show the way to a place. The addon owns the route, its words and when to start. LTT owns the
+-- drawing, the progress and the one waypoint of the game. Guides and the active trip are plain data
+-- on lib.guides. Handles and scripts call bus.impl, so a handle from an older copy runs the newest code.
+(function()
+    local bus,impl=lib.guides,{}
+    local secret,at=skin.sync.secret,skin.sync.at
+    local parts={} -- what draws. Each part gets the time and returns true while it must move in every frame
+    function lib.NewGuide(o)
+        if type(o)~="table" then return nil,"options" end
+        if secret(o.id) or secret(o.title) then return nil,"protected" end
+        if not validText(o.id) then return nil,"id" end
+        if not validText(o.title) then return nil,"title" end
+        -- Without a saved table LTT could not give the player's waypoint back after a reload.
+        if type(o.settings)~="table" and type(o.settings)~="function" then return nil,"settings" end
+        if o.character~=nil and type(o.character)~="table" and type(o.character)~="function" then return nil,"character" end
+        if o.strings~=nil and type(o.strings)~="table" then return nil,"strings" end
+        if o.changed~=nil and type(o.changed)~="function" then return nil,"changed" end
+        if o.reducedMotion~=nil and type(o.reducedMotion)~="function" then return nil,"reducedMotion" end
+        if o.style~=nil and not skin.valid(o.style) then return nil,"style" end
+        if bus.members[o.id] then return nil,"registered" end
+        local g={id=o.id,title=o.title,icon=o.icon,settings=o.settings,character=o.character or o.settings,
+            strings=o.strings,changed=o.changed,still=o.reducedMotion,style=o.style,live=true}
+        bus.members[g.id]=g
+        local v={}
+        function v.Start(points,options) return bus.impl.Start(g,points,options) end
+        function v.Stop() return bus.impl.Stop(g) end
+        function v.Active() return bus.active~=nil and bus.active.guide==g end
+        function v.Status() return bus.impl.Status(g) end
+        function v.Refresh() return bus.impl.Refresh(g) end
+        function v.Release() return bus.impl.Release(g) end
+        bus.impl.Join(g)
+        return v
+    end
+    bus.members=bus.members or {} -- [id]=guide
+    bus.me=bus.me or {calm=0} -- where the player is: n and w in yards, inst, facing. calm=seconds without a move
+
+    -- The game can hide a number from addons. Test for that before any math.
+    local function number(v)
+        if secret(v) or canaccessvalue and not canaccessvalue(v) then return end
+        return finite(v) and v or nil
+    end
+    local function read(t)
+        if type(t)=="function" then t=t() end
+        return not secret(t) and type(t)=="table" and t or {}
+    end
+    local function saved(g) return read(g.settings) end
+    local function isOn(g,name) return at(saved(g),name)~=false end
+    local function tell(g,...)
+        if g.changed then xpcall(g.changed,geterrorhandler(),...) end
+    end
+
+    -- World yards: n grows to the north and w to the west, on the map and for UnitPosition alike.
+    -- A map is a straight rectangle in them, so two corners are enough for every point.
+    local corners,rects={},{}
+    local function rect(map)
+        local r=rects[map]
+        if r~=nil then return r end
+        local info=C_Map.GetMapInfo(map)
+        -- A map of the whole world has no yards.
+        if info and number(info.mapType) and info.mapType<2 then rects[map]=false; return false end
+        corners[1]=corners[1] or CreateVector2D(0,0)
+        corners[2]=corners[2] or CreateVector2D(1,1)
+        local inst,first=C_Map.GetWorldPosFromMapPos(map,corners[1])
+        local other,last=C_Map.GetWorldPosFromMapPos(map,corners[2])
+        inst,other=number(inst),number(other)
+        if not inst or inst~=other or not first or not last then return false end
+        local n,w,south,east=number(first.x),number(first.y),number(last.x),number(last.y)
+        if not (n and w and south and east) or n<=south or w<=east then return false end
+        r={inst=inst,n=n,w=w,tall=n-south,wide=w-east}
+        rects[map]=r
+        return r
+    end
+    local function where()
+        local inside=IsInInstance()
+        if secret(inside) or inside then return end
+        local n,w,_,inst=UnitPosition("player")
+        n,w,inst=number(n),number(w),number(inst)
+        if n and w and inst then return n,w,inst,number(GetPlayerFacing()) end
+    end
+    local function yards(n,w,p) return math.sqrt((n-p.n)^2+(w-p.w)^2) end
+    -- Copy one place of the addon, with its world yards.
+    local function spot(p,map)
+        map=number(at(p,"map")) or map
+        local x,y=number(at(p,"x")),number(at(p,"y"))
+        if not (map and x and y) or x<0 or x>1 or y<0 or y>1 then return end
+        local r=rect(map)
+        if not r then return nil,"map" end
+        return {map=map,x=x,y=y,inst=r.inst,n=r.n-y*r.tall,w=r.w-x*r.wide}
+    end
+    -- A point with a title is a stop. A new leg starts after each stop and where the kind of travel changes.
+    local function finishRoute(list)
+        local leg,rest=1,0
+        for i,p in ipairs(list) do
+            local before=list[i-1]
+            if before and (before.title or before.kind~=p.kind) then leg=leg+1 end
+            p.leg=leg
+        end
+        list[#list].goal=true
+        for i=#list,1,-1 do
+            local after=list[i+1]
+            if after and after.inst==list[i].inst then rest=rest+yards(after.n,after.w,list[i]) end
+            list[i].rest=rest
+        end
+        return list
+    end
+    local function route(points)
+        if secret(points) or type(points)~="table" or #points==0 then return nil,"points" end
+        local list={}
+        for i,p in ipairs(points) do
+            local q,why=spot(p)
+            if not q then
+                if why then return nil,"map",i end
+                return nil,"points",i
+            end
+            for _,name in ipairs({"title","detail","kind"}) do
+                q[name]=at(p,name)
+                if q[name]~=nil and not validText(q[name]) then return nil,"points",i end
+            end
+            q.kind=q.kind or "walk"
+            q.goal=at(p,"goal")==true
+            list[i]=q
+        end
+        return finishRoute(list)
+    end
+    local function stopOf(a)
+        for i=a.at,#a.points do if a.points[i].title then return a.points[i],i end end
+        return a.points[#a.points],#a.points
+    end
+
+    local function has(t,name) return type(t)=="table" and type(t[name])=="function" end
+    -- The one waypoint of the game: a table, nil when there is none, or nil and true when nobody can tell.
+    local function pin()
+        if not has(C_Map,"GetUserWaypoint") then return nil,true end
+        local ok,p=pcall(C_Map.GetUserWaypoint)
+        if not ok or secret(p) then return nil,true end
+        if p==nil then return end
+        local place=at(p,"position")
+        if type(place)~="table" and type(place)~="userdata" then return nil,true end
+        local map,x,y=number(at(p,"uiMapID")),number(place.x),number(place.y)
+        if not (map and x and y) then return nil,true end
+        local tracked=has(C_SuperTrack,"IsSuperTrackingUserWaypoint") and C_SuperTrack.IsSuperTrackingUserWaypoint()
+        return {map=map,x=x,y=y,tracked=not secret(tracked) and tracked==true}
+    end
+    -- The game rounds what it keeps.
+    local function samePin(a,b) return a.map==b.map and math.abs(a.x-b.x)<.00001 and math.abs(a.y-b.y)<.00001 end
+    local function quest()
+        local id=has(C_SuperTrack,"GetSuperTrackedQuestID") and number(C_SuperTrack.GetSuperTrackedQuestID())
+        return id and id>0 and id or nil
+    end
+    -- Our own changes also send the event that tells us about a change of the player.
+    local function quietly(f,...)
+        bus.writing=true
+        local ok,done=pcall(f,...)
+        bus.writing=nil
+        return ok and done
+    end
+    local function setPin(p,tracked)
+        if not C_Map.CanSetUserWaypointOnMap(p.map) then return false end
+        if C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(p.map,p.x,p.y))==false then return false end
+        if tracked then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
+        return true
+    end
+    local function clearPin()
+        local tracked=pin().tracked
+        C_Map.ClearUserWaypoint()
+        if tracked then C_SuperTrack.SetSuperTrackedUserWaypoint(false) end
+    end
+    -- Each provider shows one point. Without one, the arrow of LTT shows it.
+    local flag="LibThatThat"
+    local order={"tomtom","waypointui","native"}
+    local providers={
+        tomtom={
+            -- Other addons define a fake global TomTom.
+            ready=function() return C_AddOns.IsAddOnLoaded("TomTom") and has(_G.TomTom,"AddWaypoint") end,
+            set=function(p,title)
+                local uid=TomTom:AddWaypoint(p.map,p.x,p.y,{title=title,from=flag,persistent=false,crazy=true})
+                return uid and {uid=uid}
+            end,
+            clear=function(h) TomTom:RemoveWaypoint(h.uid) end},
+        waypointui={
+            ready=function()
+                local nav=at(_G.WaypointUIAPI,"Navigation")
+                return has(nav,"NewUserNavigation") and has(nav,"ClearUserNavigation")
+            end,
+            set=function(p,title,a)
+                local before=pin()
+                if WaypointUIAPI.Navigation.NewUserNavigation({name=title,mapID=p.map,x=p.x*100,y=p.y*100,flags=flag})==false then return end
+                -- It can use the waypoint of the game for this. Then the player's own one must come back too.
+                local now=pin()
+                if now and before and samePin(now,before) then before=nil end
+                a.slot={kind="waypointui",before=before}
+                a.home.waypoint=a.slot
+                return {}
+            end,
+            -- Only clear our own. Leave it alone when nobody can tell whose it is.
+            clear=function()
+                local nav=WaypointUIAPI.Navigation
+                local now=has(nav,"GetUserNavigation") and nav.GetUserNavigation()
+                if now and now.flags==flag then nav.ClearUserNavigation(false,true) end
+            end},
+        native={
+            ready=function()
+                return has(C_Map,"SetUserWaypoint") and has(C_Map,"CanSetUserWaypointOnMap") and has(C_Map,"ClearUserWaypoint")
+                    and has(C_SuperTrack,"SetSuperTrackedUserWaypoint") and has(_G.UiMapPoint,"CreateFromCoordinates")
+            end,
+            set=function(p,_,a)
+                local now,unknown=pin()
+                if unknown then return end
+                local slot=a.slot or {kind="native",before=now,quest=quest()}
+                -- A quest that the player tracked after us stays tracked.
+                if not quietly(setPin,p,not (a.slot and quest())) then return end
+                slot.map,slot.x,slot.y=p.map,p.x,p.y
+                a.slot=slot
+                a.home.waypoint=slot -- saved, so a reload cannot lose the player's own waypoint
+                return {}
+            end},
+    }
+    -- Put back what the player had. A waypoint that came after ours is the player's own, so it stays.
+    local function giveBack(slot)
+        if slot.kind=="waypointui" and providers.waypointui.ready() then quietly(providers.waypointui.clear) end
+        local now,unknown=pin()
+        if unknown or not providers.native.ready() or now and not (slot.map and samePin(now,slot)) then return end
+        -- A quest that the player tracked after us stays tracked.
+        local tracked=quest()
+        if now then quietly(clearPin) end
+        local before=slot.before
+        if before then quietly(setPin,before,before.tracked and not tracked) end
+        if slot.quest and not tracked then quietly(C_SuperTrack.SetSuperTrackedQuestID,slot.quest) end
+    end
+    local function dropHandle(a)
+        local h=a.handle
+        a.handle=nil
+        if h and h.kind~="native" then quietly(providers[h.kind].clear,h) end
+    end
+    local function putBack(a)
+        local slot=a.slot
+        dropHandle(a)
+        a.slot=nil
+        if a.home.waypoint==slot then a.home.waypoint=nil end
+        if slot then giveBack(slot) end
+    end
+    -- After a reload the saved table still says what LTT put in the slot. The game can need a moment to load its waypoint.
+    local function recover(g,final)
+        local home=read(g.character)
+        local slot=at(home,"waypoint")
+        if type(slot)~="table" or bus.active and bus.active.slot==slot then return end
+        local now,unknown=pin()
+        if has(C_Map,"GetUserWaypoint") and (unknown or not now and not final) then return end
+        home.waypoint=nil
+        giveBack(slot)
+    end
+    local function settle(final)
+        for _,g in pairs(bus.members) do recover(g,final) end
+    end
+    local function stop(why)
+        local a=bus.active
+        bus.active=nil
+        putBack(a)
+        if why=="arrived" then
+            bus.done={guide=a.guide,title=stopOf(a).title,left=6}
+            tell(a.guide,"arrived")
+        else tell(a.guide,"stopped",why) end
+        bus.impl.Wake()
+        return true
+    end
+    -- Is the slot still ours? The newer waypoint of the player ends the trip.
+    local function checkPin(a)
+        local now,unknown=pin()
+        if unknown or now and samePin(now,a.slot) then return true end
+        if now then
+            if a.home.waypoint==a.slot then a.home.waypoint=nil end
+            a.slot,a.handle=nil,nil
+            stop("player")
+            return false
+        end
+        -- The player took it away. Close to the point, the game did. Then the next point can use the slot.
+        if not a.handle then return true end
+        a.handle=nil
+        a.dropped=not bus.me.n or yards(bus.me.n,bus.me.w,a.points[a.aimed])>40
+        bus.dirty=true
+        return true
+    end
+    local function checkOwner(a)
+        local kind=a.handle and a.handle.kind
+        if kind=="native" then return checkPin(a) end
+        if kind=="waypointui" and has(WaypointUIAPI.Navigation,"GetUserNavigation") then
+            local now=WaypointUIAPI.Navigation.GetUserNavigation()
+            if now and now.flags~=flag then
+                a.home.waypoint,a.slot,a.handle=nil,nil,nil
+                stop("player")
+                return false
+            end
+        end
+        return true
+    end
+    -- Show the current point with the provider of the player, or the first one that works.
+    local function aim(a,inst)
+        local p=a.points[a.at]
+        local away=p.inst~=inst
+        if away~=a.away then bus.dirty=true end
+        a.away=away
+        if away then
+            if a.aimed then putBack(a) end
+            a.aimed=nil
+            return
+        end
+        local want=at(saved(a.guide),"provider") or "auto"
+        if a.aimed==a.at and a.want==want then return end
+        if a.slot and a.slot.kind=="native" and not checkPin(a) then return end
+        dropHandle(a)
+        a.aimed,a.want=a.at,want
+        local title,found=stopOf(a).title or a.guide.title,nil
+        for i=0,#order do
+            local kind=i==0 and want or order[i]
+            local provider=providers[kind]
+            if not found and want~="ltt" and provider and not (kind=="native" and a.dropped) then
+                local ok,ready=pcall(provider.ready)
+                if ok and ready then
+                    if kind~="native" then putBack(a) end
+                    local good,h=pcall(provider.set,p,title,a)
+                    if good and h then found,h.kind=h,kind end
+                end
+            end
+        end
+        if a.slot and not found then putBack(a) end
+        a.handle,bus.unseen,bus.dirty=found,0,true
+    end
+    -- How far the player is from the line between two points.
+    local function offLine(n,w,p,q)
+        local dn,dw=q.n-p.n,q.w-p.w
+        local long=dn*dn+dw*dw
+        local t=long>0 and math.max(0,math.min(1,((n-p.n)*dn+(w-p.w)*dw)/long)) or 0
+        return math.sqrt((n-p.n-dn*t)^2+(w-p.w-dw*t)^2)
+    end
+    local function advance(a,n,w,inst)
+        while bus.active==a do
+            local p,after=a.points[a.at],a.points[a.at+1]
+            local reached
+            if p.inst==inst then
+                local near=p.kind=="walk" and 15 or 40
+                reached=yards(n,w,p)<=near
+                    -- A bend needs no visit when the player already walks along the next part.
+                    or not p.title and after and after.kind=="walk" and after.inst==inst and offLine(n,w,p,after)<=near
+                if not reached then return end
+            else
+                -- The player can come to the other continent by another way. Go on with the first point there.
+                for i=a.at+1,#a.points do
+                    if not reached and a.points[i].inst==inst then reached,a.at=true,i-1 end
+                end
+                if not reached then return end
+                after=a.points[a.at+1]
+            end
+            if not after then return stop("arrived") end
+            a.at=a.at+1
+            bus.dirty=true
+            tell(a.guide,"point",a.at)
+        end
+    end
+
+    local function needed()
+        if bus.active or bus.done then return true end
+        for _,part in ipairs(parts) do if part.needed and part.needed() then return true end end
+    end
+    local function onUpdate(_,passed) bus.impl.Tick(passed) end
+    local function onEvent(_,event) bus.impl.Event(event) end
+    function impl.Wake()
+        bus.dirty=true
+        if not bus.frame then bus.frame=CreateFrame("Frame") end
+        bus.frame:SetScript("OnUpdate",onUpdate)
+    end
+    -- One clock for every guide. In every frame while something moves, ten times each second otherwise.
+    function impl.Tick(passed)
+        bus.wait=(bus.wait or 0)+passed
+        if not bus.fast and not bus.dirty and bus.wait<.1 then return end
+        passed,bus.wait=bus.wait,0
+        local me,a=bus.me,bus.active
+        local n,w,inst,facing=where()
+        if (me.n==nil)~=(n==nil) then bus.dirty=true end
+        facing=facing or me.facing or 0
+        local moved=n and me.n and (math.abs(n-me.n)>.01 or math.abs(w-me.w)>.01 or inst~=me.inst)
+        local turned=facing~=me.facing
+        me.calm=(moved or turned) and 0 or me.calm+passed
+        me.n,me.w,me.inst,me.facing,me.moved,me.turned=n,w,inst,facing,moved,turned
+        if a then
+            a.checked=(a.checked or 0)+passed
+            if a.checked>=1 then a.checked=0; checkOwner(a) end
+            if n and bus.active==a then advance(a,n,w,inst) end
+            if n and bus.active==a then aim(a,inst) end
+        elseif bus.done then
+            bus.done.left=bus.done.left-passed
+            if bus.done.left<=0 then bus.done,bus.dirty=nil,true end
+        end
+        local dirty,fast=bus.dirty,me.calm<.3
+        bus.dirty=nil
+        for _,part in ipairs(parts) do if part.step(passed,dirty) then fast=true end end
+        bus.fast=fast and n~=nil
+        if not needed() and not bus.dirty then bus.frame:SetScript("OnUpdate",nil) end
+    end
+    function impl.Event(event)
+        if event=="PLAYER_ENTERING_WORLD" then
+            settle()
+            C_Timer.After(5,function() settle(true) end)
+        elseif not bus.writing and bus.active and bus.active.handle and bus.active.handle.kind=="native" then checkPin(bus.active) end
+    end
+    -- Stop drawing: a newer copy takes over.
+    function impl.Rest()
+        for _,part in ipairs(parts) do if part.rest then part.rest() end end
+    end
+    function impl.Join()
+        if not bus.frame then bus.frame=CreateFrame("Frame") end
+        bus.frame:SetScript("OnEvent",onEvent)
+        bus.frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+        -- Classic Era does not know this event.
+        if has(C_Map,"GetUserWaypoint") then bus.frame:RegisterEvent("USER_WAYPOINT_UPDATED") end
+        if IsLoggedIn() then impl.Event("PLAYER_ENTERING_WORLD") end
+        impl.Wake()
+    end
+    local function begin(g,list,o,back)
+        local old=bus.active
+        if old and old.guide~=g and at(o,"takeOver")~=true then
+            return nil,"busy",{id=old.guide.id,title=old.guide.title,icon=old.guide.icon}
+        end
+        if old then putBack(old) end
+        settle(true)
+        bus.active={guide=g,points=list,at=1,back=back,home=read(g.character)}
+        bus.done,bus.sample=nil,nil
+        if old and old.guide~=g then tell(old.guide,"stopped","replaced") end
+        tell(g,"started")
+        bus.impl.Wake()
+        return true
+    end
+    function impl.Start(g,points,o)
+        if not g.live then return nil,"released" end
+        local list,why,i=route(points)
+        if not list then return nil,why,i end
+        return begin(g,list,o)
+    end
+    function impl.Stop(g)
+        if bus.active and bus.active.guide==g then return stop("stopped") end
+        if bus.done and bus.done.guide==g then bus.done=nil; bus.impl.Wake() end
+        return true
+    end
+    function impl.Status(g)
+        local a,me=bus.active,bus.me
+        if not a or a.guide~=g then return {state=bus.done and bus.done.guide==g and "arrived" or "off"} end
+        local p=a.points[a.at]
+        local here=me.n and me.inst==p.inst
+        return {state=not me.n and "hidden" or here and "active" or "away",point=a.at,points=#a.points,back=a.back or false,
+            title=stopOf(a).title,provider=a.handle and a.handle.kind or "ltt",distance=here and yards(me.n,me.w,p)+p.rest or nil}
+    end
+    function impl.Refresh(g)
+        if not g.live then return nil,"released" end
+        bus.impl.Wake()
+        return true
+    end
+    function impl.Release(g)
+        if not g.live then return true end
+        impl.Stop(g)
+        g.live=false
+        if bus.members[g.id]==g then bus.members[g.id]=nil end
+        bus.impl.Wake()
+        return true
+    end
+
+    -- An older copy drew with its own code. Hide that. This copy draws again from the same data.
+    if bus.impl then bus.impl.Rest() end
+    bus.impl=impl
+    if bus.frame then
+        impl.Join()
+    end
+end)()

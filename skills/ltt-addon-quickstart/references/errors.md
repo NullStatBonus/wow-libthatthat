@@ -329,3 +329,15 @@ Some dynamic validations also return an invalid option or field key name directl
 | `usage` | `NewLogger.HandleCommand` received a non-string, control chars, or a command other than `"log"`, `"log clear"`, `"debug on"`, `"debug off"`. | Pass only supported subcommands or print your addon's slash usage on `"usage"`. |
 | `show` | `NewLogger.HandleCommand("log", actions)` lacked a function `actions.show`. | Supply `actions.show = function(log) ... end`. |
 | `confirmClear` | `NewLogger.HandleCommand("log clear", actions)` lacked a function `actions.confirmClear`. | Supply `actions.confirmClear = function(confirm, cancel) ... end`. |
+
+---
+
+## Guides
+
+| Reason | What caused it | Fix |
+| --- | --- | --- |
+| `points` | `NewGuide` `Start` received no list of points, or a point with a bad `map`, `x`, `y`, `title`, `detail` or `kind`. The third value is the number of that point. | Pass at least one `{map, x, y}` with coordinates from `0` to `1`. |
+| `map` | `NewGuide` received a place on a map that has no world position in this client. The third value is the number of that entry. | Use the map ID of a zone, a city or a continent. |
+| `character` | `NewGuide` received a `character` that is neither a table nor a function. | Pass a saved table of this character or omit it. |
+| `changed` | `NewGuide` received a `changed` that is not a function. | Pass a function or omit it. |
+| `reducedMotion` | `NewGuide` received a `reducedMotion` that is not a function. | Pass a function that returns a boolean or omit it. |
