@@ -14017,14 +14017,15 @@ end
         local a,me=bus.active,bus.me
         local trail=g.trail and #g.trail or 0
         local seen=bus.arrow~=nil and bus.arrow:IsShown()
+        local moving=bus.move~=nil and bus.move.guide==g
         if not a or a.guide~=g then
             local done=bus.done~=nil and bus.done.guide==g
-            return {state=done and "arrived" or "off",trail=trail,arrow=done and seen}
+            return {state=done and "arrived" or "off",trail=trail,arrow=done and seen,moving=moving}
         end
         local p=a.points[a.at]
         local here=me.n and me.inst==p.inst
         return {state=not me.n and "hidden" or here and "active" or "away",point=a.at,points=#a.points,back=a.back or false,
-            title=stopOf(a).title,provider=a.handle and a.handle.kind or "ltt",trail=trail,arrow=seen,distance=here and yards(me.n,me.w,p)+p.rest or nil}
+            title=stopOf(a).title,provider=a.handle and a.handle.kind or "ltt",trail=trail,arrow=seen,moving=moving,distance=here and yards(me.n,me.w,p)+p.rest or nil}
     end
     function impl.Refresh(g)
         if not g.live then return nil,"released" end

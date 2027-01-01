@@ -97,7 +97,7 @@ test("has a place, a size and an opacity",function(ctx,me,lib)
 end)
 test("moves with the mouse and the keys until the player locks it",function(ctx,me,lib)
     local g,_,saved=H.guide("A",{settings={position={point="CENTER",x=10,y=20}}})
-    ctx.ok(g.Lock(false));ctx.advance(.3)
+    ctx.ok(g.Lock(false));ctx.advance(.3);ctx.eq(g.Status().moving,true)
     local f=arrow(lib)
     ctx.ok(shown(lib) and f.mover:IsVisible(),"it shows a sample when there is no trip")
     ctx.ok(not f:IsMouseEnabled() and f.mover:IsMouseEnabled())
@@ -112,7 +112,7 @@ test("moves with the mouse and the keys until the player locks it",function(ctx,
     InCombatLockdown=function() return true end
     ctx.fire("PLAYER_REGEN_DISABLED");ctx.advance(.1)
     ctx.ok(not f.mover:IsKeyboardEnabled(),"no key is taken in combat")
-    ctx.ok(g.Lock(true));ctx.advance(.1);ctx.ok(not f.mover:IsVisible())
+    ctx.ok(g.Lock(true));ctx.eq(g.Status().moving,false);ctx.advance(.1);ctx.ok(not f.mover:IsVisible())
     InCombatLockdown=function() return false end
 end)
 test("shows a sample over the real trip and then the trip again",function(ctx,me,lib)
