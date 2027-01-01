@@ -190,6 +190,10 @@
     {"role": "toast.panel.title", "kind": "color", "group": "heading", "value": "1 1 1", "site": "Notices"},
     {"role": "tooltip.section.label", "kind": "color", "group": "text", "value": "1 1 1", "site": "Tooltip"},
     {"role": "tooltip.section.value", "kind": "color", "group": "text", "value": "1 0.82 0.4", "site": "Tooltip"},
+    {"role": "guide.any.rim", "kind": "color", "group": "edge", "value": "0.04 0.05 0.07 0.92", "site": "Guidance"},
+    {"role": "guide.arrow.fill", "kind": "color", "group": "icon", "value": "1 0.82 0.38 1", "site": "Guidance"},
+    {"role": "guide.route.flight", "kind": "color", "group": "info", "value": "0.48 0.8 1 1", "site": "Guidance"},
+    {"role": "guide.route.later", "kind": "color", "group": "muted", "value": "0.85 0.82 0.74 0.45", "site": "Guidance"},
     {"role": "tutorial.panel.fill", "kind": "color", "group": "surface", "value": "0.045 0.065 0.09 0.98", "site": "Guidance"},
     {"role": "tutorial.target.outline", "kind": "color", "group": "selection", "value": "0.95 0.75 0.35 1", "site": "Guidance"},
     {"role": "about.font.body", "kind": "font", "group": "body", "value": "GameFontHighlight", "site": "Diagnostics"},
@@ -241,6 +245,8 @@
     {"role": "toast.font.small", "kind": "font", "group": "small", "value": "GameFontHighlightSmall", "site": "Notices"},
     {"role": "tracker.font.body", "kind": "font", "group": "body", "value": "GameFontHighlight", "site": "Tracker"},
     {"role": "tracker.font.small", "kind": "font", "group": "small", "value": "GameFontHighlightSmall", "site": "Tracker"},
+    {"role": "guide.font.heading", "kind": "font", "group": "heading", "value": "GameFontNormal", "site": "Guidance"},
+    {"role": "guide.font.small", "kind": "font", "group": "small", "value": "GameFontHighlightSmall", "site": "Guidance"},
     {"role": "tutorial.font.body", "kind": "font", "group": "body", "value": "GameFontHighlight", "site": "Guidance"},
     {"role": "tutorial.font.heading", "kind": "font", "group": "heading", "value": "GameFontNormal", "site": "Guidance"},
     {"role": "window.font.heading", "kind": "font", "group": "heading", "value": "GameFontNormal", "site": "Windows"},
@@ -259,6 +265,7 @@
     {"role": "field.media.slider-thumb", "kind": "media", "group": "thumb", "value": "Interface/Buttons/UI-SliderBar-Button-Horizontal", "site": "Controls"},
     {"role": "form.media.input-box", "kind": "media", "group": "native", "value": "InputBoxTemplate", "site": "Fields"},
     {"role": "form.media.hover", "kind": "media", "group": "highlight", "value": "Interface/QuestFrame/UI-QuestTitleHighlight", "site": "Fields"},
+    {"role": "guide.any.dot", "kind": "media", "group": "icon", "value": "Interface/CharacterFrame/TempPortraitAlphaMask", "site": "Guidance"},
     {"role": "multiselect.media.checkbox", "kind": "media", "group": "native", "value": "UICheckButtonTemplate", "site": "Profiles"},
     {"role": "scrollbar.media.scroll-frame", "kind": "media", "group": "native", "value": "UIPanelScrollFrameTemplate", "site": "Scrolling"},
     {"role": "scrollbar.media.scroll-thumb", "kind": "media", "group": "thumb", "value": "Interface/Buttons/UI-ScrollBar-Knob", "site": "Scrolling"},
@@ -322,6 +329,10 @@
     {"site": "Commands", "kind": "color", "value": "0.635 0.886 1", "why": "The focus line that LTT compares with a styled outline."},
     {"site": "Commands", "kind": "color", "value": "0.03 0.06 0.09", "why": "The focus outline that LTT compares with a styled line."},
     {"site": "Commands", "kind": "color", "value": "1 1 1 1", "why": "White base that gradients are tinted on. Another color would tint every button."},
-    {"site": "Profiles", "kind": "color", "value": "0 0 0", "why": "Stand-in for a hidden value. Never drawn."}
+    {"site": "Profiles", "kind": "color", "value": "0 0 0", "why": "Stand-in for a hidden value. Never drawn."},
+    {"site": "Guidance", "kind": "color", "value": "1 0.95 0.84 1", "why": "The guide paints this through the role glyph.any.line."},
+    {"site": "Guidance", "kind": "color", "value": "0.055 0.059 0.067", "why": "The guide paints this through the role surface.panel.fill."},
+    {"site": "Guidance", "kind": "color", "value": "0.51 0.898 0.675", "why": "The guide paints this through the role status.success.bar."},
+    {"site": "Guidance", "kind": "color", "value": "0.635 0.886 1 1", "why": "The guide paints this through the role focus.ring.line."}
   ]
 }

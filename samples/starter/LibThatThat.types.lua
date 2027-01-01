@@ -818,8 +818,10 @@
 ---@class LibThatThat.NewGuide.Controller
 ---@field [string] any
 ---@field Active function
+---@field Lock function
 ---@field Refresh function
 ---@field Release function
+---@field Sample function
 ---@field Start function
 ---@field Status function
 ---@field Stop function

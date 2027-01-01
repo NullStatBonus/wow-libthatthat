@@ -13560,6 +13560,8 @@ end
         function v.Active() return bus.active~=nil and bus.active.guide==g end
         function v.Status() return bus.impl.Status(g) end
         function v.Refresh() return bus.impl.Refresh(g) end
+        function v.Lock(locked) return bus.impl.Lock(g,locked) end
+        function v.Sample(shown) return bus.impl.Sample(g,shown) end
         function v.Release() return bus.impl.Release(g) end
         bus.impl.Join(g)
         return v
@@ -13787,10 +13789,11 @@ end
     end
     local function stop(why)
         local a=bus.active
+        local other=a.handle and a.handle.kind~="native" -- TomTom or WaypointUI showed the way
         bus.active=nil
         putBack(a)
         if why=="arrived" then
-            bus.done={guide=a.guide,title=stopOf(a).title,left=6}
+            bus.done={guide=a.guide,title=stopOf(a).title,left=6,other=other}
             tell(a.guide,"arrived")
         else tell(a.guide,"stopped",why) end
         bus.impl.Wake()
@@ -13856,7 +13859,9 @@ end
             end
         end
         if a.slot and not found then putBack(a) end
-        a.handle,bus.unseen,bus.dirty=found,0,true
+        -- Give the marker of the game a moment to show before the arrow steps in.
+        if not a.shown then a.shown,bus.seen,bus.flip=true,true,0 end
+        a.handle,bus.dirty=found,true
     end
     -- How far the player is from the line between two points.
     local function offLine(n,w,p,q)
@@ -13891,8 +13896,7 @@ end
     end
 
     local function needed()
-        if bus.active or bus.done then return true end
-        for _,part in ipairs(parts) do if part.needed and part.needed() then return true end end
+        return bus.active or bus.done or bus.demo or bus.move or bus.recording
     end
     local function onUpdate(_,passed) bus.impl.Tick(passed) end
     local function onEvent(_,event) bus.impl.Event(event) end
@@ -13933,7 +13937,10 @@ end
         if event=="PLAYER_ENTERING_WORLD" then
             settle()
             C_Timer.After(5,function() settle(true) end)
-        elseif not bus.writing and bus.active and bus.active.handle and bus.active.handle.kind=="native" then checkPin(bus.active) end
+        elseif event=="USER_WAYPOINT_UPDATED" then
+            if not bus.writing and bus.active and bus.active.handle and bus.active.handle.kind=="native" then checkPin(bus.active) end
+        else impl.Wake()
+        end
     end
     -- Stop drawing: a newer copy takes over.
     function impl.Rest()
@@ -13943,6 +13950,8 @@ end
         if not bus.frame then bus.frame=CreateFrame("Frame") end
         bus.frame:SetScript("OnEvent",onEvent)
         bus.frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+        bus.frame:RegisterEvent("UI_SCALE_CHANGED")
+        bus.frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
         -- Classic Era does not know this event.
         if has(C_Map,"GetUserWaypoint") then bus.frame:RegisterEvent("USER_WAYPOINT_UPDATED") end
         if IsLoggedIn() then impl.Event("PLAYER_ENTERING_WORLD") end
@@ -13956,7 +13965,8 @@ end
         if old then putBack(old) end
         settle(true)
         bus.active={guide=g,points=list,at=1,back=back,home=read(g.character)}
-        bus.done,bus.sample=nil,nil
+        bus.done=nil
+        bus.demo=nil
         if old and old.guide~=g then tell(old.guide,"stopped","replaced") end
         tell(g,"started")
         bus.impl.Wake()
@@ -13990,7 +14000,388 @@ end
         if not g.live then return true end
         impl.Stop(g)
         g.live=false
+        if bus.move and bus.move.guide==g then impl.Lock(g) end
+        if bus.demo and bus.demo.guide==g then bus.demo=nil end
         if bus.members[g.id]==g then bus.members[g.id]=nil end
+        bus.impl.Wake()
+        return true
+    end
+
+    -- Everything below draws. Colors come from one list, read again when the theme or the guide changes.
+    local inks={}
+    local function readInks(f)
+        inks.arrow={skin.tone(f,"icon","guide.arrow.fill",1,.82,.38,1)}
+        inks.rim={skin.tone(f,"edge","guide.any.rim",.04,.05,.07,.92)}
+        inks.later={skin.tone(f,"muted","guide.route.later",.85,.82,.74,.45)}
+        inks.flight={skin.tone(f,"info","guide.route.flight",.48,.8,1,1)}
+        inks.line={skin.tone(f,"icon","glyph.any.line",1,.95,.84,1)}
+        inks.panel={skin.tone(f,"surface","surface.panel.fill",.055,.059,.067)}
+        inks.arrived={skin.tone(f,"success","status.success.bar",.51,.898,.675)}
+        inks.title={skin.tone(f,"text","text.primary",unpack(cream))}
+        inks.meta={skin.tone(f,"heading","text.accent",unpack(gold))}
+        inks.focus={skin.tone(f,"focus","focus.ring.line",.635,.886,1,1)}
+        skin.pending=nil -- these colors belong to many textures
+    end
+    local function ink(t,name,alpha)
+        local c=inks[name]
+        t:SetVertexColor(c[1],c[2],c[3],(c[4] or 1)*(alpha or 1))
+    end
+    -- All shapes are flat textures of four corners, because Line objects cannot make a filled shape.
+    local function newShape(f,layer,sub)
+        local t=f:CreateTexture(nil,layer,nil,sub)
+        t:SetColorTexture(unpack(white))
+        t:SetSize(1,1)
+        -- Snapping to whole pixels would bend a shape that turns.
+        t:SetSnapToPixelGrid(false)
+        t:SetTexelSnappingBias(0)
+        t:Hide()
+        return t
+    end
+    -- Corners in the order around the shape, from the place that the texture is anchored to. Repeat one for a triangle.
+    local function corners(t,x1,y1,x2,y2,x3,y3,x4,y4)
+        t:SetVertexOffset(1,x1+.5,y1-.5)
+        t:SetVertexOffset(2,x2+.5,y2+.5)
+        t:SetVertexOffset(4,x3-.5,y3+.5)
+        t:SetVertexOffset(3,x4-.5,y4-.5)
+    end
+    -- Grow an outline by d on each side. The corners keep their shape.
+    local function grow(p,d)
+        local out,n={},#p/2
+        for i=0,n-1 do
+            local ax,ay,x,y,bx,by=p[(i-1)%n*2+1],p[(i-1)%n*2+2],p[i*2+1],p[i*2+2],p[(i+1)%n*2+1],p[(i+1)%n*2+2]
+            local ux,uy,vx,vy=x-ax,y-ay,bx-x,by-y
+            local u,v=math.sqrt(ux*ux+uy*uy),math.sqrt(vx*vx+vy*vy)
+            ux,uy,vx,vy=ux/u,uy/u,vx/v,vy/v
+            local k=d/(1+ux*vx+uy*vy)
+            out[i*2+1],out[i*2+2]=x-(uy+vy)*k,y+(ux+vx)*k
+        end
+        return out
+    end
+    local function stroke(name,x1,y1,x2,y2,width)
+        local dx,dy=x2-x1,y2-y1
+        local k=width/2/math.sqrt(dx*dx+dy*dy)
+        dx,dy=dx*k,dy*k
+        return {name,x1-dy,y1+dx,x2-dy,y2+dx,x2+dy,y2-dx,x1+dy,y1-dx}
+    end
+    local figures={}
+    do
+        local r=.42*58
+        local chevron={0,r,.82*r,-.68*r,0,-.24*r,-.82*r,-.68*r}
+        local function add(list,name,d)
+            local p=grow(chevron,d)
+            list[#list+1]={name,p[1],p[2],p[3],p[4],p[5],p[6],p[5],p[6]}
+            list[#list+1]={name,p[1],p[2],p[7],p[8],p[5],p[6],p[5],p[6]}
+        end
+        figures.side={}
+        add(figures.side,"rim",2.25);add(figures.side,"arrow",0)
+        figures.ahead={unpack(figures.side)}
+        figures.ahead[5]=stroke("line",0,.72*r,0,-.08*r,2.4)
+        -- Behind the player the shape is hollow with a bar, so the color is never the only sign.
+        figures.behind={}
+        add(figures.behind,"rim",.07*r+1.5);add(figures.behind,"arrow",.07*r);add(figures.behind,"panel",-.07*r)
+        figures.behind[7]=stroke("rim",-.68*r,-.82*r-2.5,.68*r,-.82*r-2.5,5)
+        figures.behind[8]=stroke("arrow",-.58*r,-.85*r-1.5,.58*r,-.85*r-1.5,3)
+        local function diamond(name,d) return {name,0,d,d,0,0,-d,-d,0} end
+        figures.arrived={diamond("arrived",r+1.4),diamond("rim",r-1.4),
+            stroke("arrived",-.45*r,.03*r,-.07*r,-.37*r,3),stroke("arrived",-.13*r,-.37*r,.46*r,.34*r,3)}
+        figures.away={{"later",.72*r+1},{"rim",.72*r-1},
+            stroke("later",-.45*r,.45*r,.45*r,-.45*r,2),stroke("later",.45*r,.45*r,-.45*r,-.45*r,2)}
+    end
+    local function figure(pic,name,angle)
+        local cos,sin=math.cos(angle),math.sin(angle)
+        for i,t in ipairs(pic.shapes) do
+            local p=figures[name][i]
+            local round=p and not p[3]
+            if pic.drawn~=name then
+                t:SetShown(p~=nil and not round)
+                -- The ring has to read well on its own, so it is never faint.
+                if p then ink(t,p[1],p[1]=="later" and 1/(inks.later[4] or 1) or 1) end
+                local dot=pic.dots[i]
+                if dot then
+                    dot:SetShown(round==true)
+                    if round then
+                        dot:SetSize(2*p[2],2*p[2])
+                        ink(dot,p[1],p[1]=="later" and 1/(inks.later[4] or 1) or 1)
+                    end
+                end
+            end
+            if p and not round then
+                corners(t,p[2]*cos-p[3]*sin,p[2]*sin+p[3]*cos,p[4]*cos-p[5]*sin,p[4]*sin+p[5]*cos,
+                    p[6]*cos-p[7]*sin,p[6]*sin+p[7]*cos,p[8]*cos-p[9]*sin,p[8]*sin+p[9]*cos)
+            end
+        end
+        pic.drawn=name
+    end
+    local function newDot(f,layer,sub)
+        local t=f:CreateTexture(nil,layer,nil,sub)
+        t:SetTexture(skin.media(f,nil,"guide.any.dot","Interface/CharacterFrame/TempPortraitAlphaMask"))
+        t:Hide()
+        return t
+    end
+    local function word(g,text)
+        local found=g.strings and g.strings[text]
+        return validText(found) and found or text
+    end
+    local function write(text,value)
+        if text.value~=value then text.value=value; text:SetText(value) end
+    end
+
+    local arrow -- the one arrow of this copy. bus.arrow is the same frame
+    local function still(g)
+        if not g.still then return false end
+        local ok,on=pcall(g.still)
+        return ok and on==true
+    end
+    local function newArrow()
+        local f=CreateFrame("Frame",nil,UIParent)
+        f:SetSize(180,90)
+        f:SetFrameStrata("MEDIUM")
+        f:SetMovable(true)
+        f:SetClampedToScreen(true)
+        f:EnableMouse(false) -- a click goes through to the game
+        f.pic=CreateFrame("Frame",nil,f)
+        f.pic:SetSize(68,58)
+        f.pic:SetPoint("TOP")
+        f.pic.shapes,f.pic.dots={},{}
+        for i=1,8 do
+            f.pic.shapes[i]=newShape(f.pic,"ARTWORK",i-1)
+            f.pic.shapes[i]:SetPoint("CENTER")
+        end
+        for i=1,2 do
+            f.pic.dots[i]=newDot(f.pic,"ARTWORK",i-1)
+            f.pic.dots[i]:SetPoint("CENTER")
+        end
+        local function text(font,y)
+            local t=f:CreateFontString(nil,"OVERLAY",skin.face(f,"guide",font))
+            -- The world behind the text has any color, so each letter needs its own edge.
+            local path,size=t:GetFont()
+            if path then t:SetFont(path,size,"OUTLINE") end
+            t:SetPoint("TOP",0,y)
+            t:SetSize(280,16)
+            t:SetWordWrap(false)
+            return t
+        end
+        f.title,f.meta=text("GameFontNormal",-58),text("GameFontHighlightSmall",-74)
+        f:Hide()
+        skin.redo[f]=function() bus.dirty=true; f.look=nil end
+        return f
+    end
+    -- The arrow also holds the style of the active guide, so the map layers read their colors from it.
+    local function wear(g)
+        if not arrow then
+            arrow=newArrow()
+            bus.arrow=arrow
+        end
+        if arrow.look==g then return end
+        skin.put(arrow,g.style or {})
+        readInks(arrow)
+        arrow.look,arrow.pic.drawn,arrow.tint=g,nil,nil
+        arrow.title:SetTextColor(unpack(inks.title))
+        return true
+    end
+    -- The clear space to the left of the minimap, near the top of the screen.
+    local function home()
+        local wide,tall=UIParent:GetWidth(),UIParent:GetHeight()
+        local left,top,k=Minimap:GetLeft(),Minimap:GetTop(),Minimap:GetEffectiveScale()/UIParent:GetEffectiveScale()
+        if left and left*k>wide/2 and top*k>tall/2 then return {point="CENTER",x=left*k/2-wide/2,y=tall/2-math.max(58,tall*.19)} end
+        return {point="CENTER",x=0,y=tall/2-math.max(48,tall*.17)}
+    end
+    local function putArrow(g)
+        arrow:ClearAllPoints()
+        local p=lib.FitPosition(arrow,UIParent,at(saved(g),"position")) or lib.FitPosition(arrow,UIParent,home())
+        if p then arrow:SetPoint(p.point,UIParent,p.point,p.x,p.y) end
+    end
+    local function dress(g)
+        local s=saved(g)
+        arrow:SetScale(math.max(.25,math.min(2.5,number(s.scale) or 1)))
+        local see=math.max(.3,math.min(1,number(s.opacity) or 1))
+        arrow.pic:SetAlpha(see)
+        arrow.title:SetAlpha(math.max(.75,.55+.45*see))
+        arrow.meta:SetAlpha(math.max(.75,.55+.45*see))
+        if not (bus.move and bus.move.drag) then putArrow(g) end
+    end
+    -- The marker of the game can exist and still not be on the screen.
+    local function markerSeen()
+        local f=SuperTrackedFrame
+        return has(C_SuperTrack,"IsSuperTrackingUserWaypoint") and C_SuperTrack.IsSuperTrackingUserWaypoint()==true
+            and type(f)=="table" and f:IsVisible() and (number(f:GetAlpha()) or 0)>.1
+    end
+    local function wantArrow(a,passed)
+        if a==bus.demo or bus.move then return true end
+        if not isOn(a.guide,"arrow") then return false end
+        if a==bus.done then return not a.other end
+        if not bus.me.n then return false end
+        local kind=a.handle and a.handle.kind
+        if kind~="native" then return not kind end
+        if at(saved(a.guide),"marker")=="both" then return true end
+        local seen=markerSeen()
+        bus.flip=seen==bus.seen and 0 or bus.flip+passed
+        -- The marker blinks when the view turns. Wait a moment before the arrow comes or goes.
+        if bus.flip>=.5 then bus.seen,bus.flip=seen,0 end
+        return not bus.seen
+    end
+    local function landName(map)
+        local info=C_Map.GetMapInfo(map)
+        local name=info and info.name
+        while info and number(info.mapType) and info.mapType>2 do
+            info=C_Map.GetMapInfo(info.parentMapID)
+            name=info and info.mapType==2 and info.name or name
+        end
+        return name
+    end
+    local function capital(text) return (text:gsub("^%l",string.upper)) end
+    local function turned(d) return (d+math.pi)%(2*math.pi)-math.pi end
+    parts[#parts+1]={
+        step=function(passed,dirty)
+            local a=bus.demo or bus.active or bus.done
+            if not a or not wantArrow(a,passed) then
+                if arrow then arrow:Hide() end
+                return
+            end
+            local g,me=a.guide,bus.me
+            if wear(g) or dirty or not arrow:IsShown() then
+                dress(g)
+                arrow.angle=nil
+                arrow:Show()
+            end
+            local name,angle,title,meta,tint,fast="side",0,nil,nil,"meta",false
+            if a==bus.done then
+                name,title,meta,tint="arrived",a.title,word(g,"Arrived"),"arrived"
+            elseif a.away then
+                local p=a.points[a.at]
+                p.land=p.land or landName(p.map)
+                name,title,meta,tint="away",p.land,word(g,"Other continent · no direction"),"later"
+            else
+                local p=a.points[a.at]
+                local yd=420
+                angle=.3
+                if a~=bus.demo and me.n then
+                    yd=yards(me.n,me.w,p)+p.rest
+                    angle=turned(math.atan2(p.w-me.w,p.n-me.n)-me.facing)
+                end
+                if still(g) then
+                    angle=math.floor(angle/(math.pi/12)+.5)*math.pi/12
+                elseif arrow.angle then
+                    local d=turned(angle-arrow.angle)
+                    fast=math.abs(d)>.005
+                    if fast then angle=turned(arrow.angle+d*math.min(1,math.min(passed,.05)*11)) end
+                end
+                local off=math.abs(angle)
+                name=off<=math.rad(35) and "ahead" or off>=math.rad(135) and "behind" or "side"
+                title=stopOf(a).title
+                if p.kind=="flight" then tint="flight" end
+                yd=math.floor(yd+.5)
+                -- Only build new text when it changes.
+                if arrow.yards==yd and arrow.kind==p.kind and arrow.trip==a then meta=arrow.meta.value
+                else
+                    meta=capital(word(g,a.back and "Return" or capital(p.kind))).." · "..yd.." "..word(g,"yd")
+                    arrow.yards,arrow.kind,arrow.trip=yd,p.kind,a
+                end
+            end
+            title=title or g.title
+            if arrow.name~=name or arrow.plain~=title then
+                arrow.name,arrow.plain=name,title
+                write(arrow.title,name=="behind" and word(g,"Turn around").." · "..title or title)
+            end
+            write(arrow.meta,meta)
+            if name=="arrived" or name=="away" then arrow.trip=nil end
+            if arrow.tint~=tint then
+                arrow.tint=tint
+                local c=inks[tint]
+                arrow.meta:SetTextColor(c[1],c[2],c[3]) -- a faint color is for lines, never for text
+            end
+            if arrow.angle~=angle or arrow.pic.drawn~=name then
+                arrow.angle=angle
+                figure(arrow.pic,name,angle)
+            end
+            return fast
+        end,
+        rest=function()
+            if bus.move then impl.Lock(bus.move.guide) end
+            if arrow then arrow:Hide() end
+            bus.arrow=nil
+        end,
+    }
+    -- A sample that needs no trip: two legs that start where the player stands.
+    local function newDemo(g)
+        local n,w,inst=where()
+        local function p(dn,dw,title,kind) return {n=(n or 0)+dn,w=(w or 0)+dw,inst=inst or -1,title=title and word(g,title),kind=kind or "walk"} end
+        return {guide=g,at=1,points=finishRoute({p(60,-20),p(110,20,"Sample stop"),p(230,160,"Sample goal","flight")})}
+    end
+    function impl.Sample(g,shown)
+        if not g.live then return nil,"released" end
+        local on=bus.demo~=nil and bus.demo.guide==g
+        if shown==nil then shown=not on end
+        if on or shown then bus.demo=shown and newDemo(g) or nil end
+        bus.impl.Wake()
+        return true
+    end
+    local function nudge(x,y)
+        local g=bus.move.guide
+        local p=lib.CapturePosition(arrow,UIParent)
+        if not p then return end
+        p.x,p.y=p.x+x,p.y+y
+        local s=saved(g)
+        s.position=p
+        bus.dirty=true
+    end
+    local function newMover()
+        local f=CreateFrame("Frame",nil,arrow)
+        f:SetPoint("TOPLEFT",-6,6)
+        f:SetPoint("BOTTOMRIGHT",6,-20)
+        f:SetFrameLevel(arrow:GetFrameLevel()) -- below the picture
+        f.fill=f:CreateTexture(nil,"BACKGROUND")
+        f.fill:SetAllPoints()
+        f.edges=borderLines(f)
+        f.hint=label(f,"GameFontHighlightSmall","",6,98,180,"guide")
+        f.hint:SetJustifyH("CENTER")
+        f:EnableMouse(true)
+        f:RegisterForDrag("LeftButton")
+        f:SetScript("OnDragStart",function() bus.move.drag=true; arrow:StartMoving() end)
+        f:SetScript("OnDragStop",function()
+            arrow:StopMovingOrSizing()
+            if bus.move then bus.move.drag=nil; nudge(0,0) end
+        end)
+        f:Hide()
+        keyboardFrame(f,function(self,key)
+            local step=IsShiftKeyDown() and 10 or 2
+            local x=key=="LEFT" and -step or key=="RIGHT" and step or 0
+            local y=key=="DOWN" and -step or key=="UP" and step or 0
+            local ours=x~=0 or y~=0 or key=="ENTER" or key=="ESCAPE"
+            self:SetPropagateKeyboardInput(not ours)
+            if key=="ENTER" then bus.impl.Lock(bus.move.guide,true)
+            elseif key=="ESCAPE" then bus.impl.Lock(bus.move.guide,true,true)
+            elseif ours then nudge(x,y) end
+        end)
+        return f
+    end
+    -- An unlocked arrow can be moved. cancel puts it back to where it was.
+    function impl.Lock(g,locked,cancel)
+        if not g.live and locked==false then return nil,"released" end
+        local m=bus.move
+        if locked==false then
+            if m and m.guide==g then return true end
+            if m then impl.Lock(m.guide) end
+            local s=saved(g)
+            bus.move={guide=g,before=s.position,demo=not (bus.demo or bus.active)}
+            if bus.move.demo then bus.demo=newDemo(g) end
+            wear(g)
+            dress(g)
+            arrow:Show()
+            arrow.mover=arrow.mover or newMover()
+            m=arrow.mover
+            bus.move.mover=m
+            m.fill:SetColorTexture(inks.panel[1],inks.panel[2],inks.panel[3],.72)
+            for _,t in ipairs(m.edges) do t:SetColorTexture(unpack(inks.focus)) end
+            m.hint:SetText(word(g,"Drag or use arrow keys · Enter locks · Esc cancels"))
+            m:Show()
+        elseif m and m.guide==g then
+            bus.move=nil
+            arrow:StopMovingOrSizing()
+            m.mover:Hide()
+            if cancel then saved(g).position=m.before end
+            if m.demo then bus.demo=nil end
+        end
         bus.impl.Wake()
         return true
     end
