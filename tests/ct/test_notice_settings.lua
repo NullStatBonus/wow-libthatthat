@@ -119,6 +119,34 @@ settled("new displays and own places start clear of the others",function(ctx,lib
         ctx.ok(s.Get().displays.more8.point)
     end)
 end)
+settled("a new group starts beside the moved stack at the same height",function(ctx,lib,source)
+    local b=source("B")
+    handle(ctx,lib,function(s)
+        -- The first notice of each group, measured from the top of the screen.
+        local function first(id)
+            local p=lib.notices.root.places[id]
+            return UIParent:GetHeight()-p.rows[1]:GetTop()*p:GetScale(),p.rows[1]:GetLeft()*p:GetScale()
+        end
+        for _,spot in ipairs({{"TOP",0,-420},{"BOTTOM",-320,300},{"TOPRIGHT",0,-300},{"CENTER",0,40},{"CENTER",0,-40}}) do
+            assert(s.SetLook({point=spot[1],x=spot[2],y=spot[3]}))
+            assert(s.SetAddon("B",{detached=false}));send(b,"shared")
+            ctx.advance(.1)
+            local y,x=first("shared")
+            ctx.advance(20)
+            assert(s.SetAddon("B",{detached=true,point=false,x=false,y=false}));send(b,"own")
+            ctx.advance(.1)
+            local top,left=first("own:B")
+            ctx.ok(math.abs(top-y)<1,spot[1]..": "..top.." beside "..y)
+            ctx.ok(math.abs(math.abs(left-x)-296)<1,spot[1]..": "..left.." from "..x)
+            ctx.advance(20)
+            local id="d"..spot[1]..spot[3]
+            assert(s.SetDisplay(id,{}))
+            local d=s.Get().displays[id]
+            ctx.ok(math.abs(-d.y-y)<1,id..": "..d.y.." beside "..y)
+            assert(s.SetDisplay(id))
+        end
+    end)
+end)
 settled("the player drags one sample to move a display",function(ctx,lib,source)
     local a=source("A")
     handle(ctx,lib,function(s,saved,calls)

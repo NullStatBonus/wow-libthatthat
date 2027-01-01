@@ -10587,11 +10587,18 @@ end)();
             local spot=(live or detached(source)) and own~=place and (spotOf(choice(source,"own")) or drawn and drawn.spot)
             if spot then taken[#taken+1]={area(own,spot)} end
         end
-        -- Try the usual spots first, then right beside each taken area.
+        -- Start beside the shared stack, where the player looks for notices. Then the usual spots, then each taken area.
         local s,W,H=scaleOf(place),UIParent:GetWidth(),UIParent:GetHeight()
         local w,h,tall=280*s,56*s,(limit(place)*64-8)*s
         local edge=(W-w)/2
-        local xs,ys={0,-w-16,w+16,-2*w-32,2*w+32,-edge,edge},{}
+        local main=taken[1]
+        local beside=(main[1]+main[3]-W)/2
+        local gap=(main[3]-main[1]+w)/2+16
+        local xs={beside-gap,beside+gap,0,-w-16,w+16,-2*w-32,2*w+32,-edge,edge}
+        -- The height of the first shared notice, which the player placed.
+        local spot,tip=spotOf(bus.settings) or home(),56*scaleOf("shared")
+        local ay=spot.point:find("TOP") and 0 or spot.point:find("BOTTOM") and 1 or .5
+        local ys={math.max(0,math.min(H-math.max(h,tip),(H-tip)*ay-spot.y))}
         for y=140,H-h,64 do ys[#ys+1]=y end
         for _,top in ipairs({0,H-tall}) do ys[#ys+1]=top; ys[#ys+1]=top+tall-h end
         for _,t in ipairs(taken) do
