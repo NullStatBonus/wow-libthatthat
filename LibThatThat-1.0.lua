@@ -13564,11 +13564,14 @@ end
         function v.Refresh() return bus.impl.Refresh(g) end
         function v.Lock(locked) return bus.impl.Lock(g,locked) end
         function v.Sample(shown) return bus.impl.Sample(g,shown) end
+        function v.NewSettings(parent,reflow,options) return bus.impl.NewSettings(g,parent,reflow,options) end
+        function v.SettingsTab(options) return bus.impl.SettingsTab(g,options) end
         function v.Release() return bus.impl.Release(g) end
         bus.impl.Join(g)
         return v
     end
     bus.members=bus.members or {} -- [id]=guide
+    bus.views=bus.views or weak() -- [settings]=redraw
     bus.me=bus.me or {calm=0} -- where the player is: n and w in yards, inst, facing. calm=seconds without a move
 
     -- The game can hide a number from addons. Test for that before any math.
@@ -13936,6 +13939,10 @@ end
         elseif bus.done then
             bus.done.left=bus.done.left-passed
             if bus.done.left<=0 then bus.done,bus.dirty=nil,true end
+        end
+        if bus.redraw then
+            bus.redraw=nil
+            for f,run in pairs(bus.views) do if f:IsVisible() then run() end end
         end
         local dirty,fast=bus.dirty,me.calm<.3
         bus.dirty=nil
@@ -14338,6 +14345,7 @@ end
         local on=bus.demo~=nil and bus.demo.guide==g
         if shown==nil then shown=not on end
         if on or shown then bus.demo=shown and newDemo(g) or nil end
+        bus.redraw=true
         bus.impl.Wake()
         return true
     end
@@ -14407,6 +14415,7 @@ end
             if cancel then saved(g).position=m.before end
             if m.demo then bus.demo=nil end
         end
+        bus.redraw=true
         bus.impl.Wake()
         return true
     end
@@ -15252,6 +15261,96 @@ end
         if not goal or me.n and me.inst==goal.inst and yards(me.n,me.w,goal)<20 and #list==1 then return nil,"empty" end
         goal.title=word(g,"Start of your path")
         return begin(g,finishRoute(list),o,true)
+    end
+
+    -- The same settings for every addon, in the order of docs/SETTINGS-STANDARD.md.
+    local function settingItems(g,strings)
+        local tr=gallery.reader(strings)
+        local slot=providers.native.ready() and true or false
+        local function write(key,value)
+            saved(g)[key]=value
+            return bus.impl.Refresh(g)
+        end
+        -- A button that says what it does now.
+        local function switch(on,title,other,run)
+            return setmetatable({run=run},{__index=function(_,key) return key=="title" and tr(on() and other or title) or nil end})
+        end
+        local function moving() return bus.move~=nil and bus.move.guide==g end
+        local function check(key,title,help)
+            return {title=tr(title),help=tr(help),kind="check",get=function() return isOn(g,key) end,
+                set=function(on)
+                    if on then return write(key,nil) end
+                    return write(key,false)
+                end}
+        end
+        local function percent(key,title,low,high,help)
+            return {title=tr(title),help=tr(help),kind="range",min=low,max=high,step=5,unit="%",exact=true,
+                get=function() return math.floor((number(at(saved(g),key)) or 1)*100+.5) end,
+                set=function(v) return write(key,v~=100 and v/100 or nil) end}
+        end
+        return {
+            {actions={switch(function() return bus.demo~=nil and bus.demo.guide==g end,"Show sample","Hide sample",
+                function() bus.impl.Sample(g) end)}},
+            {heading=tr("Wayfinding")},
+            {title=tr("Who shows the way"),kind="choice",choices={{id="auto",title=tr("Automatic")},{id="tomtom",title="TomTom"},
+                {id="waypointui",title="WaypointUI"},
+                {id="native",title=tr(slot and "Game waypoint" or "Game waypoint (not on Classic Era)"),
+                    disabledReason=not slot and tr("Classic Era has no game waypoint.") or nil},
+                {id="ltt",title=tr("LTT arrow")}},
+                help=tr(slot and "Automatic tries TomTom, WaypointUI, the game waypoint, and then the LTT arrow."
+                    or "Automatic tries TomTom, WaypointUI, and then the LTT arrow. Game waypoint is unavailable on Classic Era."),
+                get=function()
+                    local now=at(saved(g),"provider")
+                    return (now=="ltt" or providers[now] and (now~="native" or slot)) and now or "auto"
+                end,
+                set=function(v) return write("provider",v~="auto" and v or nil) end},
+            {title=tr("When the game marker shows"),kind="choice",
+                choices={{id="hide",title=tr("Hide the LTT arrow")},{id="both",title=tr("Show both")}},
+                help=tr(slot and "Hide the LTT arrow while WoW Forever's world marker can be seen, or show both together."
+                    or "Unavailable on Classic Era — Classic Era has no game marker."),
+                disabled=function() return not slot and tr("Classic Era has no game marker.") or nil end,
+                get=function() return at(saved(g),"marker")=="both" and "both" or "hide" end,
+                set=function(v) return write("marker",v=="both" and v or nil) end},
+            check("arrow","Show arrow","Show the directional arrow when LTT guides you."),
+            check("world","Lines on world map","Draw dotted walking legs and dashed flight legs on the world map."),
+            check("minimap","Lines on minimap","Draw clipped route lines on round and square minimaps."),
+            check("notes","Map notes","Show addon areas, numbered stops, icons, danger circles, extra lines, and notes on the maps."),
+            check("spark","Spark","Move a bright spark along the current leg. Stays off when motion is reduced."),
+            {title=tr("Take me back"),help=tr("Record your outdoor path during this session so LTT can lead you back. Nothing is saved."),
+                kind="check",get=function() return at(saved(g),"back")==true end,set=function(on) return write("back",on and true or nil) end},
+            {heading=tr("Arrow look")},
+            percent("scale","Size",25,250,"Scale the arrow and its text."),
+            percent("opacity","Opacity",30,100,"Fade the arrow over the game screen (30%–100%; text stays readable)."),
+            {title=tr("Lock position"),help=tr("Keep the arrow fixed so clicks pass through to the game."),kind="check",
+                get=function() return not moving() end,set=function(on) return bus.impl.Lock(g,on==true) end},
+            {actions={switch(moving,"Move","Done moving",function() bus.impl.Lock(g,moving()) end),
+                {title=tr("Reset position"),run=function() write("position",nil) end},
+                {title=tr("Default look"),run=function()
+                    local s=saved(g)
+                    for _,key in ipairs({"scale","opacity","arrow","world","minimap","notes","spark","provider","marker"}) do s[key]=nil end
+                    bus.impl.Lock(g,true)
+                end}}},
+        }
+    end
+    function impl.NewSettings(g,parent,reflow,options)
+        if not g.live then return nil,"released" end
+        local o=options
+        if o==nil then o={strings=g.strings} end
+        local v,why=gallery.settingsRow(parent,reflow,o,bus.views,function(strings) return settingItems(g,strings) end)
+        if not v then return nil,why end
+        -- A sample that nobody can turn off must not stay on the screen.
+        v.frame:HookScript("OnHide",function()
+            if not v.frame:IsVisible() and bus.demo and bus.demo.guide==g and not (bus.move and bus.move.demo) then bus.impl.Sample(g,false) end
+        end)
+        return v
+    end
+    function impl.SettingsTab(g,options)
+        if not g.live then return nil,"released" end
+        local o=options
+        if o==nil then o={strings=g.strings} end
+        return gallery.settingsTab(o,"guide","Guide",function(parent,reflow,strings)
+            return bus.impl.NewSettings(g,parent,reflow,{strings=strings or g.strings})
+        end)
     end
 
     -- An older copy drew with its own code. Hide that. This copy draws again from the same data.

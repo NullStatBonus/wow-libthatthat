@@ -1,0 +1,117 @@
+-- The settings of the guide: names, order, limits and what each one does.
+local ct=...
+local H=require("guide_helpers")
+local at=H.at
+local function test(name,run) ct.test("guide/settings "..name,H.fresh(run)) end
+local function rows(frame)
+    local all={}
+    local function find(f)
+        for _,r in ipairs({f:GetRegions()}) do
+            if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetTop() and (r:GetText() or "")~="" then all[#all+1]={t=r:GetText(),y=r:GetTop(),x=r:GetLeft(),r=r} end
+        end
+        for _,c in ipairs({f:GetChildren()}) do if c:IsVisible() then find(c) end end
+    end
+    find(frame)
+    table.sort(all,function(a,b) if math.abs(a.y-b.y)>2 then return a.y>b.y end return a.x<b.x end)
+    return all
+end
+local function named(frame,text) for _,e in ipairs(rows(frame)) do if e.t==text then return e.r:GetParent(),e.r end end end
+-- Click a button, or the check box of a row.
+local function press(ctx,frame,name)
+    local b=named(frame,name)
+    ctx.ok(b,name)
+    if not b:IsObjectType("Button") then
+        -- The label of a row is a button too.
+        for _,c in ipairs({b:GetChildren()}) do if c:IsObjectType("Button") then b=c; break end end
+    end
+    if b:IsEnabled() then ctx.click(b) end
+    ctx.advance(.3)
+end
+local function open(g,width)
+    local v=assert(g.NewSettings(UIParent))
+    v.frame:SetPoint("TOPLEFT");v.frame:Show();v.Refresh(width or 600)
+    return v
+end
+
+test("show every choice once, in the order of the standard",function(ctx,me)
+    local g=H.guide("A")
+    for _,width in ipairs({600,360}) do
+        local v=open(g,width)
+        local all,at1=rows(v.frame),0
+        for _,name in ipairs({"Show sample","Wayfinding","Who shows the way","When the game marker shows","Show arrow","Lines on world map",
+                "Lines on minimap","Map notes","Spark","Take me back","Arrow look","Size","Opacity","Lock position","Move","Reset position","Default look"}) do
+            local found
+            for i,e in ipairs(all) do if e.t==name and i>at1 then found=i; break end end
+            ctx.ok(found,name.." at "..width);at1=found or at1
+        end
+        for _,e in ipairs(all) do ctx.ok(e.r:GetRight()<=v.frame:GetLeft()+width+1,e.t.." is cut") end
+        v.frame:Hide()
+    end
+end)
+test("change what the player sees",function(ctx,me,lib)
+    local map=H.map(1411)
+    local g,_,saved=H.guide("A",{settings={provider="ltt"}})
+    ctx.ok(g.Start({at(900,500,"Goal")}));ctx.advance(.3)
+    local v=open(g)
+    local function click(name) press(ctx,v.frame,name) end
+    click("Show arrow");ctx.eq(saved.arrow,false);ctx.ok(not lib.guides.arrow:IsVisible())
+    click("Show arrow");ctx.eq(saved.arrow,nil);ctx.ok(lib.guides.arrow:IsVisible())
+    click("Lines on world map");ctx.eq(saved.world,false);ctx.eq(#H.drawn(map.canvas),0)
+    click("Lines on world map");ctx.ok(#H.drawn(map.canvas)>0)
+    click("Lines on minimap");ctx.eq(saved.minimap,false);ctx.eq(#H.drawn(Minimap),0)
+    click("Map notes");ctx.eq(saved.notes,false)
+    click("Spark");ctx.eq(saved.spark,false)
+    click("Take me back");ctx.eq(saved.back,true);click("Take me back");ctx.eq(saved.back,nil)
+    saved.scale=2
+    click("Default look")
+    for _,key in ipairs({"scale","minimap","notes","spark","provider"}) do ctx.eq(saved[key],nil,key) end
+    v.frame:Hide()
+end)
+test("move, lock and sample from the buttons",function(ctx,me,lib)
+    local g,_,saved=H.guide("A",{settings={position={point="CENTER",x=10,y=20}}})
+    local v=open(g)
+    ctx.advance(.1)
+    local function click(name) press(ctx,v.frame,name) end
+    click("Show sample");ctx.ok(lib.guides.arrow:IsVisible());ctx.ok(named(v.frame,"Hide sample"))
+    click("Hide sample");ctx.ok(not lib.guides.arrow:IsVisible())
+    click("Move");ctx.ok(lib.guides.arrow.mover:IsVisible());ctx.ok(named(v.frame,"Done moving"))
+    -- Enter on the arrow changes the settings too.
+    lib.guides.arrow.mover:GetScript("OnKeyDown")(lib.guides.arrow.mover,"ENTER");ctx.advance(.3)
+    ctx.ok(named(v.frame,"Move"));ctx.ok(not lib.guides.arrow.mover:IsVisible())
+    click("Lock position");ctx.ok(lib.guides.arrow.mover:IsVisible());click("Lock position");ctx.ok(not lib.guides.arrow.mover:IsVisible())
+    click("Reset position");ctx.eq(saved.position,nil)
+    click("Show sample");v.frame:Hide();ctx.advance(.3);ctx.ok(not lib.guides.arrow:IsVisible(),"the sample ends with its page")
+end)
+test("tell what Classic Era does not have",function(ctx,me)
+    local g,_,saved=H.guide("A",{settings={provider="native"}})
+    local v=open(g)
+    local era=not H.native
+    ctx.eq(named(v.frame,"Automatic")~=nil,era);ctx.eq(named(v.frame,"Game waypoint")~=nil,not era)
+    -- Open the menu of each choice and pick.
+    local function pick(now,entry)
+        press(ctx,v.frame,now)
+        local found=named(UIParent,entry)~=nil
+        if found then press(ctx,UIParent,entry) end
+        return found
+    end
+    pick("Hide the LTT arrow","Show both")
+    ctx.eq(saved.marker,not era and "both" or nil)
+    ctx.ok(pick(era and "Automatic" or "Game waypoint","LTT arrow"));ctx.eq(saved.provider,"ltt")
+    if era then ctx.ok(pick("LTT arrow","Game waypoint (not on Classic Era)"));ctx.eq(saved.provider,"ltt")
+    else ctx.ok(pick("LTT arrow","Automatic"));ctx.eq(saved.provider,nil) end
+    v.frame:Hide()
+end)
+test("come as a tab and in another language",function(ctx,me,lib)
+    local g=H.guide("A",{strings={Wayfinding="Wegfindung"}})
+    local tab=assert(g.SettingsTab())
+    ctx.eq(tab.id,"guide");ctx.eq(tab.title,"Guide")
+    local page=assert(lib.NewTabbedPage({id="home",title="All",tabs={tab,{id="x",title="X",render=function() return 1 end}}}))
+    local window=assert(lib.NewSettingsWindow({native=true,app="GuideTest",title="Guide test",pages={page}}))
+    window.Open();ctx.advance(.3)
+    ctx.ok(named(window.frame,"Wegfindung"));ctx.ok(named(window.frame,"Show sample"))
+    window.Close()
+    ctx.eq(select(2,g.NewSettings()),"parent");ctx.eq(select(2,g.NewSettings(UIParent,1)),"reflow")
+    ctx.eq(select(2,g.NewSettings(UIParent,nil,1)),"options");ctx.eq(select(2,g.SettingsTab(1)),"options")
+    g.Release()
+    ctx.eq(select(2,g.NewSettings(UIParent)),"released");ctx.eq(select(2,g.SettingsTab()),"released")
+end)

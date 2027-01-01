@@ -823,6 +823,7 @@
 ---@field Release function
 ---@field Sample function
 ---@field SetNotes function
+---@field SettingsTab function
 ---@field Start function
 ---@field StartBack function
 ---@field Status function
