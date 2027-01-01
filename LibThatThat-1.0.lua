@@ -13556,6 +13556,7 @@ end
         bus.members[g.id]=g
         local v={}
         function v.Start(points,options) return bus.impl.Start(g,points,options) end
+        function v.StartBack(options) return bus.impl.StartBack(g,options) end
         function v.Stop() return bus.impl.Stop(g) end
         function v.Active() return bus.active~=nil and bus.active.guide==g end
         function v.Status() return bus.impl.Status(g) end
@@ -14011,6 +14012,7 @@ end
         impl.Stop(g)
         g.live=false
         g.notes=nil
+        g.trail=nil
         if bus.move and bus.move.guide==g then impl.Lock(g) end
         if bus.demo and bus.demo.guide==g then bus.demo=nil end
         if bus.members[g.id]==g then bus.members[g.id]=nil end
@@ -14198,7 +14200,8 @@ end
     end
     local function host()
         local a=bus.demo or bus.active or bus.done
-        if not a then return noted() end
+        if not a and noted() then return noted() end
+        if not a then return bus.recording end
         return a and a.guide
     end
     -- The clear space to the left of the minimap, near the top of the screen.
@@ -14954,6 +14957,16 @@ end
         end
         return true
     end
+    local function drawTrail(L,trail)
+        for i=2,trail and #trail or 0 do
+            local p,q=trail[i-1],trail[i]
+            if p.inst==L.inst then
+                local x1,y1=project(L,p.n,p.w)
+                local x2,y2=project(L,q.n,q.w)
+                side(L,2,"arrived",.45,x1,y1,x2,y2,2)
+            end
+        end
+    end
     local world,mini
     function impl.Glow(passed)
         bus.glow=(bus.glow or 0)+passed
@@ -14968,6 +14981,7 @@ end
             local lines=a and isOn(a.guide,"world")
             local any=lines
             any=any or noted()~=nil
+            any=any or bus.recording~=nil
             if not any or not me.n or not map or not map.GetCanvas or not map:IsVisible() then return hideLayer(world) end
             local id=number(map:GetMapID())
             local r=id and rect(id)
@@ -14998,6 +15012,7 @@ end
             if me.inst==r.inst then L.px,L.py=project(L,me.n,me.w) end
             if L.px then obstacle(L,L.px,L.py,15) end
             if lines then collectStops(L,a) end
+            if bus.recording then drawTrail(L,bus.recording.trail) end
             eachNote(L,drawNote)
             if lines then
                 drawLine(L,a)
@@ -15177,6 +15192,66 @@ end
         g.notes=#list>0 and list or nil
         bus.impl.Wake()
         return true
+    end
+
+    -- "Take me back" keeps the outdoor path of this session in memory. LTT never saves or shares it.
+    local function record(g,n,w,inst)
+        local trail=g.trail
+        local last=trail and trail[#trail]
+        if UnitOnTaxi("player") then g.trail=nil; return end
+        -- A portal, a boat or a flight breaks the path.
+        if last and (last.inst~=inst or yards(n,w,last)>200) then trail,last=nil,nil end
+        if last and yards(n,w,last)<20 then return end
+        local map=number(C_Map.GetBestMapForUnit("player"))
+        local r=map and rect(map)
+        if not r or r.inst~=inst then return end
+        local x,y=(r.w-w)/r.wide,(r.n-n)/r.tall
+        if x<0 or x>1 or y<0 or y>1 then return end
+        trail=trail or {}
+        g.trail=trail
+        -- Back at an earlier place: forget the loop.
+        for i=1,#trail-1 do
+            if yards(n,w,trail[i])<15 then
+                for k=#trail,i+1,-1 do trail[k]=nil end
+                return
+            end
+        end
+        trail[#trail+1]={map=map,x=x,y=y,n=n,w=w,inst=inst}
+        -- Keep a long path small: every second point of its older half goes.
+        if #trail>600 then
+            for i=300,2,-2 do table.remove(trail,i) end
+        end
+    end
+    parts[#parts+1]={step=function(_,dirty)
+        if dirty then
+            bus.recording=nil
+            for _,g in pairs(bus.members) do
+                if at(saved(g),"back")==true then bus.recording=g else g.trail=nil end
+            end
+        end
+        local me=bus.me
+        if not bus.recording or not me.n then return end
+        for _,g in pairs(bus.members) do
+            if at(saved(g),"back")==true then record(g,me.n,me.w,me.inst) end
+        end
+    end}
+    function impl.StartBack(g,o)
+        if not g.live then return nil,"released" end
+        if at(saved(g),"back")~=true then return nil,"disabled" end
+        local trail,me=g.trail or {},bus.me
+        local list={}
+        for i=#trail,1,-1 do
+            local p=trail[i]
+            local before,after=list[#list] or me,trail[i-1]
+            -- Keep only the bends. The player already stands close to the newest point.
+            if not after or me.n and yards(me.n,me.w,p)>=20 and offLine(p.n,p.w,before.n and before or p,after)>5 then
+                list[#list+1]={map=p.map,x=p.x,y=p.y,n=p.n,w=p.w,inst=p.inst,kind="walk"}
+            end
+        end
+        local goal=list[#list]
+        if not goal or me.n and me.inst==goal.inst and yards(me.n,me.w,goal)<20 and #list==1 then return nil,"empty" end
+        goal.title=word(g,"Start of your path")
+        return begin(g,finishRoute(list),o,true)
     end
 
     -- An older copy drew with its own code. Hide that. This copy draws again from the same data.
