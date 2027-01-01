@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LibThatThat · Guide arrow, route lines and settings</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="mast">
+ <div class="flex">
+  <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
+   <path fill="#5ed7bb" d="M21 1 41 21 21 41 1 21z"/>
+   <path fill="#101d20" d="M21 6 36 21 21 36 6 21z"/>
+   <path fill="#ffdb91" d="M12 16h18l-3 4h-4v9l-4-3v-6h-4z"/>
+  </svg>
+  <div>
+   <b class="brand">LibThatThat</b>
+   <div class="muted">Foundation review · Issue #161</div>
+  </div>
+ </div>
+ <div class="right flex">
+  <span class="pill">1.0.22 &nbsp;/&nbsp; #161</span>
+  <a href="index.html">M1 gallery</a>
+  <a href="style.html">M2 controls</a>
+  <a href="settings.html">M3 settings</a>
+  <a href="tracker.html#ct/compare">M4 trackers</a>
+ </div>
+</header>
+
+<main>
+ <div class="sim-banner" role="note">
+  <strong>Simulation only — not tested in game yet.</strong>
+  <span>Map art, coordinates, game waypoint slots, and movement run locally in this browser. Every in-game element uses only flat textures, lines, and outlined text that WoW can draw.</span>
+ </div>
+
+ <div class="intro">
+  <div>
+   <div class="eyebrow">Navigation guide · Attune Endgame sample trip</div>
+   <h1>Show the way on both maps</h1>
+   <p>Test one shared player state across the arrow, world map, minimap, and settings on Classic Era and WoW Forever.</p>
+  </div>
+  <button id="reset-all" type="button">↺ &nbsp; Reset simulation</button>
+ </div>
+
+ <!-- Global Review Controls -->
+ <section class="review-bar" aria-label="Simulation controls">
+  <div class="bar-group">
+   <span class="bar-label" id="client-lbl">Client</span>
+   <div class="seg" role="group" aria-labelledby="client-lbl">
+    <button type="button" data-client="era" aria-pressed="true">Classic Era</button>
+    <button type="button" data-client="forever" aria-pressed="false">WoW Forever</button>
+   </div>
+  </div>
+
+  <div class="bar-group">
+   <label class="bar-label" for="state-select">Condition</label>
+   <select id="state-select">
+    <option value="active">Active route</option>
+    <option value="dungeon">Dungeon (no position)</option>
+    <option value="continent">Another continent</option>
+    <option value="conflict">Another addon guiding</option>
+    <option value="player-wp">Player sets own waypoint</option>
+    <option value="arrived">Arrived at goal</option>
+   </select>
+  </div>
+
+  <div class="bar-group">
+   <label class="bar-label" for="backdrop-select">Scene</label>
+   <select id="backdrop-select">
+    <option value="dusk">Dusk hills</option>
+    <option value="snow">Bright snow</option>
+    <option value="cave">Dark cave</option>
+   </select>
+  </div>
+
+  <label class="bar-check">
+   <input type="checkbox" id="sim-reduced-motion">
+   <span>Reduce motion</span>
+  </label>
+ </section>
+
+ <!-- Live Simulation Workspace -->
+ <section class="sim-grid" aria-label="Live game and map simulation">
+  <!-- Simulated Game Screen -->
+  <div class="panel-card viewport-card">
+   <div class="card-head">
+    <div>
+     <h2>Simulated game screen</h2>
+     <small id="client-cap">Classic Era · No game waypoint · Minimap range from zoom table</small>
+    </div>
+    <div class="head-badges">
+     <span class="loop-pill" id="loop-rate" aria-live="polite">Updates: slow while still</span>
+     <label class="inline-check" id="marker-occlude-wrap" hidden>
+      <input type="checkbox" id="marker-occluded">
+      <span>Hide game marker</span>
+     </label>
+    </div>
+   </div>
+
+   <div id="game-stage" class="game-stage" data-backdrop="dusk">
+    <div id="scene-wrap" class="scene-wrap">
+     <canvas id="scene-canvas" width="720" height="390" aria-label="Simulated 3D game view with horizon and world marker"></canvas>
+
+     <!-- Default placement ghost shown when arrow is unlocked -->
+     <div id="default-spot" class="default-spot" hidden aria-hidden="true">Default place</div>
+
+     <!-- Live LTT Arrow -->
+     <div id="live-arrow" class="live-arrow" data-look="a" data-locked="true" role="region" aria-label="LTT guide arrow">
+      <canvas id="live-arrow-canvas" width="180" height="92" aria-hidden="true"></canvas>
+      <div id="live-arrow-text" class="arrow-text">
+       <div class="arrow-title" id="arrow-title">Rookery Flight Master</div>
+       <div class="arrow-meta" id="arrow-meta">Walk · 940 yd</div>
+      </div>
+      <div class="move-hint" id="arrow-move-hint" hidden>Drag or use arrow keys · Enter locks · Esc cancels</div>
+     </div>
+
+     <!-- Click-through proof ring -->
+     <div id="click-ping" class="click-ping" hidden aria-hidden="true">Click hit world</div>
+
+     <!-- Notice & trip banner stacked cleanly at bottom-left with >= 8px gap -->
+     <div class="stage-stack" id="stage-stack">
+      <div class="stage-notice" id="stage-notice" role="status" hidden></div>
+      <div class="trip-hud" id="trip-hud" aria-live="polite">
+       <div class="trip-host" id="trip-host">Attune Endgame</div>
+       <div class="trip-leg" id="trip-leg">Leg 1 of 3 · Walk to Rookery Flight Master</div>
+      </div>
+     </div>
+    </div>
+
+    <!-- Minimap docked in top-right on wide screens, moves cleanly below on narrow -->
+    <div class="minimap-dock" id="minimap-dock" data-shape="round">
+     <div class="minimap-frame" id="minimap-frame">
+      <canvas id="minimap-canvas" width="148" height="148" aria-label="Simulated minimap with clipped route lines"></canvas>
+     </div>
+     <div class="minimap-cap" id="minimap-cap">Round · 167 yd · Outdoors</div>
+    </div>
+   </div>
+
+   <!-- Player movement & minimap controls -->
+   <div class="sim-controls">
+    <div class="ctrl-row">
+     <button type="button" id="btn-walk" class="primary">Walk route</button>
+     <button type="button" id="btn-pause" disabled>Pause</button>
+     <button type="button" id="btn-turn-left">Turn left</button>
+     <button type="button" id="btn-turn-right">Turn right</button>
+     <button type="button" id="btn-face">Face next</button>
+     <button type="button" id="btn-restart">Restart</button>
+     <button type="button" id="btn-back" hidden>Take me back</button>
+    </div>
+
+    <div class="ctrl-row">
+     <span class="row-tag">Check angle</span>
+     <button type="button" data-angle="ahead">Ahead</button>
+     <button type="button" data-angle="side">To the side</button>
+     <button type="button" data-angle="behind">Behind</button>
+     <button type="button" data-angle="arrived">Arrived</button>
+     <span class="facing-readout" id="facing-readout">Facing NE · 42°</span>
+    </div>
+
+    <div class="ctrl-row minimap-bar">
+     <span class="row-tag">Minimap</span>
+     <div class="seg" role="group" aria-label="Minimap shape">
+      <button type="button" data-mm-shape="round" aria-pressed="true">Round</button>
+      <button type="button" data-mm-shape="square" aria-pressed="false">Square</button>
+     </div>
+     <label class="inline-check">
+      <input type="checkbox" id="mm-rotate">
+      <span>Rotate</span>
+     </label>
+     <label class="inline-select">
+      <span>Zoom</span>
+      <select id="mm-zoom">
+       <option value="0">0 (Far)</option>
+       <option value="1">1</option>
+       <option value="2" selected>2</option>
+       <option value="3">3</option>
+       <option value="4">4</option>
+       <option value="5">5 (Close)</option>
+      </select>
+     </label>
+     <label class="inline-select">
+      <span>Area</span>
+      <select id="mm-area">
+       <option value="outdoors" selected>Outdoors</option>
+       <option value="indoors">Indoors</option>
+      </select>
+     </label>
+    </div>
+   </div>
+
+   <div id="live-status" class="status-strip" role="status">Click the locked arrow to test click-through, or press Walk route to follow the Attune Endgame trip.</div>
+  </div>
+
+  <!-- World Map & Waypoint Slot -->
+  <div class="panel-card map-card">
+   <div class="card-head">
+    <div>
+     <h2>World map · Westvale &amp; Mistwatch</h2>
+     <small>In game, the map art is the game’s own. Click open map space to move, or hover and focus marks for details.</small>
+    </div>
+    <label class="inline-check">
+     <input type="checkbox" id="map-ltt-only">
+     <span>Show only what LTT draws</span>
+    </label>
+   </div>
+
+   <div class="world-wrap">
+    <div class="world-stage" id="world-stage">
+     <canvas id="world-canvas" width="520" height="340" aria-label="World map showing walking dots, flight dashes, stops, annotations, and player"></canvas>
+     <div id="world-marks" class="world-marks" aria-label="Map marks"></div>
+     <div id="map-tooltip" class="map-tooltip" role="tooltip" hidden>
+      <strong id="map-tooltip-name"></strong>
+      <span id="map-tooltip-detail"></span>
+     </div>
+    </div>
+   </div>
+
+   <div class="map-legend" aria-label="Map legend">
+    <span><i class="lg-walk" aria-hidden="true"></i> Walk leg</span>
+    <span><i class="lg-flight" aria-hidden="true"></i> Flight leg</span>
+    <span><i class="lg-later" aria-hidden="true"></i> Later leg</span>
+    <span><i class="lg-goal" aria-hidden="true"></i> Goal</span>
+    <span><i class="lg-player-wp" aria-hidden="true"></i> Player pin</span>
+   </div>
+
+   <div class="anno-panel" id="anno-panel" aria-labelledby="anno-heading">
+    <div class="anno-head">
+     <div>
+      <h3 id="anno-heading">What an addon can draw</h3>
+      <small>Calm drawings sit under the route line. Shaded areas and text stay on the world map.</small>
+     </div>
+     <div class="anno-quick">
+      <button type="button" id="btn-anno-all">All</button>
+      <button type="button" id="btn-anno-none">None</button>
+     </div>
+    </div>
+    <div class="anno-disabled-note" id="anno-disabled-note" hidden>Hidden because Map notes is off in Settings.</div>
+    <div class="anno-grid">
+     <label class="anno-check"><input type="checkbox" id="anno-area" checked><span>Shaded quest area</span></label>
+     <label class="anno-check"><input type="checkbox" id="anno-numbers" checked><span>Numbered stops</span></label>
+     <label class="anno-check"><input type="checkbox" id="anno-icons" checked><span>Flight master icons</span></label>
+     <label class="anno-check"><input type="checkbox" id="anno-notes" checked><span>Text labels &amp; note</span></label>
+     <label class="anno-check"><input type="checkbox" id="anno-danger"><span>Danger circle</span></label>
+     <label class="anno-check"><input type="checkbox" id="anno-lines"><span>Extra lines (detour)</span></label>
+    </div>
+    <div class="anno-fit-note" id="anno-fit-note" hidden></div>
+   </div>
+
+   <div class="map-actions">
+    <button type="button" id="btn-player-wp">Set player waypoint</button>
+    <button type="button" id="btn-other-addon">Closest Vendor requests guide</button>
+    <button type="button" id="btn-toggle-guide">Stop guidance</button>
+   </div>
+
+   <div class="slot-box" id="slot-box" aria-live="polite">
+    <div class="slot-row">
+     <span>Guiding addon</span>
+     <strong id="slot-host">Attune Endgame</strong>
+    </div>
+    <div class="slot-row">
+     <span>Shown by</span>
+     <strong id="slot-provider">LTT arrow</strong>
+    </div>
+    <div class="slot-row">
+     <span>Player slot</span>
+     <strong id="slot-saved">No game waypoint slot on Classic Era</strong>
+    </div>
+    <p class="slot-note" id="slot-note">LTT draws the directional arrow and route lines directly.</p>
+    <div class="slot-handoff" id="slot-handoff" hidden>
+     <button type="button" id="btn-keep-host">Keep Attune Endgame</button>
+     <button type="button" id="btn-switch-host" class="primary">Switch to Closest Vendor</button>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- Section 2: Approved Arrow Look (A) & Small Not-Chosen Comparisons -->
+ <section class="section-block" aria-labelledby="arrow-heading">
+  <div class="section-head">
+   <div>
+    <div class="eyebrow">Approved · Arrow look and default place</div>
+    <h2 id="arrow-heading">Arrow look: A · Open Chevron</h2>
+    <p>Look A and its default place (top center, left of the minimap) are approved. Looks B and C stay below as small comparisons.</p>
+   </div>
+   <div class="section-actions">
+    <button type="button" id="btn-quick-move">Unlock and move arrow</button>
+    <button type="button" id="btn-quick-reset-pos">Reset to default place</button>
+   </div>
+  </div>
+
+  <div class="rec-callout">
+   <strong>Chosen: Look A · Open Chevron.</strong>
+   <span>Frameless double-notch chevron with a dark rim and outlined text. It sits top center, left of the minimap by default, and reads clearly over dusk, bright snow, and dark caves.</span>
+  </div>
+
+  <div class="look-layout" role="group" aria-label="Arrow looks">
+   <button type="button" class="look-card look-chosen" data-look="a" aria-pressed="true">
+    <span class="look-head-row">
+     <span class="look-tag">A · Open Chevron</span>
+     <span class="look-badge chosen">Chosen</span>
+    </span>
+    <canvas class="look-canvas" data-preview-look="a" width="280" height="122" aria-hidden="true"></canvas>
+    <span class="look-desc">Frameless double-notch chevron with a crisp dark rim and outlined title and distance below.</span>
+   </button>
+
+   <div class="look-compare">
+    <div class="compare-label">Not chosen · kept for comparison</div>
+    <div class="look-compare-grid">
+     <button type="button" class="look-card look-small" data-look="b" aria-pressed="false">
+      <span class="look-head-row">
+       <span class="look-tag">B · Compass Medallion</span>
+       <span class="look-badge">Not chosen</span>
+      </span>
+      <canvas class="look-canvas" data-preview-look="b" width="220" height="106" aria-hidden="true"></canvas>
+      <span class="look-desc">Dark slate ring with bronze rim, compass ticks, needle, and text plate.</span>
+     </button>
+
+     <button type="button" class="look-card look-small" data-look="c" aria-pressed="false">
+      <span class="look-head-row">
+       <span class="look-tag">C · Route Strip</span>
+       <span class="look-badge">Not chosen</span>
+      </span>
+      <canvas class="look-canvas" data-preview-look="c" width="220" height="106" aria-hidden="true"></canvas>
+      <span class="look-desc">Horizontal panel with a gold left stripe, arrow box, and text on the right.</span>
+     </button>
+    </div>
+   </div>
+  </div>
+
+  <div class="angle-section">
+   <div class="angle-head">
+    <h3>Direction and arrival states for <span id="selected-look-name">A · Open Chevron</span></h3>
+    <small>Calm gold throughout travel; shape, orientation, and words carry direction. Green appears only on confirmed arrival.</small>
+   </div>
+   <div class="angle-grid" id="angle-grid">
+    <div class="angle-card">
+     <canvas class="angle-canvas" data-preview-angle="ahead" width="180" height="106" aria-hidden="true"></canvas>
+     <strong>Ahead (0°)</strong>
+     <small>Solid gold chevron · forward spine</small>
+    </div>
+    <div class="angle-card">
+     <canvas class="angle-canvas" data-preview-angle="side" width="180" height="106" aria-hidden="true"></canvas>
+     <strong>To the side (90°)</strong>
+     <small>Angled gold chevron · turn direction</small>
+    </div>
+    <div class="angle-card">
+     <canvas class="angle-canvas" data-preview-angle="behind" width="180" height="106" aria-hidden="true"></canvas>
+     <strong>Behind (180°)</strong>
+     <small>Hollow chevron · turn-around bar · “Turn around”</small>
+    </div>
+    <div class="angle-card">
+     <canvas class="angle-canvas" data-preview-angle="arrived" width="180" height="106" aria-hidden="true"></canvas>
+     <strong>Arrived</strong>
+     <small>Check diamond · “Arrived”</small>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- Section 3: Settings Page following SETTINGS-STANDARD -->
+ <section class="section-block" aria-labelledby="settings-heading">
+  <div class="section-head">
+   <div>
+    <div class="eyebrow">Settings standard · Live controls</div>
+    <h2 id="settings-heading">Guide settings section</h2>
+    <p>Follows the LTT Settings standard: check boxes (no switches), sliders with number boxes, 600 px form width, and fixed button order. Every control changes the simulation above.</p>
+   </div>
+  </div>
+
+  <div class="ltt-settings" aria-label="Simulated LTT settings window">
+   <div class="ltt-win-head">
+    <div class="ltt-win-title">
+     <span class="ltt-addon-icon" aria-hidden="true">AE</span>
+     <div>
+      <b>Attune Endgame</b>
+      <small>Profile: Default</small>
+     </div>
+    </div>
+    <div class="ltt-win-controls" aria-hidden="true">
+     <span class="ltt-glyph-btn" title="Close">×</span>
+    </div>
+   </div>
+
+   <div class="ltt-win-body">
+    <nav class="ltt-sidebar" aria-label="Settings pages">
+     <div class="ltt-side-group">
+      <div class="ltt-side-heading">Setup</div>
+      <span class="ltt-side-item">Home</span>
+      <span class="ltt-side-item active" aria-current="page">Guide</span>
+     </div>
+     <div class="ltt-side-group">
+      <div class="ltt-side-heading">Integrations</div>
+      <span class="ltt-side-item">TomTom</span>
+      <span class="ltt-side-item">WaypointUI</span>
+     </div>
+     <div class="ltt-side-group">
+      <div class="ltt-side-heading">Display</div>
+      <span class="ltt-side-item">Appearance</span>
+     </div>
+     <div class="ltt-side-group">
+      <div class="ltt-side-heading">Addon</div>
+      <span class="ltt-side-item">Advanced</span>
+      <span class="ltt-side-item">Profiles</span>
+      <span class="ltt-side-item">About</span>
+     </div>
+    </nav>
+
+    <div class="ltt-form-wrap">
+     <div class="ltt-form">
+      <h3 class="ltt-page-title">Guide</h3>
+      <p class="ltt-page-help">Choose who shows the way, how map lines look, and where the arrow sits.</p>
+
+      <div class="ltt-top-action">
+       <button type="button" id="set-sample" class="ltt-btn">Show sample</button>
+      </div>
+
+      <div class="ltt-sec-head">Wayfinding</div>
+
+      <div class="ltt-row">
+       <div class="ltt-row-label">
+        <label for="set-provider">Who shows the way</label>
+        <small id="provider-help">Automatic tries TomTom, WaypointUI, and then the LTT arrow. Game waypoint is unavailable on Classic Era.</small>
+       </div>
+       <div class="ltt-row-ctrl">
+        <select id="set-provider">
+         <option value="auto" selected>Automatic</option>
+         <option value="tomtom">TomTom</option>
+         <option value="waypointui">WaypointUI</option>
+         <option id="opt-provider-game" value="game" disabled>Game waypoint (not on Classic Era)</option>
+         <option value="ltt">LTT arrow</option>
+        </select>
+       </div>
+      </div>
+
+      <div class="ltt-sim-subrow">
+       <span>Simulate installed addons for Automatic:</span>
+       <label><input type="checkbox" id="sim-tomtom"> TomTom</label>
+       <label><input type="checkbox" id="sim-waypointui"> WaypointUI</label>
+      </div>
+
+      <div class="ltt-row" id="marker-rule-row">
+       <div class="ltt-row-label">
+        <label for="set-marker-rule">When the game marker shows</label>
+        <small id="marker-rule-help">Unavailable on Classic Era — Classic Era has no game marker.</small>
+       </div>
+       <div class="ltt-row-ctrl">
+        <select id="set-marker-rule" disabled>
+         <option value="hide" selected>Hide the LTT arrow</option>
+         <option value="both">Show both</option>
+        </select>
+       </div>
+      </div>
+
+      <div class="ltt-row ltt-check-row">
+       <label class="ltt-check-label">
+        <input type="checkbox" id="set-show-arrow" checked>
+        <span>
+         <b>Show arrow</b>
+         <small>Show the directional arrow when LTT guides you.</small>
+        </span>
+       </label>
+      </div>
+
+      <div class="ltt-row ltt-check-row">
+       <label class="ltt-check-label">
+        <input type="checkbox" id="set-world-lines" checked>
+        <span>
+         <b>Lines on world map</b>
+         <small>Draw dotted walking legs and dashed flight legs on the world map.</small>
+        </span>
+       </label>
+      </div>
+
+      <div class="ltt-row ltt-check-row">
+       <label class="ltt-check-label">
+        <input type="checkbox" id="set-minimap-lines" checked>
+        <span>
+         <b>Lines on minimap</b>
+         <small>Draw clipped route lines on round and square minimaps.</small>
+        </span>
+       </label>
+      </div>
+
+      <div class="ltt-row ltt-check-row">
+       <label class="ltt-check-label">
+        <input type="checkbox" id="set-map-notes" checked>
+        <span>
+         <b>Map notes</b>
+         <small>Show addon areas, numbered stops, icons, danger circles, extra lines, and notes on the maps.</small>
+        </span>
+       </label>
+      </div>
+
+      <div class="ltt-row ltt-check-row">
+       <label class="ltt-check-label">
+        <input type="checkbox" id="set-spark" checked>
+        <span>
+         <b>Spark</b>
+         <small id="spark-help">Move a bright spark along the current leg. Stays off when motion is reduced.</small>
+        </span>
+       </label>
+      </div>
+
+      <div class="ltt-row ltt-check-row">
+       <label class="ltt-check-label">
+        <input type="checkbox" id="set-take-back">
+        <span>
+         <b>Take me back</b>
+         <small>Record your outdoor path during this session so LTT can lead you back. Nothing is saved.</small>
+        </span>
+       </label>
+      </div>
+
+      <div class="ltt-sec-head">Arrow look</div>
+
+      <div class="ltt-row">
+       <div class="ltt-row-label">
+        <label for="set-size">Size</label>
+        <small>Scale the arrow and its text.</small>
+       </div>
+       <div class="ltt-row-ctrl ltt-range-ctrl">
+        <input type="range" id="set-size" min="25" max="250" step="5" value="100" aria-label="Size slider">
+        <input type="number" id="set-size-num" min="25" max="250" step="5" value="100" aria-label="Size percent">
+        <span class="ltt-unit">%</span>
+       </div>
+      </div>
+
+      <div class="ltt-row">
+       <div class="ltt-row-label">
+        <label for="set-opacity">Opacity</label>
+        <small>Fade the arrow over the game screen (30%–100%; text stays readable).</small>
+       </div>
+       <div class="ltt-row-ctrl ltt-range-ctrl">
+        <input type="range" id="set-opacity" min="30" max="100" step="5" value="100" aria-label="Opacity slider">
+        <input type="number" id="set-opacity-num" min="30" max="100" step="5" value="100" aria-label="Opacity percent">
+        <span class="ltt-unit">%</span>
+       </div>
+      </div>
+
+      <div class="ltt-row ltt-check-row">
+       <label class="ltt-check-label">
+        <input type="checkbox" id="set-locked" checked>
+        <span>
+         <b>Lock position</b>
+         <small>Keep the arrow fixed so clicks pass through to the game.</small>
+        </span>
+       </label>
+      </div>
+
+      <div class="ltt-actions-row">
+       <button type="button" id="set-move" class="ltt-btn">Move</button>
+       <button type="button" id="set-reset-pos" class="ltt-btn">Reset position</button>
+       <button type="button" id="set-default-look" class="ltt-btn">Default look</button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- Section 4: Proposed New Design Roles -->
+ <section class="section-block" aria-labelledby="roles-heading">
+  <div class="section-head">
+   <div>
+    <div class="eyebrow">Design contract · Additive roles only</div>
+    <h2 id="roles-heading">Proposed new design roles</h2>
+    <p>Every new color and font uses <code>element.part.state</code> naming. Existing frozen roles handle panels, edges, standard text, focus rings, and glyphs.</p>
+   </div>
+  </div>
+
+  <div class="roles-wrap">
+   <table class="roles-table">
+    <thead>
+     <tr>
+      <th>Role</th>
+      <th>Kind · Group</th>
+      <th>Default value</th>
+      <th>Where used</th>
+     </tr>
+    </thead>
+    <tbody>
+     <tr>
+      <td><code>guide.arrow.fill</code></td>
+      <td>color · icon</td>
+      <td><span class="swatch" style="background:#ffd161"></span><code>1 0.82 0.38 1</code></td>
+      <td>Calm gold fill for the guide arrow in every travel direction (ahead, side, and behind). Shape and text carry the turn cue.</td>
+     </tr>
+     <tr>
+      <td><code>guide.any.rim</code></td>
+      <td>color · edge</td>
+      <td><span class="swatch" style="background:#0a0d12"></span><code>0.04 0.05 0.07 0.92</code></td>
+      <td>Dark rim behind the arrow, route dots, flight dashes, stop marks, icons, and map notes so they read over bright scenery.</td>
+     </tr>
+     <tr>
+      <td><code>guide.route.active</code></td>
+      <td>color · selection</td>
+      <td><span class="swatch" style="background:#ffd161"></span><code>1 0.82 0.38 1</code></td>
+      <td>Current walking leg dots, minimap edge pointer, and final goal ring on both maps.</td>
+     </tr>
+     <tr>
+      <td><code>guide.route.later</code></td>
+      <td>color · muted</td>
+      <td><span class="swatch" style="background:rgba(217,209,189,0.45)"></span><code>0.85 0.82 0.74 0.45</code></td>
+      <td>Later walking leg dots on the world map and minimap.</td>
+     </tr>
+     <tr>
+      <td><code>guide.route.flight</code></td>
+      <td>color · info</td>
+      <td><span class="swatch" style="background:#7accff"></span><code>0.48 0.8 1 1</code></td>
+      <td>Flight leg dashes, flight stop rings, and Flight master icons on both maps.</td>
+     </tr>
+     <tr>
+      <td><code>guide.area.fill</code></td>
+      <td>color · info</td>
+      <td><span class="swatch" style="background:rgba(87,184,163,0.32)"></span><code>0.34 0.72 0.64 0.16</code></td>
+      <td>Faint flat fill for shaded quest areas on the world map. Built from flat triangles with no inner edges.</td>
+     </tr>
+     <tr>
+      <td><code>guide.area.edge</code></td>
+      <td>color · edge</td>
+      <td><span class="swatch" style="background:rgba(115,209,189,0.78)"></span><code>0.45 0.82 0.74 0.72</code></td>
+      <td>Outer border for shaded areas, extra dotted roads, and short note leader lines.</td>
+     </tr>
+     <tr>
+      <td><code>guide.danger.fill</code></td>
+      <td>color · warning</td>
+      <td><span class="swatch" style="background:rgba(235,122,92,0.32)"></span><code>0.92 0.48 0.36 0.15</code></td>
+      <td>Faint flat fill for danger areas on the world map. Outer ring, hatch lines, and hazard icon reuse <code>status.warning.bar</code>.</td>
+     </tr>
+     <tr>
+      <td><code>guide.font.title</code></td>
+      <td>font · heading</td>
+      <td><code>GameFontNormal</code></td>
+      <td>Destination title shown with the guide arrow.</td>
+     </tr>
+     <tr>
+      <td><code>guide.font.distance</code></td>
+      <td>font · small</td>
+      <td><code>GameFontHighlightSmall</code></td>
+      <td>Remaining route distance, travel mode caption, numbered stop badges, and world map labels.</td>
+     </tr>
+    </tbody>
+   </table>
+  </div>
+
+  <p class="reused-roles">
+   <strong>Reused existing roles:</strong>
+   <code>status.success.bar</code> (arrived check diamond and “Arrived” label), <code>status.warning.bar</code> (danger circle ring, hatch pattern, and hazard icon), <code>glyph.any.line</code> (forward chevron spine and optional route spark), <code>surface.panel.fill</code> (numbered stop and icon badge fill), <code>surface.panel.edge</code>, <code>text.primary</code> (annotation, map note, and stop label text with dark outline), <code>text.accent</code>, <code>selection.any.stripe</code>, <code>focus.ring.line</code>, <code>focus.ring.outline</code>, <code>settings.row.help</code>, <code>section.heading.rule</code>.
+  </p>
+ </section>
+
+ <footer class="readme">
+  <div>
+   <h3>What to check</h3>
+   <p>Switch between Classic Era and WoW Forever. Test “When the game marker shows” and “Map notes” in Settings. Toggle addon drawings in “What an addon can draw”, switch on “Show only what LTT draws”, hover or tab to marks for tooltips, and check narrow widths.</p>
+  </div>
+  <div>
+   <h3>What this browser models</h3>
+   <p>One shared player state drives the chosen arrow, world map, minimap, annotations, and world marker. All in-game art uses flat shapes, straight segments, masks, and outlined text with no blur, filters, or gradients. All place names are fictional.</p>
+  </div>
+  <div>
+   <h3>In-game checks still required</h3>
+   <p>Classic Era zoom tables indoors and outdoors, live minimap view radius on WoW Forever, gamepad safety on WoW Forever, combat lockdown, reload waypoint recovery, and mixed library copies need live testing on both clients.</p>
+  </div>
+ </footer>
+</main>
+
+<script src="guide.js"></script>
+</body>
+</html>
