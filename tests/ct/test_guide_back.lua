@@ -20,10 +20,10 @@ local function trail(lib,id) return lib.guides.members[id].trail end
 test("records nothing until the player turns it on",function(ctx,me,lib)
     local g,_,saved=H.guide("A",{settings={provider="ltt"}})
     walk(ctx,me,600,500)
-    ctx.eq(trail(lib,"A"),nil);ctx.eq(select(2,g.StartBack()),"disabled")
+    ctx.eq(trail(lib,"A"),nil);ctx.eq(select(2,g.StartBack()),"disabled");ctx.eq(g.Status().trail,0)
     saved.back=true;g.Refresh()
     ctx.advance(.3);ctx.eq(select(2,g.StartBack()),"empty")
-    walk(ctx,me,700,500);ctx.ok(#trail(lib,"A")>=4)
+    walk(ctx,me,700,500);ctx.ok(#trail(lib,"A")>=4);ctx.eq(g.Status().trail,#trail(lib,"A"))
     saved.back=false;g.Refresh();ctx.advance(.3);ctx.eq(trail(lib,"A"),nil)
     for key in pairs(saved) do ctx.ok(key=="provider" or key=="back",key) end -- the path is never saved
 end)

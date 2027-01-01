@@ -13538,6 +13538,18 @@ end
     local bus,impl=lib.guides,{}
     local secret,at=skin.sync.secret,skin.sync.at
     local parts={} -- what draws. Each part gets the time and returns true while it must move in every frame
+    -- The design in numbers: screen units, unless a comment says more.
+    local tune={
+        arrow=58,arrowRim=2.25,
+        turn=11, -- how fast the arrow turns. Higher is faster
+        ahead=35,behind=135, -- degrees to each side
+        dot=3.4,dotLater=2.5,dotRim=1.5, -- radius, and the rim around it
+        dash=5.5,dashLater=4.2,dashRim=1.3,
+        gap=12,gapLater=14,gapFlight=16,gapNote=11, -- from one dot to the next
+        spark=68, -- units each second
+        pass=15,passFlight=40, -- yards from a point that count as there
+        area=1, -- share of the opacity that the theme gives to a shaded area
+    }
     function lib.NewGuide(o)
         if type(o)~="table" then return nil,"options" end
         if secret(o.id) or secret(o.title) then return nil,"protected" end
@@ -13880,7 +13892,7 @@ end
             local p,after=a.points[a.at],a.points[a.at+1]
             local reached
             if p.inst==inst then
-                local near=p.kind=="walk" and 15 or 40
+                local near=p.kind=="walk" and tune.pass or tune.passFlight
                 reached=yards(n,w,p)<=near
                     -- A bend needs no visit when the player already walks along the next part.
                     or not p.title and after and after.kind=="walk" and after.inst==inst and offLine(n,w,p,after)<=near
@@ -14003,11 +14015,16 @@ end
     end
     function impl.Status(g)
         local a,me=bus.active,bus.me
-        if not a or a.guide~=g then return {state=bus.done and bus.done.guide==g and "arrived" or "off"} end
+        local trail=g.trail and #g.trail or 0
+        local seen=bus.arrow~=nil and bus.arrow:IsShown()
+        if not a or a.guide~=g then
+            local done=bus.done~=nil and bus.done.guide==g
+            return {state=done and "arrived" or "off",trail=trail,arrow=done and seen}
+        end
         local p=a.points[a.at]
         local here=me.n and me.inst==p.inst
         return {state=not me.n and "hidden" or here and "active" or "away",point=a.at,points=#a.points,back=a.back or false,
-            title=stopOf(a).title,provider=a.handle and a.handle.kind or "ltt",distance=here and yards(me.n,me.w,p)+p.rest or nil}
+            title=stopOf(a).title,provider=a.handle and a.handle.kind or "ltt",trail=trail,arrow=seen,distance=here and yards(me.n,me.w,p)+p.rest or nil}
     end
     function impl.Refresh(g)
         if not g.live then return nil,"released" end
@@ -14090,7 +14107,7 @@ end
     end
     local figures={}
     do
-        local r=.42*58
+        local r=.42*tune.arrow
         local chevron={0,r,.82*r,-.68*r,0,-.24*r,-.82*r,-.68*r}
         local function add(list,name,d)
             local p=grow(chevron,d)
@@ -14098,7 +14115,7 @@ end
             list[#list+1]={name,p[1],p[2],p[7],p[8],p[5],p[6],p[5],p[6]}
         end
         figures.side={}
-        add(figures.side,"rim",2.25);add(figures.side,"arrow",0)
+        add(figures.side,"rim",tune.arrowRim);add(figures.side,"arrow",0)
         figures.ahead={unpack(figures.side)}
         figures.ahead[5]=stroke("line",0,.72*r,0,-.08*r,2.4)
         -- Behind the player the shape is hollow with a bar, so the color is never the only sign.
@@ -14159,13 +14176,13 @@ end
     end
     local function newArrow()
         local f=CreateFrame("Frame",nil,UIParent)
-        f:SetSize(180,90)
+        f:SetSize(180,tune.arrow+32)
         f:SetFrameStrata("MEDIUM")
         f:SetMovable(true)
         f:SetClampedToScreen(true)
         f:EnableMouse(false) -- a click goes through to the game
         f.pic=CreateFrame("Frame",nil,f)
-        f.pic:SetSize(68,58)
+        f.pic:SetSize(tune.arrow+10,tune.arrow)
         f.pic:SetPoint("TOP")
         f.pic.shapes,f.pic.dots={},{}
         for i=1,8 do
@@ -14186,7 +14203,7 @@ end
             t:SetWordWrap(false)
             return t
         end
-        f.title,f.meta=text("GameFontNormal",-58),text("GameFontHighlightSmall",-74)
+        f.title,f.meta=text("GameFontNormal",-tune.arrow),text("GameFontHighlightSmall",-tune.arrow-16)
         f:Hide()
         skin.redo[f]=function() bus.dirty=true; f.look=nil end
         return f
@@ -14296,10 +14313,10 @@ end
                 elseif arrow.angle then
                     local d=turned(angle-arrow.angle)
                     fast=math.abs(d)>.005
-                    if fast then angle=turned(arrow.angle+d*math.min(1,math.min(passed,.05)*11)) end
+                    if fast then angle=turned(arrow.angle+d*math.min(1,math.min(passed,.05)*tune.turn)) end
                 end
                 local off=math.abs(angle)
-                name=off<=math.rad(35) and "ahead" or off>=math.rad(135) and "behind" or "side"
+                name=off<=math.rad(tune.ahead) and "ahead" or off>=math.rad(tune.behind) and "behind" or "side"
                 title=stopOf(a).title
                 if p.kind=="flight" then tint="flight" end
                 yd=math.floor(yd+.5)
@@ -14549,16 +14566,17 @@ end
         return from,to
     end
     local dashes={}
-    for name,h in pairs({now=5.5,later=4.2}) do
+    for name,h in pairs({now=tune.dash,later=tune.dashLater}) do
         local outline={-h,2.6,.4*h,2.6,h,0,.4*h,-2.6,-h,-2.6}
         local list={}
-        for i,d in ipairs({1.3,0}) do
+        for i,d in ipairs({tune.dashRim,0}) do
             local p,kind=grow(outline,d),i==1 and "rim" or "flight"
             list[#list+1]={kind,p[1],p[2],p[3],p[4],p[7],p[8],p[9],p[10]}
             list[#list+1]={kind,p[3],p[4],p[5],p[6],p[7],p[8],p[7],p[8]}
         end
         dashes[name]=list
     end
+    local function gapOf(kind,now) return kind=="flight" and tune.gapFlight or now and tune.gap or tune.gapLater end
     -- Even dots from one point to the next. The distance goes on around a bend.
     local function segment(L,x1,y1,x2,y2,kind,now)
         local dx,dy=x2-x1,y2-y1
@@ -14566,7 +14584,7 @@ end
         if long<.5 then return end
         dx,dy=dx/long,dy/long
         local flight=kind=="flight"
-        local gap=flight and 16 or now and 12 or 14
+        local gap=gapOf(kind,now)
         local d,from,to=L.carry,window(L,x1,y1,dx,dy,long)
         if from>d then d=d+math.ceil((from-d)/gap)*gap end
         while d<=to do
@@ -14576,8 +14594,8 @@ end
                 if flight then
                     stamp(L,4,now and dashes.now or dashes.later,x,y,dx,dy,"flight",now and 1 or .45)
                 else
-                    local r=now and 3.4 or 2.5
-                    dot(L,4,x,y,r+1.5,"rim")
+                    local r=now and tune.dot or tune.dotLater
+                    dot(L,4,x,y,r+tune.dotRim,"rim")
                     dot(L,5,x,y,r,now and "active" or "later")
                 end
             end
@@ -14613,7 +14631,7 @@ end
             local p=a.points[i]
             if p.inst==L.inst then
                 local now=p.leg==first.leg and not a.away
-                if p.leg~=leg then leg,L.carry=p.leg,.4*(p.kind=="flight" and 16 or now and 12 or 14) end
+                if p.leg~=leg then leg,L.carry=p.leg,.4*gapOf(p.kind,now) end
                 local x2,y2=project(L,p.n,p.w)
                 if x then
                     if now and L.path==0 then addPath(L,x,y) end
@@ -14763,7 +14781,7 @@ end
             local cx,cy=project(L,c.n,c.w)
             bar[2],bar[3],bar[4],bar[5],bar[6],bar[7]=ax-x0,ay-y0,bx-x0,by-y0,cx-x0,cy-y0
             bar[8],bar[9]=bar[6],bar[7]
-            quad(L,1,"area",1,x0,y0,1,0,bar)
+            quad(L,1,"area",tune.area,x0,y0,1,0,bar)
         end
         for i,p in ipairs(pts) do
             local q=pts[i%#pts+1]
@@ -14783,7 +14801,7 @@ end
             if L.words and i%2==0 then
                 bar[2],bar[3],bar[4],bar[5],bar[6],bar[7]=0,0,ax,ay,bx,by
                 bar[8],bar[9]=math.cos((i+2)*step)*r,math.sin((i+2)*step)*r
-                quad(L,1,fill,1,x,y,1,0,bar)
+                quad(L,1,fill,tune.area,x,y,1,0,bar)
             end
             -- A danger ring is broken and hatched, so its color is never the only sign.
             if note.danger then bx,by=ax+(bx-ax)*.56,ay+(by-ay)*.56 end
@@ -14806,6 +14824,7 @@ end
     local function drawTrack(L,note)
         local pts=note.pts
         L.carry=5
+        local gap=tune.gapNote
         for i=2,#pts do
             local x1,y1=project(L,pts[i-1].n,pts[i-1].w)
             local x2,y2=project(L,pts[i].n,pts[i].w)
@@ -14814,7 +14833,7 @@ end
             if long>=.5 then
                 dx,dy=dx/long,dy/long
                 local d,from,to=L.carry,window(L,x1,y1,dx,dy,long)
-                if from>d then d=d+math.ceil((from-d)/11)*11 end
+                if from>d then d=d+math.ceil((from-d)/gap)*gap end
                 while d<=to do
                     local x,y=x1+dx*d,y1+dy*d
                     if inside(L,x,y,4) and free(L,x,y) then
@@ -14822,9 +14841,9 @@ end
                         obstacle(L,x,y,7)
                         mark(L,x,y,7,note)
                     end
-                    d=d+11
+                    d=d+gap
                 end
-                L.carry=L.carry+(math.floor((long-L.carry)/11)+1)*11-long
+                L.carry=L.carry+(math.floor((long-L.carry)/gap)+1)*gap-long
             end
         end
     end
@@ -14948,7 +14967,7 @@ end
     local function glow(L)
         if not L or not L.spark or not L.frame:IsVisible() then return end
         -- On the minimap most of a long leg is out of view. Start again when the spark has left it.
-        local d=bus.glow*68%math.min(L.long,L.round and L.x1*1.5 or L.long)
+        local d=bus.glow*tune.spark%math.min(L.long,L.round and L.x1*1.5 or L.long)
         for i=2,L.path do
             local x,y=L.pathX[i-1],L.pathY[i-1]
             local dx,dy=L.pathX[i]-x,L.pathY[i]-y
