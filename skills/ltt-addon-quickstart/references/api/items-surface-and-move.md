@@ -253,14 +253,21 @@ Shows the way to a place. The addon owns the route, its words and when to start.
   - `changed` (`function(what, detail)`, default `nil`): Hears `"started"`, `"point"` with the new point number, `"arrived"`, or `"stopped"` with `"stopped"` (the host), `"replaced"` (another addon) or `"player"` (the player set another waypoint).
   - `reducedMotion` (`function()`, default `nil`): Returns `true` when the player wants less motion.
   - `style` (`table` | `string`, default `nil`): Style or theme id for the guide of this addon.
-- **Returns & controller**: `{Start(points, options), Stop(), Active(), Status(), Lock(locked), Sample(shown), Refresh(), Release()}`, or `nil, reason`.
+- **Returns & controller**: `{Start(points, options), Stop(), Active(), Status(), Lock(locked), Sample(shown), SetNotes(notes), Refresh(), Release()}`, or `nil, reason`.
   - `Start(points, options)`: Starts a trip. Each point is `{map, x, y, title?, detail?, kind?, goal?}` with `x` and `y` from `0` to `1`. A point with a `title` is a stop, one without is a bend of the line. `kind` tells how the player gets there: `"walk"` (default), `"flight"` or any other word. The last point is always the goal. LTT copies the list. Returns `true`, `nil, "points", index`, `nil, "map", index`, or `nil, "busy", {id, title, icon}` while another addon has a trip. `options.takeOver = true` ends that trip. Ask the player first.
   - `Stop()`: Ends the trip of this addon and gives the waypoint back. Returns `true`.
   - `Active()`: Returns `true` while this addon has the trip.
   - `Status()`: Returns `{state, point?, points?, title?, provider?, distance?, back?}`. `state` is `"off"`, `"active"`, `"hidden"` (the game gives no position, such as in an instance), `"away"` (another continent) or `"arrived"`. `provider` is `"tomtom"`, `"waypointui"`, `"native"` or `"ltt"`. `distance` is the length of the rest of the route in yards.
   - `Lock(locked)`: `false` lets the player move the arrow with the mouse or the arrow keys. Any other value locks it and saves the place. Returns `true`.
   - `Sample(shown)`: Shows or hides a sample arrow and a sample route. Without a value it switches. Returns `true`.
+  - `SetNotes(notes)`: Replaces the notes of this addon on the maps. They show with or without a trip. `nil` or `{}` removes them. Each note is `{kind, map, title?, detail?, ...}`, and its tooltip on the world map shows `title` and `detail`. LTT copies the list. Returns `true`, `nil, "notes", index` or `nil, "map", index`.
+    - `"label"`: a word beside a small mark at `x`, `y`. `title` is required.
+    - `"number"`: a `number` at `x`, `y`.
+    - `"icon"`: an `icon` at `x`, `y`: `"flight"`, `"danger"`, or a texture path or ID.
+    - `"circle"`: a circle with a `radius` in yards at `x`, `y`. `danger = true` gives it a hatch and a warning mark.
+    - `"area"`: a shaded outline through 3 or more `points` of `{x, y}`. World map only.
+    - `"line"`: a dotted line through 2 or more `points` of `{x, y}`.
   - `Refresh()`: Reads the settings again. Call it after the host changes them itself or changes the profile.
   - `Release()`: Ends everything for this addon. Returns `true` and is safe to call twice.
-- **Saved fields** (each is optional; `nil` means the default): `provider` (`"auto"`, `"tomtom"`, `"waypointui"`, `"native"` or `"ltt"`), `waypoint` (what LTT must give back after a reload), `marker` (`"both"` shows the arrow together with the marker of the game), `arrow` (`false` hides the arrow), `scale` (`0.25` to `2.5`), `opacity` (`0.3` to `1`), `position` (`{point, x, y}`), `world` (`false` hides the lines on the world map), `minimap` (`false` hides the lines on the minimap), `spark` (`false` stops the moving spark).
-- **Common reasons**: `options`, `id`, `title`, `settings`, `character`, `strings`, `changed`, `reducedMotion`, `style`, `registered`, `protected`, `released`, `points`, `map`, `busy`.
+- **Saved fields** (each is optional; `nil` means the default): `provider` (`"auto"`, `"tomtom"`, `"waypointui"`, `"native"` or `"ltt"`), `waypoint` (what LTT must give back after a reload), `marker` (`"both"` shows the arrow together with the marker of the game), `arrow` (`false` hides the arrow), `scale` (`0.25` to `2.5`), `opacity` (`0.3` to `1`), `position` (`{point, x, y}`), `world` (`false` hides the lines on the world map), `minimap` (`false` hides the lines on the minimap), `spark` (`false` stops the moving spark), `notes` (`false` hides the notes, the numbers and the flight icons).
+- **Common reasons**: `options`, `id`, `title`, `settings`, `character`, `strings`, `changed`, `reducedMotion`, `style`, `registered`, `protected`, `released`, `points`, `map`, `busy`, `notes`.

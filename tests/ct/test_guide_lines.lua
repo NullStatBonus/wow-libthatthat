@@ -8,7 +8,7 @@ local function calm(more) local s={provider="ltt",spark=false}; for k,v in pairs
 
 test("go along the route on the world map",function(ctx,me)
     local map=H.map(1411)
-    local g=H.guide("A",{settings=calm({minimap=false})})
+    local g=H.guide("A",{settings=calm({minimap=false,notes=false})})
     -- 500 yards north on a map of 600 units for 1000 yards, then a flight to the west and a walk.
     ctx.ok(g.Start({at(800,500),at(800,700,"Roost"),at(200,700,"Landing",{kind="flight"}),at(200,500,"Goal")}))
     ctx.advance(.3)

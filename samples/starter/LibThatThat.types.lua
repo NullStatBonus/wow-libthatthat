@@ -822,6 +822,7 @@
 ---@field Refresh function
 ---@field Release function
 ---@field Sample function
+---@field SetNotes function
 ---@field Start function
 ---@field Status function
 ---@field Stop function

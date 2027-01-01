@@ -13559,6 +13559,7 @@ end
         function v.Stop() return bus.impl.Stop(g) end
         function v.Active() return bus.active~=nil and bus.active.guide==g end
         function v.Status() return bus.impl.Status(g) end
+        function v.SetNotes(notes) return bus.impl.SetNotes(g,notes) end
         function v.Refresh() return bus.impl.Refresh(g) end
         function v.Lock(locked) return bus.impl.Lock(g,locked) end
         function v.Sample(shown) return bus.impl.Sample(g,shown) end
@@ -13895,7 +13896,14 @@ end
         end
     end
 
+    -- Notes of an addon show without a trip too.
+    local function noted()
+        for _,g in pairs(bus.members) do
+            if g.notes and isOn(g,"notes") then return g end
+        end
+    end
     local function needed()
+        if noted() then return true end
         return bus.active or bus.done or bus.demo or bus.move or bus.recording
     end
     local function onUpdate(_,passed) bus.impl.Tick(passed) end
@@ -14002,6 +14010,7 @@ end
         if not g.live then return true end
         impl.Stop(g)
         g.live=false
+        g.notes=nil
         if bus.move and bus.move.guide==g then impl.Lock(g) end
         if bus.demo and bus.demo.guide==g then bus.demo=nil end
         if bus.members[g.id]==g then bus.members[g.id]=nil end
@@ -14017,6 +14026,10 @@ end
         inks.active={skin.tone(f,"selection","guide.route.active",1,.82,.38,1)}
         inks.later={skin.tone(f,"muted","guide.route.later",.85,.82,.74,.45)}
         inks.flight={skin.tone(f,"info","guide.route.flight",.48,.8,1,1)}
+        inks.area={skin.tone(f,"info","guide.area.fill",.34,.72,.64,.16)}
+        inks.areaEdge={skin.tone(f,"edge","guide.area.edge",.45,.82,.74,.72)}
+        inks.danger={skin.tone(f,"warning","guide.danger.fill",.92,.48,.36,.15)}
+        inks.warning={skin.tone(f,"warning","status.warning.bar",1,.596,.243)}
         inks.line={skin.tone(f,"icon","glyph.any.line",1,.95,.84,1)}
         inks.panel={skin.tone(f,"surface","surface.panel.fill",.055,.059,.067)}
         inks.arrived={skin.tone(f,"success","status.success.bar",.51,.898,.675)}
@@ -14182,6 +14195,11 @@ end
         arrow.look,arrow.pic.drawn,arrow.tint=g,nil,nil
         arrow.title:SetTextColor(unpack(inks.title))
         return true
+    end
+    local function host()
+        local a=bus.demo or bus.active or bus.done
+        if not a then return noted() end
+        return a and a.guide
     end
     -- The clear space to the left of the minimap, near the top of the screen.
     local function home()
@@ -14396,6 +14414,7 @@ end
         local f=CreateFrame("Frame",nil,parent)
         f:Hide()
         local L={frame=f,anchor=anchor,dots={},shapes={},dotCount={},shapeCount={},stopX={},stopY={},pathX={},pathY={}}
+        L.obX,L.obY,L.obR,L.box,L.markX,L.markY,L.markR,L.markOf,L.texts,L.pics={},{},{},{},{},{},{},{},{},{}
         return L
     end
     local function take(L,kind,z)
@@ -14436,21 +14455,35 @@ end
     local function stamp(L,z,list,x,y,cos,sin,name,alpha)
         for _,p in ipairs(list) do
             local rim=p[1]=="rim"
-            quad(L,rim and z or z+1,rim and "rim" or name or p[1],alpha,x,y,cos,sin,p)
+            quad(L,z+(p.z or rim and 0 or 1),rim and "rim" or name or p[1],alpha,x,y,cos,sin,p)
         end
+    end
+    -- What a label must not cover.
+    local function obstacle(L,x,y,r)
+        local n=L.obstacles+1
+        L.obstacles,L.obX[n],L.obY[n],L.obR[n]=n,x,y,r
+    end
+    -- A place that answers the mouse. of={title,detail}
+    local function mark(L,x,y,r,of)
+        local n=L.marks+1
+        L.marks,L.markX[n],L.markY[n],L.markR[n],L.markOf[n]=n,x,y,r,of
     end
     local function start(L)
         for z in pairs(L.dotCount) do L.dotCount[z]=0 end
         for z in pairs(L.shapeCount) do L.shapeCount[z]=0 end
         L.stops,L.path,L.long=0,0,0
+        L.obstacles,L.boxes,L.marks,L.textCount,L.picCount=0,0,0,0,0
     end
     local function finishLayer(L)
         for z,pool in pairs(L.dots) do for i=L.dotCount[z]+1,#pool do pool[i]:Hide() end end
         for z,pool in pairs(L.shapes) do for i=L.shapeCount[z]+1,#pool do pool[i]:Hide() end end
+        for i=L.textCount+1,#L.texts do L.texts[i]:Hide() end
+        for i=L.picCount+1,#L.pics do L.pics[i]:Hide() end
         L.frame:Show()
     end
     local function hideLayer(L)
-        if L then L.frame:Hide(); L.id=nil end
+        if L and L.id then L.frame:Hide(); L.id=nil end
+        if L and GameTooltip:IsOwned(L.frame) then GameTooltip:Hide() end
     end
     -- The minimap can be round, square or a mix. Its global function names the corners.
     local function setShape(L)
@@ -14527,6 +14560,7 @@ end
         while d<=to do
             local x,y=x1+dx*d,y1+dy*d
             if inside(L,x,y,4) and free(L,x,y) then
+                obstacle(L,x,y,8)
                 if flight then
                     stamp(L,4,now and dashes.now or dashes.later,x,y,dx,dy,"flight",now and 1 or .45)
                 else
@@ -14578,14 +14612,305 @@ end
             else x,y=nil,nil end
         end
     end
+    local function square(name,half,z) return {name,-half,half,half,half,half,-half,-half,-half,z=z} end
+    local function diamonds(r,...)
+        local outline,out={0,r,r,0,0,-r,-r,0},{}
+        for z,part in ipairs({...}) do
+            local p=grow(outline,part[2])
+            p.z=z-1
+            table.insert(p,1,part[1])
+            out[z]=p
+        end
+        return out
+    end
+    local plate={square("rim",8.5,0),square("areaEdge",7.5,1),square("panel",6.3,2)}
+    local speck={square("rim",3,0),square("areaEdge",1.8,1)}
+    local anchorMark=diamonds(5,{"rim",1.2},{"areaEdge",.65},{"panel",-.65})
+    local wings=diamonds(9.5,{"rim",1.5},{"flight",.9},{"panel",-.9})
+    for side=-1,1,2 do
+        wings[#wings+1]={"flight",6*side,1,side,4.5,0,1.5,0,-.5,z=3}
+        wings[#wings+1]={"flight",6*side,1,0,-.5,3.5*side,-3,3.5*side,-3,z=3}
+    end
+    wings[#wings+1]={"line",-1,2.5,1,2.5,1,-3,-1,-3,z=4}
+    local hazard={}
+    do
+        local r=8.5
+        for z,part in ipairs({{"rim",1.5},{"warning",.8},{"panel",-.8}}) do
+            local p=grow({0,r,.92*r,-.72*r,-.92*r,-.72*r},part[2])
+            hazard[z]={part[1],p[1],p[2],p[3],p[4],p[5],p[6],p[5],p[6],z=z-1}
+        end
+        hazard[4]={"warning",-1,.45*r,1,.45*r,1,-.17*r,-1,-.17*r,z=3}
+        hazard[5]={"warning",-1,-.3*r,1,-.3*r,1,-.3*r-2,-1,-.3*r-2,z=3}
+    end
+    local function newText(L)
+        local t=L.frame:CreateFontString(nil,"OVERLAY",skin.face(arrow,"guide","GameFontHighlightSmall"))
+        local path,size=t:GetFont()
+        if path then t:SetFont(path,size,"OUTLINE") end
+        t:SetWordWrap(false)
+        return t
+    end
+    local function text(L,value)
+        local n=L.textCount+1
+        local t=L.texts[n]
+        if not t then t=newText(L); L.texts[n]=t end
+        write(t,value)
+        if t.turn~=bus.inks then
+            t.turn=bus.inks
+            t:SetTextColor(inks.title[1],inks.title[2],inks.title[3])
+        end
+        t:ClearAllPoints()
+        t:Hide()
+        return t
+    end
+    local function badge(L,x,y,number)
+        if not inside(L,x,y,8) then return end
+        stamp(L,11,plate,x,y,1,0)
+        local t=text(L,tostring(number))
+        L.textCount=L.textCount+1
+        t:SetPoint("CENTER",L.frame,L.anchor,x,y)
+        t:Show()
+        obstacle(L,x,y,11)
+    end
+    local function clear(L,x1,y1,x2,y2)
+        if x1<L.x0+6 or x2>L.x1-6 or y1<L.y0+6 or y2>L.y1-6 then return false end
+        for i=1,L.boxes,4 do
+            local b=L.box
+            if x1-4<b[i+2] and x2+4>b[i] and y1-4<b[i+3] and y2+4>b[i+1] then return false end
+        end
+        for i=1,L.obstacles do
+            local x,y=L.obX[i],L.obY[i]
+            local dx,dy=x-math.max(x1,math.min(x2,x)),y-math.max(y1,math.min(y2,y))
+            if dx*dx+dy*dy<L.obR[i]^2 then return false end
+        end
+        return true
+    end
+    -- A label takes the first clear place beside its mark. Without one it hides, and the tooltip still tells its text.
+    local function put(L,value,x,y,places,reach)
+        if not L.words or not validText(value) or not inside(L,x,y,0) then return end
+        local t=text(L,value)
+        local wide=t:GetStringWidth()
+        for _,c in ipairs(places) do
+            -- reach moves a place out to the edge of a circle.
+            local cx,cy=x+c[1]+(c.out and c.out*reach or 0),y+c[2]+(c.up and c.up*reach or 0)
+            local x1=c[3]=="LEFT" and cx or c[3]=="RIGHT" and cx-wide or cx-wide/2
+            if clear(L,x1-3,cy-7,x1+wide+3,cy+7) then
+                if c.lead then
+                    for _,p in ipairs(c.lead) do quad(L,p[1]=="rim" and 11 or 12,p[1],1,x,y,1,0,p) end
+                end
+                L.textCount=L.textCount+1
+                t:SetPoint(c[3],L.frame,L.anchor,cx,cy)
+                t:Show()
+                local n,b=L.boxes,L.box
+                b[n+1],b[n+2],b[n+3],b[n+4]=x1-3,cy-7,x1+wide+3,cy+7
+                L.boxes=n+4
+                return true
+            end
+        end
+    end
+    local function lead(x,y,toX,...)
+        local out={...}
+        out.lead={stroke("rim",0,0,x,y,3),stroke("rim",x,y,toX,y,3),stroke("areaEdge",0,0,x,y,1.4),stroke("areaEdge",x,y,toX,y,1.4)}
+        return out
+    end
+    local places={
+        stop={{0,24,"CENTER"},{20,-4,"LEFT"},{-20,10,"RIGHT"},{18,-18,"LEFT"},{-18,-18,"RIGHT"},{-28,14,"RIGHT"},{0,-24,"CENTER"}},
+        label={lead(24,-10,39,42,-10,"LEFT"),lead(26,12,41,44,12,"LEFT"),lead(28,-20,45,48,-20,"LEFT"),lead(-20,-10,-33,-36,-10,"RIGHT")},
+        area={{0,0,"CENTER"},{0,-14,"CENTER"},{0,14,"CENTER"}},
+        circle={{0,11,"CENTER",up=1},{0,-11,"CENTER",up=-1},{8,0,"LEFT",out=1},{-8,0,"RIGHT",out=-1}},
+        line={{14,-10,"LEFT"},{16,2,"LEFT"},{0,-16,"CENTER"}},
+    }
+    local function stopLabels(L,a)
+        for pass=1,2 do
+            for i=a.at,#a.points do
+                local p=a.points[i]
+                if p.title and p.inst==L.inst and p.goal==(pass==1) then
+                    local x,y=project(L,p.n,p.w)
+                    put(L,p.title,x,y,places.stop)
+                end
+            end
+        end
+    end
+    -- One line between two places of a note, as a flat bar.
+    local bar={}
+    local function side(L,z,name,alpha,x1,y1,x2,y2,wide)
+        local dx,dy=x2-x1,y2-y1
+        local long=math.sqrt(dx*dx+dy*dy)
+        if long<.01 then return end
+        dx,dy=dx/long*wide/2,dy/long*wide/2
+        bar[2],bar[3],bar[4],bar[5]=-dy,dx,x2-x1-dy,y2-y1+dx
+        bar[6],bar[7],bar[8],bar[9]=x2-x1+dy,y2-y1-dx,dy,-dx
+        quad(L,z,name,alpha,x1,y1,1,0,bar)
+    end
+    local function drawArea(L,note)
+        local pts=note.pts
+        local x0,y0=project(L,pts[1].n,pts[1].w)
+        for i=1,#note.tris,3 do
+            local a,b,c=pts[note.tris[i]],pts[note.tris[i+1]],pts[note.tris[i+2]]
+            local ax,ay=project(L,a.n,a.w)
+            local bx,by=project(L,b.n,b.w)
+            local cx,cy=project(L,c.n,c.w)
+            bar[2],bar[3],bar[4],bar[5],bar[6],bar[7]=ax-x0,ay-y0,bx-x0,by-y0,cx-x0,cy-y0
+            bar[8],bar[9]=bar[6],bar[7]
+            quad(L,1,"area",1,x0,y0,1,0,bar)
+        end
+        for i,p in ipairs(pts) do
+            local q=pts[i%#pts+1]
+            local x1,y1=project(L,p.n,p.w)
+            local x2,y2=project(L,q.n,q.w)
+            side(L,2,"rim",.6,x1,y1,x2,y2,3)
+            side(L,3,"areaEdge",1,x1,y1,x2,y2,1.5)
+        end
+    end
+    local function drawCircle(L,note,x,y)
+        local r=note.radius*L.perN
+        if r<4 then return r end
+        local fill,edge=note.danger and "danger" or "area",note.danger and "warning" or "areaEdge"
+        local step=math.pi/12
+        for i=0,23 do
+            local ax,ay,bx,by=math.cos(i*step)*r,math.sin(i*step)*r,math.cos((i+1)*step)*r,math.sin((i+1)*step)*r
+            if L.words and i%2==0 then
+                bar[2],bar[3],bar[4],bar[5],bar[6],bar[7]=0,0,ax,ay,bx,by
+                bar[8],bar[9]=math.cos((i+2)*step)*r,math.sin((i+2)*step)*r
+                quad(L,1,fill,1,x,y,1,0,bar)
+            end
+            -- A danger ring is broken and hatched, so its color is never the only sign.
+            if note.danger then bx,by=ax+(bx-ax)*.56,ay+(by-ay)*.56 end
+            if L.words or inside(L,x+ax,y+ay,3) and inside(L,x+bx,y+by,3) then
+                side(L,2,"rim",.7,x+ax,y+ay,x+bx,y+by,2.8)
+                side(L,3,edge,1,x+ax,y+ay,x+bx,y+by,1.4)
+            end
+        end
+        if note.danger and L.words then
+            local gap=math.max(7,r/20)
+            for i=-math.floor((r-2)/gap),math.floor((r-2)/gap) do
+                local d=i*gap
+                local half=math.sqrt((r-.8)^2-d*d)
+                local mx,my,h=x+d*.7071,y-d*.7071,half*.7071
+                side(L,2,"warning",.28,mx-h,my-h,mx+h,my+h,1)
+            end
+        end
+        return r
+    end
+    local function drawTrack(L,note)
+        local pts=note.pts
+        L.carry=5
+        for i=2,#pts do
+            local x1,y1=project(L,pts[i-1].n,pts[i-1].w)
+            local x2,y2=project(L,pts[i].n,pts[i].w)
+            local dx,dy=x2-x1,y2-y1
+            local long=math.sqrt(dx*dx+dy*dy)
+            if long>=.5 then
+                dx,dy=dx/long,dy/long
+                local d,from,to=L.carry,window(L,x1,y1,dx,dy,long)
+                if from>d then d=d+math.ceil((from-d)/11)*11 end
+                while d<=to do
+                    local x,y=x1+dx*d,y1+dy*d
+                    if inside(L,x,y,4) and free(L,x,y) then
+                        stamp(L,2,speck,x,y,1,0)
+                        obstacle(L,x,y,7)
+                        mark(L,x,y,7,note)
+                    end
+                    d=d+11
+                end
+                L.carry=L.carry+(math.floor((long-L.carry)/11)+1)*11-long
+            end
+        end
+    end
+    local function picture(L,x,y,path)
+        stamp(L,8,plate,x,y,1,0)
+        local n=L.picCount+1
+        local t=L.pics[n]
+        if not t then
+            t=L.frame:CreateTexture(nil,"ARTWORK",nil,3)
+            t:SetSize(13,13)
+            t:SetTexCoord(.07,.93,.07,.93)
+            L.pics[n]=t
+        end
+        L.picCount=n
+        if t.path~=path then t.path=path; t:SetTexture(path) end
+        t:SetPoint("CENTER",L.frame,L.anchor,x,y)
+        t:Show()
+    end
+    -- The minimap has no room for shaded areas and words. It shows marks and lines.
+    local function eachNote(L,run)
+        for _,g in pairs(bus.members) do
+            if g.notes and isOn(g,"notes") then
+                for _,note in ipairs(g.notes) do
+                    if note.inst==L.inst then run(L,note,project(L,note.n,note.w)) end
+                end
+            end
+        end
+    end
+    local function drawNote(L,note,x,y)
+        local kind=note.kind
+        if kind=="area" then
+            if L.words then drawArea(L,note); mark(L,x,y,16,note) end
+            return
+        elseif kind=="line" then return drawTrack(L,note)
+        elseif kind=="circle" then note.reach=drawCircle(L,note,x,y) end
+        if not inside(L,x,y,8) then return end
+        if kind=="number" then badge(L,x,y,note.number)
+        elseif kind=="label" then stamp(L,8,anchorMark,x,y,1,0); obstacle(L,x,y,9)
+        elseif kind=="circle" and note.danger or note.icon=="danger" then stamp(L,8,hazard,x,y,1,0); obstacle(L,x,y,13)
+        elseif note.icon=="flight" then stamp(L,8,wings,x,y,1,0); obstacle(L,x,y,13)
+        elseif note.icon then picture(L,x,y,note.icon); obstacle(L,x,y,11) end
+        mark(L,x,y,12,note)
+    end
+    local function noteLabel(L,note,x,y)
+        if note.kind=="label" then put(L,note.title,x,y,places.label) end
+    end
+    local function areaLabel(L,note,x,y)
+        if places[note.kind] and note.kind~="label" then put(L,note.title,x,y,places[note.kind],note.reach) end
+    end
+    -- The layer takes no mouse input, because that could block the map. Look where the cursor is instead.
+    local function hover(L,map)
+        local found
+        local k=L.frame:GetEffectiveScale()
+        local left,top=L.frame:GetLeft(),L.frame:GetTop()
+        local x,y=GetCursorPosition()
+        x,y=number(x),number(y)
+        if left and top and x and y then
+            x,y=x/k-left,y/k-top
+            local best
+            for i=1,L.marks do
+                local d=(x-L.markX[i])^2+(y-L.markY[i])^2
+                if d<=L.markR[i]^2 and (not best or d<best) then best,found=d,L.markOf[i] end
+            end
+        end
+        -- A pin of the game or a window over the map keeps the mouse.
+        if found and GetMouseFoci()[1]~=(map.ScrollContainer or map) then found=nil end
+        local ours=GameTooltip:IsOwned(L.frame)
+        if not found or not found.title then
+            if ours then GameTooltip:Hide() end
+            L.tip=nil
+        elseif L.tip~=found or not ours then
+            if not ours and GameTooltip:IsShown() then return end
+            L.tip=found
+            GameTooltip:SetOwner(L.frame,"ANCHOR_CURSOR")
+            GameTooltip:SetText(found.title)
+            if found.detail then GameTooltip:AddLine(found.detail,inks.title[1],inks.title[2],inks.title[3],true) end
+            GameTooltip:Show()
+        end
+    end
     local function drawStops(L,a)
+        local notes=isOn(a.guide,"notes")
+        local number=0
+        for i=1,a.at-1 do if a.points[i].title then number=number+1 end end
         for i=a.at,#a.points do
             local p=a.points[i]
+            if p.title or p.goal then number=number+1 end
             if (p.title or p.goal) and p.inst==L.inst then
                 local x,y=project(L,p.n,p.w)
                 if inside(L,x,y,8) then
                     local after=a.points[i+1]
+                    local leaves=after and after.kind=="flight" and p.kind~="flight"
+                    obstacle(L,x,y,15)
+                    mark(L,x,y,12,p)
+                    if notes and number+#a.points-i>1 then
+                        badge(L,x+(leaves and -14 or p.kind=="flight" and 12 or 14),y+(leaves and 12 or p.kind=="flight" and 13 or -9),number)
+                    end
                     if p.goal then ring(L,x,y,8.5,2.5,"active",3)
+                    elseif notes and (leaves or p.kind=="flight") then stamp(L,8,wings,x,y,1,0)
                     elseif after and after.kind=="flight" and p.kind~="flight" then ring(L,x,y,7,2,"flight",2.5)
                     else ring(L,x,y,6.5,2,p.kind=="flight" and "flight" or "active") end
                 end
@@ -14595,7 +14920,7 @@ end
     -- The spark runs along the current leg. It moves two textures and nothing else.
     local diamond={{"rim",0,7.8,7.8,0,0,-7.8,-7.8,0},{"line",0,5,5,0,0,-5,-5,0}}
     local function spark(L,on)
-        L.spark=on and L.long>24
+        L.spark=on==true and L.long>24
         if L.spark and not L.sparks then
             L.sparks={}
             for i,p in ipairs(diamond) do
@@ -14641,7 +14966,9 @@ end
         step=function(_,dirty)
             local a,map,me=bus.demo or bus.active,WorldMapFrame,bus.me
             local lines=a and isOn(a.guide,"world")
-            if not lines or not me.n or not map or not map.GetCanvas or not map:IsVisible() then return hideLayer(world) end
+            local any=lines
+            any=any or noted()~=nil
+            if not any or not me.n or not map or not map.GetCanvas or not map:IsVisible() then return hideLayer(world) end
             local id=number(map:GetMapID())
             local r=id and rect(id)
             if not r then return hideLayer(world) end
@@ -14653,7 +14980,9 @@ end
                 world.frame:SetPoint("TOPLEFT")
             end
             local L=world
-            if wear(a.guide) then dirty=true end
+            if wear(host()) then dirty=true end
+            L.words=true
+            if L.id then hover(L,map) end
             local moved=L.atN and math.max(math.abs(me.n-L.atN)*tall/r.tall,math.abs(me.w-L.atW)*wide/r.wide)>.5
             if not dirty and not moved and L.id==id and L.trip==a and L.x1==wide and L.scale==scale then return end
             L.id,L.trip,L.scale,L.atN,L.atW=id,a,scale,me.n,me.w
@@ -14667,11 +14996,18 @@ end
             start(L)
             L.px,L.py=nil,nil
             if me.inst==r.inst then L.px,L.py=project(L,me.n,me.w) end
-            collectStops(L,a)
-            drawLine(L,a)
-            drawStops(L,a)
+            if L.px then obstacle(L,L.px,L.py,15) end
+            if lines then collectStops(L,a) end
+            eachNote(L,drawNote)
+            if lines then
+                drawLine(L,a)
+                drawStops(L,a)
+                stopLabels(L,a)
+            end
+            eachNote(L,noteLabel)
+            eachNote(L,areaLabel)
             finishLayer(L)
-            spark(L,sparkling(a))
+            spark(L,lines and sparkling(a))
             bus.spark=bus.spark or L.spark
         end,
         rest=function() hideLayer(world) end,
@@ -14715,22 +15051,24 @@ end
         step=function(passed,dirty)
             local a,me=bus.demo or bus.active,bus.me
             local lines=a and isOn(a.guide,"minimap")
-            if not lines or not me.n or not Minimap:IsVisible() then return hideLayer(mini) end
+            local any=lines
+            any=any or noted()~=nil
+            if not any or not me.n or not Minimap:IsVisible() then return hideLayer(mini) end
             if not mini then
                 mini=newLayer(Minimap,"CENTER")
                 mini.near,mini.wait=14,1
                 mini.frame:SetAllPoints()
             end
             local L=mini
-            if wear(a.guide) then dirty=true end
+            if wear(host()) then dirty=true end
             L.wait=L.wait+passed
             if L.wait>=.5 or dirty then
                 L.wait=0
                 local yd,wide,turns=diameter(),Minimap:GetWidth(),GetCVar("rotateMinimap")=="1"
                 if setShape(L) or yd~=L.yd or wide~=L.wide or turns~=L.turns then L.yd,L.wide,L.turns,dirty=yd,wide,turns,true end
             end
-            if not dirty and not me.moved and not (L.turns and me.turned) and L.id==a then return end
-            L.id=a
+            if not dirty and not me.moved and not (L.turns and me.turned) and L.id and L.trip==a then return end
+            L.id,L.trip=true,a
             local r=L.wide/2-2
             L.x0,L.x1,L.y0,L.y1=-r,r,-r,r
             L.n,L.w,L.inst=me.n,me.w,me.inst
@@ -14738,16 +15076,108 @@ end
             L.cos,L.sin=L.turns and math.cos(me.facing) or nil,L.turns and math.sin(me.facing) or nil
             start(L)
             L.px,L.py=0,0
-            collectStops(L,a)
-            drawLine(L,a)
-            drawStops(L,a)
-            edgePointer(L,a)
+            if lines then collectStops(L,a) end
+            eachNote(L,drawNote)
+            if lines then
+                drawLine(L,a)
+                drawStops(L,a)
+                edgePointer(L,a)
+            end
             finishLayer(L)
-            spark(L,sparkling(a))
+            spark(L,lines and sparkling(a))
             bus.spark=bus.spark or L.spark
         end,
         rest=function() hideLayer(mini) end,
     }
+
+    -- Cut a polygon into triangles by its ears, once for each note. Crossed outlines get no fill.
+    local function triangles(pts)
+        local turn,left,out=0,{},{}
+        for i,p in ipairs(pts) do
+            local q=pts[i%#pts+1]
+            turn=turn+p.w*q.n-q.w*p.n
+            left[i]=i
+        end
+        local sign=turn<0 and -1 or 1
+        local function cross(a,b,c) return ((b.w-a.w)*(c.n-a.n)-(b.n-a.n)*(c.w-a.w))*sign end
+        while #left>2 do
+            local found
+            for i=1,#left do
+                local ia,ib,ic=left[(i-2)%#left+1],left[i],left[i%#left+1]
+                local a,b,c=pts[ia],pts[ib],pts[ic]
+                local ear=cross(a,b,c)>=0
+                for _,k in ipairs(left) do
+                    local p=pts[k]
+                    local corner=p.n==a.n and p.w==a.w or p.n==b.n and p.w==b.w or p.n==c.n and p.w==c.w
+                    if ear and not corner and cross(a,b,p)>=0 and cross(b,c,p)>=0 and cross(c,a,p)>=0 then ear=false end
+                end
+                if ear then
+                    out[#out+1],out[#out+2],out[#out+3]=ia,ib,ic
+                    table.remove(left,i)
+                    found=true
+                    break
+                end
+            end
+            if not found then return {} end
+        end
+        return out
+    end
+    local kinds={label=true,number=true,icon=true,circle=true,area=true,line=true}
+    function impl.SetNotes(g,notes)
+        if not g.live then return nil,"released" end
+        if secret(notes) or notes~=nil and type(notes)~="table" then return nil,"notes" end
+        local list={}
+        for i,o in ipairs(notes or {}) do
+            local kind=at(o,"kind")
+            if secret(kind) or not kinds[kind] then return nil,"notes",i end
+            local pts={}
+            if kind=="area" or kind=="line" then
+                local given=at(o,"points")
+                if secret(given) or type(given)~="table" or #given<(kind=="area" and 3 or 2) then return nil,"notes",i end
+                for k,p in ipairs(given) do
+                    local q,why=spot(p,number(at(o,"map")))
+                    if why then return nil,"map",i end
+                    if not q or pts[1] and q.inst~=pts[1].inst then return nil,"notes",i end
+                    pts[k]=q
+                end
+            else
+                local q,why=spot(o)
+                if why then return nil,"map",i end
+                if not q then return nil,"notes",i end
+                pts[1]=q
+            end
+            local note={kind=kind,inst=pts[1].inst,danger=at(o,"danger")==true}
+            for _,name in ipairs({"title","detail"}) do
+                note[name]=at(o,name)
+                if secret(note[name]) or note[name]~=nil and not validText(note[name]) then return nil,"notes",i end
+            end
+            if kind=="label" and not note.title then return nil,"notes",i end
+            if kind=="circle" then
+                note.radius=number(at(o,"radius"))
+                if not note.radius or note.radius<=0 then return nil,"notes",i end
+            elseif kind=="number" then
+                note.number=number(at(o,"number"))
+                if not note.number then return nil,"notes",i end
+            elseif kind=="icon" then
+                note.icon=at(o,"icon")
+                if secret(note.icon) or not validText(note.icon) and not number(note.icon) then return nil,"notes",i end
+            end
+            -- The place of the mark: the middle of an area, or halfway along a line.
+            local n,w=0,0
+            for _,p in ipairs(pts) do n,w=n+p.n/#pts,w+p.w/#pts end
+            if kind=="line" then
+                local p,q=pts[math.floor((#pts+1)/2)],pts[math.ceil((#pts+1)/2)]
+                n,w=(p.n+q.n)/2,(p.w+q.w)/2
+            end
+            note.n,note.w=n,w
+            if #pts>1 then note.pts=pts end
+            if kind=="area" then note.tris=triangles(pts) end
+            list[i]=note
+        end
+        g.notes=#list>0 and list or nil
+        bus.impl.Wake()
+        return true
+    end
 
     -- An older copy drew with its own code. Hide that. This copy draws again from the same data.
     if bus.impl then bus.impl.Rest() end
