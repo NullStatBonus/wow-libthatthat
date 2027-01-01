@@ -14729,7 +14729,7 @@ end
         label={lead(24,-10,39,42,-10,"LEFT"),lead(26,12,41,44,12,"LEFT"),lead(28,-20,45,48,-20,"LEFT"),lead(-20,-10,-33,-36,-10,"RIGHT")},
         area={{0,0,"CENTER"},{0,-14,"CENTER"},{0,14,"CENTER"}},
         circle={{0,11,"CENTER",up=1},{0,-11,"CENTER",up=-1},{8,0,"LEFT",out=1},{-8,0,"RIGHT",out=-1}},
-        line={{14,-10,"LEFT"},{16,2,"LEFT"},{0,-16,"CENTER"}},
+        line={{14,-10,"LEFT"},{16,2,"LEFT"},{0,-16,"CENTER"},{0,20,"CENTER"}},
     }
     local function stopLabels(L,a)
         for pass=1,2 do

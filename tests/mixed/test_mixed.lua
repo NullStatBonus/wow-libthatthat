@@ -570,9 +570,15 @@ ct.test("mixed/guide one trip for both copies",function(ctx)
     end
     local way={{map=1411,x=.01,y=.01,title="Far"}}
     local a=guide(old,"A")
+    assert(a.SetNotes({{kind="label",map=1411,x=.5,y=.5,title="Ford"}}))
     assert(a.Start(way))
     local bus,trip=old.guides,old.guides.active
+    local member=bus.members.A
+    member.settings.back=true
+    member.trail={{map=1411,x=.2,y=.2,n=10,w=10,inst=1},{map=1411,x=.3,y=.3,n=90,w=90,inst=1}}
+    local view=assert(a.NewSettings(UIParent))
     local newer=upgrade(ctx)
+    ctx.eq(member.notes[1].title,"Ford");ctx.eq(#member.trail,2);ctx.ok(bus.views[view.frame])
     ctx.ok(newer.guides==bus and bus.active==trip and a.Active())
     ctx.eq(select(2,newer.NewGuide({id="A",title="A",settings={}})),"registered")
     local b=guide(newer,"B")
@@ -581,6 +587,10 @@ ct.test("mixed/guide one trip for both copies",function(ctx)
     ctx.ok(b.Active() and not a.Active());ctx.eq(a.Status().state,"off")
     ctx.eq(table.concat(log,","),"A started,A stopped replaced,B started")
     ctx.eq(select(2,a.Start(way)),"busy")
+    -- The older handle reaches the notes, the path and the settings of the newer copy.
+    ctx.ok(a.StartBack({takeOver=true}) and a.Status().back);ctx.ok(a.SetNotes(nil));ctx.eq(member.notes,nil)
+    ctx.ok(a.SettingsTab())
+    ctx.ok(b.Start(way,{takeOver=true}))
     ctx.advance(.3) -- one clock draws for both
     a.Release();b.Release()
     ctx.advance(.3)
