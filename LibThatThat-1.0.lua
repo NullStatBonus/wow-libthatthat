@@ -13908,6 +13908,7 @@ end
     -- One clock for every guide. In every frame while something moves, ten times each second otherwise.
     function impl.Tick(passed)
         bus.wait=(bus.wait or 0)+passed
+        if bus.spark then bus.impl.Glow(passed) end
         if not bus.fast and not bus.dirty and bus.wait<.1 then return end
         passed,bus.wait=bus.wait,0
         local me,a=bus.me,bus.active
@@ -13952,6 +13953,7 @@ end
         bus.frame:RegisterEvent("PLAYER_ENTERING_WORLD")
         bus.frame:RegisterEvent("UI_SCALE_CHANGED")
         bus.frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+        bus.frame:RegisterEvent("MINIMAP_UPDATE_ZOOM")
         -- Classic Era does not know this event.
         if has(C_Map,"GetUserWaypoint") then bus.frame:RegisterEvent("USER_WAYPOINT_UPDATED") end
         if IsLoggedIn() then impl.Event("PLAYER_ENTERING_WORLD") end
@@ -14012,6 +14014,7 @@ end
     local function readInks(f)
         inks.arrow={skin.tone(f,"icon","guide.arrow.fill",1,.82,.38,1)}
         inks.rim={skin.tone(f,"edge","guide.any.rim",.04,.05,.07,.92)}
+        inks.active={skin.tone(f,"selection","guide.route.active",1,.82,.38,1)}
         inks.later={skin.tone(f,"muted","guide.route.later",.85,.82,.74,.45)}
         inks.flight={skin.tone(f,"info","guide.route.flight",.48,.8,1,1)}
         inks.line={skin.tone(f,"icon","glyph.any.line",1,.95,.84,1)}
@@ -14175,6 +14178,7 @@ end
         if arrow.look==g then return end
         skin.put(arrow,g.style or {})
         readInks(arrow)
+        bus.inks=(bus.inks or 0)+1
         arrow.look,arrow.pic.drawn,arrow.tint=g,nil,nil
         arrow.title:SetTextColor(unpack(inks.title))
         return true
@@ -14385,6 +14389,365 @@ end
         bus.impl.Wake()
         return true
     end
+
+    -- A layer draws on the world map or the minimap with textures that it uses again.
+    -- x grows to the right and y up from the anchor. z tells which texture lies on top.
+    local function newLayer(parent,anchor)
+        local f=CreateFrame("Frame",nil,parent)
+        f:Hide()
+        local L={frame=f,anchor=anchor,dots={},shapes={},dotCount={},shapeCount={},stopX={},stopY={},pathX={},pathY={}}
+        return L
+    end
+    local function take(L,kind,z)
+        local pools,counts=L[kind],L[kind=="dots" and "dotCount" or "shapeCount"]
+        local pool=pools[z]
+        if not pool then pool={}; pools[z]=pool end
+        local n=(counts[z] or 0)+1
+        counts[z]=n
+        local t=pool[n]
+        if not t then
+            t=(kind=="dots" and newDot or newShape)(L.frame,"ARTWORK",z-8)
+            pool[n]=t
+        end
+        t:Show()
+        return t
+    end
+    local function tint(t,name,alpha)
+        alpha=alpha or 1
+        if t.ink~=name or t.see~=alpha or t.turn~=bus.inks then
+            t.ink,t.see,t.turn=name,alpha,bus.inks
+            ink(t,name,alpha)
+        end
+    end
+    local function dot(L,z,x,y,r,name,alpha)
+        local t=take(L,"dots",z)
+        t:SetPoint("CENTER",L.frame,L.anchor,x,y)
+        t:SetSize(2*r,2*r)
+        tint(t,name,alpha)
+    end
+    local function quad(L,z,name,alpha,x,y,cos,sin,p)
+        local t=take(L,"shapes",z)
+        t:SetPoint("CENTER",L.frame,L.anchor,x,y)
+        corners(t,p[2]*cos-p[3]*sin,p[2]*sin+p[3]*cos,p[4]*cos-p[5]*sin,p[4]*sin+p[5]*cos,
+            p[6]*cos-p[7]*sin,p[6]*sin+p[7]*cos,p[8]*cos-p[9]*sin,p[8]*sin+p[9]*cos)
+        tint(t,name,alpha)
+    end
+    -- A list of quads around one place. Each rim lies below the rest.
+    local function stamp(L,z,list,x,y,cos,sin,name,alpha)
+        for _,p in ipairs(list) do
+            local rim=p[1]=="rim"
+            quad(L,rim and z or z+1,rim and "rim" or name or p[1],alpha,x,y,cos,sin,p)
+        end
+    end
+    local function start(L)
+        for z in pairs(L.dotCount) do L.dotCount[z]=0 end
+        for z in pairs(L.shapeCount) do L.shapeCount[z]=0 end
+        L.stops,L.path,L.long=0,0,0
+    end
+    local function finishLayer(L)
+        for z,pool in pairs(L.dots) do for i=L.dotCount[z]+1,#pool do pool[i]:Hide() end end
+        for z,pool in pairs(L.shapes) do for i=L.shapeCount[z]+1,#pool do pool[i]:Hide() end end
+        L.frame:Show()
+    end
+    local function hideLayer(L)
+        if L then L.frame:Hide(); L.id=nil end
+    end
+    -- The minimap can be round, square or a mix. Its global function names the corners.
+    local function setShape(L)
+        local shape=type(GetMinimapShape)=="function" and GetMinimapShape() or "ROUND"
+        if L.shape==shape then return end
+        L.shape,L.round=shape,L.round or {}
+        local kind,place=tostring(shape):match("^(%a+)%-(%a+)$")
+        for _,v in ipairs({"TOP","BOTTOM"}) do
+            for _,h in ipairs({"LEFT","RIGHT"}) do
+                local corner=v..h
+                local round=shape=="ROUND"
+                if kind=="CORNER" then round=corner==place
+                elseif kind=="SIDE" then round=place==v or place==h
+                elseif kind=="TRICORNER" then round=place:find(v,1,true)~=nil or place:find(h,1,true)~=nil end
+                L.round[corner]=round
+            end
+        end
+        return true
+    end
+    local function roundAt(L,x,y)
+        return L.round[y>=0 and (x<0 and "TOPLEFT" or "TOPRIGHT") or x<0 and "BOTTOMLEFT" or "BOTTOMRIGHT"]
+    end
+    local function inside(L,x,y,margin)
+        if x<L.x0+margin or x>L.x1-margin or y<L.y0+margin or y>L.y1-margin then return false end
+        return not L.round or not roundAt(L,x,y) or x*x+y*y<=(L.x1-margin)^2
+    end
+    -- From world yards to the layer.
+    local function project(L,n,w)
+        local x,y=(L.w-w)*L.perW,(n-L.n)*L.perN
+        if L.cos then return x*L.cos+y*L.sin,y*L.cos-x*L.sin end
+        return x,y
+    end
+    local function free(L,x,y)
+        if L.px and (x-L.px)^2+(y-L.py)^2<L.near^2 then return false end
+        for i=1,L.stops do
+            if (x-L.stopX[i])^2+(y-L.stopY[i])^2<(L.near-1)^2 then return false end
+        end
+        return true
+    end
+    -- The part of a line that can be inside the layer. Long lines cost no more than short ones.
+    local function window(L,x,y,dx,dy,long)
+        local from,to=0,long
+        if dx~=0 then
+            local a,b=(L.x0-x)/dx,(L.x1-x)/dx
+            from,to=math.max(from,math.min(a,b)),math.min(to,math.max(a,b))
+        elseif x<L.x0 or x>L.x1 then return 0,-1 end
+        if dy~=0 then
+            local a,b=(L.y0-y)/dy,(L.y1-y)/dy
+            from,to=math.max(from,math.min(a,b)),math.min(to,math.max(a,b))
+        elseif y<L.y0 or y>L.y1 then return 0,-1 end
+        return from,to
+    end
+    local dashes={}
+    for name,h in pairs({now=5.5,later=4.2}) do
+        local outline={-h,2.6,.4*h,2.6,h,0,.4*h,-2.6,-h,-2.6}
+        local list={}
+        for i,d in ipairs({1.3,0}) do
+            local p,kind=grow(outline,d),i==1 and "rim" or "flight"
+            list[#list+1]={kind,p[1],p[2],p[3],p[4],p[7],p[8],p[9],p[10]}
+            list[#list+1]={kind,p[3],p[4],p[5],p[6],p[7],p[8],p[7],p[8]}
+        end
+        dashes[name]=list
+    end
+    -- Even dots from one point to the next. The distance goes on around a bend.
+    local function segment(L,x1,y1,x2,y2,kind,now)
+        local dx,dy=x2-x1,y2-y1
+        local long=math.sqrt(dx*dx+dy*dy)
+        if long<.5 then return end
+        dx,dy=dx/long,dy/long
+        local flight=kind=="flight"
+        local gap=flight and 16 or now and 12 or 14
+        local d,from,to=L.carry,window(L,x1,y1,dx,dy,long)
+        if from>d then d=d+math.ceil((from-d)/gap)*gap end
+        while d<=to do
+            local x,y=x1+dx*d,y1+dy*d
+            if inside(L,x,y,4) and free(L,x,y) then
+                if flight then
+                    stamp(L,4,now and dashes.now or dashes.later,x,y,dx,dy,"flight",now and 1 or .45)
+                else
+                    local r=now and 3.4 or 2.5
+                    dot(L,4,x,y,r+1.5,"rim")
+                    dot(L,5,x,y,r,now and "active" or "later")
+                end
+            end
+            d=d+gap
+        end
+        L.carry=L.carry+(math.floor((long-L.carry)/gap)+1)*gap-long
+    end
+    local function ring(L,x,y,r,wide,name,inner)
+        dot(L,8,x,y,r+wide/2,name)
+        dot(L,9,x,y,r-wide/2,"rim")
+        if inner then dot(L,10,x,y,inner,name) end
+    end
+    local function addPath(L,x,y)
+        local n=L.path+1
+        L.path=n
+        L.pathX[n],L.pathY[n]=x,y
+        if n>1 then L.long=L.long+math.sqrt((x-L.pathX[n-1])^2+(y-L.pathY[n-1])^2) end
+    end
+    local function collectStops(L,a)
+        for i=a.at,#a.points do
+            local p=a.points[i]
+            if (p.title or p.goal) and p.inst==L.inst then
+                L.stops=L.stops+1
+                L.stopX[L.stops],L.stopY[L.stops]=project(L,p.n,p.w)
+            end
+        end
+    end
+    local function drawLine(L,a)
+        local first=a.points[a.at]
+        local x,y,leg
+        if bus.me.inst==L.inst then x,y=project(L,bus.me.n,bus.me.w) end
+        for i=a.at,#a.points do
+            local p=a.points[i]
+            if p.inst==L.inst then
+                local now=p.leg==first.leg and not a.away
+                if p.leg~=leg then leg,L.carry=p.leg,.4*(p.kind=="flight" and 16 or now and 12 or 14) end
+                local x2,y2=project(L,p.n,p.w)
+                if x then
+                    if now and L.path==0 then addPath(L,x,y) end
+                    if now then addPath(L,x2,y2) end
+                    segment(L,x,y,x2,y2,p.kind,now)
+                end
+                x,y=x2,y2
+            else x,y=nil,nil end
+        end
+    end
+    local function drawStops(L,a)
+        for i=a.at,#a.points do
+            local p=a.points[i]
+            if (p.title or p.goal) and p.inst==L.inst then
+                local x,y=project(L,p.n,p.w)
+                if inside(L,x,y,8) then
+                    local after=a.points[i+1]
+                    if p.goal then ring(L,x,y,8.5,2.5,"active",3)
+                    elseif after and after.kind=="flight" and p.kind~="flight" then ring(L,x,y,7,2,"flight",2.5)
+                    else ring(L,x,y,6.5,2,p.kind=="flight" and "flight" or "active") end
+                end
+            end
+        end
+    end
+    -- The spark runs along the current leg. It moves two textures and nothing else.
+    local diamond={{"rim",0,7.8,7.8,0,0,-7.8,-7.8,0},{"line",0,5,5,0,0,-5,-5,0}}
+    local function spark(L,on)
+        L.spark=on and L.long>24
+        if L.spark and not L.sparks then
+            L.sparks={}
+            for i,p in ipairs(diamond) do
+                local t=newShape(L.frame,"ARTWORK",i-3)
+                corners(t,unpack(p,2))
+                L.sparks[i]=t
+            end
+        end
+        if L.sparks then
+            for i,t in ipairs(L.sparks) do t:SetShown(L.spark); tint(t,diamond[i][1]) end
+        end
+    end
+    local function glow(L)
+        if not L or not L.spark or not L.frame:IsVisible() then return end
+        -- On the minimap most of a long leg is out of view. Start again when the spark has left it.
+        local d=bus.glow*68%math.min(L.long,L.round and L.x1*1.5 or L.long)
+        for i=2,L.path do
+            local x,y=L.pathX[i-1],L.pathY[i-1]
+            local dx,dy=L.pathX[i]-x,L.pathY[i]-y
+            local long=math.sqrt(dx*dx+dy*dy)
+            if d<=long and long>0 then
+                x,y=x+dx*d/long,y+dy*d/long
+                local seen=inside(L,x,y,8)
+                for _,t in ipairs(L.sparks) do
+                    t:SetShown(seen)
+                    if seen then t:SetPoint("CENTER",L.frame,L.anchor,x,y) end
+                end
+                return true
+            end
+            d=d-long
+        end
+        return true
+    end
+    local world,mini
+    function impl.Glow(passed)
+        bus.glow=(bus.glow or 0)+passed
+        local a,b=glow(world),glow(mini)
+        bus.spark=a or b
+    end
+    local function sparkling(a) return isOn(a.guide,"spark") and not still(a.guide) end
+
+    parts[#parts+1]={
+        step=function(_,dirty)
+            local a,map,me=bus.demo or bus.active,WorldMapFrame,bus.me
+            local lines=a and isOn(a.guide,"world")
+            if not lines or not me.n or not map or not map.GetCanvas or not map:IsVisible() then return hideLayer(world) end
+            local id=number(map:GetMapID())
+            local r=id and rect(id)
+            if not r then return hideLayer(world) end
+            local canvas,scale=map:GetCanvas(),number(map:GetCanvasScale()) or 1
+            local wide,tall=canvas:GetWidth()*scale,canvas:GetHeight()*scale
+            if not world then
+                world=newLayer(canvas,"TOPLEFT")
+                world.near=15
+                world.frame:SetPoint("TOPLEFT")
+            end
+            local L=world
+            if wear(a.guide) then dirty=true end
+            local moved=L.atN and math.max(math.abs(me.n-L.atN)*tall/r.tall,math.abs(me.w-L.atW)*wide/r.wide)>.5
+            if not dirty and not moved and L.id==id and L.trip==a and L.x1==wide and L.scale==scale then return end
+            L.id,L.trip,L.scale,L.atN,L.atW=id,a,scale,me.n,me.w
+            -- The canvas grows with the zoom. Lines and dots keep their size on the screen.
+            L.frame:SetScale(1/scale)
+            L.frame:SetSize(wide,tall)
+            local levels=map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
+            L.frame:SetFrameLevel(levels and number(levels:GetValidFrameLevel("PIN_FRAME_LEVEL_DIG_SITE")) or 2010)
+            L.x0,L.x1,L.y0,L.y1=0,wide,-tall,0
+            L.n,L.w,L.inst,L.perN,L.perW=r.n,r.w,r.inst,tall/r.tall,wide/r.wide
+            start(L)
+            L.px,L.py=nil,nil
+            if me.inst==r.inst then L.px,L.py=project(L,me.n,me.w) end
+            collectStops(L,a)
+            drawLine(L,a)
+            drawStops(L,a)
+            finishLayer(L)
+            spark(L,sparkling(a))
+            bus.spark=bus.spark or L.spark
+        end,
+        rest=function() hideLayer(world) end,
+    }
+
+    -- How many yards the minimap shows from side to side. Classic Era has no function for it.
+    local outside={466.67,400,333.33,266.67,200,133.33}
+    local indoors={300,240,180,120,80,50}
+    local function diameter()
+        local view=has(C_Minimap,"GetViewRadius") and number(C_Minimap.GetViewRadius())
+        if view and view>0 then return view*2 end
+        local zoom=number(Minimap:GetZoom()) or 0
+        local out,into=tonumber(GetCVar("minimapZoom")),tonumber(GetCVar("minimapInsideZoom"))
+        -- The game keeps one zoom for each. When both are the same, ask where the player is.
+        local inn=out~=into and zoom==into or out==into and IsIndoors()==true
+        return (inn and indoors or outside)[math.max(0,math.min(5,zoom))+1]
+    end
+    local pointer={}
+    do
+        local shape={0,6.5,5,-4.5,0,-2,-5,-4.5}
+        for i,d in ipairs({1.3,0}) do
+            local p,name=grow(shape,d),i==1 and "rim" or "active"
+            pointer[#pointer+1]={name,p[1],p[2],p[3],p[4],p[5],p[6],p[5],p[6]}
+            pointer[#pointer+1]={name,p[1],p[2],p[7],p[8],p[5],p[6],p[5],p[6]}
+        end
+    end
+    -- The next stop is out of view: a small arrow at the edge shows where.
+    local function edgePointer(L,a)
+        local p=stopOf(a)
+        if p.inst~=L.inst then return end
+        local x,y=project(L,p.n,p.w)
+        if inside(L,x,y,8) then return end
+        local long=math.sqrt(x*x+y*y)
+        if long==0 then return end
+        x,y=x/long,y/long
+        local r=L.x1-10
+        if not roundAt(L,x,y) then r=r/math.max(math.abs(x),math.abs(y)) end
+        stamp(L,11,pointer,x*r,y*r,y,-x)
+    end
+    parts[#parts+1]={
+        step=function(passed,dirty)
+            local a,me=bus.demo or bus.active,bus.me
+            local lines=a and isOn(a.guide,"minimap")
+            if not lines or not me.n or not Minimap:IsVisible() then return hideLayer(mini) end
+            if not mini then
+                mini=newLayer(Minimap,"CENTER")
+                mini.near,mini.wait=14,1
+                mini.frame:SetAllPoints()
+            end
+            local L=mini
+            if wear(a.guide) then dirty=true end
+            L.wait=L.wait+passed
+            if L.wait>=.5 or dirty then
+                L.wait=0
+                local yd,wide,turns=diameter(),Minimap:GetWidth(),GetCVar("rotateMinimap")=="1"
+                if setShape(L) or yd~=L.yd or wide~=L.wide or turns~=L.turns then L.yd,L.wide,L.turns,dirty=yd,wide,turns,true end
+            end
+            if not dirty and not me.moved and not (L.turns and me.turned) and L.id==a then return end
+            L.id=a
+            local r=L.wide/2-2
+            L.x0,L.x1,L.y0,L.y1=-r,r,-r,r
+            L.n,L.w,L.inst=me.n,me.w,me.inst
+            L.perN,L.perW=L.wide/L.yd,L.wide/L.yd
+            L.cos,L.sin=L.turns and math.cos(me.facing) or nil,L.turns and math.sin(me.facing) or nil
+            start(L)
+            L.px,L.py=0,0
+            collectStops(L,a)
+            drawLine(L,a)
+            drawStops(L,a)
+            edgePointer(L,a)
+            finishLayer(L)
+            spark(L,sparkling(a))
+            bus.spark=bus.spark or L.spark
+        end,
+        rest=function() hideLayer(mini) end,
+    }
 
     -- An older copy drew with its own code. Hide that. This copy draws again from the same data.
     if bus.impl then bus.impl.Rest() end

@@ -53,6 +53,40 @@ function H.waypointui()
         ClearUserNavigation=function() t.now=nil end}}
     return t
 end
+-- A world map window of 800 by 600 that shows one map.
+function H.map(id)
+    local map=CreateFrame("Frame",nil,UIParent)
+    map:SetSize(800,600);map:SetPoint("CENTER")
+    local canvas=CreateFrame("Frame",nil,map)
+    canvas:SetSize(800,600);canvas:SetPoint("TOPLEFT")
+    map.id,map.scale,map.canvas=id,1,canvas
+    function map:GetMapID() return self.id end
+    function map:GetCanvas() return canvas end
+    function map:GetCanvasScale() return self.scale end
+    WorldMapFrame=map
+    return map
+end
+-- What the layer on this frame shows now: {x,y,size,round,r,g,b,a} from the anchor, in drawing order.
+function H.drawn(parent)
+    local out={}
+    for _,f in ipairs({parent:GetChildren()}) do
+        if f:IsVisible() and not f:GetName() then
+            for _,t in ipairs({f:GetRegions()}) do
+                local r,g,b,a=t:GetVertexColor()
+                if t:IsShown() and t.ink then
+                    local _,on,_,x,y=t:GetPoint(1)
+                    if on==f then out[#out+1]={x=x,y=y,size=t:GetWidth(),ink=t.ink,see=t.see,t=t,round=t:GetWidth()>1} end
+                end
+            end
+        end
+    end
+    return out
+end
+function H.count(list,name,keep)
+    local n=0
+    for _,d in ipairs(list) do if d.ink==name and (not keep or keep(d)) then n=n+1 end end
+    return n
+end
 function H.clean(ctx,lib)
     for id,g in pairs(lib.guides.members) do lib.guides.impl.Release(g) end
     ctx.advance(.3)
