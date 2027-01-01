@@ -136,7 +136,7 @@ function ns.Notes(on)
     end
     if on.area then put("area","Practice area","A shaded quest area.",{{280,-120},{440,-160},{500,60},{380,180},{240,60}}) end
     if on.numbers then
-        for i=1,3 do put("number","Practice place "..i,"A number from the addon.",{{-40*i,70}},{number=i}) end
+        for i=1,3 do put("number","Practice place "..i,"A number from the addon.",{{-60*i,70}},{number=i}) end
     end
     if on.icons then put("icon","Practice roost","A flight master.",{{-60,-70}},{icon="flight"}) end
     if on.labels then put("label","Practice note","One line of detail.",{{30,-90}}) end

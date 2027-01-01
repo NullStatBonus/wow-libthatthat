@@ -156,7 +156,7 @@ function ns.TakeOver()
     points[1].title="Second addon camp"
     remember()
     ns.handed=guide.Active() and char.trip or nil
-    if second.Start(points,{takeOver=true}) then say("Guidance handed off","The second addon now guides. Press Take over again to return.") end
+    if second.Start(points,{takeOver=true}) then say("Guidance handed off","The second addon now guides. Press Take back to return.") end
 end
 function ns.PlayerPin()
     local points=ns.Build({points={{40,-120}}})
