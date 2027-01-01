@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 21)
+local lib = stub:NewLibrary("LibThatThat-1.0", 22)
 if not lib then return end
 
 -- Live state that every copy from minor 19 on shares. UI built by an older copy

@@ -181,7 +181,7 @@ ct.test("real host instances survive mixed loading", {checkThat="missing"},funct
         end
         ctx.eq(type(lib.NewProfilesPage)=="function",minor>=16)
         -- Only the current embed has LTTProvider. The older fixtures replace the library file alone.
-        if pin==21 and name~="ClosestVendor" then
+        if pin==22 and name~="ClosestVendor" then
             assert(host.ns.LTTProvider(16,"NewProfilesPage","NewProgress","NewList","NewMultiline","SetButtonStyle","FormatChatLine","NewLogger","NewForm","VersionReport"))
             local report=lib.VersionReport(host.ns.LibThatThatPins)
             assert(report:find("activeSource=unknown",1,true))

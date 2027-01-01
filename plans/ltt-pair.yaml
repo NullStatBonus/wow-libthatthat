@@ -39,7 +39,7 @@ sections:
     timeout: 15
     call: { addon: LTTPrior, entry: build }
     assertions:
-    - { kind: fact, source: facts, addon: LTTPrior, key: version, op: ge, value: 21, label: The test build is minor 21 or newer }
+    - { kind: fact, source: facts, addon: LTTPrior, key: version, op: ge, value: 22, label: The test build is minor 22 or newer }
     - { kind: fact, source: facts, addon: LTTPrior, key: entry.build, op: eq, value: ok, label: Both addons come from one build and are live }
   - id: pair.login
     title: UI that was open when the newer library loaded
