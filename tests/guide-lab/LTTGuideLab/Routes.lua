@@ -53,9 +53,10 @@ ns.scenarios={
 local places={{1413,.52,.3},{1411,.52,.43},{1429,.42,.65},{1426,.47,.52}}
 
 local function number(v)
-    if issecretvalue and issecretvalue(v) then return end
+    if issecretvalue and issecretvalue(v) or canaccessvalue and not canaccessvalue(v) then return end
     return type(v)=="number" and v==v and v or nil
 end
+ns.Number=number
 -- North and west in yards, the continent and where the player looks. Nothing where the game gives no position.
 function ns.Where()
     local n,w,_,inst=UnitPosition("player")

@@ -13639,6 +13639,13 @@ end
         if not r then return nil,"map" end
         return {map=map,x=x,y=y,inst=r.inst,n=r.n-y*r.tall,w=r.w-x*r.wide}
     end
+    -- The length of a list of the addon, or nothing and the first hole.
+    local function count(list)
+        local n=0
+        for k in pairs(list) do if type(k)=="number" then n=n+1 end end
+        for i=1,n do if type(list[i])=="nil" then return nil,i end end
+        return n
+    end
     -- A point with a title is a stop. A new leg starts after each stop and where the kind of travel changes.
     local function finishRoute(list)
         local leg,rest=1,0
@@ -13656,7 +13663,9 @@ end
         return list
     end
     local function route(points)
-        if secret(points) or type(points)~="table" or #points==0 then return nil,"points" end
+        if secret(points) or type(points)~="table" then return nil,"points" end
+        local n,hole=count(points)
+        if not n or n==0 then return nil,"points",hole end
         local list={}
         for i,p in ipairs(points) do
             local q,why=spot(p)
@@ -13674,9 +13683,13 @@ end
         end
         return finishRoute(list)
     end
+    -- The next stop. The arrow asks in every frame, so search once for each point.
     local function stopOf(a)
-        for i=a.at,#a.points do if a.points[i].title then return a.points[i],i end end
-        return a.points[#a.points],#a.points
+        if a.sought~=a.at then
+            a.sought,a.stop=a.at,#a.points
+            for i=#a.points,a.at,-1 do if a.points[i].title then a.stop=i end end
+        end
+        return a.points[a.stop],a.stop
     end
 
     local function has(t,name) return type(t)=="table" and type(t[name])=="function" end
@@ -13716,6 +13729,19 @@ end
         local tracked=pin().tracked
         C_Map.ClearUserWaypoint()
         if tracked then C_SuperTrack.SetSuperTrackedUserWaypoint(false) end
+        return true
+    end
+    -- What the player has now: waypoint and quest. What an earlier trip could not give back yet counts as theirs.
+    local function had(now)
+        for _,g in pairs(bus.members) do
+            local home=read(g.character)
+            local slot=at(home,"waypoint")
+            if type(slot)=="table" and (not now or slot.map and samePin(now,slot)) then
+                home.waypoint=nil
+                return slot.before,slot.quest or quest()
+            end
+        end
+        return now,quest()
     end
     -- Each provider shows one point. Without one, the arrow of LTT shows it.
     local flag="LibThatThat"
@@ -13735,20 +13761,21 @@ end
                 return has(nav,"NewUserNavigation") and has(nav,"ClearUserNavigation")
             end,
             set=function(p,title,a)
-                local before=pin()
-                if WaypointUIAPI.Navigation.NewUserNavigation({name=title,mapID=p.map,x=p.x*100,y=p.y*100,flags=flag})==false then return end
                 -- It can use the waypoint of the game for this. Then the player's own one must come back too.
+                local slot={kind="waypointui"}
+                slot.before,slot.quest=had((pin()))
+                a.slot,a.home.waypoint=slot,slot -- saved before the change, because the change can fail halfway
+                if WaypointUIAPI.Navigation.NewUserNavigation({name=title,mapID=p.map,x=p.x*100,y=p.y*100,flags=flag})==false then return end
                 local now=pin()
-                if now and before and samePin(now,before) then before=nil end
-                a.slot={kind="waypointui",before=before}
-                a.home.waypoint=a.slot
+                if now and slot.before and samePin(now,slot.before) then slot.before=nil
+                elseif now then slot.map,slot.x,slot.y=now.map,now.x,now.y end
                 return {}
             end,
             -- Only clear our own. Leave it alone when nobody can tell whose it is.
             clear=function()
                 local nav=WaypointUIAPI.Navigation
                 local now=has(nav,"GetUserNavigation") and nav.GetUserNavigation()
-                if now and now.flags==flag then nav.ClearUserNavigation(false,true) end
+                if at(now,"flags")==flag then nav.ClearUserNavigation(false,true) end
             end},
         native={
             ready=function()
@@ -13758,27 +13785,39 @@ end
             set=function(p,_,a)
                 local now,unknown=pin()
                 if unknown then return end
-                local slot=a.slot or {kind="native",before=now,quest=quest()}
+                local slot,map,x,y=a.slot
                 -- A quest that the player tracked after us stays tracked.
-                if not quietly(setPin,p,not (a.slot and quest())) then return end
+                local track=not (slot and quest())
+                if slot then map,x,y=slot.map,slot.x,slot.y
+                else
+                    slot={kind="native"}
+                    slot.before,slot.quest=had(now)
+                end
                 slot.map,slot.x,slot.y=p.map,p.x,p.y
-                a.slot=slot
-                a.home.waypoint=slot -- saved, so a reload cannot lose the player's own waypoint
-                return {}
+                -- Saved before the change: a reload or a change that fails halfway cannot lose the player's own waypoint.
+                a.slot,a.home.waypoint=slot,slot
+                if quietly(setPin,p,track) then return {} end
+                now,unknown=pin()
+                if not unknown and not (now and samePin(now,slot)) then slot.map,slot.x,slot.y=map,x,y end
             end},
     }
     -- Put back what the player had. A waypoint that came after ours is the player's own, so it stays.
+    -- Returns false when the game does not allow it now. Then the saved record must stay.
     local function giveBack(slot)
         if slot.kind=="waypointui" and providers.waypointui.ready() then quietly(providers.waypointui.clear) end
         local now,unknown=pin()
-        if unknown or not providers.native.ready() or now and not (slot.map and samePin(now,slot)) then return end
+        if not providers.native.ready() then return true end
+        if unknown then return false end
+        if now and not (slot.map and samePin(now,slot)) then return true end
         -- A quest that the player tracked after us stays tracked.
         local tracked=quest()
-        if now then quietly(clearPin) end
+        if now and not quietly(clearPin) then return false end
         local before=slot.before
-        if before then quietly(setPin,before,before.tracked and not tracked) end
+        if before and not quietly(setPin,before,before.tracked and not tracked) then return false end
         if slot.quest and not tracked then quietly(C_SuperTrack.SetSuperTrackedQuestID,slot.quest) end
+        return true
     end
+    local settle
     local function dropHandle(a)
         local h=a.handle
         a.handle=nil
@@ -13788,8 +13827,10 @@ end
         local slot=a.slot
         dropHandle(a)
         a.slot=nil
-        if a.home.waypoint==slot then a.home.waypoint=nil end
-        if slot then giveBack(slot) end
+        if not slot then return end
+        if giveBack(slot) then
+            if a.home.waypoint==slot then a.home.waypoint=nil end
+        else C_Timer.After(5,function() settle(true) end) end
     end
     -- After a reload the saved table still says what LTT put in the slot. The game can need a moment to load its waypoint.
     local function recover(g,final)
@@ -13798,10 +13839,9 @@ end
         if type(slot)~="table" or bus.active and bus.active.slot==slot then return end
         local now,unknown=pin()
         if has(C_Map,"GetUserWaypoint") and (unknown or not now and not final) then return end
-        home.waypoint=nil
-        giveBack(slot)
+        if giveBack(slot) then home.waypoint=nil end
     end
-    local function settle(final)
+    function settle(final)
         for _,g in pairs(bus.members) do recover(g,final) end
     end
     local function stop(why)
@@ -13833,17 +13873,35 @@ end
         bus.dirty=true
         return true
     end
+    -- The navigation of WaypointUI: a table, nil when there is none, or nil and true when nobody can tell.
+    local function navigation()
+        local get=at(at(_G.WaypointUIAPI,"Navigation"),"GetUserNavigation")
+        if type(get)~="function" then return nil,true end
+        local ok,now=pcall(get)
+        if not ok or secret(now) then return nil,true end
+        return now
+    end
     local function checkOwner(a)
         local kind=a.handle and a.handle.kind
-        if kind=="native" then return checkPin(a) end
-        if kind=="waypointui" and has(WaypointUIAPI.Navigation,"GetUserNavigation") then
-            local now=WaypointUIAPI.Navigation.GetUserNavigation()
-            if now and now.flags~=flag then
-                a.home.waypoint,a.slot,a.handle=nil,nil,nil
-                stop("player")
-                return false
-            end
+        -- The slot can still be ours while the arrow shows the way.
+        if a.slot and a.slot.kind=="native" then return checkPin(a) end
+        if kind~="waypointui" then return true end
+        if not providers.waypointui.ready() then
+            putBack(a)
+            a.aimed=nil -- try the others
+            return true
         end
+        local now,unknown=navigation()
+        if unknown or at(now,"flags")==flag then return true end
+        if now then
+            a.home.waypoint,a.slot,a.handle=nil,nil,nil
+            stop("player")
+            return false
+        end
+        -- The player took it away, or it ended at the point. The same rule as for the waypoint of the game.
+        a.dropped=not bus.me.n or yards(bus.me.n,bus.me.w,a.points[a.aimed])>40
+        putBack(a)
+        bus.dirty=true
         return true
     end
     -- Show the current point with the provider of the player, or the first one that works.
@@ -13861,17 +13919,17 @@ end
         if a.aimed==a.at and a.want==want then return end
         if a.slot and a.slot.kind=="native" and not checkPin(a) then return end
         dropHandle(a)
-        a.aimed,a.want=a.at,want
+        a.aimed,a.want,a.checked=a.at,want,0
         local title,found=stopOf(a).title or a.guide.title,nil
         for i=0,#order do
             local kind=i==0 and want or order[i]
             local provider=providers[kind]
-            if not found and want~="ltt" and provider and not (kind=="native" and a.dropped) then
+            if not found and want~="ltt" and provider and (kind=="tomtom" or not a.dropped) then
                 local ok,ready=pcall(provider.ready)
                 if ok and ready then
                     if kind~="native" then putBack(a) end
                     local good,h=pcall(provider.set,p,title,a)
-                    if good and h then found,h.kind=h,kind end
+                    if good and h then found,h.kind=h,kind else putBack(a) end
                 end
             end
         end
@@ -13891,12 +13949,14 @@ end
         while bus.active==a do
             local p,after=a.points[a.at],a.points[a.at+1]
             local reached
+            if a.fromAt~=a.at then a.fromAt,a.from=a.at,inst end -- where the player was when this point came up
             if p.inst==inst then
                 local near=p.kind=="walk" and tune.pass or tune.passFlight
                 reached=yards(n,w,p)<=near
                     -- A bend needs no visit when the player already walks along the next part.
                     or not p.title and after and after.kind=="walk" and after.inst==inst and offLine(n,w,p,after)<=near
                 if not reached then return end
+            elseif inst==a.from then return
             else
                 -- The player can come to the other continent by another way. Go on with the first point there.
                 for i=a.at+1,#a.points do
@@ -13956,7 +14016,7 @@ end
             bus.redraw=nil
             for f,run in pairs(bus.views) do if f:IsVisible() then run() end end
         end
-        local dirty,fast=bus.dirty,me.calm<.3
+        local dirty,fast=bus.dirty,false
         bus.dirty=nil
         for _,part in ipairs(parts) do if part.step(passed,dirty) then fast=true end end
         bus.fast=fast and n~=nil
@@ -13967,7 +14027,7 @@ end
             settle()
             C_Timer.After(5,function() settle(true) end)
         elseif event=="USER_WAYPOINT_UPDATED" then
-            if not bus.writing and bus.active and bus.active.handle and bus.active.handle.kind=="native" then checkPin(bus.active) end
+            if not bus.writing and bus.active and bus.active.slot and bus.active.slot.kind=="native" then checkPin(bus.active) end
         else impl.Wake()
         end
     end
@@ -13994,7 +14054,8 @@ end
         end
         if old then putBack(old) end
         settle(true)
-        bus.active={guide=g,points=list,at=1,back=back,home=read(g.character)}
+        local _,_,inst=where()
+        bus.active={guide=g,points=list,at=1,back=back,home=read(g.character),from=inst,fromAt=inst and 1}
         bus.done=nil
         bus.demo=nil
         if old and old.guide~=g then tell(old.guide,"stopped","replaced") end
@@ -14016,7 +14077,8 @@ end
     function impl.Status(g)
         local a,me=bus.active,bus.me
         local trail=g.trail and #g.trail or 0
-        local seen=bus.arrow~=nil and bus.arrow:IsShown()
+        -- While the player moves the arrow it can show a sample in place of the trip.
+        local seen=bus.arrow~=nil and bus.arrow:IsShown() and bus.showing~=nil and bus.showing==(bus.active or bus.done)
         local moving=bus.move~=nil and bus.move.guide==g
         if not a or a.guide~=g then
             local done=bus.done~=nil and bus.done.guide==g
@@ -14034,8 +14096,8 @@ end
     end
     function impl.Release(g)
         if not g.live then return true end
+        g.live=false -- first, so the callback cannot start a new trip
         impl.Stop(g)
-        g.live=false
         g.notes=nil
         g.trail=nil
         if bus.move and bus.move.guide==g then impl.Lock(g) end
@@ -14223,8 +14285,22 @@ end
         arrow.title:SetTextColor(unpack(inks.title))
         return true
     end
+    -- A sample that needs no trip: two legs that start where the player stands.
+    local function newDemo(g)
+        local n,w,inst=where()
+        local function p(dn,dw,title,kind) return {n=(n or 0)+dn,w=(w or 0)+dw,inst=inst or -1,title=title and word(g,title),kind=kind or "walk"} end
+        return {guide=g,at=1,sample=true,points=finishRoute({p(60,-20),p(110,20,"Sample stop"),p(230,160,"Sample goal","flight")})}
+    end
+    -- What the arrow shows. While a player moves it, it belongs to that addon: its own trip, or a sample
+    -- when another addon guides or the game gives no position.
+    local function showing()
+        local a,m=bus.demo or bus.active or bus.done,bus.move
+        if not m or a and a.guide==m.guide and (a~=bus.active or bus.me.n) then return a end
+        m.sample=m.sample or newDemo(m.guide)
+        return m.sample
+    end
     local function host()
-        local a=bus.demo or bus.active or bus.done
+        local a=showing()
         if not a and noted() then return noted() end
         if not a then return bus.recording end
         return a and a.guide
@@ -14253,8 +14329,10 @@ end
     -- The marker of the game can exist and still not be on the screen.
     local function markerSeen()
         local f=SuperTrackedFrame
-        return has(C_SuperTrack,"IsSuperTrackingUserWaypoint") and C_SuperTrack.IsSuperTrackingUserWaypoint()==true
-            and type(f)=="table" and f:IsVisible() and (number(f:GetAlpha()) or 0)>.1
+        local on=has(C_SuperTrack,"IsSuperTrackingUserWaypoint") and C_SuperTrack.IsSuperTrackingUserWaypoint()
+        if secret(on) or on~=true or type(f)~="table" then return false end
+        local visible=f:IsVisible()
+        return not secret(visible) and visible and (number(f:GetAlpha()) or 0)>.1
     end
     local function wantArrow(a,passed)
         if a==bus.demo or bus.move then return true end
@@ -14283,7 +14361,8 @@ end
     local function turned(d) return (d+math.pi)%(2*math.pi)-math.pi end
     parts[#parts+1]={
         step=function(passed,dirty)
-            local a=bus.demo or bus.active or bus.done
+            local a=showing()
+            bus.showing=a
             if not a or not wantArrow(a,passed) then
                 if arrow then arrow:Hide() end
                 return
@@ -14305,7 +14384,7 @@ end
                 local p=a.points[a.at]
                 local yd=420
                 angle=.3
-                if a~=bus.demo and me.n then
+                if not a.sample then
                     yd=yards(me.n,me.w,p)+p.rest
                     angle=turned(math.atan2(p.w-me.w,p.n-me.n)-me.facing)
                 end
@@ -14344,7 +14423,7 @@ end
                 arrow.angle=angle
                 figure(arrow.pic,name,angle)
             end
-            return fast
+            return fast or me.calm<.3
         end,
         rest=function()
             if bus.move then impl.Lock(bus.move.guide) end
@@ -14352,12 +14431,6 @@ end
             bus.arrow=nil
         end,
     }
-    -- A sample that needs no trip: two legs that start where the player stands.
-    local function newDemo(g)
-        local n,w,inst=where()
-        local function p(dn,dw,title,kind) return {n=(n or 0)+dn,w=(w or 0)+dw,inst=inst or -1,title=title and word(g,title),kind=kind or "walk"} end
-        return {guide=g,at=1,points=finishRoute({p(60,-20),p(110,20,"Sample stop"),p(230,160,"Sample goal","flight")})}
-    end
     function impl.Sample(g,shown)
         if not g.live then return nil,"released" end
         local on=bus.demo~=nil and bus.demo.guide==g
@@ -14540,6 +14613,23 @@ end
         if x<L.x0+margin or x>L.x1-margin or y<L.y0+margin or y>L.y1-margin then return false end
         return not L.round or not roundAt(L,x,y) or x*x+y*y<=(L.x1-margin)^2
     end
+    -- Does a whole shape fit? Only look at its corners when its middle is near the edge.
+    local function fits(L,x,y,list,cos,sin)
+        if not list.reach then
+            list.reach=0
+            for _,p in ipairs(list) do
+                for i=2,8,2 do list.reach=math.max(list.reach,math.sqrt(p[i]^2+p[i+1]^2)) end
+            end
+        end
+        if inside(L,x,y,list.reach) then return true end
+        if not inside(L,x,y,0) then return false end
+        for _,p in ipairs(list) do
+            for i=2,8,2 do
+                if not inside(L,x+p[i]*cos-p[i+1]*sin,y+p[i]*sin+p[i+1]*cos,0) then return false end
+            end
+        end
+        return true
+    end
     -- From world yards to the layer.
     local function project(L,n,w)
         local x,y=(L.w-w)*L.perW,(n-L.n)*L.perN
@@ -14584,18 +14674,18 @@ end
         local long=math.sqrt(dx*dx+dy*dy)
         if long<.5 then return end
         dx,dy=dx/long,dy/long
-        local flight=kind=="flight"
+        local dash=kind=="flight" and (now and dashes.now or dashes.later)
+        local r=(now and tune.dot or tune.dotLater)
         local gap=gapOf(kind,now)
         local d,from,to=L.carry,window(L,x1,y1,dx,dy,long)
         if from>d then d=d+math.ceil((from-d)/gap)*gap end
         while d<=to do
             local x,y=x1+dx*d,y1+dy*d
-            if inside(L,x,y,4) and free(L,x,y) then
+            if free(L,x,y) and (dash and fits(L,x,y,dash,dx,dy) or not dash and inside(L,x,y,r+tune.dotRim)) then
                 obstacle(L,x,y,8)
-                if flight then
-                    stamp(L,4,now and dashes.now or dashes.later,x,y,dx,dy,"flight",now and 1 or .45)
+                if dash then
+                    stamp(L,4,dash,x,y,dx,dy,"flight",now and 1 or .45)
                 else
-                    local r=now and tune.dot or tune.dotLater
                     dot(L,4,x,y,r+tune.dotRim,"rim")
                     dot(L,5,x,y,r,now and "active" or "later")
                 end
@@ -14694,7 +14784,7 @@ end
         return t
     end
     local function badge(L,x,y,number)
-        if not inside(L,x,y,8) then return end
+        if not fits(L,x,y,plate,1,0) then return end
         stamp(L,11,plate,x,y,1,0)
         local t=text(L,tostring(number))
         L.textCount=L.textCount+1
@@ -14837,7 +14927,7 @@ end
                 if from>d then d=d+math.ceil((from-d)/gap)*gap end
                 while d<=to do
                     local x,y=x1+dx*d,y1+dy*d
-                    if inside(L,x,y,4) and free(L,x,y) then
+                    if fits(L,x,y,speck,1,0) and free(L,x,y) then
                         stamp(L,2,speck,x,y,1,0)
                         obstacle(L,x,y,7)
                         mark(L,x,y,7,note)
@@ -14880,11 +14970,11 @@ end
             return
         elseif kind=="line" then return drawTrack(L,note)
         elseif kind=="circle" then note.reach=drawCircle(L,note,x,y) end
-        if not inside(L,x,y,8) then return end
+        local list=kind=="label" and anchorMark or (kind=="circle" and note.danger or note.icon=="danger") and hazard
+            or note.icon=="flight" and wings or (kind=="number" or note.icon) and plate
+        if not inside(L,x,y,0) or list and not fits(L,x,y,list,1,0) then return end
         if kind=="number" then badge(L,x,y,note.number)
-        elseif kind=="label" then stamp(L,8,anchorMark,x,y,1,0); obstacle(L,x,y,9)
-        elseif kind=="circle" and note.danger or note.icon=="danger" then stamp(L,8,hazard,x,y,1,0); obstacle(L,x,y,13)
-        elseif note.icon=="flight" then stamp(L,8,wings,x,y,1,0); obstacle(L,x,y,13)
+        elseif list and list~=plate then stamp(L,8,list,x,y,1,0); obstacle(L,x,y,list==anchorMark and 9 or 13)
         elseif note.icon then picture(L,x,y,note.icon); obstacle(L,x,y,11) end
         mark(L,x,y,12,note)
     end
@@ -14924,6 +15014,20 @@ end
             GameTooltip:Show()
         end
     end
+    -- The mark of the stop at point i: the radius and the width of a ring and its color, or only the wings.
+    local function stopMark(a,i)
+        local p,after=a.points[i],a.points[i+1]
+        local leaves=after and after.kind=="flight" and p.kind~="flight"
+        if p.goal then return 8.5,2.5,"active",3 end
+        if (leaves or p.kind=="flight") and isOn(a.guide,"notes") then return end
+        if leaves then return 7,2,"flight",2.5 end
+        return 6.5,2,p.kind=="flight" and "flight" or "active"
+    end
+    local function stopFits(L,a,i,x,y)
+        local r,wide=stopMark(a,i)
+        if r then return inside(L,x,y,r+wide/2) end
+        return fits(L,x,y,wings,1,0)
+    end
     local function drawStops(L,a)
         local notes=isOn(a.guide,"notes")
         local number=0
@@ -14933,7 +15037,7 @@ end
             if p.title or p.goal then number=number+1 end
             if (p.title or p.goal) and p.inst==L.inst then
                 local x,y=project(L,p.n,p.w)
-                if inside(L,x,y,8) then
+                if stopFits(L,a,i,x,y) then
                     local after=a.points[i+1]
                     local leaves=after and after.kind=="flight" and p.kind~="flight"
                     obstacle(L,x,y,15)
@@ -14941,10 +15045,8 @@ end
                     if notes and number+#a.points-i>1 then
                         badge(L,x+(leaves and -14 or p.kind=="flight" and 12 or 14),y+(leaves and 12 or p.kind=="flight" and 13 or -9),number)
                     end
-                    if p.goal then ring(L,x,y,8.5,2.5,"active",3)
-                    elseif notes and (leaves or p.kind=="flight") then stamp(L,8,wings,x,y,1,0)
-                    elseif after and after.kind=="flight" and p.kind~="flight" then ring(L,x,y,7,2,"flight",2.5)
-                    else ring(L,x,y,6.5,2,p.kind=="flight" and "flight" or "active") end
+                    local r,wide,name,inner=stopMark(a,i)
+                    if r then ring(L,x,y,r,wide,name,inner) else stamp(L,8,wings,x,y,1,0) end
                 end
             end
         end
@@ -15005,7 +15107,7 @@ end
     local function sparkling(a) return isOn(a.guide,"spark") and not still(a.guide) end
 
     parts[#parts+1]={
-        step=function(_,dirty)
+        step=function(passed,dirty)
             local a,map,me=bus.demo or bus.active,WorldMapFrame,bus.me
             local lines=a and isOn(a.guide,"world")
             local any=lines
@@ -15025,9 +15127,12 @@ end
             local L=world
             if wear(host()) then dirty=true end
             L.words=true
-            if L.id then hover(L,map) end
+            -- The mouse needs no answer in every frame.
+            L.looked=(L.looked or 0)+passed
+            if L.id and L.looked>=.1 then L.looked=0; hover(L,map) end
+            local fast=me.calm<.3
             local moved=L.atN and math.max(math.abs(me.n-L.atN)*tall/r.tall,math.abs(me.w-L.atW)*wide/r.wide)>.5
-            if not dirty and not moved and L.id==id and L.trip==a and L.x1==wide and L.scale==scale then return end
+            if not dirty and not moved and L.id==id and L.trip==a and L.x1==wide and L.scale==scale then return fast end
             L.id,L.trip,L.scale,L.atN,L.atW=id,a,scale,me.n,me.w
             -- The canvas grows with the zoom. Lines and dots keep their size on the screen.
             L.frame:SetScale(1/scale)
@@ -15053,6 +15158,7 @@ end
             finishLayer(L)
             spark(L,lines and sparkling(a))
             bus.spark=bus.spark or L.spark
+            return fast
         end,
         rest=function() hideLayer(world) end,
     }
@@ -15080,10 +15186,10 @@ end
     end
     -- The next stop is out of view: a small arrow at the edge shows where.
     local function edgePointer(L,a)
-        local p=stopOf(a)
+        local p,i=stopOf(a)
         if p.inst~=L.inst then return end
         local x,y=project(L,p.n,p.w)
-        if inside(L,x,y,8) then return end
+        if stopFits(L,a,i,x,y) then return end
         local long=math.sqrt(x*x+y*y)
         if long==0 then return end
         x,y=x/long,y/long
@@ -15111,7 +15217,7 @@ end
                 local yd,wide,turns=diameter(),Minimap:GetWidth(),GetCVar("rotateMinimap")=="1"
                 if setShape(L) or yd~=L.yd or wide~=L.wide or turns~=L.turns then L.yd,L.wide,L.turns,dirty=yd,wide,turns,true end
             end
-            if not dirty and not me.moved and not (L.turns and me.turned) and L.id and L.trip==a then return end
+            if not dirty and not me.moved and not (L.turns and me.turned) and L.id and L.trip==a then return me.calm<.3 end
             L.id,L.trip=true,a
             local r=L.wide/2-2
             L.x0,L.x1,L.y0,L.y1=-r,r,-r,r
@@ -15130,6 +15236,7 @@ end
             finishLayer(L)
             spark(L,lines and sparkling(a))
             bus.spark=bus.spark or L.spark
+            return me.calm<.3
         end,
         rest=function() hideLayer(mini) end,
     }
@@ -15170,6 +15277,8 @@ end
     function impl.SetNotes(g,notes)
         if not g.live then return nil,"released" end
         if secret(notes) or notes~=nil and type(notes)~="table" then return nil,"notes" end
+        local n,hole=count(notes or {})
+        if not n then return nil,"notes",hole end
         local list={}
         for i,o in ipairs(notes or {}) do
             local kind=at(o,"kind")
@@ -15177,7 +15286,7 @@ end
             local pts={}
             if kind=="area" or kind=="line" then
                 local given=at(o,"points")
-                if secret(given) or type(given)~="table" or #given<(kind=="area" and 3 or 2) then return nil,"notes",i end
+                if secret(given) or type(given)~="table" or (count(given) or 0)<(kind=="area" and 3 or 2) then return nil,"notes",i end
                 for k,p in ipairs(given) do
                     local q,why=spot(p,number(at(o,"map")))
                     if why then return nil,"map",i end
@@ -15251,7 +15360,8 @@ end
             for i=300,2,-2 do table.remove(trail,i) end
         end
     end
-    parts[#parts+1]={step=function(_,dirty)
+    -- First of all parts, so the map never draws a path that has just ended.
+    table.insert(parts,1,{step=function(_,dirty)
         if dirty then
             bus.recording=nil
             for _,g in pairs(bus.members) do
@@ -15263,22 +15373,24 @@ end
         for _,g in pairs(bus.members) do
             if at(saved(g),"back")==true then record(g,me.n,me.w,me.inst) end
         end
-    end}
+    end})
     function impl.StartBack(g,o)
         if not g.live then return nil,"released" end
         if at(saved(g),"back")~=true then return nil,"disabled" end
-        local trail,me=g.trail or {},bus.me
+        local trail=g.trail or {}
+        -- Without a position, for example in a dungeon, the whole path counts.
+        local me=bus.me.n and trail[1] and bus.me.inst==trail[1].inst and bus.me or nil
         local list={}
         for i=#trail,1,-1 do
             local p=trail[i]
             local before,after=list[#list] or me,trail[i-1]
             -- Keep only the bends. The player already stands close to the newest point.
-            if not after or me.n and yards(me.n,me.w,p)>=20 and offLine(p.n,p.w,before.n and before or p,after)>5 then
+            if not after or not (me and yards(me.n,me.w,p)<20) and (not before or offLine(p.n,p.w,before,after)>5) then
                 list[#list+1]={map=p.map,x=p.x,y=p.y,n=p.n,w=p.w,inst=p.inst,kind="walk"}
             end
         end
         local goal=list[#list]
-        if not goal or me.n and me.inst==goal.inst and yards(me.n,me.w,goal)<20 and #list==1 then return nil,"empty" end
+        if not goal or me and yards(me.n,me.w,goal)<20 and #list==1 then return nil,"empty" end
         goal.title=word(g,"Start of your path")
         return begin(g,finishRoute(list),o,true)
     end
@@ -15347,7 +15459,7 @@ end
                 {title=tr("Reset position"),run=function() write("position",nil) end},
                 {title=tr("Default look"),run=function()
                     local s=saved(g)
-                    for _,key in ipairs({"scale","opacity","arrow","world","minimap","notes","spark","provider","marker"}) do s[key]=nil end
+                    for _,key in ipairs({"scale","opacity"}) do s[key]=nil end
                     bus.impl.Lock(g,true)
                 end}}},
         }

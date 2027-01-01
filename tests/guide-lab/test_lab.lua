@@ -147,7 +147,10 @@ lab("changes every drawing choice",function(ctx,me,ns,press)
     find(ns.panel.frame);ctx.eq(#boxes,2)
     for i,v in ipairs({"150","60"}) do boxes[i]:SetFocus();boxes[i]:SetText(v);boxes[i]:GetScript("OnTextChanged")(boxes[i],true);boxes[i]:GetScript("OnEnterPressed")(boxes[i]);ctx.advance(.3) end
     ctx.eq(set.scale,1.5);ctx.eq(set.opacity,.6)
+    -- Only the look goes back. What shows and who shows the way stay.
+    set.provider,set.marker,set.world,set.position="ltt","both",false,{point="CENTER",x=1,y=2}
     press("Default look");ctx.eq(set.scale,nil);ctx.eq(set.opacity,nil)
+    ctx.eq(set.provider,"ltt");ctx.eq(set.marker,"both");ctx.eq(set.world,false);ctx.eq(set.position.x,1)
 end)
 lab("changes who shows the way and who may guide",function(ctx,me,ns,press)
     ns.Load(1);ctx.advance(.3)
@@ -250,4 +253,75 @@ lab("shows every page without a cut text",function(ctx,me,ns,press)
         tab(ns,press,name);look(name:lower())
     end
     press("Small bar");look("small")
+    -- The arrow of LTT: ahead and behind.
+    ns.Set("provider","ltt")
+    for _,v in ipairs({{"ahead",1},{"behind",4}}) do
+        ns.Load(v[2]);ctx.advance(2)
+        ctx.eq(ns.lib.guides.arrow.pic.drawn,v[1]);look("arrow-"..v[1])
+    end
+end)
+-- Only WoW Forever has a waypoint of the game.
+local function slot(name,run) lab(name,function(ctx,me,ns,press) if H.native then run(ctx,me,ns,press) else ctx.eq(ns.slot,false) end end) end
+slot("starts and restores while the game hides the waypoint",function(ctx,me,ns)
+    H.setPin(1411,.2,.2,true)
+    local old,hidden=C_Map.GetUserWaypoint,{}
+    -- What the game hides cannot be read at all.
+    C_Map.GetUserWaypoint=function() return setmetatable({},{__index=function() error("hidden") end}) end
+    ns.Load(1);ctx.advance(.3);ctx.ok(ns.guide.Active())
+    ns.RestorePin();ctx.ok(ns.message.text:find("cannot tell",1,true),ns.message.text)
+    C_Map.GetUserWaypoint=function() return {uiMapID=hidden,position={x=hidden,y=hidden}} end
+    issecretvalue=function(v) return v==hidden end
+    ns.Load(1);ctx.advance(.3);ns.RestorePin();ctx.ok(ns.message.text:find("cannot tell",1,true),ns.message.text)
+    issecretvalue=nil;C_Map.GetUserWaypoint=old
+end)
+slot("forgets the pin of an earlier trip",function(ctx,me,ns)
+    H.setPin(1411,.2,.2,false)
+    ns.Load(10);ctx.advance(.5);ctx.eq(ns.guide.Status().state,"arrived")
+    C_Map.ClearUserWaypoint();ctx.advance(.3)
+    ns.Load(1);ctx.advance(.3);ns.RestorePin()
+    ctx.ok(ns.message.text:find("had no pin",1,true),ns.message.text)
+end)
+slot("sees a pin that came back in another place or without tracking",function(ctx,me,ns)
+    H.setPin(1411,.2,.2,true)
+    ns.Load(1);ctx.advance(.3)
+    local stop=ns.guide.Stop
+    ns.guide.Stop=function() stop();H.setPin(1411,.2005,.2,true) end
+    ns.RestorePin();ctx.ok(ns.message.text:find("This is a fault",1,true),ns.message.text)
+    ns.guide.Stop=stop
+    H.setPin(1411,.2,.2,true);ns.Load(1);ctx.advance(.3)
+    ns.guide.Stop=function() stop();C_SuperTrack.SetSuperTrackedUserWaypoint(false) end
+    ns.RestorePin();ctx.ok(ns.message.text:find("does not track",1,true),ns.message.text)
+    ns.guide.Stop=stop
+end)
+lab("takes back the last trip only once",function(ctx,me,ns)
+    for i,s in ipairs(ns.scenarios) do if s.id=="sharp-turn" then ns.Load(i) end end
+    ctx.advance(.3);ns.TakeOver();ctx.ok(ns.second.Active())
+    ns.second.Stop();ctx.advance(.3)
+    ns.Load(1);ns.guide.Stop();ctx.advance(.3) -- now scenario 1 is the current one
+    ns.Ask();ctx.ok(ns.second.Active());ns.TakeOver();ctx.advance(.3)
+    ctx.ok(ns.guide.Active());ctx.eq(ns.guide.Status().title,"Marker (100 yd ahead)")
+end)
+lab("does not record again after the player stops it",function(ctx,me,ns)
+    ns.Record();ctx.ok(ns.Recording());ctx.advance(.3)
+    ns.ClearTrail();ctx.ok(ns.Recording(),"it goes on by itself")
+    ns.Record();ctx.ok(not ns.Recording());ctx.advance(1);ctx.ok(not ns.Recording());ctx.eq(ns.db.settings.back,nil)
+    ns.Record();ctx.advance(.3);ns.ClearTrail();ctx.advance(1);ctx.ok(ns.Recording());ctx.eq(ns.db.settings.back,true)
+end)
+lab("stays under the mouse while the player drags it",function(ctx,me,ns)
+    ns.Load(1);ctx.advance(.5)
+    local f=ns.panel.frame
+    local bar for _,c in ipairs({f:GetChildren()}) do if c:GetScript("OnDragStart") then bar=c end end
+    bar:GetScript("OnDragStart")(bar)
+    f:ClearAllPoints();f:SetPoint("TOPLEFT",300,-150) -- what the mouse does
+    for i=1,10 do me.n=me.n+2;ctx.advance(.3) end
+    ctx.eq(math.floor(f:GetLeft()+.5),300)
+    bar:GetScript("OnDragStop")(bar);me.n=me.n+5;ctx.advance(.5)
+    ctx.eq(math.floor(f:GetLeft()+.5),300);ctx.ok(ns.db.panel.position)
+end)
+lab("reports the library that runs now",function(ctx,me,ns)
+    local old=LibStub.minors["LibThatThat-1.0"]
+    LibStub.minors["LibThatThat-1.0"]=99
+    local text=ns.Report()
+    LibStub.minors["LibThatThat-1.0"]=old
+    ctx.ok(text:find("LibThatThat: minor 99",1,true))
 end)

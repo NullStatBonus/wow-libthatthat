@@ -62,9 +62,13 @@ test("change what the player sees",function(ctx,me,lib)
     click("Map notes");ctx.eq(saved.notes,false)
     click("Spark");ctx.eq(saved.spark,false)
     click("Take me back");ctx.eq(saved.back,true);click("Take me back");ctx.eq(saved.back,nil)
-    saved.scale=2
+    -- The look is the size and the opacity. Who shows the way and what shows stay as the player chose.
+    saved.scale,saved.opacity,saved.marker,saved.arrow,saved.world,saved.position=2,.5,"both",false,false,{point="CENTER",x=1,y=2}
+    ctx.ok(g.Lock(false))
     click("Default look")
-    for _,key in ipairs({"scale","minimap","notes","spark","provider"}) do ctx.eq(saved[key],nil,key) end
+    ctx.eq(saved.scale,nil);ctx.eq(saved.opacity,nil);ctx.eq(g.Status().moving,false)
+    ctx.eq(saved.provider,"ltt");ctx.eq(saved.marker,"both");ctx.eq(saved.position.x,1)
+    for _,key in ipairs({"arrow","world","minimap","notes","spark"}) do ctx.eq(saved[key],false,key) end
     v.frame:Hide()
 end)
 test("move, lock and sample from the buttons",function(ctx,me,lib)

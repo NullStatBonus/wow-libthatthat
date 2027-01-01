@@ -169,7 +169,7 @@ local function drawing(panel,body)
             {title="Reset position",run=function() lock(true); ns.Set("position",nil); ns.Say("Position reset","The arrow is back at its default place.") end},
             {title="Default look",run=function()
                 lock(true)
-                for _,key in ipairs({"scale","opacity","position"}) do ns.db.settings[key]=nil end
+                for _,key in ipairs({"scale","opacity"}) do ns.db.settings[key]=nil end
                 ns.Apply()
             end}}},
     })
@@ -278,15 +278,18 @@ local function build()
     bar:SetHeight(32)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart",function() if not saved.locked then f:StartMoving() end end)
+    bar:SetScript("OnDragStart",function() if not saved.locked then panel.dragging=true; f:StartMoving() end end)
     bar:SetScript("OnDragStop",function()
         f:StopMovingOrSizing()
+        panel.dragging=nil
         saved.position=lib.CapturePosition(f,UIParent,"TOPLEFT") or saved.position
     end)
     function panel.Close()
         panel.Commit()
         ns.guide.Lock(true)
         saved.open=nil
+        f:StopMovingOrSizing()
+        panel.dragging=nil
         f:Hide()
     end
     assert(lib.NewTitleControls(f,{close=panel.Close,lock={get=function() return saved.locked==true end,
@@ -371,9 +374,11 @@ local function build()
             put(stop,12,foot,84);put(shrink,102,foot,84);put(export,FULL-12-116,foot,116)
             stop.SetText(stopName())
         end
-        local p=lib.FitPosition(f,UIParent,saved.position or {point="TOPLEFT",x=16,y=-90})
-        f:ClearAllPoints()
-        f:SetPoint(p and p.point or "TOPLEFT",UIParent,p and p.point or "TOPLEFT",p and p.x or 16,p and p.y or -90)
+        if not panel.dragging then
+            local p=lib.FitPosition(f,UIParent,saved.position or {point="TOPLEFT",x=16,y=-90})
+            f:ClearAllPoints()
+            f:SetPoint(p and p.point or "TOPLEFT",UIParent,p and p.point or "TOPLEFT",p and p.x or 16,p and p.y or -90)
+        end
         panel.busy=nil
     end
     -- Distance and heading change all the time. Draw them four times each second while the panel shows.

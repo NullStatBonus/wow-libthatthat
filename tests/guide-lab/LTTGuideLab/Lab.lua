@@ -1,6 +1,6 @@
 -- LTT Guide Lab: a temporary addon to judge the guide of LibThatThat in the game. It is not part of a release.
 local folder,ns=...
-local lib,minor=LibStub("LibThatThat-1.0")
+local lib=LibStub("LibThatThat-1.0")
 ns.lib=lib
 local function has(t,name) return type(t)=="table" and type(t[name])=="function" end
 ns.slot=has(C_Map,"SetUserWaypoint") and has(C_Map,"GetUserWaypoint") -- only WoW Forever has a waypoint of the game
@@ -37,11 +37,27 @@ function ns.ShowNotes()
     ns.Redraw()
 end
 
+-- The waypoint of the game: a table, nil when there is none, or nil and true when the game does not tell.
 local function pin()
-    local p=ns.slot and C_Map.GetUserWaypoint()
-    return p and {map=p.uiMapID,x=p.position.x,y=p.position.y}
+    if not ns.slot then return end
+    local ok,found,map,x,y,tracked=pcall(function()
+        local p=C_Map.GetUserWaypoint()
+        if issecretvalue and issecretvalue(p) then error("hidden") end
+        if not p then return false end
+        local on=has(C_SuperTrack,"IsSuperTrackingUserWaypoint") and C_SuperTrack.IsSuperTrackingUserWaypoint()
+        if issecretvalue and issecretvalue(on) then on=nil end
+        return true,ns.Number(p.uiMapID),ns.Number(p.position.x),ns.Number(p.position.y),on
+    end)
+    if ok and not found then return end
+    if not (ok and map and x and y) then return nil,true end
+    return {map=map,x=x,y=y,tracked=tracked}
 end
-local function samePin(a,b) return a and b and a.map==b.map and math.abs(a.x-b.x)<.001 and math.abs(a.y-b.y)<.001 end
+-- As exact as the library itself. The game only rounds what it keeps.
+local function samePin(a,b) return a and b and a.map==b.map and math.abs(a.x-b.x)<.00001 and math.abs(a.y-b.y)<.00001 end
+-- What the player had before the lab guides. A trip that follows another one keeps what was there before both.
+local function remember()
+    if not ns.Guiding() then ns.before,ns.unread=pin() end
+end
 local function rest(trip)
     local points={}
     for i=trip.at,#trip.points do points[#points+1]=trip.points[i] end
@@ -49,8 +65,7 @@ local function rest(trip)
 end
 -- char.trip is saved, so a reload can go on with the same stop.
 local function start(points)
-    local before=pin()
-    local own=not guide.Active() and not second.Active() and before or ns.before
+    remember()
     char.trip={points=points,at=1}
     ns.paused,ns.pinned,ns.problem,ns.returning=nil,nil,nil,nil
     local ok,why=guide.Start(points,{takeOver=true})
@@ -58,7 +73,6 @@ local function start(points)
         char.trip=nil
         ns.problem="LTT did not accept this route ("..tostring(why)..")."
     end
-    ns.before=own
     return ok
 end
 function ns.Load(i)
@@ -124,6 +138,7 @@ end
 function ns.Ask()
     local points=ns.Build(ns.scenarios[1])
     if not points then return say("No position","Go outdoors to test this.","warning") end
+    remember()
     local ok,why,who=second.Start(points)
     if ok then say("Second addon guides","Nobody else did, so it could start at once.")
     elseif why=="busy" then say("Second addon asked",who.title.." keeps control until you press Take over.","warning")
@@ -132,12 +147,14 @@ end
 function ns.TakeOver()
     if second.Active() then
         local trip=ns.handed
+        ns.handed=nil
         if trip then start(rest(trip)) else ns.Load(db.current) end
         return say("Control returned","LTT Guide Lab guides again.","success")
     end
     local points=ns.Build(ns.scenarios[1])
     if not points then return say("No position","Go outdoors to test this.","warning") end
     points[1].title="Second addon camp"
+    remember()
     ns.handed=guide.Active() and char.trip or nil
     if second.Start(points,{takeOver=true}) then say("Guidance handed off","The second addon now guides. Press Take over again to return.") end
 end
@@ -151,12 +168,15 @@ function ns.PlayerPin()
     if not ns.pinned then say("Your pin is set","Start a scenario. Then press Restore the player's pin.") end
 end
 function ns.RestorePin()
-    local want=ns.before
+    local want,unread=ns.before,ns.unread
     if not ns.Guiding() then return say("Nothing to restore","Set your own pin and start a scenario first.","warning") end
     guide.Stop()
     second.Stop()
-    local now=pin()
-    if not want then say("No pin to restore",now and "A pin is still on the map." or "You had no pin, and none is left.",now and "warning" or "success")
+    local now,unknown=pin()
+    if unread or unknown then say("The game hides the pin","The lab cannot tell if your pin came back. Please look at the map.","warning")
+    elseif not want then say("No pin to restore",now and "A pin is still on the map." or "You had no pin, and none is left.",now and "warning" or "success")
+    elseif samePin(now,want) and want.tracked and now.tracked==false then
+        say("Your pin is back","The game does not track it as before. Please note it.","warning")
     elseif samePin(now,want) then say("Your pin is back","LTT gave the waypoint back.","success")
     else say("Your pin is not back","This is a fault. Please note it.","warning") end
 end
@@ -165,9 +185,11 @@ function ns.Reload()
 end
 
 -- "Take me back". The library forgets the path as soon as recording stops.
-function ns.Recording() return db.settings.back==true end
+-- Clear turns it off for a moment. That still counts as recording.
+function ns.Recording() return db.settings.back==true or ns.clearing~=nil end
 function ns.Record()
     local on=not ns.Recording()
+    ns.clearing=nil
     ns.Set("back",on or nil)
     if on then say("Recording trail","Walk to drop points, then press Go back.")
     else say("Recording stopped","LTT forgot the path.") end
@@ -181,8 +203,14 @@ function ns.GoBack()
 end
 function ns.ClearTrail()
     if not ns.Recording() then return end
+    local this={}
+    ns.clearing=this
     ns.Set("back",nil)
-    C_Timer.After(.3,function() ns.Set("back",true) end)
+    C_Timer.After(.3,function()
+        if ns.clearing~=this then return end -- the player chose again
+        ns.clearing=nil
+        ns.Set("back",true)
+    end)
     say("Trail cleared","Recording starts again from here.")
 end
 
@@ -273,7 +301,7 @@ function ns.Report()
     local kinds={area="Quest area",numbers="Numbered stops",icons="Flight icons",labels="Labels",danger="Danger circle",detour="Detour lines"}
     local names={}
     for i,key in ipairs(noteKinds) do names[i]=kinds[key].."="..onOff(db.notes[key]) end
-    local out={"LTT Guide Lab Results","Client: "..ns.client,"Build: "..ns.build,"LibThatThat: minor "..minor,
+    local out={"LTT Guide Lab Results","Client: "..ns.client,"Build: "..ns.build,"LibThatThat: minor "..select(2,LibStub("LibThatThat-1.0")),
         ("Active scenario: %d/%d %s"):format(db.current,#ns.scenarios,s.name),"Active verdict: "..now..note,"",
         "Settings in use:",
         "- Who shows the way: "..(set.provider or "auto").." -> "..live.provider,
@@ -322,7 +350,10 @@ local function login(reloading)
     notices=assert(lib.RegisterNotices(folder,{title="LTT Guide Lab",saved=db}))
     guide=assert(lib.NewGuide({id=folder,title="LTT Guide Lab",settings=db.settings,character=char.pin,changed=changed}))
     second=assert(lib.NewGuide({id=folder.."Second",title="Second addon",settings=secondSettings,character=char.pin2,
-        changed=function() ns.Redraw() end}))
+        changed=function(what)
+            if what~="started" and what~="point" then ns.handed=nil end -- nothing left to take back
+            ns.Redraw()
+        end}))
     ns.guide,ns.second=guide,second
     ns.Apply()
     local trip=char.trip
