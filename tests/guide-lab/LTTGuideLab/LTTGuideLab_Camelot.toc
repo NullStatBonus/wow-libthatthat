@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: LTT Guide Lab
+## Notes: Temporary test addon for the guide of LibThatThat. Type /guidelab.
+## Version: 0.0.22
+## OptionalDeps: LibStub, !LTTLatest, TomTom, WaypointUI
+## SavedVariables: LTTGuideLabDB
+## SavedVariablesPerCharacter: LTTGuideLabCharDB
+Libs/LibStub.lua
+Libs/LibThatThat-1.0.lua
+Routes.lua
+Lab.lua
+Panel.lua
