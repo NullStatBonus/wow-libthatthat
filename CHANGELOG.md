@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.22 (minor 22)
+
+- New: **Shared guide** shows players the way with an arrow. A dotted line marks the route on the world map and the minimap. Dashes mark flight legs. Only one addon guides at a time.
+- New: **Guide choice** lets players pick who shows the way. Players can use TomTom, WaypointUI, the game waypoint on WoW Forever, or the LTT arrow.
+- New: **Map notes** let addons show numbers, icons, circles, lines, and labels on both maps. Addons show areas on the world map only. One check box hides all notes.
+- New: **Map look** lets players set the size of map glyphs on each map from 50% to 200%. An addon can choose the starting size.
+- New: **Take me back** leads players back along their outdoor path of the session. It is off at first. It saves nothing.
+- Fixed: **New notice groups** start beside the shared stack. Before, a new group started near the top of the screen. Groups with a saved place do not move.
+
 ## 1.0.21 (minor 21)
 
 - New: **Shared notices** put notices from every joined addon in one fair order. Urgent notices go first. A notice without a picture shows the addon icon.

@@ -2,7 +2,7 @@
 
 [Start from scratch](../skills/ltt-addon-quickstart/references/first-addon.md) · [Add to an existing addon](INTEGRATION.md) · [Work with an agent](AGENT-GUIDE.md) · [Offline browser examples](EXAMPLES.md)
 
-Use this handbook to pick the right LibThatThat (LTT) API for your player task and follow the path from prototype to verified ZIP. All guides target [v1.0.21](../CHANGELOG.md) (LibStub minor **21**) on Classic Era and WoW Forever.
+Use this handbook to pick the right LibThatThat (LTT) API for your player task and follow the path from prototype to verified ZIP. All guides target [v1.0.22](../CHANGELOG.md) (LibStub minor **22**) on Classic Era and WoW Forever.
 
 ## Pick your path
 
@@ -41,6 +41,7 @@ Start with what the player needs to do. LTT draws the interface and returns user
 | Follow a multi-step scan with or without a known total | [`NewProgress` walkthrough](INTEGRATION.md#show-your-first-widget) | Scan scheduling, counts, cancellation and labels |
 | Confirm a risky action or show an alert | [Decisions and status](WIDGETS.md#decisions-and-feedback) and [shared notifications](NOTICES.md) | Consequences, eligibility checks, timing and sound |
 | Send events, share values, or ask another addon | [Messages between addons](MESSAGES.md) | Topic names, plain-data values, and safe defaults |
+| Show players the way with an arrow and map notes | [Shared guide](GUIDE.md) | Route points, text, map notes, and when to start |
 | Copy a frozen support report or read live history | [Copy snapshot](../skills/ltt-addon-quickstart/references/player-tasks.md#snapshot) and [inline history](GALLERY-TEXT.md) | Redaction allowlist, retention and validation |
 | Format chat lines or record debug logs | [Local chat](COMMUNICATIONS.md#local-chat-api) and [logging](LOGGING.md) | Log levels, privacy rules and storage |
 | Walk a player through a screen | [Tutorials](INTEGRATION.md#tutorials) | Approved steps and visible control anchors |

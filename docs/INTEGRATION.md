@@ -1,4 +1,4 @@
-# Integrate LibThatThat-1.0 minor 21
+# Integrate LibThatThat-1.0 minor 22
 
 First, [audit the addon and record the findings](ADOPTION.md#start-with-an-audit). Use the audit to choose the APIs and identify which player tasks need a browser review.
 
