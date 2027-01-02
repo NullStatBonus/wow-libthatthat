@@ -817,3 +817,17 @@ ct.test("mixed/notice times and IDs pass between the copies",function(ctx)
     ctx.eq(heard.old.id,other)
     a.Release();b.Release()
 end)
+
+ct.test("mixed/plain text goes through a notice source of the older copy",function(ctx)
+    local old=ctx.ns.old
+    local source=old.RegisterNotices and assert(old.RegisterNotices("Plain",{title="Plain",saved={}}))
+    local newer=upgrade(ctx)
+    local text=newer.PlainText("a|b")
+    ctx.eq(text,"a||b")
+    if not source then return end
+    local heard
+    assert(old.ObserveNotices("Plain",function(_,r) heard=r.title end))
+    assert(source.Send({type="t",title=text}));ctx.advance(.1)
+    ctx.eq(heard,"a||b")
+    source.Release()
+end)

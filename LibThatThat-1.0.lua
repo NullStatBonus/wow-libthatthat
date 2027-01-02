@@ -631,6 +631,13 @@ local function labelText(value)
     return type(value) == "string" and value:find("%S") and not value:find("[%c%[%]]")
 end
 
+-- The game reads | as the start of a code. For text from outside the addon, before it goes into a label or a notice.
+function lib.PlainText(text)
+    if skin.sync.secret(text) then return nil,"protected" end
+    if type(text)~="string" then return nil,"text" end
+    return (text:gsub("|","||"))
+end
+
 -- Strings are raw localized text. Only the host can vouch for a game link.
 function lib.FormatChatLine(title, ...)
     local color = "8ee6c2"

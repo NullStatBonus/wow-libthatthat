@@ -1653,6 +1653,11 @@ function LibThatThat.ObserveNotices(id, callback) end
 ---@return any ...
 function LibThatThat.PickColor(original, accept, preview, options) end
 
+---Doubles every |, so the game shows text from outside the addon as it is and reads no codes in it. Use it once, for names, chat, messages from other addons and input, before the text goes into a label, a tooltip or a notice.
+---@param text any
+---@return any ...
+function LibThatThat.PlainText(text) end
+
 ---Formats a stored profile key for display without changing the key, escaping | to || and optionally prettifying the current character's personal key.
 ---@param key any
 ---@param character? any

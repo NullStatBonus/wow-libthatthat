@@ -94,6 +94,18 @@ Formats a bracketed local chat line (`[Addon] message`), escaping literal `|` in
 
 ---
 
+## `PlainText(text)`
+*Since minor 22*
+
+Doubles every `|`, so the game shows text from outside the addon as it is and reads no codes in it. Use it once, for names, chat, messages from other addons and input, before the text goes into a label, a tooltip or a notice.
+
+- **Arguments**: `text` (required `string`).
+- **Returns**: The safe string, or `nil, reason`: `"protected"` for a value that the game hides, `"text"` for a value that is not a string.
+- **Keep your own codes**: Use it only on the outside part: `"|cffffd100" .. lib.PlainText(name) .. "|r"`. Colors and item links in the addon's own text still work. An item link from the game must not go through it. `FormatChatLine` already doubles `|`, so give it the raw text.
+- **Common reasons**: `protected`, `text`.
+
+---
+
 ## `NewAbout(parent, width, pins, strings)`
 *Since minor 3 · feature floor diagnostics since minor 9 · single-column summary since minor 17*
 
