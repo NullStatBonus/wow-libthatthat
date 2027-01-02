@@ -290,7 +290,7 @@ Some dynamic validations also return an invalid option or field key name directl
 | `layer` | `NewIconOverlay` received invalid `tintLayer` (not `"BACKGROUND"`, `"BORDER"`, `"ARTWORK"`, `"OVERLAY"`) or `tintSublevel` (not an integer in `-8..7`). | Use a valid draw layer and integer sublevel from `-8` to `7`. |
 | `provider` | `NewTooltipSections.Register` received blank `owner`/`id`, non-function `provide`, or non-finite `priority`. | Pass nonempty `owner` and `id`, finite numeric `priority`, and function `provide`. |
 | `tooltip` | `NewTooltipSections.Attach` got a `tip` without `HookScript`, or `ItemTooltips.AttachWithShift` got a `tip` without `IsShown`. | Pass a valid tooltip frame such as `GameTooltip` or a comparison tooltip. |
-| `redraw` | `ItemTooltips.AttachWithShift` received a non-function `redraw` argument. | Pass a function or omit `redraw`. |
+| `redraw` | `ItemTooltips.AttachWithShift` or `NewIconOverlay` received a `redraw` that is not a function. | Pass a function or omit `redraw`. |
 
 ---
 

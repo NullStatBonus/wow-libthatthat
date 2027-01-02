@@ -314,6 +314,29 @@ case("guide",22,function(old,upgrade)
     b.Stop()
 end)
 
+-- One bag button holds the marks of both copies.
+case("marks",18,function(old,upgrade)
+    local button=CreateFrame("Button",nil,UIParent)
+    button:SetSize(36,36);button:SetPoint("CENTER")
+    ns.track({Close=function() button:Hide() end})
+    local icon=button:CreateTexture(nil,"BORDER")
+    icon:SetTexture(134459)
+    local function shown()
+        local n=0
+        for _,r in ipairs({button:GetRegions()}) do if r~=icon and r:IsShown() then n=n+1 end end
+        return n
+    end
+    local mark={color={1,0,0},opacity=1}
+    local a=assert(old.NewIconOverlay(icon,{parent=button}))
+    assert(a.Update(mark))
+    local b=assert(upgrade().NewIconOverlay(icon,{parent=button,redraw=function() return mark end}))
+    assert(b.Update(mark))
+    assert(shown()==2,"the marks of two addons share regions")
+    button:Hide();button:Show()
+    assert(shown()==1,"the reopened bag shows "..shown().." of 1 marks")
+    a.Release();b.Release()
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

@@ -596,3 +596,35 @@ ct.test("mixed/guide one trip for both copies",function(ctx)
     ctx.advance(.3)
     ctx.eq(next(bus.members),nil);ctx.eq(bus.frame:GetScript("OnUpdate"),nil)
 end)
+
+-- A bag button can hold marks from both copies in one pool of regions.
+ct.test("mixed/marks a newer mark comes back in the pool of the older copy",function(ctx)
+    local function check(first,second)
+        local button=CreateFrame("Button",nil,UIParent)
+        button:SetSize(36,36);button:SetPoint("CENTER")
+        local icon=button:CreateTexture(nil,"BORDER")
+        icon:SetTexture(134459)
+        local function shown()
+            local n=0
+            for _,r in ipairs({button:GetRegions()}) do if r~=icon and r:IsShown() then n=n+1 end end
+            return n
+        end
+        local mark={color={1,0,0},opacity=1}
+        local a=assert(first.NewIconOverlay(icon,{parent=button}))
+        local b=assert(second.NewIconOverlay(icon,{parent=button,redraw=function() return mark end}))
+        assert(a.Update(mark));assert(b.Update(mark))
+        ctx.eq(shown(),2)
+        button:Hide();button:Show()
+        ctx.eq(shown(),1,"only the newer mark draws itself again")
+        -- The older copy takes the released regions. The newer copy must not draw on them.
+        b.Release()
+        local c=assert(first.NewIconOverlay(icon,{parent=button}))
+        assert(c.Update(mark))
+        button:Hide();button:Show()
+        ctx.eq(shown(),0)
+        a.Release();c.Release();button:Hide()
+    end
+    upgrade(ctx)
+    check(ctx.ns.newer,ctx.ns.newer)
+    check(ctx.ns.old,ctx.ns.newer)
+end)

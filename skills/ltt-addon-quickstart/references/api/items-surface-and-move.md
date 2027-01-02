@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewIconOverlay(target, options)`
-*Since minor 10 · configurable tint layer/sublevel/blend since minor 11*
+*Since minor 10 · configurable tint layer/sublevel/blend since minor 11 · `redraw` and `drawn` since minor 22*
 
 Attaches pooled tint, border, corner, and badge regions over an item button or icon texture without mutating Blizzard textures.
 
@@ -15,9 +15,12 @@ Attaches pooled tint, border, corner, and badge regions over an item button or i
     - `tintLayer` (`"BACKGROUND"` | `"BORDER"` | `"ARTWORK"` | `"OVERLAY"`, default `"OVERLAY"`): Draw layer for the tint texture.
     - `tintSublevel` (`number`, integer `-8..7`, default `1`): Sublevel for the tint texture.
     - `parent` (`frame`, default `target` if it has `CreateTexture`, else `target:GetParent()`): Drawing parent owning the region pool (must expose `CreateTexture`, `CreateFontString`, `HookScript`).
+    - `redraw` (`function(target)`, default `nil`, since minor 22): Returns the decoration for the item that the button holds now, or `nil` for no mark. LTT hides every mark when `parent` hides. With `redraw` it asks for the current mark when `parent` shows again, and after combat when combat refused an update. Without it, call `Update` after each show.
 - **Decoration table (`Update(decoration)`)**: `{color = {r, g, b} (required), opacity (0..1, required), tint? (boolean, default true), border? (boolean, default false), corner? (boolean, default false), badge? (nonempty string), blend? ("BLEND" | "ADD" | "MOD", default "BLEND"), description? (string, defaults to badge)}`.
-- **Returns & controller**: `{description?, Update(decoration), Clear(), Release()}`. Defer calls on protected buttons until `PLAYER_REGEN_ENABLED`.
-- **Common reasons**: `target`, `options`, `layer`, `combat`, `released`, `decoration`.
+- **Returns & controller**: `{description?, drawn, Update(decoration), Clear(), Release()}`. Defer calls on protected buttons until `PLAYER_REGEN_ENABLED`.
+  - `drawn` (`boolean`, since minor 22): Whether the last call left a mark on the target. `Update` also returns `true` when it draws nothing, because the opacity is `0`, the target is hidden or its picture is not loaded yet. Call `Update` again when the picture is there.
+  - `Update` returns `nil, "combat"` for a protected button in combat. Since minor 22 the mark stays when the refused decoration is the same as the one that shows. Any other mark is hidden, because the button can hold another item.
+- **Common reasons**: `target`, `options`, `layer`, `redraw`, `combat`, `released`, `decoration`.
 
 ---
 

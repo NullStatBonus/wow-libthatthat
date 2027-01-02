@@ -12252,6 +12252,8 @@ function lib.NewIconOverlay(target,options)
             or (target.IsProtected and target:IsProtected()))
     end
     if protected() then return nil,"combat" end
+    local redraw=o.redraw
+    if redraw~=nil and type(redraw)~="function" then return nil,"redraw" end
     lib.overlayPools=lib.overlayPools or {}
     local pool=lib.overlayPools[parent]
     if not pool then
@@ -12260,6 +12262,25 @@ function lib.NewIconOverlay(target,options)
         parent:HookScript("OnHide",function()
             for _,slot in ipairs(pool) do if slot.owner then slot.owner.Clear() end end
         end)
+    end
+    -- An older copy can own this pool. It hides its marks, but it does not draw them again.
+    if redraw and not pool.later then
+        pool.later=CreateFrame("Frame")
+        local function again()
+            local failed
+            for _,slot in ipairs(pool) do
+                if slot.redraw then
+                    local ok,why=pcall(slot.redraw)
+                    if not ok then failed=failed or why or "redraw" end
+                end
+            end
+            if failed then error(failed,0) end
+        end
+        pool.later:SetScript("OnEvent",function(self)
+            self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+            again()
+        end)
+        parent:HookScript("OnShow",again)
     end
     local slot
     for _,candidate in ipairs(pool) do if not candidate.owner then slot=candidate; break end end
@@ -12270,25 +12291,42 @@ function lib.NewIconOverlay(target,options)
     end
     -- A minor 10 slot may already exist. Only its first region is the tint.
     slot[1]:SetDrawLayer(layer,depth)
-    local v={}
+    local v,last={},{}
     slot.owner=v
     function v.Clear()
         if slot.owner~=v then return end
         for _,t in ipairs(slot) do t:Hide() end
         slot.badge:Hide()
         slot.badge:SetText("")
-        v.description=nil
+        v.description,v.drawn=nil,false
     end
     function v.Release()
         v.Clear()
-        if slot.owner==v then slot.owner=nil end
+        if slot.owner==v then slot.owner,slot.redraw=nil,nil end
+    end
+    local function empty() return not target:IsShown() or (target.GetTexture and not target:GetTexture()) end
+    local looks={"opacity","blend","tint","border","corner","badge","description"}
+    -- The mark on the screen is the one that the addon asks for now.
+    local function current(o)
+        if not v.drawn or empty() or not gallery.validDecoration(o) then return false end
+        for i=1,3 do if last[i]~=o.color[i] then return false end end
+        for _,name in ipairs(looks) do if last[name]~=o[name] then return false end end
+        return true
     end
     function v.Update(o)
         if slot.owner~=v then return nil,"released" end
+        if protected() then
+            -- The button can hold another item now. Keep only a mark that is still right.
+            if not current(o) then v.Clear() end
+            if redraw then pool.later:RegisterEvent("PLAYER_REGEN_ENABLED") end
+            return nil,"combat"
+        end
         v.Clear()
-        if protected() then return nil,"combat" end
         if not gallery.validDecoration(o) then return nil,"decoration" end
-        if o.opacity==0 or not target:IsShown() or (target.GetTexture and not target:GetTexture()) then return true end
+        if o.opacity==0 or empty() then return true end
+        for i=1,3 do last[i]=o.color[i] end
+        for _,name in ipairs(looks) do last[name]=o[name] end
+        v.drawn=true
         local function draw(i,point,other,w,h)
             local t=slot[i]
             t:ClearAllPoints()
@@ -12329,6 +12367,14 @@ function lib.NewIconOverlay(target,options)
         return true
     end
     v.Clear()
+    slot.redraw=redraw and function()
+        v.Clear()
+        if not parent:IsVisible() then return end
+        local o=redraw(target)
+        if not o or slot.owner~=v then return end
+        local ok,why=v.Update(o)
+        if not ok and why~="combat" then error(why,0) end
+    end or nil
     return v
 end
 

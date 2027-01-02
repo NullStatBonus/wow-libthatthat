@@ -307,6 +307,7 @@
 
 ---@class LibThatThat.NewIconOverlay.Options
 ---@field parent? any frame, default target if it has CreateTexture, else target:GetParent()
+---@field redraw? (fun(target: any): any) function(target), default nil, since minor 22
 ---@field tintLayer? "BACKGROUND"|"BORDER"|"ARTWORK"|"OVERLAY" "BACKGROUND" | "BORDER" | "ARTWORK" | "OVERLAY", default "OVERLAY"
 ---@field tintSublevel? number number, integer -8..7, default 1
 
@@ -836,6 +837,7 @@
 ---@field Release function
 ---@field Update function
 ---@field description any
+---@field drawn any
 
 ---@class LibThatThat.NewInlineActions.Controller
 ---@field [string] any

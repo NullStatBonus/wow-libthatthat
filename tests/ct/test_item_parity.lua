@@ -205,12 +205,14 @@ ct.test("deferred protected marks are applied only after a fresh host update",fu
     ctx.combat(true)
     local _,why=mark.Update(opts)
     ctx.eq(why,"combat")
-    ctx.eq(mark.description,nil)
+    ctx.eq(mark.description,"Old")
+    opts.description="Current"
+    ctx.eq(select(2,mark.Update(opts)),"combat")
+    ctx.eq(mark.description,nil,"a reused button keeps the old mark")
     local _,blocked=lib.NewIconOverlay(button)
     ctx.eq(blocked,"combat")
     ctx.combat(false)
     ctx.eq(mark.description,nil)
-    opts.description="Current"
     assert(mark.Update(opts))
     ctx.eq(mark.description,"Current")
     mark.Release()

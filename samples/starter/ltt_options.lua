@@ -24,7 +24,7 @@ local known={
     NewFormPage={at=1,names="app group help id items onError registry scope strings targets title",nested={buttons="disabled run title",items="actions arrows bind buttonStyle choices choose compact confirmTitle create description disabled enter escape exact fieldKey get heading help indicator integer invalid kind layout look max min nextField opacity order pick popupRgb previewColor reason reflow reset rule scope set step strings target title unit validate visible",}},
     NewGlyphButton={at=2,names="glyph quiet run title",nested={}},
     NewGuide={at=1,names="changed character icon id mapScale reducedMotion settings strings style title",nested={}},
-    NewIconOverlay={at=2,names="parent tintLayer tintSublevel",nested={}},
+    NewIconOverlay={at=2,names="parent redraw tintLayer tintSublevel",nested={}},
     NewInlineActions={at=2,names="cancel cancelTitle save saveTitle",nested={}},
     NewItemCue={at=2,names="itemDrop run select",nested={}},
     NewList={at=2,names="alternating bind disabled empty measure navigation select selected",nested={}},

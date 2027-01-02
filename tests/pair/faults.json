@@ -263,5 +263,10 @@
     "find": "function v.Start(points,options) return bus.impl.Start(g,points,options) end",
     "change": "function v.Start(points,options) return impl.Start(g,points,options) end",
     "symptom": "the older handle runs old code"
+  },
+  "upgrading.marks": {
+    "find": "if redraw and not pool.later then",
+    "change": "if redraw and not pool[1] then",
+    "symptom": "the reopened bag shows 0"
   }
 }
