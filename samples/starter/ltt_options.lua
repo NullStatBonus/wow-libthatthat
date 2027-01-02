@@ -13,7 +13,7 @@ local known={
     NewCloseButton={at=2,names="closeStyle inset onClose",nested={}},
     NewCollectionBrowser={at=2,names="background categories children closeStyle detail getMark getMode groups matches rgb run scope searchDelay setMark setMode strings tabStyle",nested={}},
     NewCollectionPage={at=1,names="background categories children closeStyle detail getMark getMode groups matches rgb run scope searchDelay setMark setMode strings tabStyle",nested={}},
-    NewCompanionWindow={at=2,names="actions background buttonStyle closeStyle controls detailHeight headerHeight height onClose onPage onTab rgb scroll scrollStep settings status style tabs title width",nested={tabs="id title",settings="run title",actions="id run title",}},
+    NewCompanionWindow={at=2,names="actions background buttonStyle closeStyle controls detailHeight headerHeight height neutral onClose onPage onTab rgb scroll scrollStep settings status style tabs title width",nested={tabs="id title",settings="run title",actions="id run title",}},
     NewConfirmation={at=2,names="rgb style",nested={}},
     NewControl={at=2,names="accent align arrows buttonStyle choices compact disabled emphasis enter escape exact format get help icon id indicator integer invalid itemDrop keepOpen kind live look max min minWidth nextField opacity outline pick popupRgb previewColor reflow reset run scope searchDelay selected set step strings tabStyle tip title unit validate visible width",nested={}},
     NewCopyWindow={at=2,names="buttonStyle closeStyle closed compactActions native rgb selectTitle style",nested={}},

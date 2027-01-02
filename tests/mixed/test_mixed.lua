@@ -749,3 +749,17 @@ ct.test("mixed/fill a role color and a panel fill follow the style of either cop
     assert(ctx.ns.old.SetStyle(root,{surface={.4,.1,.1}}))
     assert(surface.SetFill());ctx.eq(red(last),40)
 end)
+
+ct.test("mixed/companion a neutral side window docks beside one from an older copy",function(ctx)
+    local newer=upgrade(ctx)
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(300,400);host:SetPoint("LEFT");host:Show()
+    local a=assert(ctx.ns.old.NewCompanionWindow(host,{title="A",width=320,height=240}))
+    local b=assert(newer.NewCompanionWindow(host,{title="B",width=320,height=240,neutral=true}))
+    a.Open();b.Open()
+    assert(b.surface.SetFill(.4,.1,.1))
+    a.Refresh()
+    ctx.ok(b.frame:IsVisible());assert(b.surface.SetFill())
+    -- An older copy ignores the option.
+    ctx.ok(ctx.ns.old.NewCompanionWindow(host,{title="C",width=320,height=240,neutral=true}))
+end)

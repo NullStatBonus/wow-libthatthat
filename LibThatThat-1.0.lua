@@ -2935,9 +2935,13 @@ function lib.NewCompanionWindow(host, options)
     f:SetFlattensRenderLayers(true)
     f:EnableMouse(true)
     local view = {frame=f, width=width, height=height}
-    local tint=options.rgb or {skin.tone(f,"surface","companion.panel.fill",.06,.08,.11)}
+    -- The blue fill stays the default. Neutral is the fill of every other window.
+    local neutral=options.neutral==true and "surface.panel.fill"
+    local tint=options.rgb or neutral and {skin.tone(f,"surface",neutral,select(2,skin.default(neutral)))}
+        or {skin.tone(f,"surface","companion.panel.fill",.06,.08,.11)}
     local bg = color(f, tint[1], tint[2], tint[3], not options.rgb and tint[4] or 1)
     local edge = stripe(f)
+    view.surface={fill=bg,accent=edge,SetFill=skin.filler(bg,neutral or "companion.panel.fill")}
     function view.SetBackground(alpha)
         return lib.ApplySurface({fill=bg, accent=edge}, alpha, 1, 1)
     end

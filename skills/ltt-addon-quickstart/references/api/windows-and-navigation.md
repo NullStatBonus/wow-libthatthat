@@ -91,6 +91,7 @@ Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching
   - `height` (`number`, required, `>= 120`): Maximum panel height (capped to host/screen height; content region must remain `>= 48`).
   - `background` (`number`, default `0.96`, `0..1`): Backdrop opacity.
   - `rgb` (`{r, g, b}`, default `{0.06, 0.08, 0.11}`, since minor 18): Panel backdrop color (`0..1`). Default look is unchanged when absent. An invalid `rgb` returns `nil, "rgb"` and creates no frame.
+  - `neutral` (`boolean`, default `false`, since minor 22): Set `true` for the fill of every other LTT window (`surface.panel.fill`) in place of the blue companion fill. `rgb` wins over it.
   - `style` (`table` | `string`, default `nil`, since minor 20): Style table of color groups, role names, `fonts`, and `media`, or a built-in theme id (such as `"frostguard"`), for this companion window. Explicit host options win over a style. An invalid `style` returns `nil, "style"` and creates no frame.
   - `buttonStyle` (`"steel"` | `"outline"` | `"gold"`, default `"steel"`): Inherited button palette.
   - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): Close button style. With `"glyph"`, LTT also draws glyphs in place of `×`, `<`, `>`, `+`, and `−` on its own buttons inside. A side window decides for itself about glyphs. It does not take them from the window next to it.
@@ -106,7 +107,7 @@ Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching
   - `onClose` (`function()`, default `nil`): Called when the Close button hides the panel.
   - `settings` (`{title, run}`, default `nil`): Adds a `24x24` gear button left of Close. With `controls`, it puts the button in the settings place unless `controls.settings` is also set.
   - `actions` (`{id, title, run}[]`, default `nil`): Footer action bar built via `NewActions`.
-- **Returns & controller**: Returns `view` with fields `frame`, `width`, `height`, `title`, `titleWidth`, `close`, `cycle`, `content`, plus optional `controls`, `settings`, `tabs`, `tab`, `header`, `scroll`, `detail`, `status`, `previous`, `next`, `page`, `pages`, `actions`.
+- **Returns & controller**: Returns `view` with fields `frame`, `surface` (since minor 22: `fill`, `accent`, and `SetFill(r, g, b)` as in `NewPanel`), `width`, `height`, `title`, `titleWidth`, `close`, `cycle`, `content`, plus optional `controls`, `settings`, `tabs`, `tab`, `header`, `scroll`, `detail`, `status`, `previous`, `next`, `page`, `pages`, `actions`.
   - Methods: `Open()`, `Close()`, `Refresh()`, `SetBackground(alpha)`, `Select(id)` (when `tabs`), `SetContentHeight(h)` (when `scroll`), `SetPages(page, total)` (when `onPage`), `fit(limit)`.
 - **Common reasons**: `window`, `closeStyle`, `buttonStyle`, `controls`, `scrollStep`, `background`, `rgb`, `style`, `settings`, `onClose`, `tabs`, `actions`, `header`, `detail`, `page`, `height`.
 

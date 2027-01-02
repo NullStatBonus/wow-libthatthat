@@ -120,6 +120,7 @@
 ---@field detailHeight? number number, default nil, >= 1
 ---@field headerHeight? number number, default nil, >= 1
 ---@field height number number, required, >= 120
+---@field neutral? boolean boolean, default false, since minor 22
 ---@field onClose? (fun(): any) function(), default nil
 ---@field onPage? (fun(page: any): any) function(page), default nil
 ---@field onTab? (fun(id: any): any) function(id), required when tabs is set
@@ -700,6 +701,7 @@
 ---@field scroll any
 ---@field settings any
 ---@field status any
+---@field surface any
 ---@field tab any
 ---@field tabs any
 ---@field title any
