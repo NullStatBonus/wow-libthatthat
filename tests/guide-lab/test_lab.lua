@@ -492,3 +492,17 @@ lab("sizes the maps and the start of the addon",function(ctx,me,ns,press)
     press("Stop");pick("75%","100%");ctx.ok(not ns.Guiding());ctx.ok(named(ns.panel.frame,"Resume"))
     press("Resume");ctx.eq(ns.guide.Status().title,"Resumed finish");ctx.ok(math.abs(size()-usual)<.01)
 end)
+lab("leaves the trip of another addon alone after a reload",function(ctx,me,ns,press)
+    ns.Set("provider","ltt")
+    for i,s in ipairs(ns.scenarios) do if s.id=="stop-resume" then ns.Load(i) end end
+    ctx.advance(.3);me.n,me.w=565,480;ctx.advance(.4);ctx.eq(ns.guide.Status().title,"Resumed finish")
+    ctx.reload();local now=world(ctx);now.n,now.w=565,480
+    local other,log=H.guide("Other",{settings={provider="ltt"}})
+    ctx.ok(other.Start({H.at(900,500,"Elsewhere")}));ctx.advance(2)
+    ns=ctx.ns
+    ctx.eq(table.concat(log,","),"started");ctx.ok(other.Active() and not ns.guide.Active())
+    ctx.ok(ns.message.text:find("Another addon",1,true),ns.message.text);ctx.eq(ns.problem,nil)
+    -- Resume is a choice of the player.
+    press("Resume",ns.panel.frame);ctx.ok(ns.guide.Active());ctx.eq(ns.guide.Status().title,"Resumed finish")
+    other.Release()
+end)

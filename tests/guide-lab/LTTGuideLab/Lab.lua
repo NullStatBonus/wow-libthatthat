@@ -76,14 +76,16 @@ local function rest(trip)
     return points
 end
 -- char.trip is saved, so a reload can go on with the same stop.
-local function start(points)
+-- polite: the player pressed nothing, so the trip of another addon goes on.
+local function start(points,polite)
     remember()
     char.trip={points=points,at=1}
     ns.paused,ns.pinned,ns.problem,ns.returning=nil,nil,nil,nil
-    local ok,why=guide.Start(points,{takeOver=true})
+    local ok,why=guide.Start(points,{takeOver=not polite})
     if not ok then
         char.trip=nil
-        ns.problem="LTT did not accept this route ("..tostring(why)..")."
+        if polite and why=="busy" then ns.paused=points
+        else ns.problem="LTT did not accept this route ("..tostring(why)..")." end
     end
     ns.ShowNotes()
     return ok
@@ -423,7 +425,8 @@ local function login(reloading)
             if ns.Guiding() then return end
             ns.last=ns.Where()
             if ns.closed then ns.paused=rest(trip) return end -- the player closed the lab in the meantime
-            if start(rest(trip)) then say("Reload complete","The trip goes on with the same stop.","success") end
+            if start(rest(trip),true) then say("Reload complete","The trip goes on with the same stop.","success")
+            elseif ns.paused then say("Another addon guides","Another addon started a trip first. Press Resume to go on with yours.") end
         end)
     end
     if db.panel.open then ns.Open() end
