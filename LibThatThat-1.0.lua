@@ -15192,7 +15192,7 @@ end
             local lines=a and isOn(a.guide,"world")
             local any=lines
             any=any or noted()~=nil
-            any=any or bus.recording~=nil
+            any=any or bus.recording~=nil and isOn(bus.recording,"world")
             if not any or not me.n or not map or not map.GetCanvas or not map:IsVisible() then return hideLayer(world) end
             local id=number(map:GetMapID())
             local r=id and rect(id)
@@ -15228,7 +15228,7 @@ end
             if me.inst==r.inst then L.px,L.py=project(L,me.n,me.w) end
             if L.px then obstacle(L,L.px,L.py,15) end
             if lines then collectStops(L,a) end
-            if bus.recording then
+            if bus.recording and isOn(bus.recording,"world") then
                 resize(L,bus.recording)
                 drawTrail(L,bus.recording.trail)
             end
