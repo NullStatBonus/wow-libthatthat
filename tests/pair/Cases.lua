@@ -177,6 +177,27 @@ case("theme",20,function(old,upgrade)
     assert(newer.styles[parent] and newer.styles[parent].focus[1]==1,"the style was lost")
 end)
 
+-- The older handle gets the ID of a send, and an event tells which send it belongs to. The notices
+-- case counts IDs and places, so send only after the upgrade and keep this one before it.
+case("sends",21,function(old,upgrade,wait)
+    local id=app()
+    local source=assert(old.RegisterNotices(id,{title="LTT test",temporary=true,saved={}}))
+    ns.track({Close=source.Release})
+    local last
+    ns.track({Close=assert(old.ObserveNotices(id,function(_,r) if r.source==id then last=r end end)).Release})
+    local notice={type="t",title="LTT test",key="k",duration=9}
+    local bus=upgrade().notices
+    source.Send(notice)
+    wait()
+    local now=GetTime()
+    local ok,why,number,count=source.Send(notice)
+    assert(ok==true and why==nil,"the results of Send changed")
+    assert(number and count==2,"Send did not name the notice")
+    bus.impl.Tick(0)
+    assert(last and last.id==number and last.count==count,"the event belongs to another send")
+    assert(last.gameTime==now and last.lastAt>=last.at,"the last time is missing")
+end)
+
 -- Real time passes before the upgrade at login, so give each notice more than it needs.
 case("notices",21,function(old,upgrade)
     local id,bus=app(),old.notices

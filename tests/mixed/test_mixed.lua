@@ -782,3 +782,38 @@ ct.test("mixed/close reason comes from the copy that made the window",function(c
         ctx.eq(no,told and 0 or 1);ctx.eq(ended,told and "hidden" or nil)
     end
 end)
+
+ct.test("mixed/notice times and IDs pass between the copies",function(ctx)
+    local old=ctx.ns.old
+    if not old.RegisterNotices then return end
+    local heard={}
+    local function hear(name) return function(_,r) heard[name]=r end end
+    local a=assert(old.RegisterNotices("TimesA",{title="A",saved={}}))
+    assert(old.ObserveNotices("TimesOld",hear("old")))
+    -- The older copy sends. One notice has a repeat, the other has none.
+    local one={type="t",title="one",key="one",duration=9}
+    local two={type="t",title="two",key="two",duration=9}
+    a.Send(one);a.Send(two);a.Send(two)
+    local newer=upgrade(ctx)
+    local told=ctx.ns.oldMinor>=22
+    assert(newer.ObserveNotices("TimesNew",hear("new")))
+    ctx.advance(.1)
+    a.Cancel("one");ctx.advance(.1)
+    ctx.eq(heard.new.title,"one");ctx.eq(heard.new.lastAt,heard.new.at);ctx.eq(heard.old.lastAt,heard.old.at)
+    if not told then ctx.eq(heard.new.gameTime,nil) end
+    -- The older handle repeats a notice from before the upgrade. Both histories can match it.
+    local now=GetTime()
+    local ok,why,id,count=a.Send(two)
+    ctx.ok(ok==true and why==nil and count==3,"the older handle got no ID")
+    ctx.advance(.1)
+    for _,name in ipairs({"old","new"}) do
+        local r=heard[name]
+        ctx.eq(r.id,id,name);ctx.eq(r.count,3);ctx.eq(r.gameTime,now);ctx.ok(r.lastAt>=r.at)
+    end
+    -- And an older source hears about a notice that ends before any repeat has a time.
+    local b=assert(newer.RegisterNotices("TimesB",{title="B",saved={}}))
+    local _,_,other=b.Send({type="t",title="three",key="two"})
+    ctx.ok(other~=id);ctx.advance(.1)
+    ctx.eq(heard.old.id,other)
+    a.Release();b.Release()
+end)

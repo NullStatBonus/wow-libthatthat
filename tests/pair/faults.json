@@ -293,5 +293,10 @@
     "find": "if ticket.closed and why~=\"button\" and why~=\"escape\" then",
     "change": "if false then",
     "symptom": "the hidden question was answered"
+  },
+  "upgrading.sends": {
+    "find": "        e.lastAt,e.gameTime=time(),GetTime()",
+    "change": "        if not e.id then e.lastAt,e.gameTime=time(),GetTime() end",
+    "symptom": "the last time is missing"
   }
 }

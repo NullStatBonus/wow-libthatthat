@@ -11282,7 +11282,9 @@ end)();
         return {id=e.id,source=e.source.id,sourceTitle=e.source.title,type=e.type,key=e.key,title=e.title,
             detail=e.detail,image=e.image,urgency=e.urgency,requested=e.requested,at=e.at,count=e.count,result=result,
             category=e.category,origin=e.origin and e.origin.id,originTitle=e.origin and e.origin.title,
-            temporary=e.temporary,private=e.private}
+            temporary=e.temporary,private=e.private,
+            -- A notice from an older copy has no time for its last repeat.
+            lastAt=e.lastAt or e.count==1 and e.at or nil,gameTime=e.gameTime}
     end
     local function emit(e,result)
         bus.dirty=true
@@ -11565,6 +11567,8 @@ end)();
                 old.count,e=old.count+1,old
             end
         end
+        -- The last send: the clock as in at, and the exact time of GetTime().
+        e.lastAt,e.gameTime=time(),GetTime()
         -- A repeat keeps the category it started with, so it stays in its display.
         local urgency=levelOf(source,requested,e.category,o.origin)
         e.title,e.detail,e.sound,e.origin=o.title,o.detail,o.sound,o.origin
@@ -11574,17 +11578,18 @@ end)();
         e.requested,e.urgency=requested,urgency
         -- A repeat keeps the combat hold unless it raises the level.
         e.held=blocked(e) or e.held and rank[urgency]<=2 or nil
-        if e.id then emit(e,"updated"); return true end
+        -- The ID and the count name this send. Each event carries the same two.
+        if e.id then emit(e,"updated"); return true,nil,e.id,e.count end
         if not muted and #mine>=20 and not makeRoom(source,urgency,mine) then return false,"full" end
         bus.nextNotice=bus.nextNotice+1
         e.id=bus.nextNotice
         -- This is not a failure. An addon that shows its own message after a failure must stay quiet here.
-        if muted then finish(e,"muted"); return true,"muted" end
+        if muted then finish(e,"muted"); return true,"muted",e.id,1 end
         e.arrival=turn()
         e.left=math.min(o.duration or times[urgency],15)+fade
         bus.waiting[#bus.waiting+1]=e
         impl.Wake()
-        return true
+        return true,nil,e.id,1
     end
     function impl.Cancel(source,key)
         if not source.live then return nil,"released" end
