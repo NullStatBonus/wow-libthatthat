@@ -192,7 +192,7 @@
 ---@class LibThatThat.NewCopyWindow.Options
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
 ---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
----@field closed? (fun(): any) function(), default nil, native mode only
+---@field closed? (fun(why: any): any) function(why), default nil, native mode only
 ---@field compactActions? boolean boolean, default nil / NewWindow default true, native mode only
 ---@field native? boolean boolean, default false
 ---@field rgb? table {r, g, b}, default {0.055, 0.059, 0.067}, native mode only, since minor 18
@@ -552,7 +552,7 @@
 ---@field actions? table[] table[], default nil
 ---@field buttonStyle? "steel"|"outline"|"gold" "steel" | "outline" | "gold", default "steel"
 ---@field closeStyle? "slate"|"blizzard"|"glyph" "slate" | "blizzard" | "glyph", default "slate", "glyph" since minor 21
----@field closed? (fun(view: any): any) function(view), default nil
+---@field closed? (fun(view: any, why: any): any) function(view, why), default nil
 ---@field compactActions? boolean boolean, default true
 ---@field controls? table table, default nil, since minor 21
 ---@field decision? boolean boolean, default false

@@ -763,3 +763,22 @@ ct.test("mixed/companion a neutral side window docks beside one from an older co
     -- An older copy ignores the option.
     ctx.ok(ctx.ns.old.NewCompanionWindow(host,{title="C",width=320,height=240,neutral=true}))
 end)
+
+ct.test("mixed/close reason comes from the copy that made the window",function(ctx)
+    local newer=upgrade(ctx)
+    for _,lib in ipairs({ctx.ns.old,newer}) do
+        local told=lib==newer or ctx.ns.oldMinor>=22
+        local why={}
+        local w=assert(lib.NewWindow({title="A",width=500,height=300,render=function() return 40 end,
+            closed=function(_,reason) why[#why+1]=tostring(reason) end}))
+        w.Open();ctx.key(w.frame,"ESCAPE");w.Open();w.Close()
+        ctx.eq(table.concat(why," "),told and "escape addon" or "nil nil")
+        -- An older copy does not know closed in a request. It calls cancel.
+        local root,no,ended=CreateFrame("Frame",nil,UIParent),0,nil
+        local ask,request=question(lib,root,function() end)
+        request.cancel=function() no=no+1 end
+        request.closed=function(reason) ended=reason end
+        assert(ask.Open(request));root:Hide()
+        ctx.eq(no,told and 0 or 1);ctx.eq(ended,told and "hidden" or nil)
+    end
+end)

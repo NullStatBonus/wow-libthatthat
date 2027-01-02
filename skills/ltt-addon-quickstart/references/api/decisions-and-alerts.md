@@ -24,7 +24,8 @@ Creates a modal high-stakes confirmation dialog sharing the single-question slot
   - `reasonFirst` (`boolean`, default `false`): Places the warning banner above `summary` and allows `summary` to be omitted.
   - `total` (`string`, default `nil`): Optional pinned summary/cost line above the footer buttons.
   - `cancelTitle` (`string`, default `CANCEL`): Cancel button label.
-  - `cancel` (`function()`, default `nil`): Called if dismissed via Cancel, Escape, `Close()`, or hide.
+  - `cancel` (`function()`, default `nil`): Called if dismissed via Cancel, Escape, `Close()`, or hide. With `closed`, only the player's Cancel and Escape call it.
+  - `closed` (`function(why)`, default `nil`, since minor 22): Called in place of `cancel` when the question ended without an answer. `why` is `"hidden"` (the interface, as with Alt-Z, or the parent went away), `"addon"` (`Close()`), or `"failed"` (`Refresh` failed). An older copy ignores it and calls `cancel`.
   - `canConfirm` (`function()`, default always ready): Returns `true` or `false, why`. When `false, why`, the status line shows `label · why` in error tone and Confirm is disabled.
 - **Returns & controller**: `{frame, status, scroll, total, cancel, confirm, Open(request), Refresh(), Close()}`.
 - **Common reasons**: `parent`, `options`, `rgb`, `style`, `busy`, `hidden`, `request`, `size`, `cancelled`, `failed`, plus invalid request field names (`reasonFirst`, `title`, `summary`, `label`, `reason`, `confirmTitle`, `total`, `cancelTitle`).

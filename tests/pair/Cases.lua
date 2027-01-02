@@ -397,6 +397,20 @@ case("fill",21,function(old,upgrade,wait)
     assert(math.abs(last[1]-themes.Style().surface[1])<.005,"the theme color did not return")
 end)
 
+-- The window under the question comes from an older copy. It goes away, as with Alt-Z.
+case("unanswered",18,function(old,upgrade)
+    local w=window(old)
+    w.Open()
+    local ask,request=question(upgrade(),w.frame)
+    local no,why=0,nil
+    request.cancel=function() no=no+1 end
+    request.closed=function(reason) why=reason end
+    assert(ask.Open(request))
+    w.Close()
+    assert(no==0,"the hidden question was answered")
+    assert(why=="hidden","the reason is "..tostring(why))
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

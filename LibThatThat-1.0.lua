@@ -7283,6 +7283,20 @@ function gallery.scopeClick(b,owner,key,field)
     b.binding.owner,b.binding.key,b.binding.field=owner,key,field
 end
 
+-- Why a window closes. A close that no control started comes from the addon, or from a parent that went away, such as with Alt-Z.
+function gallery.press(close,ending,why)
+    return function()
+        ending.why=why
+        close()
+        ending.why=nil
+    end
+end
+function gallery.ended(f,ending)
+    local why=ending.why or f:IsShown() and "hidden" or "addon"
+    ending.why=nil
+    return why
+end
+
 function lib.NewWindow(host)
     if type(host)=="table" and not validCloseStyle(host.closeStyle) then return nil,"closeStyle" end
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
@@ -7319,13 +7333,15 @@ function lib.NewWindow(host)
     local scroll,body=viewport(f)
     local status=label(f,"GameFontHighlightSmall","",0,0,100,"window")
     view.scroll,view.body,view.status=scroll,body,status
+    local ending={}
+    local pressed=gallery.press(function() view.Close() end,ending,"button")
     function view.Close() f:Hide() end
     if host.controls then
-        view.controls=gallery.titleControls(f,host,function() view.Close() end)
+        view.controls=gallery.titleControls(f,host,pressed)
         view.close=view.controls.buttons.close
     else
         f.sharedGlyphs=host.closeStyle=="glyph"
-        view.close=closeButton(f,view,4,host.closeStyle)
+        view.close=closeButton(f,{Close=pressed},4,host.closeStyle)
     end
     local focused
     function view.BlurAction()
@@ -7472,13 +7488,16 @@ function lib.NewWindow(host)
         local render=view.Refresh
         function view.Refresh()
             if pcall(render) then return true end
+            ending.why="failed"
             view.Close()
+            ending.why=nil
             return nil,"failed"
         end
     end
     f:SetScript("OnSizeChanged",function() if f:IsShown() then view.Refresh() end end)
     f:SetScript("OnHide",function()
         if f:IsVisible() then return end -- a late event from building the frame, after it opened
+        local why=gallery.ended(f,ending)
         if f:IsShown() then f:Hide() end -- do not resurrect a cleared window after Alt-Z
         if decision then
             popLayer(f)
@@ -7490,14 +7509,14 @@ function lib.NewWindow(host)
         f:StopMovingOrSizing()
         local restore,previous=focus,windows[#windows]
         focus=nil
-        if host.closed then host.closed(view) end
+        if host.closed then host.closed(view,why) end
         -- A player may already be typing elsewhere, or closed may open another window.
         if foreground and restore and previous==windows[#windows] and restore:IsVisible()
             and not (_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then
             restore:SetFocus()
         end
     end)
-    escapeFrame(f,view.Close,actionKey,view.BlurAction)
+    escapeFrame(f,gallery.press(view.Close,ending,"escape"),actionKey,view.BlurAction)
     local opening=0
     function view.Open(restoreFocus)
         if decision then
@@ -7536,6 +7555,7 @@ end
 nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle,tint,look)
     local controller,host={}, {buttonStyle=style,compactActions=compactActions,closeStyle=closeStyle,rgb=tint,style=skin.copy(look)}
     local window,field,content,hint,width,busy,active,failed
+    local ending={}
     local function read() return content or "" end
     function controller.IsOpen() return active~=nil end
     function controller.SelectAll()
@@ -7573,12 +7593,13 @@ nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle,tint,look
             window.scroll:SetVerticalScroll(0)
         end
     end
-    function host.closed()
+    function host.closed(_,why)
         local notify=active and not busy
+        why=ending.why or why
         clear()
         if notify and closed then
             busy=true
-            failed=not pcall(closed)
+            failed=not pcall(closed,why)
             busy=nil
         end
     end
@@ -7593,8 +7614,8 @@ nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle,tint,look
             if active==dismiss then controller.Close() end
         end
         active=dismiss
-        field.edit:SetScript("OnEscapePressed",dismiss)
-        if k=="quick" then field.edit:SetScript("OnEnterPressed",dismiss) end
+        field.edit:SetScript("OnEscapePressed",gallery.press(dismiss,ending,"escape"))
+        if k=="quick" then field.edit:SetScript("OnEnterPressed",gallery.press(dismiss,ending,"button")) end
         assert(field.SelectAll())
     end
     function controller.Show(k,title,text,help)
@@ -7639,9 +7660,14 @@ function lib.NewConfirmation(parent,options)
     local view={frame=f,status=status,scroll=scroll,total=total,
         cancel=action(f,""),confirm=action(f,"")}
     local pending,pressed
+    local ending={}
     view.confirm:SetScript("OnMouseDown",function()pressed=pending and pending.id end)
     function view.Close() f:Hide() end
-    parent:HookScript("OnHide",function() if not parent:IsVisible() then view.Close() end end)
+    parent:HookScript("OnHide",function()
+        if parent:IsVisible() then return end
+        ending.why=pending and "hidden" or nil
+        view.Close()
+    end)
     f:RegisterEvent("DISPLAY_SIZE_CHANGED")
     f:RegisterEvent("UI_SCALE_CHANGED")
     f:SetScript("OnEvent",function(_,event)
@@ -7653,15 +7679,18 @@ function lib.NewConfirmation(parent,options)
         ring(view.cancel,false)
         view.cancel:SetScript("OnClick",nil)
         view.confirm:SetScript("OnClick",nil)
-        local ticket=pending
+        local ticket,why=pending,gallery.ended(f,ending)
         pending=nil
         f:Hide()
         if ticket then
             layers.question=nil
-            if ticket.opened and ticket.cancel then ticket.cancel() end
+            -- Only the player can say No to a request that asks why it ended.
+            if not ticket.opened then return end
+            if ticket.closed and why~="button" and why~="escape" then ticket.closed(why)
+            elseif ticket.cancel then ticket.cancel() end
         end
     end)
-    escapeFrame(f,view.Close)
+    escapeFrame(f,gallery.press(view.Close,ending,"escape"))
     local function validate(r,ticket)
         if r.reasonFirst~=nil and type(r.reasonFirst)~="boolean" then return "reasonFirst" end
         for _,field in ipairs({"title","summary","label","reason","confirmTitle","total","cancelTitle"}) do
@@ -7751,6 +7780,7 @@ function lib.NewConfirmation(parent,options)
         ticket.checking=nil
         if pending~=ticket then return nil,"cancelled" end
         if not ok or why then
+            ending.why="failed"
             view.Close()
             return nil,ok and why or "failed"
         end
@@ -7765,15 +7795,17 @@ function lib.NewConfirmation(parent,options)
         local invalid=validate(r)
         if invalid then return nil,invalid end
         -- A new opening always has a new identity, even when the host reuses r.
-        local ticket={id={},request=r,check=r.canConfirm,confirm=r.confirm,cancel=r.cancel}
+        local ticket={id={},request=r,check=r.canConfirm,confirm=r.confirm,cancel=r.cancel,
+            closed=type(r.closed)=="function" and r.closed or nil}
+        ending.why=nil
         layers.question=f
         local shown,reason=gallery.pushDecision(f)
         if not shown then return nil,reason end
         pending=ticket
         ring(view.cancel,true)
-        gallery.bindClick(view.cancel,function()
+        gallery.bindClick(view.cancel,gallery.press(function()
             if pending==ticket then view.Close() end
-        end)
+        end,ending,"button"))
         view.confirm:SetScript("OnClick",function()
             if pending~=ticket or not f:IsVisible() or not activeLayer(f) then return end
             local down=pressed

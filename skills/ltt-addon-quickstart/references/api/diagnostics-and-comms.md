@@ -17,7 +17,7 @@ Creates a reusable read-only copy/export window with Select All and Escape dismi
     - `closeStyle` (`"slate"` | `"blizzard"` | `"glyph"`, default `"slate"`, `"glyph"` since minor 21): Close button style.
     - `selectTitle` (`string`, default `nil`, native mode only): Adds a footer Select All button with this localized caption.
     - `compactActions` (`boolean`, default `nil` / `NewWindow` default `true`, native mode only): Forwarded to `NewWindow`.
-    - `closed` (`function()`, default `nil`, native mode only): Called after the window closes and clears text.
+    - `closed` (`function(why)`, default `nil`, native mode only): Called after the window closes and clears text. Since minor 22, `why` is as in `NewWindow`. Enter in a quick copy counts as `"button"`.
     - `rgb` (`{r, g, b}`, default `{0.055, 0.059, 0.067}`, native mode only, since minor 18): Backdrop color (`0..1`) for the native copy window and its multiline box. Default look is unchanged when absent. Passing `rgb` without `native = true` returns `nil, "rgb"` because the Ace window has no color option.
     - `style` (`table` | `string`, default `nil`, native mode only, since minor 20): Style table of color groups, role names, `fonts`, and `media`, or a built-in theme id (such as `"frostguard"`), for the native copy window. AceGUI (non-native) `NewCopyWindow` ignores `style`; only `native = true` takes it. Explicit host options win over a style. An invalid `style` returns `nil, "style"` and creates no frame.
 - **Returns & controller**:

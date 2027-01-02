@@ -288,5 +288,10 @@
     "find": "        skin.marks[fill]=nil\n        fill:SetColorTexture(r,g,b,1)",
     "change": "        fill:SetColorTexture(r,g,b,1)",
     "symptom": "the theme replaced the addon's fill"
+  },
+  "upgrading.unanswered": {
+    "find": "if ticket.closed and why~=\"button\" and why~=\"escape\" then",
+    "change": "if false then",
+    "symptom": "the hidden question was answered"
   }
 }
