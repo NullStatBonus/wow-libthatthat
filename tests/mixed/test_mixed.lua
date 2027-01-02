@@ -655,3 +655,38 @@ ct.test("mixed/size a newer copy reads and restores the size of an older window"
     check(newer)
     check(ctx.ns.old)
 end)
+
+ct.test("mixed/opacity Settings stays readable with a theme from the older copy",function(ctx)
+    upgrade(ctx)
+    local function check(first,second)
+        local look={textOpacity=0}
+        local themes=assert(first.NewThemes({look=function() return look end,get=function() end,set=function() end}))
+        local row
+        local page=assert(second.NewSettingsWindow({native=true,app="Faint",title="Faint",style=themes.Style(),
+            pages={{id="home",title="Home",render=function(body,width)
+                row=row or assert(second.NewFieldRow(body,{title="Name",help="Help",get=function() return "" end,set=render}))
+                row.Layout(width)
+                return 100
+            end}}}))
+        assert(page.Open())
+        local seen=0
+        for _,r in ipairs({row.frame:GetRegions()}) do
+            if r:GetObjectType()=="FontString" and (r:GetText()=="Name" or r:GetText()=="Help") then
+                seen=seen+1
+                ctx.ok(select(4,r:GetTextColor())>=.69,"Settings text "..select(4,r:GetTextColor()))
+            end
+        end
+        ctx.eq(seen,2)
+        local function plain(lib)
+            local a=assert(lib.NewWindow({title="A",style=themes.Style(),status=function() return "Ready" end,render=render}))
+            a.Open()
+            local alpha=select(4,a.status:GetTextColor())
+            a.Close()
+            return alpha
+        end
+        ctx.eq(plain(second),0);ctx.eq(plain(first),0)
+        page.Close()
+    end
+    check(ctx.ns.newer,ctx.ns.newer)
+    if ctx.ns.oldMinor>=21 then check(ctx.ns.old,ctx.ns.newer) end
+end)

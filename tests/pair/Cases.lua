@@ -353,6 +353,20 @@ case("size",21,function(old,upgrade)
     assert(math.abs(w-880)<2 and math.abs(h-630)<2,("the restored size became %d x %d"):format(w,h))
 end)
 
+-- The theme of an older copy can hold a text opacity that nobody can read.
+case("legible",21,function(old,upgrade)
+    local look={textOpacity=0}
+    local themes=assert(old.NewThemes({look=function() return look end,get=render,set=render}))
+    local v=settings(upgrade(),app(),nil,{style=themes.Style()})
+    v.Open()
+    local low=1
+    for _,r in ipairs({v.frame:GetRegions()}) do
+        if r:GetObjectType()=="FontString" and (r:GetText() or "")~="" then low=math.min(low,(select(4,r:GetTextColor()))) end
+    end
+    assert(low>.68,"the Settings text is too faint")
+    assert(look.textOpacity==0,"the saved text opacity changed")
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

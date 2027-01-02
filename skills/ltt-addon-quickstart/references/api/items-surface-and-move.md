@@ -240,6 +240,7 @@ Lists the themes that one addon offers, reads its saved choice, changes every wi
   - `Field()`: Returns a form item (`kind = "choice"`) for `NewForm`, `NewFormPage`, or `NewFieldRow`. Default help is `"Changes the colors of this addon."`. A choice changes every window made with `Style()` at once, without `/reload`.
   - `NewSettings(parent, reflow?, {strings?})`: Builds the standard theme settings as one form row for custom page renderers. Returns `{frame, Refresh(width)}` or `nil, reason`.
   - `SettingsTab({id?, title?, before?, after?, visible?, scope?, strings?, app?, registry?, formStrings?})`: Returns a tab for `NewTabbedPage`, or `nil, reason`.
+- **Text opacity (since minor 22)**: Below `0.7`, settings windows, questions, `decision` windows and the menus opened from them draw their text at `0.7`, so the player can always read them. The saved value and every other window stay as they are.
 - **Limits**: Colors change live. Fonts and textures (`fonts`, `media`) of a theme change for controls made later, or after a reload. Explicit `rgb` and `popupRgb` of the addon stay. Colors the addon paints itself need `applied`.
 - **Common reasons**: `themes`, `theme`, `strings`, `applied`, `look`, `id`, `addon`, `saved`, `shared`, `migrated`, `fields`, `protected`, `color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`.
 

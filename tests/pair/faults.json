@@ -273,5 +273,10 @@
     "find": "lib.styleWindows=lib.styleWindows or weak()",
     "change": "lib.styleWindows=weak()",
     "symptom": "the chosen size became"
+  },
+  "upgrading.legible": {
+    "find": "    f.lttLegible=true\n    formLayouts[f]=view.formLayout",
+    "change": "    formLayouts[f]=view.formLayout",
+    "symptom": "the Settings text is too faint"
   }
 }

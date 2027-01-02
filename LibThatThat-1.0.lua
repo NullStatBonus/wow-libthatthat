@@ -143,11 +143,28 @@ for _,theme in ipairs(skin.themes) do
     end
     skin.themes[theme.id]=theme.style
 end
+-- Settings and questions must stay readable, or the player could not find the slider again.
+-- From this opacity on, main text has a contrast of 4.5 in every built-in theme.
+function skin.legible(style)
+    local look=style.look
+    if not look or (look.textOpacity or 1)>=.7 then return style end
+    if not look.legible then
+        local copy,own={},{}
+        for k,v in pairs(style) do copy[k]=v end
+        for k,v in pairs(look) do own[k]=v end
+        own.textOpacity=.7
+        copy.look,look.legible=own,copy
+    end
+    return look.legible
+end
 function skin.of(region)
     if not next(styles) then return end
+    local legible
     while region do
+        legible=legible or region.lttLegible
         -- An empty style is the default look.
-        if styles[region] then return next(styles[region]) and styles[region] or nil end
+        local style=styles[region]
+        if style then return next(style) and (legible and skin.legible(style) or style) or nil end
         -- The game blocks calls on a forbidden frame.
         if region==UIParent or type(region.GetParent)~="function"
             or region.IsForbidden and region:IsForbidden() then return end
@@ -3642,6 +3659,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
     if gui then registerPane(gui) end
     local recover=host.recovery or (not gui and {})
     local f,surface=windowFrame(host,view)
+    f.lttLegible=true
     formLayouts[f]=view.formLayout
     local icon = f:CreateTexture(nil,"ARTWORK")
     icon:SetTexture(host.icon or skin.media(icon,"icon","settings.media.coin","Interface\\Buttons\\UI-GroupLoot-Coin-Up"))
@@ -6991,7 +7009,10 @@ function lib.NewWindow(host)
     local view={buttons={}}
     if host.minHeight~=nil and not atLeast(host.minHeight,120) then return nil,"minHeight" end
     local f,surface=windowFrame(host,view,host.minHeight)
-    if decision then f:SetFrameStrata("FULLSCREEN_DIALOG") end
+    if decision then
+        f:SetFrameStrata("FULLSCREEN_DIALOG")
+        f.lttLegible=true
+    end
     local focus
     local title=windowHeading(f,surface,host.title)
     local scroll,body=viewport(f)
@@ -7299,6 +7320,7 @@ function lib.NewConfirmation(parent,options)
     local tint,why=gallery.popup(parent,options)
     if why then return nil,why end
     local f=lib.NewPanel(parent,tint,options and options.style)
+    f.lttLegible=true
     f:Hide()
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetToplevel(true)
