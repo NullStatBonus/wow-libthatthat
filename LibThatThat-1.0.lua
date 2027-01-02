@@ -2630,6 +2630,7 @@ gallery.glyphs={
     ["chevron-right"]="9 5.5 15.5 12 9 18.5",
     ["chevron-up"]="5.5 15 12 8.5 18.5 15",
     ["chevron-down"]="5.5 9 12 15.5 18.5 9",
+    warning="12 3.5 21.5 20.5 2.5 20.5 12 3.5/12 9.5 12 14.5/12 17.4",
     help="8.2 8.8 8.8 6.6 10.4 5.2 12.6 5 14.8 6.1 15.6 8.3 14.8 10.4 12.9 11.9 12 13.2 12 15/12 19",
 }
 function lib.NewGlyph(parent,name,size)
@@ -8035,7 +8036,9 @@ function lib.NewTracker(parent,o)
         end
     end
     function view.Focus(index,part)
-        return acquire(target(index,part))
+        local b=target(index,part)
+        -- A heading has no action, but its side buttons do.
+        return acquire(not (b and b.heading) and b or nil)
     end
     local function gutters(item,width)
         local left=o.expand and item.expand and 27 or 0
@@ -8102,6 +8105,19 @@ function lib.NewTracker(parent,o)
         b:SetScript("OnDragStop",stop)
         b:HookScript("OnHide",stop)
     end
+    -- A warning colors the title and the value. The sign says the same without color.
+    local function warn(b)
+        local style=skin.of(b)
+        local r,g,c=lib.RoleColor("status.warning.bar",b)
+        if style and style.readable then r,g,c=skin.reads(style,r,g,c) end
+        local look=style and style.look or {}
+        for _,text in ipairs({b.title,b.info}) do text:SetTextColor(r,g,c,look.textOpacity or 1) end
+        b.sign.SetColor({r,g,c})
+        b.sign.frame:SetAlpha(look.iconOpacity or 1)
+    end
+    skin.redo[f]=function()
+        for _,b in ipairs(view.rows) do if b.warned then warn(b) end end
+    end
     local function paint()
         release()
         local w=body:GetWidth()
@@ -8121,13 +8137,16 @@ function lib.NewTracker(parent,o)
             b.key=item.id
             gallery.scopeClick(b,item.id)
             if GameTooltip:IsOwned(b) then GameTooltip:Hide() end
-            b:Bind(item.title,function(keyboard)
+            local heading,warning=item.interactive==false,item.warning==true
+            if heading or b.heading then b:GetHighlightTexture():SetAlpha(heading and 0 or 1) end
+            b.heading=heading
+            b:Bind(item.title,not heading and function(keyboard)
                 if not b:IsVisible() or (b.dragged and not keyboard) then return end
                 view.selected=item.id
                 view.current=item
                 paint()
                 if o.select then o.select(item.id) end
-            end,item.id==view.selected,item.disabledReason)
+            end or nil,not heading and item.id==view.selected,item.disabledReason)
             local top=compact and tops[index] or (index-1)*height
             local rh=compact and tops[index+1]-top or height-2
             b.top,b.bottom=top,top+rh
@@ -8138,7 +8157,8 @@ function lib.NewTracker(parent,o)
             bindSide(b,"expand",item,inset,top,left,rh)
             bindSide(b,"secondary",item,w-right+1,top,right,rh)
             b.tip=item.tip or item.title..(item.detail and ("\n"..item.detail) or "")
-            local tw=main-(compact and 16 or 20)
+            local lead=warning and 16 or 0
+            local tw=main-(compact and 16 or 20)-lead
             if item.trailing then
                 b.info:SetText(item.trailing)
                 b.info:ClearAllPoints()
@@ -8150,12 +8170,12 @@ function lib.NewTracker(parent,o)
             end
             if compact then
                 b.title:SetFontObject(skin.face(b.title,"tracker","GameFontHighlightSmall"))
-                b.title:SetPoint("LEFT",8,0)
+                b.title:SetPoint("LEFT",8+lead,0)
                 b.title:SetMaxLines(0)
                 b.title:SetText(item.title..(item.detail and ("\n"..item.detail) or ""))
                 b.title:SetWidth(tw)
             else
-                b.title:SetPoint("TOPLEFT",10,-6)
+                b.title:SetPoint("TOPLEFT",10+lead,-6)
                 b.title:SetWidth(tw)
                 b.title:SetMaxLines(item.detail and 1 or 2)
                 if not b.detail then b.detail=label(b,"GameFontHighlightSmall","",10,24,100,"tracker") end
@@ -8163,6 +8183,17 @@ function lib.NewTracker(parent,o)
                 b.detail:SetMaxLines(1)
                 b.detail:SetText(item.detail or "")
             end
+            if warning then
+                if not b.sign then b.sign=assert(lib.NewGlyph(b,"warning",12)) end
+                b.sign.frame:ClearAllPoints()
+                if compact then b.sign.frame:SetPoint("LEFT",8,0) else b.sign.frame:SetPoint("TOPLEFT",10,-7) end
+                b.sign.frame:Show()
+                warn(b)
+            elseif b.warned then
+                b.sign.frame:Hide()
+                b.info:SetTextColor(skin.tone(b.info,"muted","collection.row.info",select(2,skin.default("collection.row.info"))))
+            end
+            b.warned=warning
         end
         for i=math.max(count,0)+1,#view.rows do
             local b=view.rows[i]
@@ -8181,7 +8212,7 @@ function lib.NewTracker(parent,o)
         tops={0}
         for i,item in ipairs(matches) do
             local left,right,inset=gutters(item,w)
-            measure:SetWidth(w-16-left-right-inset-(item.trailing and w*.3 or 0))
+            measure:SetWidth(w-16-left-right-inset-(item.trailing and w*.3 or 0)-(item.warning==true and 16 or 0))
             measure:SetText(item.title..(item.detail and ("\n"..item.detail) or ""))
             tops[i+1]=tops[i]+math.max(height,measure:GetStringHeight()+2)
         end
@@ -8196,7 +8227,7 @@ function lib.NewTracker(parent,o)
             else match=(item.title.." "..(item.detail or "")):lower():find(view.query:lower(),1,true) end
             if match then
                 matches[#matches+1]=item
-                if item.id==view.selected then view.current=item end
+                if item.id==view.selected and item.interactive~=false then view.current=item end
             end
         end
         view.filtered=matches

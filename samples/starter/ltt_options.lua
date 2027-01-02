@@ -45,7 +45,7 @@ local known={
     NewThemes={at=1,names="addon applied builtin get id look readable saved set strings themes",nested={}},
     NewTitleControls={at=2,names="close lock more quiet settings titles",nested={}},
     NewToastQueue={at=4,names="appearance duration fade glide limit notify scope",nested={}},
-    NewTracker={at=2,names="actionTitle empty expand expandIcon fit items match onDragStart onDragStop onQuery outline page rowHeight run scope search searchDelay secondary select selected",nested={items="detail disabledReason expand expanded icon id indent secondary separator tip title trailing",}},
+    NewTracker={at=2,names="actionTitle empty expand expandIcon fit items match onDragStart onDragStop onQuery outline page rowHeight run scope search searchDelay secondary select selected",nested={items="detail disabledReason expand expanded icon id indent interactive secondary select separator tip title trailing warning",}},
     NewTutorial={at=7,names="back endOnHide finish next skip",nested={}},
     NewWindow={at=1,names="actions buttonStyle closeStyle closed compactActions controls decision height minHeight parent popupRgb render rgb status style title width",nested={actions="disabled emphasis primary run settings title",}},
     NoticeSettings={at=2,names="changed saved",nested={}},

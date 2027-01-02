@@ -175,7 +175,7 @@ Draws a shared glyph inside a square frame. All glyphs except `"settings"` use l
 
 - **Arguments**:
   - `parent` (`frame`, required): Frame that supports `CreateTexture`.
-  - `name` (`string`, required): Permanent glyph name: `"settings"`, `"close"`, `"more"`, `"search"`, `"lock"`, `"unlock"`, `"plus"`, `"minus"`, `"folder"`, `"folder-open"`, `"chevron-left"`, `"chevron-right"`, `"chevron-up"`, `"chevron-down"`, or `"help"`.
+  - `name` (`string`, required): Permanent glyph name: `"settings"`, `"close"`, `"more"`, `"search"`, `"lock"`, `"unlock"`, `"plus"`, `"minus"`, `"folder"`, `"folder-open"`, `"chevron-left"`, `"chevron-right"`, `"chevron-up"`, `"chevron-down"`, `"help"`, or `"warning"` (since minor 22).
   - `size` (`number`, default `16`, `8..128`): Width and height in units.
 - **Returns & controller**: `{frame, name, Set(name), SetColor(color)}`.
   - `Set(name)`: Changes the drawn glyph and updates `view.name`. Returns `true` or `nil, "glyph"`.

@@ -831,3 +831,16 @@ ct.test("mixed/plain text goes through a notice source of the older copy",functi
     ctx.eq(heard,"a||b")
     source.Release()
 end)
+
+ct.test("mixed/rows an older tracker ignores the new row fields",function(ctx)
+    local newer=upgrade(ctx)
+    local clicked={}
+    for _,lib in ipairs({ctx.ns.old,newer}) do
+        local v=assert(lib.NewTracker(UIParent,{rowHeight=20,search=false,select=function(id) clicked[#clicked+1]=id end,
+            items=function() return {{id="h",title="Head",interactive=false},{id="w",title="Far",warning=true}} end}))
+        v.frame:SetPoint("CENTER")
+        ctx.ok(v.Refresh(300,200));v.rows[1]:Click();v.rows[2]:Click()
+        ctx.eq(table.concat(clicked," "),(lib==newer or ctx.ns.oldMinor>=22) and "w" or "h w")
+        clicked={};v.frame:Hide()
+    end
+end)
