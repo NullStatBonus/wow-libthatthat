@@ -495,6 +495,7 @@
 ---@field get (fun(): any) function(), required
 ---@field id? string string, optional, since minor 21
 ---@field look? (fun(): any) function(), optional, since minor 21
+---@field readable? boolean boolean, default false, since minor 22
 ---@field saved? table table, optional, since minor 21
 ---@field set (fun(id: any): any) function(id), required
 ---@field strings? table table, optional
@@ -1660,6 +1661,12 @@ function LibThatThat.ProfileDisplayName(key, character, names) end
 ---@param noDefaultProfiles? any
 ---@return any ...
 function LibThatThat.ProfileOptions(db, noDefaultProfiles) end
+
+---Returns a text color with a contrast of at least 4.5 on a background. It moves a color that is hard to read toward white or black, only as far as needed, and returns any other color unchanged. Use it for text that the addon paints itself.
+---@param color any
+---@param background? any
+---@return any ...
+function LibThatThat.ReadableColor(color, background) end
 
 ---Registers an addon on the shared message bus between addons. Notices are for the player; messages are for other addons and show nothing on screen. They are two separate buses. An addon sends, shares, and answers only under its own id, so two addons cannot clash. Older library copies do not have it, so check lib.RegisterMessages first. Messages arrive in the same frame, in one order for all listeners, including in combat. A message sent by a listener waits for its turn. Every addon gets its own copy of plain data. Minor 21 is not published yet.
 ---@param id any

@@ -224,6 +224,7 @@ Lists the themes that one addon offers, reads its saved choice, changes every wi
   - `id` (`string`, optional, since minor 21): Stable addon id for sharing one theme with other compatible addons.
   - `addon` (`string`, optional, since minor 21): Display name for the addon. Defaults to `id`.
   - `saved` (`table`, optional, since minor 21): Account-wide saved table. LTT writes only `saved.sharedTheme`.
+  - `readable` (`boolean`, default `false`, since minor 22): Set `true` to lift every theme text color that is hard to read to a contrast of 4.5. See `ReadableColor`.
   - `look` (`function()`, optional, since minor 21): Returns the active profile's look table (for `shared`, `color`, `opacity`, `textOpacity`, `iconOpacity`, `scale`).
 - **Returns & controller**: `{choices, Selected(), Joined(), Join(on), Look(all?), SetLook(fields, all?), Migrate(old), Style(options?), Refresh(), Select(id), SelectShared(id), Field(), NewSettings(parent, reflow?, options?), SettingsTab(options?)}`.
   - `choices`: Ordered list of `{id, title}` entries, starting with `"classic"` (`"LTT Classic"`).
@@ -254,6 +255,18 @@ Sets or clears the inherited style for future LTT controls created under `root`.
 - **Arguments**: `root` (frame with `GetParent`, cannot be `UIParent`), `style` (`table` | `string` | `nil` to clear). A string selects a built-in theme by id (`"hearthforge"`, `"frostguard"`, `"wildgrove"`, `"arcane-spire"`, or `"tidecaller"`); an unknown string returns `nil, "style"`. Style keys are color groups or single role names from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.21/docs/design-contract.json), plus optional `fonts` and `media` tables. Returns `nil, "style"` when `style` is not a table or built-in id, a color group has a bad color, or `fonts`/`media` is not a table or gives a known group a bad value. A single role with a bad value and every unknown name are ignored. In `media`, `highlight`, `thumb`, and `icon` work as groups (`icon` replaces every picture that LTT supplies, though a host icon still wins; a single role such as `"settings.media.coin"` is usually the better choice). LTT copies the table, so later edits have no effect. The nearest styled parent wins as a whole; styles do not merge. Call before you create child controls.
 - **Returns**: `true` or `nil, reason`.
 - **Common reasons**: `parent`, `style`.
+
+---
+
+## `ReadableColor(color, background)`
+*Since minor 22*
+
+Returns a text color with a contrast of at least 4.5 on a background. It moves a color that is hard to read toward white or black, only as far as needed, and returns any other color unchanged. Use it for text that the addon paints itself.
+
+- **Arguments**: `color` and `background` (required `{r, g, b}` with values in `0..1`).
+- **Returns**: `r, g, b` or `nil, reason`.
+- **Readable mode**: Pass `readable = true` to `NewThemes`, or set `style.readable = true` in a style table, and LTT draws its own text this way. It uses one color that reads on the window and on a row of the theme. The values in `Style()` do not change. Buttons, icons, tooltips and the player's text opacity stay as they are. An older copy ignores the option.
+- **Common reasons**: `color`, `background`.
 
 ---
 

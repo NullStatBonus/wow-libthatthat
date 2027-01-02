@@ -367,6 +367,18 @@ case("legible",21,function(old,upgrade)
     assert(look.textOpacity==0,"the saved text opacity changed")
 end)
 
+-- A window of an older copy keeps the option, so text from a newer copy is readable in it.
+case("readable",20,function(old,upgrade)
+    local parent=CreateFrame("Frame",nil,UIParent)
+    parent:SetSize(400,100);parent:SetPoint("CENTER")
+    ns.track({Close=function() parent:Hide() end})
+    local newer=upgrade()
+    local style=newer.NewThemes({readable=true,get=function() return "frostguard" end,set=render}).Style()
+    assert(old.SetStyle(parent,style))
+    local row=assert(newer.NewFieldRow(parent,{title="Name",get=function() return "" end,set=render}))
+    assert(row.error:GetTextColor()>style.error[1]+.02,"the text is not readable")
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

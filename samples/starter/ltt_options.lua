@@ -42,7 +42,7 @@ local known={
     NewSoundPicker={at=2,names="channel channels disabled get muted play reflow scope set sounds strings",nested={}},
     NewSummaryCard={at=2,names="color disabled icon id select selected tip title",nested={}},
     NewTabbedPage={at=1,names="get group help id scope set tabs title",nested={tabs="id path render title",}},
-    NewThemes={at=1,names="addon applied builtin get id look saved set strings themes",nested={}},
+    NewThemes={at=1,names="addon applied builtin get id look readable saved set strings themes",nested={}},
     NewTitleControls={at=2,names="close lock more quiet settings titles",nested={}},
     NewToastQueue={at=4,names="appearance duration fade glide limit notify scope",nested={}},
     NewTracker={at=2,names="actionTitle empty expand expandIcon fit items match onDragStart onDragStop onQuery outline page rowHeight run scope search searchDelay secondary select selected",nested={items="detail disabledReason expand expanded icon id indent secondary separator tip title trailing",}},

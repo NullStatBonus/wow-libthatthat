@@ -690,3 +690,21 @@ ct.test("mixed/opacity Settings stays readable with a theme from the older copy"
     check(ctx.ns.newer,ctx.ns.newer)
     if ctx.ns.oldMinor>=21 then check(ctx.ns.old,ctx.ns.newer) end
 end)
+
+ct.test("mixed/readable an older copy keeps the theme and a newer copy lifts its text",function(ctx)
+    upgrade(ctx)
+    local function check(first,second)
+        local style=second.NewThemes({readable=true,get=function() return "frostguard" end,set=function() end}).Style()
+        local a=assert(first.NewWindow({title="A",style=style,render=render}))
+        local function field(lib)
+            local row=assert(lib.NewFieldRow(a.body,{title="Name",get=function() return "" end,set=render}))
+            return (row.error:GetTextColor())
+        end
+        ctx.ok(field(second)>style.error[1]+.02,"the newer copy did not lift the text")
+        if first~=second and ctx.ns.oldMinor<22 then
+            ctx.ok(math.abs(field(first)-style.error[1])<.004,"the older copy changed its text")
+        end
+    end
+    check(ctx.ns.newer,ctx.ns.newer)
+    if ctx.ns.oldMinor>=20 then check(ctx.ns.old,ctx.ns.newer) end
+end)

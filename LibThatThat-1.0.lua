@@ -58,6 +58,40 @@ function skin.clear(a,b)
     local x,y=light(a),light(b)
     return (math.max(x,y)+.05)/(math.min(x,y)+.05)>=3
 end
+-- Move a text color toward white or black, only as far as a contrast of 4.5 on each background needs.
+-- The small margin covers the rounding of a color to 8 bits.
+function skin.lift(r,g,b,ground,other)
+    local function luminance(r,g,b)
+        local function linear(v) return v<=.04045 and v/12.92 or ((v+.055)/1.055)^2.4 end
+        return .2126*linear(r)+.7152*linear(g)+.0722*linear(b)
+    end
+    local function reads(c,low)
+        local x=luminance(c[1],c[2],c[3])
+        for _,on in ipairs({ground,other}) do
+            local y=luminance(on[1],on[2],on[3])
+            if (math.max(x,y)+.05)/(math.min(x,y)+.05)<low then return false end
+        end
+        return true
+    end
+    local c,best,least={r,g,b},nil,nil
+    if reads(c,4.5) then return r,g,b end
+    for _,to in ipairs({white,black}) do
+        if reads(to,4.55) then
+            local low,high=0,1
+            for _=1,10 do
+                local n=(low+high)/2
+                if reads(shade(c,to,n),4.55) then high=n else low=n end
+            end
+            if not least or high<least then best,least=shade(c,to,high),high end
+        end
+    end
+    -- No color suits a light window and a dark row together. The window counts.
+    if not best then return skin.lift(r,g,b,ground) end
+    return best[1],best[2],best[3]
+end
+function skin.reads(style,r,g,b)
+    return skin.lift(r,g,b,style["surface.panel.fill"] or style.surface or {.055,.059,.067},style.row)
+end
 -- Prefer the light label on a mid tone. The game draws its shadow for light text.
 function skin.ink(fill) return light(fill)>.24 and {.03,.04,.06} or {1,.97,.92} end
 -- What this copy knows. Everything else is ignored, so an addon can name what a newer copy adds.
@@ -86,6 +120,8 @@ function skin.copy(style)
         if name=="fonts" or name=="media" then
             copy[name]=names(value,name=="media")
             if not copy[name] then return end
+        elseif name=="readable" then
+            copy.readable=value==true or nil
         elseif name=="look" then
             -- Opacity and size from the player. See NewThemes.
             local look=type(value)=="table" and value or {}
@@ -248,6 +284,7 @@ function skin.tone(region,group,role,r,g,b,a)
         and skin.note(region,group,role,r,g,b,a)
     skin.pending=r and region and not note and {region=region,group=group,role=role,r=r,g=g,b=b,a=a} or nil
     if v then r,g,b,a=v[1],v[2],v[3],v[4] or a end
+    if note and style and style.readable and group~="icon" and not region.SetColorTexture then r,g,b=skin.reads(style,r,g,b) end
     local see=r and style and style.look and (skin.words[group] and style.look.textOpacity or group=="icon" and style.look.iconOpacity)
     if see then a=(a or 1)*see end
     if note or skin.pending then (note or skin.pending).now={r,g,b} end
@@ -279,6 +316,8 @@ function skin.mark(region,group,role,...)
 end
 function skin.hex(region,group,role,hex)
     local r,g,b=skin.tone(region,group,role)
+    local style=r and skin.of(region)
+    if style and style.readable then r,g,b=skin.reads(style,r,g,b) end
     return r and ("%02x%02x%02x"):format(math.floor(r*255+.5),math.floor(g*255+.5),math.floor(b*255+.5)) or hex
 end
 function skin.face(region,family,font,group)
@@ -293,6 +332,10 @@ end
 function skin.dress(region,font)
     local style=skin.of(region)
     local color=style and style[fontColors[fontGroups[font]]]
+    if color and style.readable then
+        local r,g,b=skin.reads(style,color[1],color[2],color[3])
+        color={r,g,b,color[4]}
+    end
     local d=skin.dressed[region]
     if not d and region.GetTextColor then
         d={font=font,own={region:GetTextColor()},shadow=region.GetShadowOffset and {region:GetShadowOffset()}}
@@ -1254,6 +1297,8 @@ function lib.NewThemes(o)
             style.look=not plain and look or nil
             style=skin.copy(style)
         end
+        -- LTT Classic is readable already.
+        if o.readable==true and next(style) then style.readable=true end
         skin.themed[style]={id=showing(id),roots=themed,style=function() return v.Style(options) end}
         return style
     end
@@ -1694,6 +1739,13 @@ local function toastItem(item)
         and (item.subtitle==nil or validText(item.subtitle))
         and (item.icon==nil or validText(item.icon) or atLeast(item.icon,1))
         and (item.accent==nil or rgb(item.accent))
+end
+
+-- The color that readable mode draws on one background. For text that an addon paints itself.
+function lib.ReadableColor(color,background)
+    if not rgb(color) then return nil,"color" end
+    if not rgb(background) then return nil,"background" end
+    return skin.lift(color[1],color[2],color[3],background)
 end
 
 function lib.NewToastStack(parent, width, capacity)

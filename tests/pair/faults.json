@@ -278,5 +278,10 @@
     "find": "    f.lttLegible=true\n    formLayouts[f]=view.formLayout",
     "change": "    formLayouts[f]=view.formLayout",
     "symptom": "the Settings text is too faint"
+  },
+  "upgrading.readable": {
+    "find": "if note and style and style.readable and group~=\"icon\"",
+    "change": "if note and style and style.legible and group~=\"icon\"",
+    "symptom": "the text is not readable"
   }
 }
