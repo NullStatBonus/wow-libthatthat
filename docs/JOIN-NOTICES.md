@@ -57,11 +57,32 @@ local function NotifyDrop(itemID, itemName)
 end
 ```
 
-`Send` returns `true, "muted"` when a notice is muted. That is not a failure, so do not show your own toast instead; only `"disabled"` and `"full"` return `false`.
+`Send` returns `true, "muted"` when a notice is muted. That is not a failure, so do not show your own toast instead; only `"disabled"` and `"full"` return `false`. Since minor 22, `Send` returns `true, nil, id, count` (or `true, "muted", id, 1` when muted).
+
+### Outside text (`PlainText`)
+
+`Send` displays `title` and `detail` as given, so color codes and item links in your addon's own text still work. Because the game reads `|` as the start of a code, pass any text from outside the addon — player names, chat, messages from other addons, or player input — through `LTT.PlainText` (since minor 22) before putting it into `title` or `detail`:
+
+```lua
+local safeName = LTT.PlainText and LTT.PlainText(senderName)
+if safeName then
+    notices.Send({
+        type = "whisper_alert",
+        title = "|cffffd100" .. safeName .. "|r",
+        detail = itemLink, -- addon color codes and trusted game links stay untouched
+    })
+end
+```
+
+`PlainText` doubles every `|` and returns `nil, "protected"` for secret values or `nil, "text"` for non-strings. Wrap only the outside text, never a trusted game item link.
+
+### Temporary, private, and observed notices
 
 For demos, samples, and tests, set `temporary = true` on `Send` (or on `RegisterNotices` options for a whole source). The notice still shows and plays its sound, and addons that keep a history leave it out. A temporary source never has its own place. Its notices use their category display or the shared stack. Temporary notices show above open windows; real notices stay below them. For sensitive notices that listeners must not save, repeat, or send anywhere, set `private = true` on `Send` (or on `RegisterNotices`); it still shows and plays its sound, and LTT leaves it out of **Recent notices** (LTT cannot enforce this on other addons). Both private and temporary notices still reach listeners (`notify` and `ObserveNotices`), so listeners must check and respect those fields.
 
-When observing notices with `ObserveNotices`, stored session events arrive on the next update, not inside the `ObserveNotices` call. A notice `id` and its `sequence` count only for this session; do not save them as a lasting identity. Limits such as 20 open notices per addon and 100 stored events can grow later.
+When observing notices with `ObserveNotices`, stored session events arrive on the next update, not inside the `ObserveNotices` call. Since minor 22, each record carries `at` (`time()` of the first send), `lastAt` (`time()` of the last send), and `gameTime` (`GetTime()` of the last send); `lastAt` and `gameTime` can be `nil` for a notice sent by an older copy. Compare `record.id` and `record.count` with the third and fourth results of `Send` to match every event to one send. A notice `id` and its `sequence` count only for this session; do not save them as a lasting identity. Limits such as 20 open notices per addon and 100 stored events can grow later.
+
+**Timing alone does not prove that a notice is private.** A notice sent at the same time as player chat is not private for that reason alone. Always set `private = true` on sensitive notices and check `record.private` in listeners.
 
 ```lua
 notices.Send({ type = "sample", title = "Sample notice", temporary = true })

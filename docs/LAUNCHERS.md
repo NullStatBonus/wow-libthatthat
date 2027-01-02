@@ -65,3 +65,38 @@ Repeat registration on the same window with the same category definitions to reu
 | `publish` | Registration failed. Preserve slash access. A failure before final publication can be retried. An error during final publication blocks duplicate attempts until UI reload. |
 
 Verify on Classic Era and WoW Forever. Open a child, dismiss it, change profiles through your slash route and revisit the same child. Count one open per activation and no writes on selection. Verify combat and the native pending-changes prompt. The [automated tests](../tests/ct/test_launchers.lua) simulate Blizzard’s category boundary.
+
+## Minimap button (LibDataBroker and LibDBIcon)
+
+LTT does not bundle or manage minimap icons. If your addon ships `LibDataBroker-1.1` and `LibDBIcon-1.0`, wire the button directly to the same LTT window opener used by your slash command and Game Settings launcher:
+
+```lua
+local LDB = LibStub("LibDataBroker-1.1", true)
+local LDBIcon = LibStub("LibDBIcon-1.0", true)
+
+local function setupMinimap(db, openWindow)
+    if not LDB or not LDBIcon then return end
+    db.profile.minimap = db.profile.minimap or {hide = false}
+    local launcher = LDB:NewDataObject("TrailKit", {
+        type = "launcher",
+        text = L.Title,
+        icon = addonIcon,
+        OnClick = function(_, button)
+            if button == "RightButton" then
+                openWindow("home")
+            else
+                openWindow()
+            end
+        end,
+        OnTooltipShow = function(tooltip)
+            tooltip:AddLine(L.Title)
+            tooltip:AddLine(L.MinimapClickHint, 1, 1, 1)
+        end,
+    })
+    LDBIcon:Register("TrailKit", launcher, db.profile.minimap)
+end
+```
+
+- Pass the same `addonIcon` you give to `NewSettingsWindow` and `RegisterNotices`.
+- Follow the [Settings standard](SETTINGS-STANDARD.md#minimap-button): put a check box named **Show the minimap button** on **Home** whose getter returns `not db.profile.minimap.hide` and whose setter sets `db.profile.minimap.hide = not on` and calls `LDBIcon:Show("TrailKit")` or `LDBIcon:Hide("TrailKit")`.
+- If `minimap` is stored per profile, call `LDBIcon:Refresh("TrailKit", db.profile.minimap)` after a profile switch.

@@ -97,7 +97,7 @@ Convert percentages to `0` to `1` (or `0.25` to `2.5` for `scale`). Pass `nil` o
 
 Remove the addon's own controls for toast size, opacity, color, and place. Keep the row that turns notices on or off, the choice of style, and sounds. Keep the old controls only as a fallback for an LTT without `notices.SettingsTab`.
 
-For a surface with its own size and opacity, such as a tracker or status window, use `lib.NewLookSettings`:
+For a surface with its own size and opacity, such as a tracker, panel, window, or companion window, use `lib.NewSurfaceLook` (since minor 22) to apply those settings and build the **Follow the theme** and look rows automatically through `surfaceLook.NewSettings(parent, reflow, options)`. On minor 21 or for a custom host-drawn surface, call `lib.NewLookSettings` directly:
 
 ```lua
 assert(lib.NewLookSettings(parent, reflow, {
@@ -151,9 +151,12 @@ Slash commands, keys, and imports that changed size, opacity, or color must keep
 local look = notices.Look()                 -- {scale, opacity, textOpacity, iconOpacity, color, rows, grow, locked, shared}
 local ok, why = notices.SetLook({scale = 1.2, locked = true})
 themes.SetLook({opacity = 0.7})
+-- Clear a look choice back to its default with false (Lua drops nil keys from a table):
+themes.SetLook({opacity = false, scale = false})
+notices.SetLook({color = false})
 ```
 
-Without a second argument they use the look that shows now. Pass `true` for all compatible addons, `false` for this addon only. `false` as a value clears a field. `locked` (`true` or `false`) locks the place of the addon's own group. `Look().shared` is `true` while the addon shows in the shared stack; a chat command can use it to say that it changed the notices of all compatible addons.
+Without a second argument they use the look that shows now. Pass `true` for all compatible addons, `false` for this addon only. Pass `false` as a field value to clear that choice back to its default (and to turn off `locked`); omitted keys stay unchanged because Lua cannot tell a missing key from `nil`. The same `false` rule applies to `NoticeSettings` (`SetLook`, `SetDisplay`, `SetCategory`, and `SetAddon`). `locked` (`true` or `false`) locks the place of the addon's own group. `Look().shared` is `true` while the addon shows in the shared stack; a chat command can use it to say that it changed the notices of all compatible addons.
 
 Never delete or rename old saved values. With an older LTT, the old controls and the old values still work.
 

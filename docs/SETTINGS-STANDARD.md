@@ -107,6 +107,7 @@ Use these fixed button names and positions:
 
 - When the addon has a minimap button, **Home** has the check box **Show the minimap button**.
 - Use this name and place only.
+- See [Minimap button (LibDataBroker and LibDBIcon)](LAUNCHERS.md#minimap-button-libdatabroker-and-libdbicon) for wiring the button to an LTT window.
 
 ## Sound tab
 

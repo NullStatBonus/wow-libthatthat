@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewTracker(parent, options)`
-*Since minor 6 · compact rows since minor 9 · idle keyboard release since minor 15 · `expand`, `expandIcon`, `fit`, `page`, `SetOutline`, `Anchor` since minor 17*
+*Since minor 6 · compact rows since minor 9 · idle keyboard release since minor 15 · `expand`, `expandIcon`, `fit`, `page`, `SetOutline`, `Anchor` since minor 17 · `interactive` & `warning` since minor 22*
 
 Creates a row-recycled tracker for HUDs, pickers, and checklists that installs no keyboard handlers while idle.
 

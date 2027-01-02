@@ -189,7 +189,7 @@ Gives one surface its own size and opacity, or lets it follow the theme. It work
 ---
 
 ## `NewLookSettings(parent, reflow, options)`
-*Since minor 21*
+*Since minor 21 · `theme` since minor 22*
 
 Builds the standard look settings rows (`NewForm`) for an addon's own surface, using the same labels, limits, and button order as the Theme and Notices tabs.
 
@@ -208,7 +208,7 @@ Builds the standard look settings rows (`NewForm`) for an addon's own surface, u
     - `move` (`function()`, default `nil`): Shows the **Move** button below the settings. Disabled while `get("locked")` is `true` and in combat.
     - `resetPosition` (`function()`, default `nil`): Shows the **Reset position** button below the settings. Disabled while `get("locked")` is `true`.
     - `defaults` (`function()`, default `nil`): Shows the **Default look** button below the settings.
-    - `theme` (`function()`, default `nil`, since minor 22): Returns the look of the theme (`themes.Look`). Adds **Follow the theme** (`get("follow")`, `set("follow", on)`), which hides the size and opacity rows, and a **Default look** button. Leaves out `color`. `NewSurfaceLook` sets it for you.
+    - `theme` (`function()`, default `nil`, since minor 22): Returns the look of the theme (`themes.Look`). Adds **Follow the theme** (`get("follow")`, `set("follow", on)`), which hides the size and opacity rows, and a **Default look** button. Leaves out `color` and keeps text opacity at 20% or more. `NewSurfaceLook` sets it for you.
 - **Returns & controller**: `{frame, Refresh(width)}` as from `NewForm`, or `nil, reason`.
 - **Common reasons**: `parent`, `reflow`, `options`, `get`, `set`, the name of a bad option, `minimum`, `fields`.
 
@@ -231,7 +231,7 @@ Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever wi
 ---
 
 ## `NewThemes(options)`
-*Since minor 20 · shared theme, look & settings tab since minor 21*
+*Since minor 20 · shared theme, look & settings tab since minor 21 · `readable` since minor 22*
 
 Lists the themes that one addon offers, reads its saved choice, changes every window made with `Style()` at once, and builds a settings field or tab for it.
 

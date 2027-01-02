@@ -79,6 +79,7 @@ Glyph names are permanent:
 | `chevron-up` | Up or collapse. |
 | `chevron-down` | Open section or drop-down. |
 | `help` | Show help. |
+| `warning` | Warning sign (since minor 22). |
 
 Use `lib.NewGlyph(parent, name, size)` to draw a glyph (`16` by default, `8` to `128`). It follows the theme role `glyph.any.line`. Call `SetColor({r, g, b})` for an own color, or `SetColor(nil)` to follow the theme again.
 

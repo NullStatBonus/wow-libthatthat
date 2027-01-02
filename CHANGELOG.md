@@ -7,7 +7,21 @@
 - New: **Map notes** let addons show numbers, icons, circles, lines, and labels on both maps. Addons show areas on the world map only. One check box hides all notes.
 - New: **Map look** lets players set the size of map glyphs on each map from 50% to 200%. An addon can choose the starting size.
 - New: **Take me back** leads players back along their outdoor path of the session. It is off at first. It saves nothing.
+- New: **Surface look** lets any window, panel, tracker, or side window use its own size and opacity. It can also follow the theme.
+- New: **Readable theme colors** lift dim theme text to clear contrast when an addon turns this on. Addons can also lift their own text colors.
+- New: **Role colors and panel fills** let addons read any role color. Addons can also change a panel fill and restore the theme color.
+- New: **Neutral side windows** let addons match a side window fill to other LTT windows. Addons can also change the fill of an open side window.
+- New: **One-piece addon frames** stop other addons from showing through a custom frame that holds a panel. The frame also comes forward on show or click.
+- New: **Window close reasons** tell addons if the player, the addon, or a hidden interface closed a window. Questions can separate Cancel and Escape from a hidden interface.
+- New: **Notice times and IDs** record the last send time and exact game time on each notice. Sending a notice also returns its ID and repeat count.
+- New: **Safe outside text** lets addons double vertical bars in names, chat, and messages before showing them. Addon color codes and item links still work.
+- New: **Tracker headings and warning rows** let addons add non-clickable headings at full brightness. Warning rows show a warning sign and color.
+- Changed: **Version reports** include clear names for the embedded revision and file hash. The older field names stay.
 - Fixed: **New notice groups** start beside the shared stack. Before, a new group started near the top of the screen. Groups with a saved place do not move.
+- Fixed: **Item icon marks** redraw fresh marks when a bag reopens and keep unchanged marks in combat. Before, reopening a bag or a blocked combat update cleared marks. Addons can also tell when no mark appeared.
+- Fixed: **Saved window sizes** keep the size that the player chose at large scales. Before, saving a smaller window lost its chosen size. Addons can also fit their own windows to the screen.
+- Fixed: **Settings windows and questions** keep text readable at a low saved text opacity. Before, a low saved text opacity made Settings too faint to read. Saved values do not change.
+- Fixed: **Tutorial tips** stay in front of their window and behind questions. Before, window content could cover a tip. Tours can also end when their window or target hides.
 
 ## 1.0.21 (minor 21)
 

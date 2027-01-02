@@ -29,6 +29,7 @@ Creates a native bar, line, or passive sparkline chart with per-column hit targe
   - `rows`: Array of `{id (unique finite number or nonempty string), values = {[seriesID] = number}, time? (strictly increasing finite number on all or no rows), joined? (boolean or {[seriesID] = boolean})}`.
   - `width >= 6`, `height >= 6`, `opacity` in `0..1` (default `1`).
   - `guides`: Optional `{reference? (finite number), zone? (finite number), color? ({r, g, b})}`.
+- **Fixed vs. changeable**: `kind` and `series` (IDs and colors) are fixed when `NewChart` is created. Pass every series up front and use `visible(seriesID)` to hide or show series between renders; create a second chart only when switching `kind` or changing series IDs or colors. `rows`, `width`, `height`, `opacity`, and `guides` change on each `Render`, all callbacks run fresh on each `Render` or interaction, and `legend`, `zero`, `passive`, and `empty` are also read from `options` on each `Render`.
 - **Returns & controller**: `{frame, marks, lines, hits, labels, Render(rows, width, height, opacity?, guides?), Clear()}`.
 - **Common reasons**: `chart`, `selected`, `inspectGap`, `kind`, `color`, `size`, `time`, `guides`, `range`, plus `guides` field names (`reference`, `zone`).
 
