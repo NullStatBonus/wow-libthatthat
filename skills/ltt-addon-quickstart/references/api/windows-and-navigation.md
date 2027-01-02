@@ -142,6 +142,17 @@ Creates a dark-and-gold bordered container frame paired with a surface target ta
 
 ---
 
+## `SetOnePiece(frame)`
+*Since minor 22*
+
+Draws a root frame of the addon and everything in it in one piece, and brings it forward when it shows or when the player clicks it. Without this, the art of another addon on the same layer can show between its parts. A panel on `UIParent` and every LTT window already work this way. Use it for an unpainted root frame that holds a `NewPanel`.
+
+- **Arguments**: `frame` (required, cannot be `UIParent`). A second call changes nothing.
+- **Returns**: `true` or `nil, reason`.
+- **Common reasons**: `frame`, `combat`.
+
+---
+
 ## `NewCloseButton(parent, options)`
 *Since minor 17 · `closeStyle = "glyph"` since minor 21*
 

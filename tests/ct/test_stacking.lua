@@ -120,3 +120,38 @@ ct.test("stacking/ A window opens when the client protects what another addon's 
     ctx.ok(b:GetFrameLevel()>a:GetFrameLevel() and b:GetFrameLevel()>300,"the new window is not on top")
     ctx.ok(b:GetFrameLevel()<777,"a protected level moved the window")
 end)
+
+ct.test("stacking/ A root frame of an addon can stay in one piece",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local function addon()
+        local root=CreateFrame("Frame",nil,UIParent)
+        root:SetSize(200,100);root:SetPoint("CENTER");root:EnableMouse(true)
+        local panel=assert(lib.NewPanel(root))
+        panel:SetAllPoints()
+        return root,panel
+    end
+    local a,inA=addon()
+    local b,inB=addon()
+    ctx.ok(not a:IsToplevel() and not inA:GetEffectivelyFlattensRenderLayers(),"the default changed")
+    assert(lib.SetOnePiece(a));assert(lib.SetOnePiece(b))
+    ctx.ok(a:IsToplevel() and b:IsToplevel(),"a click does not bring it forward")
+    ctx.ok(inA:GetEffectivelyFlattensRenderLayers() and inB:GetEffectivelyFlattensRenderLayers(),"the two can mix")
+    for _,front in ipairs({a,b,a}) do
+        front:Hide();front:Show()
+        ctx.moveCursor();ctx.moveCursor(front)
+        ctx.ok(GetMouseFoci()[1]==front,"the shown frame is not in front")
+    end
+    -- A second call changes nothing.
+    assert(lib.SetOnePiece(a))
+    local raised=0
+    hooksecurefunc(a,"Raise",function() raised=raised+1 end)
+    a:Hide();a:Show()
+    ctx.eq(raised,1)
+    for _,bad in ipairs({false,UIParent,{}}) do ctx.eq(select(2,lib.SetOnePiece(bad)),"frame") end
+    a.IsProtected=function() return true end
+    ctx.combat(true)
+    ctx.eq(select(2,lib.SetOnePiece(a)),"combat")
+    a:Hide();a:Show()
+    ctx.eq(raised,1,"a protected frame moved in combat")
+    ctx.combat(false)
+end)

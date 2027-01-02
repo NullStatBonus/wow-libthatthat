@@ -708,3 +708,12 @@ ct.test("mixed/readable an older copy keeps the theme and a newer copy lifts its
     check(ctx.ns.newer,ctx.ns.newer)
     if ctx.ns.oldMinor>=20 then check(ctx.ns.old,ctx.ns.newer) end
 end)
+
+ct.test("mixed/piece a root frame keeps panels from both copies together",function(ctx)
+    local newer=upgrade(ctx)
+    local root=CreateFrame("Frame",nil,UIParent)
+    local a,b=assert(ctx.ns.old.NewPanel(root)),assert(newer.NewPanel(root))
+    assert(newer.SetOnePiece(root))
+    ctx.ok(a:GetEffectivelyFlattensRenderLayers() and b:GetEffectivelyFlattensRenderLayers())
+    root:Hide()
+end)

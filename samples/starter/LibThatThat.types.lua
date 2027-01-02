@@ -1694,6 +1694,11 @@ function LibThatThat.SampleSeries(rows, key, limit) end
 ---@return any ...
 function LibThatThat.SetButtonStyle(root, style) end
 
+---Draws a root frame of the addon and everything in it in one piece, and brings it forward when it shows or when the player clicks it. Without this, the art of another addon on the same layer can show between its parts. A panel on UIParent and every LTT window already work this way. Use it for an unpainted root frame that holds a NewPanel.
+---@param frame any
+---@return any ...
+function LibThatThat.SetOnePiece(frame) end
+
 ---Sets or clears the inherited style for future LTT controls created under root.
 ---@param root any
 ---@param style? any

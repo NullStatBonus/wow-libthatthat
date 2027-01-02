@@ -2902,6 +2902,22 @@ local function rule(parent, x, y, width, height)
     return line
 end
 
+-- Draw a frame and all that it holds in one piece and let it come forward, or the art
+-- of other addons on the same layer shows through it.
+function lib.SetOnePiece(frame)
+    if type(frame)~="table" or frame==UIParent or type(frame.SetFlattensRenderLayers)~="function" then return nil,"frame" end
+    if InCombatLockdown() and frame:IsProtected() then return nil,"combat" end
+    frame:SetToplevel(true)
+    frame:SetFlattensRenderLayers(true)
+    if not frame.lttOnePiece then
+        frame.lttOnePiece=true
+        frame:HookScript("OnShow",function(self)
+            if not (InCombatLockdown() and self:IsProtected()) then self:Raise() end
+        end)
+    end
+    return true
+end
+
 function lib.NewPanel(parent, rgb, style)
     if not parent or rgb and (type(rgb) ~= "table" or not level(rgb[1]) or not level(rgb[2])
         or not level(rgb[3])) then return nil, "panel" end
@@ -2931,15 +2947,8 @@ function lib.NewPanel(parent, rgb, style)
         end
         edges[i] = line
     end
-    -- On the screen itself a panel shares its layer with other addons. Draw it
-    -- in one piece and let it come forward, or their art shows through it.
-    if parent==UIParent then
-        frame:SetToplevel(true)
-        frame:SetFlattensRenderLayers(true)
-        frame:HookScript("OnShow",function(self)
-            if not (InCombatLockdown() and self:IsProtected()) then self:Raise() end
-        end)
-    end
+    -- On the screen itself a panel shares its layer with other addons.
+    if parent==UIParent then lib.SetOnePiece(frame) end
     return frame, {fill=fill, SetEdgeColor=function(r,g,b)
         if not level(r) or not level(g) or not level(b) then return nil,"color" end
         for _,edge in ipairs(edges) do
