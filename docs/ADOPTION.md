@@ -53,7 +53,7 @@ Home comes first. Keep feature pages in host order. End with one localized **Add
 
 ## Reviewed pins and rollback
 
-The current release is [v1.0.21](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.21) (LibStub minor 21). Its `LibThatThat-1.0.lua` SHA-256 is `dfe099cb028ce00de70d0a030cbb705d3908d2154b1603730e9826d5950b33a7`. Minor 19 is the compatibility floor for shared live state. See the [compatibility contract](../AGENTS.md#compatibility-contract).
+The current release is [v1.0.22](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.22) (LibStub minor 22). Its `LibThatThat-1.0.lua` SHA-256 is `9e6322abd07d8732be0a77093ae700122fcbc6eed2bc0b70606aa040646fa902`. Minor 19 is the compatibility floor for shared live state. See the [compatibility contract](../AGENTS.md#compatibility-contract).
 
 The original [v1.0.7 rollback baseline](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.7) is commit `06e198c875420d309f4d92053410b2b1fa3543a3`, SHA-256 `f4eda72841e5e593a4565fb21df0c31d2959b66349ae12f99ec369ce40833226`. Retain coverage with minor 7 still active and with minor 8 winning in both load orders.
 

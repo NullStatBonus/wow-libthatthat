@@ -1,6 +1,6 @@
 # Styling and keeping your addon's look
 
-LibThatThat ships a dark charcoal and gold baseline on minor 21. Use styles or the per-widget options below to match your addon's visual identity without affecting other addons or Blizzard frames.
+LibThatThat ships a dark charcoal and gold baseline on minor 22. Use styles or the per-widget options below to match your addon's visual identity without affecting other addons or Blizzard frames.
 
 Never edit private child regions, internal textures, or pooled frames (such as `rows`, `buttons`, `edges`, or AceGUI pooled widgets). They are owned by LTT and can be recycled or replaced in future minors.
 
@@ -38,7 +38,7 @@ if not ok then return nil, styleErr end
 lib.SetStyle(rootFrame, nil)
 ```
 
-- **Table shape and alpha:** Keys are color groups or single role names from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.21/docs/design-contract.json). Color values are `{r, g, b}` or `{r, g, b, a}`, each from `0` to `1`. A fourth color value sets the opacity of fills and edges. LTT ignores it for keyboard focus. A button label is always opaque; LTT replaces a label color that has an opacity below 1.
+- **Table shape and alpha:** Keys are color groups or single role names from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.22/docs/design-contract.json). Color values are `{r, g, b}` or `{r, g, b, a}`, each from `0` to `1`. A fourth color value sets the opacity of fills and edges. LTT ignores it for keyboard focus. A button label is always opaque; LTT replaces a label color that has an opacity below 1.
 - **Validation:** LTT returns `nil, "style"` when `style` is not a table or built-in theme id, when a color group has a bad color, or when `fonts` or `media` is not a table or gives a known group a bad value. A single role with a bad value, and every unknown name, is ignored.
 - **Fonts and media:** `fonts` maps a font group (`title`, `heading`, `page-title`, `body`, `small`, `caption`, `placeholder`, `input`, `glyph`) or font role to a global font object name. A missing font object keeps the default font. `media` maps a media group (`highlight`, `thumb`, or `icon`) or a single media role to a texture path or file ID. The `icon` media group replaces every picture that LTT supplies (coin, settings icon, size grip, sort arrow, missing icon); a host icon still wins. Setting a single role (such as `"settings.media.coin"`) is usually the better choice.
 - **Precedence:** Explicit host options (`rgb`, `popupRgb`, `titleColor`, `accent`, `buttonStyle`) win over a style. A single role wins over its group. No style means no visible change.

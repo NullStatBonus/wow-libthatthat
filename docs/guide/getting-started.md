@@ -30,7 +30,7 @@ Start a fresh agent session in your addon repo and try a read-only prompt (invok
 
 ```text
 $ltt-addon-quickstart Show low supplies on screen and let me inspect one without blocking chat. Advice only.
-$ltt-addon-quickstart Audit our Settings and Profiles entry points against LTT minor 21. Cite exact files and symbols. No edits.
+$ltt-addon-quickstart Audit our Settings and Profiles entry points against LTT minor 22. Cite exact files and symbols. No edits.
 ```
 
 See [Working with an Agent](../AGENT-GUIDE.md) for full audit workflows.

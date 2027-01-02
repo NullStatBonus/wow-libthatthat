@@ -1,6 +1,6 @@
 # LibThatThat Documentation Hub
 
-Welcome to **LibThatThat-1.0** (`minor 21`), an embeddable UX framework for World of Warcraft addons on Classic Era (11509) and WoW Forever (16001).
+Welcome to **LibThatThat-1.0** (`minor 22`), an embeddable UX framework for World of Warcraft addons on Classic Era (11509) and WoW Forever (16001).
 
 ---
 
@@ -9,6 +9,7 @@ Welcome to **LibThatThat-1.0** (`minor 21`), an embeddable UX framework for Worl
 - **[Developer Quickstart & Agent Skill](guide/getting-started.md)** — Install the `ltt-addon-quickstart` agent skill, generate a new addon in 60 seconds, or embed LTT into an existing Native, Ace3, or Foundry addon.
 - **[Joining Shared Notices](JOIN-NOTICES.md)** — Register on the shared notice bus, migrate old notice positions, and keep an older-LTT fallback.
 - **[Messages Between Addons](MESSAGES.md)** — Send events, share values, and ask questions between addons on the shared message bus.
+- **[Shared Guide](GUIDE.md)** — Show players the way with an arrow, dotted map lines, map notes, and a shared settings tab.
 - **[Notices and Theme tabs](APPEARANCE-TABS.md)** — Add the standard Theme and Notices tabs to your Appearance page and migrate old toast looks.
 - **[Settings standard](SETTINGS-STANDARD.md)** — Rules for window size, sidebar headings, Appearance tabs, look rows, and button names across all addons.
 - **[Commands, reports and questions standard](COMMANDS-STANDARD.md)** — Rules for common chat commands, help lists, replies, debug reports, and questions.

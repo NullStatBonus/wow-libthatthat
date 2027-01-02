@@ -1,6 +1,6 @@
 # LibThatThat release roadmap
 
-**Current runtime** [1.0.21](CHANGELOG.md#1021-minor-21) (minor 21) · **Last tag** [v1.0.21](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.21) · [Master roadmap #119](https://github.com/NullStatBonus/wow-libthatthat/issues/119) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
+**Current runtime** [1.0.22](CHANGELOG.md#1022-minor-22) (minor 22) · **Last tag** [v1.0.21](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.21) · [Master roadmap #119](https://github.com/NullStatBonus/wow-libthatthat/issues/119) · [Adoption tracker #1](https://github.com/NullStatBonus/wow-libthatthat/issues/1)
 
 Each addon ships independently and chooses its own reviewed pin. Track adoption separately from library availability.
 
@@ -127,7 +127,7 @@ The [master roadmap (#119)](https://github.com/NullStatBonus/wow-libthatthat/iss
 | 1.0.26 | The addon shows me what to do next, and why | Players |
 | 1.0.27 | I can make it look like mine and still read it | Players and theme makers |
 
-New looks are always opt-in. New widgets wait for the trial with one outside author ([#117](https://github.com/NullStatBonus/wow-libthatthat/issues/117)).
+New looks are always opt-in. New widgets wait for the trial with one outside author ([#117](https://github.com/NullStatBonus/wow-libthatthat/issues/117)). The owner put the guide ([#161](https://github.com/NullStatBonus/wow-libthatthat/issues/161)) ahead of that trial in 1.0.22.
 
 ## 1.0.8 consolidation
 
