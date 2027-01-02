@@ -542,6 +542,7 @@
 
 ---@class LibThatThat.NewTutorial.Options
 ---@field back? any
+---@field endOnHide? any
 ---@field finish? any
 ---@field next? any
 ---@field skip? any
@@ -1614,12 +1615,13 @@ function LibThatThat.NewTracker(parent, options) end
 ---@param parent any
 ---@param width? any
 ---@param steps? any
----@param strings? LibThatThat.NewTutorial.Options
+---@param strings? any
 ---@param onStep? any
 ---@param onClose? any
+---@param options? LibThatThat.NewTutorial.Options
 ---@return LibThatThat.NewTutorial.Controller? controller
 ---@return string? reason
-function LibThatThat.NewTutorial(parent, width, steps, strings, onStep, onClose) end
+function LibThatThat.NewTutorial(parent, width, steps, strings, onStep, onClose, options) end
 
 ---Creates a standalone movable, resizable window with a title bar, Close button, scrollable body, optional status line, and fixed action footer.
 ---@param host LibThatThat.NewWindow.Options

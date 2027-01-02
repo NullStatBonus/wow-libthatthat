@@ -245,8 +245,8 @@ Creates a screen-clamped, scrollable popup menu mounted on `UIParent` (`FULLSCRE
 
 ---
 
-## `NewTutorial(parent, width, steps, strings, onStep, onClose)`
-*Since minor 4*
+## `NewTutorial(parent, width, steps, strings, onStep, onClose, options)`
+*Since minor 4 · `options` and the tip in front of its window since minor 22*
 
 Creates an anchored step-by-step tutorial callout with a mouse-transparent highlight outline around each step's target frame.
 
@@ -255,5 +255,7 @@ Creates an anchored step-by-step tutorial callout with a mouse-transparent highl
   - `steps` (`table[]`, required, nonempty): `{id (unique), target (frame/region with GetPoint), title, text, side? ("LEFT" | "RIGHT" | "TOP" | "BOTTOM", default "BOTTOM"), action? (boolean; hides Next until host calls Advance(id))}`.
   - `strings` (`table`, required; unknown keys ignored): Required nonempty labels `back`, `skip`, `next`, `finish`.
   - `onStep` (`function(stepID, index)`, default `nil`), `onClose` (`function(completed, stepID)`, default `nil`).
+  - `options` (`table`, optional; unknown keys ignored): `endOnHide` (`boolean`, default `false`) ends the tour, as `Skip()` does, when `parent` or the target of the current step hides. `onClose` runs once.
+- **Layer**: The tip stays in front of the window that holds the target and behind questions.
 - **Returns & controller**: `{frame, buttons = {skip, back, next}, Start(), Back(), Next(), Skip(), Advance(id)}`.
 - **Common reasons**: `tutorial`, `step`, plus missing `strings` key names (`back`, `skip`, `next`, `finish`).

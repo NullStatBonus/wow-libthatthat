@@ -2182,10 +2182,11 @@ local anchors = {
     LEFT={"RIGHT", -12, 0}, RIGHT={"LEFT", 12, 0},
     TOP={"BOTTOM", 0, 12}, BOTTOM={"TOP", 0, -12},
 }
-function lib.NewTutorial(parent, width, steps, strings, onStep, onClose)
+function lib.NewTutorial(parent, width, steps, strings, onStep, onClose, options)
     if not parent or not atLeast(width, 300) or type(steps) ~= "table" or #steps == 0
         or type(strings) ~= "table" or (onStep ~= nil and type(onStep) ~= "function")
-        or (onClose ~= nil and type(onClose) ~= "function") then return nil, "tutorial" end
+        or (onClose ~= nil and type(onClose) ~= "function")
+        or (options ~= nil and type(options) ~= "table") then return nil, "tutorial" end
     for _, key in ipairs({"back", "skip", "next", "finish"}) do
         if not validText(strings[key]) then return nil, key end
     end
@@ -2201,7 +2202,8 @@ function lib.NewTutorial(parent, width, steps, strings, onStep, onClose)
 
     local tip = CreateFrame("Frame", nil, parent)
     tip:Hide()
-    tip:SetFrameStrata("DIALOG")
+    -- Over every window and under every question.
+    tip:SetFrameStrata("FULLSCREEN")
     tip:SetFlattensRenderLayers(true)
     tip:SetClampedToScreen(true)
     tip:EnableMouse(true)
@@ -2228,7 +2230,7 @@ function lib.NewTutorial(parent, width, steps, strings, onStep, onClose)
             edge:SetWidth(2)
         end
     end
-    local tour, current = {frame=tip}, nil
+    local tour, current, layer = {frame=tip}, nil, nil
     local function detach()
         tip:Hide()
         tip:ClearAllPoints()
@@ -2260,11 +2262,20 @@ function lib.NewTutorial(parent, width, steps, strings, onStep, onClose)
         body:SetPoint("TOPLEFT", tip, "TOPLEFT", 14, -y)
         body:SetText(s.text)
         tip:SetHeight(y+body:GetStringHeight()+50)
+        if layer then tip:SetFrameStrata(layer) end
+        layer = gallery.cover(tip, s.target)
         tour.buttons.back:SetShown(i > 1)
         tour.buttons.next:SetShown(not s.action)
         tour.buttons.next:SetText(i == #steps and strings.finish or strings.next)
         tip:Show()
         return true
+    end
+    if options and options.endOnHide then
+        -- The tip itself stays shown when only a parent hides.
+        tip:SetScript("OnHide", function() if current and tip:IsShown() then close(false) end end)
+        tip:SetScript("OnUpdate", function()
+            if current and not steps[current].target:IsVisible() then close(false) end
+        end)
     end
     function tour.Start() return show(1) end
     function tour.Back() return current and current > 1 and show(current-1) or false end
@@ -3584,6 +3595,19 @@ local function topLevel(f,layer,ours)
         if readable(child:GetFrameStrata())==layer then level=math.max(level,topLevel(child,layer,ours)) end
     end
     return level
+end
+-- Put a frame in front of the window that holds the target. Return its own layer when it had to change.
+function gallery.cover(f,target)
+    local order={BACKGROUND=1,LOW=2,MEDIUM=3,HIGH=4,DIALOG=5,FULLSCREEN=6,FULLSCREEN_DIALOG=7,TOOLTIP=8}
+    while target and not target.GetFrameStrata do target=target.GetParent and target:GetParent() end
+    if not target then return end
+    local layer,own=target:GetFrameStrata(),f:GetFrameStrata()
+    if order[layer]<order[own] then return end
+    local root,ours=target,{[f]=true}
+    while root:GetParent() and root:GetParent()~=UIParent do root=root:GetParent() end
+    f:SetFrameStrata(layer)
+    f:SetFrameLevel(math.min(math.max(topLevel(root,layer,ours),topLevel(target,layer,ours))+1,9900))
+    return own
 end
 local function findOthers(f,layer,ours,others)
     for _,child in ipairs(visibleChildren(f,ours)) do

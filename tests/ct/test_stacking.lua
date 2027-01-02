@@ -155,3 +155,74 @@ ct.test("stacking/ A root frame of an addon can stay in one piece",function(ctx)
     ctx.eq(raised,1,"a protected frame moved in combat")
     ctx.combat(false)
 end)
+
+local layers={BACKGROUND=1,LOW=2,MEDIUM=3,HIGH=4,DIALOG=5,FULLSCREEN=6,FULLSCREEN_DIALOG=7,TOOLTIP=8}
+local function over(a,b)
+    local x,y=layers[a:GetFrameStrata()],layers[b:GetFrameStrata()]
+    return x>y or x==y and a:GetFrameLevel()>b:GetFrameLevel()
+end
+local words={back="Back",skip="Skip",next="Next",finish="Done"}
+ct.test("stacking/ A tour tip stays in front of its window and behind a question",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    for _,decision in ipairs({false,true}) do
+        local deep
+        local win=assert(lib.NewWindow({title="Tour",decision=decision,width=500,height=300,render=function(body)
+            if not deep then
+                deep=CreateFrame("Frame",nil,body)
+                deep:SetSize(50,50);deep:SetPoint("TOPLEFT")
+                deep:SetFrameLevel(body:GetFrameLevel()+60)
+            end
+            return 60
+        end}))
+        win.Open()
+        local tour=assert(lib.NewTutorial(win.frame,300,{{id="a",target=win.frame,title="A",text="A"},
+            {id="b",target=deep,title="B",text="B"},{id="c",target=win.surface.text or win.status,title="C",text="C"}},words))
+        tour.Start()
+        for i=1,3 do
+            ctx.ok(over(tour.frame,win.frame) and over(tour.frame,deep),"step "..i.." is behind its window")
+            win.frame:Hide();win.Open() -- it comes forward again
+            ctx.ok(over(tour.frame,deep),"step "..i.." is behind after the window rose")
+            if i<3 then tour.Next() end
+        end
+        if not decision then
+            local ask=assert(lib.NewConfirmation(win.frame))
+            assert(ask.Open({title="Sell",summary="Sell it?",reason="No refund.",label="Warning",confirmTitle="Sell",confirm=function() end}))
+            ctx.ok(over(ask.frame,tour.frame),"the tip covers a question")
+            tour.Back()
+            ctx.ok(over(ask.frame,tour.frame),"the next step covers a question")
+            ask.Close()
+        end
+        tour.Skip();win.Close()
+    end
+end)
+
+ct.test("stacking/ A tour with the option ends once when its window or target closes",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local win=assert(lib.NewWindow({title="Tour",width=500,height=300,render=function() return 40 end}))
+    local target=CreateFrame("Frame",nil,UIParent)
+    target:SetSize(50,50);target:SetPoint("CENTER")
+    local region=target:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    local ended={}
+    local function tour(options)
+        return assert(lib.NewTutorial(win.frame,300,{{id="a",target=win.frame,title="A",text="A"},
+            {id="b",target=region,title="B",text="B"}},words,nil,function(done,id) ended[#ended+1]=tostring(done)..id end,options))
+    end
+    win.Open()
+    local plain=tour()
+    plain.Start();win.Close()
+    ctx.eq(#ended,0,"the default changed")
+    win.Open();ctx.ok(plain.frame:IsVisible());plain.Skip();ended={}
+    local v=tour({endOnHide=true})
+    v.Start();v.Next();v.Back();ctx.advance(.1)
+    ctx.eq(#ended,0,"a step ended the tour")
+    win.Close();ctx.advance(.1)
+    ctx.eq(table.concat(ended,","),"falsea")
+    win.Open();ctx.advance(.1)
+    ctx.ok(not v.frame:IsShown(),"the tour came back")
+    v.Start();v.Next();target:Hide();ctx.advance(.1)
+    ctx.eq(table.concat(ended,","),"falsea,falseb")
+    target:Show();v.Start();v.Next();v.Next();ctx.advance(.1)
+    ctx.eq(table.concat(ended,","),"falsea,falseb,trueb")
+    win.Close()
+    ctx.eq(select(2,lib.NewTutorial(win.frame,300,{{id="a",target=win.frame,title="A",text="A"}},words,nil,nil,1)),"tutorial")
+end)

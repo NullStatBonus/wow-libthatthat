@@ -717,3 +717,20 @@ ct.test("mixed/piece a root frame keeps panels from both copies together",functi
     ctx.ok(a:GetEffectivelyFlattensRenderLayers() and b:GetEffectivelyFlattensRenderLayers())
     root:Hide()
 end)
+
+ct.test("mixed/tour a newer tip stays over an older window and under its question",function(ctx)
+    local newer=upgrade(ctx)
+    local a=window(ctx.ns.old,"A")
+    a.Open()
+    local ended=0
+    local tour=assert(newer.NewTutorial(a.frame,300,{{id="a",target=a.frame,title="A",text="A"}},
+        {back="Back",skip="Skip",next="Next",finish="Done"},nil,function() ended=ended+1 end,{endOnHide=true}))
+    tour.Start()
+    ctx.eq(tour.frame:GetFrameStrata(),"FULLSCREEN")
+    local ask,request=question(ctx.ns.old,a.frame,function() end)
+    assert(ask.Open(request))
+    ctx.eq(ask.frame:GetFrameStrata(),"FULLSCREEN_DIALOG")
+    ask.Close()
+    a.Close()
+    ctx.eq(ended,1)
+end)
