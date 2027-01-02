@@ -144,6 +144,7 @@ Reuse an existing container first. The numbers below are the first minor with th
 | Narrow results without reopening the menu | [`NewActionMenu(parent)`](api/decisions-and-alerts.md) · 6. Require 15 for `keepOpen` or deferred search on supported fields | Filter logic, selections and expensive queries |
 | Review an item before acting | [`NewItemCue(parent, options)`](api/items-surface-and-move.md) and [`NewConfirmation(parent)`](api/decisions-and-alerts.md) · 6 | Item links, actual cost, confirmation rules and protected actions |
 | See a transient event or permanent record | [`NewToastQueue(parent, width, capacity, options)`](api/decisions-and-alerts.md) · 10, [`FormatChatLine(title, ...)`](api/diagnostics-and-comms.md) or [`NewLogger(host)`](api/diagnostics-and-comms.md) · 12 | Channel, redaction, lifetime, storage and chat delivery |
+| Be led to a place | [`NewGuide`](api/items-surface-and-move.md#newguideoptions) · 22 ([integration guide](guide-integration.md)) | Stops, map coordinates, trip triggers, notes and saved tables |
 
 See [all eleven 1.0.15 interactions](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.22/docs/GALLERY.md) for position recovery, sorting, item drops, settings links and paste. For a missing shared capability, search existing issues, state the smallest reproduction and measurable pass condition, and keep a safe fallback. A proposed feature or prototype cannot satisfy a dependency.
 

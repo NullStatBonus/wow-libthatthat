@@ -83,3 +83,5 @@ Use `guide.NewSettings(parent, reflow, {strings = L})` for a custom page rendere
 - **Session path only**: the Take me back path stays in memory only. It starts again after a flight, a portal, or another continent.
 
 See [Items, Surface, Color & Movement](../skills/ltt-addon-quickstart/references/api/items-surface-and-move.md#newguideoptions) for the full `NewGuide` API reference.
+
+For coding agents adding `NewGuide` to an existing addon, follow [guide-integration.md](../skills/ltt-addon-quickstart/references/guide-integration.md).

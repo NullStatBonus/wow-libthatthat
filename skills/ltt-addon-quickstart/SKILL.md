@@ -8,7 +8,7 @@ description: Build, integrate, audit or recommend LibThatThat (LTT) widgets for 
 Follow these steps in order. All guides target **LibThatThat-1.0 minor 22 (`v1.0.22`)**.
 
 1. **Pick the task.** Read [player-tasks.md](references/player-tasks.md) to match each player goal to the smallest public widget and audit an existing addon before changing it.
-2. **Copy a recipe.** Start from [recipes.md](references/recipes.md) for settings, confirmations, custom form widgets, trackers, themed panels, or themed windows, or generate a full project with [first-addon.md](references/first-addon.md).
+2. **Copy a recipe.** Start from [recipes.md](references/recipes.md) for settings, confirmations, custom form widgets, trackers, themed panels, or themed windows, follow [guide-integration.md](references/guide-integration.md) for route guidance, or generate a full project with [first-addon.md](references/first-addon.md).
 3. **Look up exact options.** Check the page in `references/api/` before writing calls:
    - [windows-and-navigation.md](references/api/windows-and-navigation.md) — `NewSettingsWindow`, `NewSettingsLauncher`, `NewWindow`, `NewCompanionWindow`, `NewDrawer`, `NewPanel`, `SetOnePiece`, `NewCloseButton`, `NewGlyph`, `NewGlyphButton`, `NewTitleControls`, `NewActions`, `NewFeaturePage`, `IntegrationPages`, `NewSettings`
    - [settings-and-forms.md](references/api/settings-and-forms.md) — `NewFormPage`, `NewForm`, `NewFieldRow`, `NewControl`, `NewChoiceCards`, `NewChoices`, `NewSettingsRegistry`, `NewProfilesPage`, `ProfileOptions`, `ProfileDisplayName`, `MoneyParts`, `MoneyCopper`, `NewTabbedPage`, `NewCommandList`, `NewSectionHeading`, `NewInlineActions`
