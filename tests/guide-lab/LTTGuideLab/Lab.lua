@@ -435,7 +435,7 @@ events:SetScript("OnEvent",function(self,_,_,reloading)
     login(reloading)
 end)
 SLASH_LTTGUIDELAB1="/guidelab"
-SlashCmdList.LTTGUIDELAB=function()
+SlashCmdList.LTTGUIDELAB=function(words) if ns.Changes(words) then return end
     if not db then return end
     if ns.panel and ns.panel.frame:IsShown() then ns.panel.Close() else ns.Open() end
 end

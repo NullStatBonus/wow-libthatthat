@@ -28,6 +28,7 @@ def stage(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--name", help="with --test: only the tests whose name contains this, such as 'guide changes/'")
     parser.add_argument("--render", metavar="DIR", help="with --test: also write a browser preview")
     args = parser.parse_args()
     (ROOT / "build").mkdir(exist_ok=True)
@@ -36,9 +37,11 @@ def main():
         if args.test:
             tests = Path(tmp) / "tests"
             tests.mkdir()
-            copyfile(ROOT / "tests/guide-lab/test_lab.lua", tests / "test_lab.lua")
+            for name in ("test_lab.lua", "test_changes.lua"):
+                copyfile(ROOT / "tests/guide-lab" / name, tests / name)
             copyfile(ROOT / "tests/ct/guide_helpers.lua", tests / "guide_helpers.lua")
-            extra = ["--render", args.render, "--name", "guide lab/shows"] if args.render else []
+            extra = ["--name", args.name or "guide lab/shows"] if args.name or args.render else []
+            extra += ["--render", args.render] if args.render else []
             raise SystemExit(run([os.environ.get("CT", "ct"), "test", str(folder), "--tests", str(tests),
                                   "--client", "both", "--strict", "--confidence", *extra]).returncode)
         archive = make_archive(ROOT / "build" / NAME, "zip", tmp, NAME)
