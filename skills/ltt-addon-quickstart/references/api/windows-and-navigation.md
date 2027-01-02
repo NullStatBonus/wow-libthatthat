@@ -137,7 +137,7 @@ Mounts a slide-over or split-pane detail surface on `parent` so opening details 
 Creates a dark-and-gold bordered container frame paired with a surface target table for `ApplySurface`. Since minor 21, a panel whose `parent` is `UIParent` is drawn in one piece and comes forward when shown or clicked; a panel inside another frame is unchanged.
 
 - **Arguments**: `parent` (required frame), `rgb` (optional `{r, g, b}` with values in `0..1`, default `{0.055, 0.059, 0.067}`), `style` (optional `table` | `string`, since minor 20; a style table or built-in theme id such as `"frostguard"`; with a `style` and no `rgb`, the panel uses the style's surface color).
-- **Returns**: `frame, surface` where `surface` has `fill` (`Texture`), `edge(alpha, visible)`, and `SetEdgeColor(r, g, b)` (returns `true` or `nil, "color"`).
+- **Returns**: `frame, surface` where `surface` has `fill` (`Texture`), `edge(alpha, visible)`, `SetEdgeColor(r, g, b)` (returns `true` or `nil, "color"`), and since minor 22 `SetFill(r, g, b)` (same returns). `SetFill` changes the fill at any time and keeps it when the theme changes. `SetFill()` goes back to the theme color, also for a panel that started with `rgb`. An older copy has no `SetFill`, so check that it exists.
 - **Common reasons**: `panel`, `color`, `style`.
 
 ---

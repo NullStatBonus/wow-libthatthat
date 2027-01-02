@@ -734,3 +734,18 @@ ct.test("mixed/tour a newer tip stays over an older window and under its questio
     a.Close()
     ctx.eq(ended,1)
 end)
+
+ct.test("mixed/fill a role color and a panel fill follow the style of either copy",function(ctx)
+    local newer=upgrade(ctx)
+    if not ctx.ns.old.SetStyle then return end
+    local root=CreateFrame("Frame",nil,UIParent)
+    assert(ctx.ns.old.SetStyle(root,{surface={.2,.1,.1}}))
+    local function red(r) return math.floor(r*100+.5) end
+    ctx.eq(red((newer.RoleColor("surface.panel.fill",root))),20)
+    local _,surface=assert(newer.NewPanel(root))
+    local last
+    surface.fill.SetColorTexture=function(_,r) last=r end
+    assert(surface.SetFill(.5,.5,.5));ctx.eq(red(last),50)
+    assert(ctx.ns.old.SetStyle(root,{surface={.4,.1,.1}}))
+    assert(surface.SetFill());ctx.eq(red(last),40)
+end)

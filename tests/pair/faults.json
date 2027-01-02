@@ -283,5 +283,10 @@
     "find": "if note and style and style.readable and group~=\"icon\"",
     "change": "if note and style and style.legible and group~=\"icon\"",
     "symptom": "the text is not readable"
+  },
+  "upgrading.fill": {
+    "find": "        skin.marks[fill]=nil\n        fill:SetColorTexture(r,g,b,1)",
+    "change": "        fill:SetColorTexture(r,g,b,1)",
+    "symptom": "the theme replaced the addon's fill"
   }
 }

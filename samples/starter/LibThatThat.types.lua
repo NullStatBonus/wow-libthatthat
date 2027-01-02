@@ -1683,6 +1683,12 @@ function LibThatThat.RegisterMessages(id) end
 ---@return string? reason
 function LibThatThat.RegisterNotices(id, options) end
 
+---Reads the color of a role from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.21/docs/design-contract.json), so the addon does not copy it.
+---@param role any
+---@param frame? any
+---@return any ...
+function LibThatThat.RoleColor(role, frame) end
+
 ---Downsamples a single series to at most limit points (limit >= 4) while preserving endpoints, per-bucket min/max, gap breaks, and original row references.
 ---@param rows any
 ---@param key? any

@@ -379,6 +379,24 @@ case("readable",20,function(old,upgrade)
     assert(row.error:GetTextColor()>style.error[1]+.02,"the text is not readable")
 end)
 
+-- A window of an older copy is the theme root. The addon's own fill stays, and the theme color can return.
+case("fill",21,function(old,upgrade,wait)
+    local id="classic"
+    local themes=assert(old.NewThemes({get=function() return id end,set=function(v) id=v end}))
+    local w=window(old,{style=themes.Style()})
+    w.Open()
+    local _,surface=assert(upgrade().NewPanel(w.frame))
+    local last
+    local paint=surface.fill.SetColorTexture
+    surface.fill.SetColorTexture=function(self,...) last={...}; return paint(self,...) end
+    assert(surface.SetFill(.2,.3,.4))
+    themes.Select("frostguard")
+    wait()
+    assert(math.abs(last[1]-.2)<.005,"the theme replaced the addon's fill")
+    assert(surface.SetFill())
+    assert(math.abs(last[1]-themes.Style().surface[1])<.005,"the theme color did not return")
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

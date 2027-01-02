@@ -88,6 +88,11 @@ class DesignTests(unittest.TestCase):
         declared = {(k, g) for k, groups in self.contract["groups"].items() for g in groups}
         self.assertEqual(declared - used, set(), "Unused groups")
 
+    def test_role_colors_match_the_contract(self):
+        table = re.search(r"skin\.roles=\[\[\n\n(.*?)\n\]\]", SOURCE, re.S)[1].splitlines()
+        self.assertEqual(table, [f"{r['group']} {r['role']} {r['value']}"
+                                 for r in self.contract["roles"] if r["kind"] == "color"])
+
     def test_sizes_match_the_library(self):
         for row in self.contract["sizes"]:
             with self.subTest(row["role"]):

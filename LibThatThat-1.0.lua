@@ -358,6 +358,177 @@ function skin.dress(region,font)
     end
     d.now,d.see=color or d.own,see
 end
+-- The default of each color role, as in docs/design-contract.json: group, role, value. tests/test_design.py compares them.
+skin.roles=[[
+
+heading about.table.heading 0.98 0.82 0.53
+text about.table.text 0.9 0.92 0.95
+warning about.version.different 1 0.75 0.38
+success about.version.matching 0.5 0.88 0.64
+series chart.series.first 0.42 0.86 0.75
+series chart.series.second 0.74 0.67 1
+heading chat.header.text 8ee6c2
+edge choice.card.edge 0.27 0.29 0.34 1
+row choice.card.fill 0.075 0.078 0.094 1
+muted choice.card.help 0.78 0.76 0.7
+selection choice.card.selected-edge 0.78 0.63 0.29 1
+row choice.row.fill 0.1 0.1 0.12 1
+selection choice.row.selected 0.3 0.22 0.12 1
+selection choice.row.selected-text 1 0.87 0.6
+text choice.row.text 1 1 1
+edge close.button.edge 0.59 0.46 0.29 1
+control close.button.fill 0.14 0.16 0.2 1
+icon close.button.glyph 1 0.95 0.84
+state close.button.hover 0.46 0.15 0.16 1
+edge titlebar.button.edge 0.59 0.46 0.29 1
+control titlebar.button.fill 0.14 0.16 0.2 1
+state titlebar.button.hover 0.25 0.29 0.36 1
+icon glyph.any.line 1 0.95 0.84 1
+surface collection.panel.fill 0.058 0.061 0.07
+edge collection.row.edge 0.53 0.41 0.24 0.85
+muted collection.row.info 0.8 0.77 0.7
+text collection.row.tooltip 1 0.94 0.81 1
+state checkbox.any.hover 0.64 0.85 1 0.21
+edge checkbox.box.edge 0.34 0.44 0.52 1
+control checkbox.box.fill 0.067 0.114 0.161 1
+selection checkbox.mark.fill 0.78 0.63 0.29 1
+control color-picker.back.dark 0.12 0.12 0.12
+control color-picker.back.light 0.85 0.85 0.85
+text switch.knob.fill 1 0.94 0.81 1
+edge switch.track.edge 0.34 0.44 0.52 1
+control switch.track.off 0.067 0.114 0.161 1
+selection switch.track.on 0.18 0.42 0.33 1
+control color-picker.swatch.empty 0 0 0 1
+row command-list.row.alternate 0.05 0.063 0.075 1
+text command-list.row.argument 86deed
+muted command-list.row.help 0.8 0.8 0.8
+state command.any.pressed 0 0 0 0.22
+command command.disabled.edge 0.322 0.357 0.4
+command command.disabled.fill 0.141 0.157 0.18
+command command.disabled.text 0.702 0.733 0.78
+command command.prominent.bottom 0.79 0.6 0.31
+command command.prominent.edge 0.93 0.8 0.53
+command command.prominent.text 0.16 0.1 0.025
+command command.prominent.top 0.92 0.79 0.51
+state command.icon.hover 1 0.82 0.47 1
+command command.subtle.edge 0.76 0.6 0.33
+command command.subtle.fill 0.065 0.055 0.04
+command command.subtle.text 1 0.92 0.76
+command command.navigation.fill 0.18 0.14 0.08 0.8
+icon command.primary.mark 0.16 0.1 0.025 1
+command command.secondary.edge 0.345 0.435 0.486
+command command.secondary.fill 0.051 0.075 0.094
+command command.secondary.rim 0.024 0.043 0.059
+command command.secondary.text 0.792 0.914 0.937
+command command.standard.bottom 0.11 0.14 0.18
+command command.standard.edge 0.56 0.61 0.66
+state command.standard.hover 0.64 0.85 1 0.21
+command command.standard.text 1 0.95 0.86
+command command.standard.top 0.28 0.32 0.38
+state command.prominent-subtle.hover 1 0.88 0.64 0.16
+surface companion.panel.fill 0.06 0.08 0.11
+heading companion.panel.title 1 0.94 0.81
+text control.any.tooltip 1 0.95 0.8 1
+text control.quiet.text 0.65 0.85 0.95
+edge control.tabs.rule 0.21 0.25 0.29 1
+selection action-icon.any.open 0.56 0.9 0.78
+error action-icon.cancel.line 1 0.55 0.51
+icon action-icon.folder.edge 1 0.82 0.47
+icon action-icon.folder.face 0.85 0.57 0.21
+icon action-icon.folder.face-disabled 0.44 0.47 0.52
+icon action-icon.folder.face-open 1 0.85 0.52
+icon action-icon.folder.inside 0.56 0.31 0.13
+icon action-icon.folder.paper 1 0.94 0.77
+success action-icon.save.line 0.43 0.91 0.68
+icon dropdown.arrow.fill 1 0.81 0.42 1
+error field.row.error 1 0.58 0.48
+muted field.row.help 0.76 0.74 0.7
+focus focus.ring.line 0.635 0.886 1 1
+focus focus.ring.outline 0.03 0.06 0.09 1
+heading form.heading.text 0.72 0.76 0.8
+error form.result.error 1 0.58 0.48
+edge inline-actions.row.rule 0.22 0.22 0.21 1
+edge input.box.edge 0.34 0.44 0.52 1
+control input.box.fill 0.067 0.114 0.161 1
+focus input.box.focus-edge 1 0.81 0.42 1
+icon input.stepper.arrow 1 0.81 0.42 1
+control input.stepper.fill 0.1 0.18 0.24 1
+heading item.tooltip.badge 1 0.8 0.35
+muted item.tooltip.hint 0.8 0.8 0.8
+text item.tooltip.label 1 0.85 0.55
+text item.tooltip.value 1 1 1
+row list.row.fill 0.2 0.22 0.26 1
+selection list.row.selected 0.17 0.13 0.067 1
+progress loading.bar.fill 0.51 0.9 0.68 1
+control loading.bar.track 0.19 0.24 0.29 1
+surface loading.scrim.fill 0 0 0 0.55
+currency money.copper.caption 1 0.65 0.45
+currency money.gold.caption 1 0.8 0.35
+currency money.silver.caption 0.85 0.9 1
+surface multiselect.group.fill 0.14 0.18 0.21
+selection multiselect.option.selected-edge 0.486 0.816 0.718 1
+selection multiselect.option.selected-text 0.702 0.957 0.875
+surface profiles.group.fill 0.133 0.157 0.176 1
+edge profiles.group.rule 0.23 0.27 0.3 1
+error profiles.result.error 1 0.55 0.61
+success profiles.result.success 0.55 0.9 0.72
+muted profiles.row.help 0.74 0.78 0.81
+progress progress.bar.fill 0.51 0.9 0.68 1
+control progress.bar.track 0.19 0.24 0.29 1
+control scrollbar.track.fill 0.1 0.1 0.1 1
+edge section.heading.rule 0.21 0.25 0.29 1
+heading section.heading.text 0.95 0.95 0.94
+selection selection.any.stripe 0.95 0.75 0.35 1
+muted settings.group.caption 0.68 0.72 0.78
+edge settings.group.edge 0.18 0.2 0.24
+surface settings.group.fill 0.063 0.071 0.086
+row settings.group.shade 0.32 0.36 0.44 0.05
+surface settings.legacy.navigation 0.06 0.06 0.08 1
+surface settings.legacy.page 0 0 0 0.8
+muted settings.navigation.hint 0.72 0.76 0.8
+muted settings.row.help 0.76 0.74 0.7
+selection settings.row.reveal 1 0.77 0.3 0.12
+error status.error.bar 1 0.471 0.537
+info status.info.bar 0.478 0.796 1
+success status.success.bar 0.51 0.898 0.675
+warning status.warning.bar 1 0.596 0.243
+edge surface.panel.edge 0.53 0.41 0.24 0.85
+surface surface.panel.fill 0.055 0.059 0.067
+edge surface.panel.rule 0.55 0.41 0.21 0.6
+row table.row.alternate 0.082 0.098 0.114 1
+row table.row.fill 0.031 0.039 0.047 1
+selection table.row.selected 0.19 0.15 0.08 1
+heading text.accent 0.96 0.76 0.39
+text text.primary 1 0.94 0.81
+muted notice.bar.very-low 0.45 0.48 0.53
+info notice.bar.low 0.35 0.66 0.9
+text notice.bar.normal 0.89 0.9 0.92
+warning notice.bar.high 0.94 0.63 0.19
+error notice.bar.emergency 1 0.29 0.26
+surface toast.panel.fill 0 0 0 1
+muted toast.panel.subtitle 0.8 0.8 0.8
+heading toast.panel.title 1 1 1
+text tooltip.section.label 1 1 1
+text tooltip.section.value 1 0.82 0.4
+edge guide.any.rim 0.04 0.05 0.07 0.92
+edge guide.area.edge 0.45 0.82 0.74 0.72
+info guide.area.fill 0.34 0.72 0.64 0.16
+icon guide.arrow.fill 1 0.82 0.38 1
+warning guide.danger.fill 0.92 0.48 0.36 0.15
+selection guide.route.active 1 0.82 0.38 1
+info guide.route.flight 0.48 0.8 1 1
+muted guide.route.later 0.85 0.82 0.74 0.45
+surface tutorial.panel.fill 0.045 0.065 0.09 0.98
+selection tutorial.target.outline 0.95 0.75 0.35 1
+]]
+function skin.default(role)
+    local group,value=skin.roles:match("\n(%a+) "..role:gsub("%p","%%%0").." ([^\n]+)")
+    if not group then return end
+    local r,g,b,a=value:match("^(%S+) (%S+) (%S+) ?(%S*)")
+    if r then return group,tonumber(r),tonumber(g),tonumber(b),tonumber(a) end
+    local n=tonumber(value,16)
+    return group,math.floor(n/65536)/255,math.floor(n/256)%256/255,n%256/255
+end
 function skin.media(region,group,role,path)
     local style=skin.of(region)
     local media=style and style.media
@@ -1500,6 +1671,7 @@ end
 local blockedFace={edge={.322,.357,.4},top={.141,.157,.18},ink={.702,.733,.78}}
 local recessedFace={edge={.345,.435,.486},rim={.024,.043,.059},top={.051,.075,.094},ink={.792,.914,.937}}
 skin.recessed,skin.palettes=recessedFace,palettes
+skin.faces={standard=palettes.steel,prominent=palettes.gold,subtle=palettes.outline,secondary=recessedFace,disabled=blockedFace}
 local function paintCommand(b,style,blocked)
     local face=blocked and blockedFace or b.emphasis=="secondary" and recessedFace or palettes[style]
     -- An Ace button lends its face, which is not a frame. Its fill knows the button.
@@ -1746,6 +1918,30 @@ function lib.ReadableColor(color,background)
     if not rgb(color) then return nil,"color" end
     if not rgb(background) then return nil,"background" end
     return skin.lift(color[1],color[2],color[3],background)
+end
+
+-- The color of a role of the design contract: its default, or what LTT paints with it in this frame now.
+function lib.RoleColor(role,frame)
+    if type(role)~="string" then return nil,"role" end
+    if frame~=nil and (type(frame)~="table" or type(frame.GetParent)~="function") then return nil,"frame" end
+    local group,r,g,b,a=skin.default(role)
+    if not group then return nil,"role" end
+    if frame then
+        -- Never note the color on the region itself.
+        if frame.SetColorTexture or frame.SetFormattedText then frame=frame:GetParent() end
+        local key,part=role:match("^command%.(%a+)%.(%a+)$")
+        local p=key and skin.faces[key]
+        if p then
+            p=skin.command(frame,p,key)
+            local c=p[part=="text" and "ink" or part=="fill" and "top" or part]
+            if c then r,g,b,a=c[1],c[2],c[3],c[4] end
+        else
+            local pending=skin.pending
+            r,g,b,a=skin.tone(frame,group,role,r,g,b,a)
+            skin.pending=pending
+        end
+    end
+    return r,g,b,a or 1
 end
 
 function lib.NewToastStack(parent, width, capacity)
@@ -2929,6 +3125,22 @@ function lib.SetOnePiece(frame)
     return true
 end
 
+-- Let a host recolor a fill at any time. Without a color, the fill has its role again and follows the theme.
+function skin.filler(fill,role)
+    local was
+    return function(r,g,b)
+        local m=skin.marks[fill]
+        was=m and {m.group,m.role,m.r,m.g,m.b,m.a} or was or {skin.default(role)}
+        if r==nil and g==nil and b==nil then
+            fill:SetColorTexture(skin.tone(fill,was[1],was[2],was[3],was[4],was[5],was[6]))
+            return true
+        end
+        if not level(r) or not level(g) or not level(b) then return nil,"color" end
+        skin.marks[fill]=nil
+        fill:SetColorTexture(r,g,b,1)
+        return true
+    end
+end
 function lib.NewPanel(parent, rgb, style)
     if not parent or rgb and (type(rgb) ~= "table" or not level(rgb[1]) or not level(rgb[2])
         or not level(rgb[3])) then return nil, "panel" end
@@ -2960,7 +3172,7 @@ function lib.NewPanel(parent, rgb, style)
     end
     -- On the screen itself a panel shares its layer with other addons.
     if parent==UIParent then lib.SetOnePiece(frame) end
-    return frame, {fill=fill, SetEdgeColor=function(r,g,b)
+    return frame, {fill=fill, SetFill=skin.filler(fill,"surface.panel.fill"), SetEdgeColor=function(r,g,b)
         if not level(r) or not level(g) or not level(b) then return nil,"color" end
         for _,edge in ipairs(edges) do
             skin.marks[edge]=nil
