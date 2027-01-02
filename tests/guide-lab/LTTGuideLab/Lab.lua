@@ -32,9 +32,21 @@ function ns.Apply()
     ns.Redraw()
 end
 function ns.Set(key,value) db.settings[key]=value; ns.Apply() end
+-- LTT keeps notes until the addon clears them. The lab shows them with its own trip and the arrival sign.
 function ns.ShowNotes()
-    guide.SetNotes(ns.Notes(db.notes))
+    local state=guide.Status().state
+    guide.SetNotes(state~="off" and ns.Notes(db.notes) or nil)
     ns.Redraw()
+    if state~="arrived" or ns.ending then return end
+    -- Nothing tells when the arrival sign goes away. Look again until then.
+    ns.ending=true
+    C_Timer.After(.25,function() ns.ending=nil; ns.ShowNotes() end)
+end
+-- End every trip of the lab, its arrival sign and its notes.
+local function halt()
+    guide.Stop()
+    second.Stop()
+    ns.ShowNotes()
 end
 
 -- The waypoint of the game: a table, nil when there is none, or nil and true when the game does not tell.
@@ -73,6 +85,7 @@ local function start(points)
         char.trip=nil
         ns.problem="LTT did not accept this route ("..tostring(why)..")."
     end
+    ns.ShowNotes()
     return ok
 end
 function ns.Load(i)
@@ -81,16 +94,17 @@ function ns.Load(i)
     db.current=i
     local s=scenario()
     local points,why=ns.Build(s,ns.swapped)
-    ns.ShowNotes()
     if not points then
-        guide.Stop()
-        second.Stop()
+        halt()
         char.trip,ns.paused=nil,nil
         ns.problem=why
         say("Scenario not started",why,"warning")
         return
     end
-    if not start(points) then return ns.Redraw() end
+    if not start(points) then
+        halt()
+        return
+    end
     if s.id=="dungeon" and ns.Where() then say("Enter any dungeon","The arrow and the lines must go away inside.")
     elseif s.far=="continent" then say("Another continent","No direction shown. Your own pin stays.")
     else ns.Redraw() end
@@ -103,7 +117,9 @@ end
 function ns.Step(by)
     local i=db.current+by
     if by>0 and ns.runAll and i>#ns.scenarios then
-        ns.runAll=nil
+        ns.runAll,ns.returning=nil,nil
+        halt()
+        char.trip,ns.paused=nil,nil
         return say("Run all complete","All 15 scenarios checked. Press Copy results to export.","success")
     end
     ns.Load((i-1)%#ns.scenarios+1)
@@ -114,12 +130,31 @@ function ns.RunAll()
     if not ns.problem then say("Run all started","Use Previous and Next to test all 15 scenarios.") end
 end
 function ns.Guiding() return guide.Active() or second.Active() end
+-- End the test, but remember the rest of the route, or that the player was on the way back.
+local function pause()
+    if ns.Guiding() then
+        local trip=guide.Active() and char.trip or ns.handed
+        ns.paused=guide.Active() and ns.returning and "back" or trip and rest(trip) or nil
+    end
+    halt()
+end
+-- The panel closes for good, and not only behind a large map. The recorded path goes on, but nothing shows it.
+function ns.Shut()
+    pause()
+    ns.closed=true
+    ns.Apply()
+end
+function ns.Opened()
+    ns.closed=nil
+    ns.Apply()
+end
 function ns.StopOrResume()
     if ns.Guiding() then
-        ns.paused=guide.Active() and char.trip and rest(char.trip) or nil
-        guide.Stop()
-        second.Stop()
-        say("Guidance stopped","Arrow and route lines cleared.","warning")
+        pause()
+        say("Guidance stopped","Arrow, route lines and notes cleared.","warning")
+    elseif ns.paused=="back" then
+        ns.paused=nil
+        ns.GoBack()
     elseif ns.paused then
         if start(ns.paused) then say("Guidance resumed","Returned to the same stop.","success") end
     else ns.Load(db.current) end
@@ -170,8 +205,7 @@ end
 function ns.RestorePin()
     local want,unread=ns.before,ns.unread
     if not ns.Guiding() then return say("Nothing to restore","Set your own pin and start a scenario first.","warning") end
-    guide.Stop()
-    second.Stop()
+    halt()
     local now,unknown=pin()
     if unread or unknown then say("The game hides the pin","The lab cannot tell if your pin came back. Please look at the map.","warning")
     elseif not want then say("No pin to restore",now and "A pin is still on the map." or "You had no pin, and none is left.",now and "warning" or "success")
@@ -199,6 +233,7 @@ function ns.GoBack()
     if not ok then return say("No way back yet",why=="empty" and "Walk a little farther first." or "Start recording first.","warning") end
     char.trip,ns.paused,ns.problem,ns.pinned=nil,nil,nil,nil
     ns.returning=true
+    ns.ShowNotes()
     say("Take me back","Leading you back along your recorded trail.")
 end
 function ns.ClearTrail()
@@ -310,6 +345,7 @@ function ns.Report()
             onOff(set.world~=false),onOff(set.minimap~=false),onOff(set.spark~=false),onOff(set.notes~=false)),
         "- Map note kinds: "..table.concat(names,", "),
         ("- Arrow look: Size=%d%%, Opacity=%d%%, Position=%s"):format((set.scale or 1)*100+.5,(set.opacity or 1)*100+.5,set.position and "Moved" or "Default"),
+        ("- Map look: World map=%d%%, Minimap=%d%%, Addon starting size=%d%%"):format(ns.MapSize("worldScale"),ns.MapSize("minimapScale"),db.start*100+.5),
         ("- Take me back: Recording=%s, Points=%d"):format(onOff(ns.Recording()),live.trail),"",
         "Live status:","- Who guides: "..live.who,"- Next stop: "..live.stop,"- Distance: "..live.distance,
         "- Heading difference: "..live.heading,"- Position: "..(live.position and "Available" or "Unavailable"),
@@ -336,7 +372,35 @@ local function changed(what,detail)
         end
         char.trip=nil
     end
-    ns.Redraw()
+    ns.ShowNotes()
+end
+-- A guide keeps the starting size that its addon gave. So another size needs new guides.
+local function make()
+    -- While the panel is closed, only the recorded path could still draw. Then the lines are off without a saved choice.
+    local unseen=setmetatable({world=false},{__index=db.settings,__newindex=db.settings})
+    guide=assert(lib.NewGuide({id=folder,title="LTT Guide Lab",settings=function() return ns.closed and unseen or db.settings end,
+        character=char.pin,changed=changed,mapScale=db.start}))
+    second=assert(lib.NewGuide({id=folder.."Second",title="Second addon",settings=secondSettings,character=char.pin2,mapScale=db.start,
+        changed=function(what)
+            if what~="started" and what~="point" then ns.handed=nil end -- nothing left to take back
+            ns.Redraw()
+        end}))
+    ns.guide,ns.second=guide,second
+    ns.Apply()
+end
+function ns.MapSize(key) return math.floor((db.settings[key] or db.start)*100+.5) end
+function ns.SetStart(size)
+    if size==db.start then return end
+    local going=guide.Active() and char.trip~=nil
+    pause()
+    guide.Lock(true)
+    guide.Release()
+    second.Release()
+    if ns.paused=="back" then ns.paused=nil end -- the path went away with the old guide
+    db.start=size
+    make()
+    if going and ns.paused then start(ns.paused) end
+    say("Addon starting size",("New guides start at %d%%. Your own sizes still win."):format(size*100+.5))
 end
 local function login(reloading)
     LTTGuideLabDB=LTTGuideLabDB or {}
@@ -348,14 +412,9 @@ local function login(reloading)
     db.current=ns.scenarios[db.current] and db.current or 1
     char.pin,char.pin2=char.pin or {},char.pin2 or {}
     notices=assert(lib.RegisterNotices(folder,{title="LTT Guide Lab",saved=db}))
-    guide=assert(lib.NewGuide({id=folder,title="LTT Guide Lab",settings=db.settings,character=char.pin,changed=changed}))
-    second=assert(lib.NewGuide({id=folder.."Second",title="Second addon",settings=secondSettings,character=char.pin2,
-        changed=function(what)
-            if what~="started" and what~="point" then ns.handed=nil end -- nothing left to take back
-            ns.Redraw()
-        end}))
-    ns.guide,ns.second=guide,second
-    ns.Apply()
+    db.start=(db.start==.75 or db.start==1.5) and db.start or 1
+    ns.closed=not db.panel.open or nil
+    make()
     local trip=char.trip
     char.trip=nil
     if reloading and trip then
@@ -363,7 +422,7 @@ local function login(reloading)
         C_Timer.After(1,function()
             if ns.Guiding() then return end
             ns.last=ns.Where()
-            ns.ShowNotes()
+            if ns.closed then ns.paused=rest(trip) return end -- the player closed the lab in the meantime
             if start(rest(trip)) then say("Reload complete","The trip goes on with the same stop.","success") end
         end)
     end

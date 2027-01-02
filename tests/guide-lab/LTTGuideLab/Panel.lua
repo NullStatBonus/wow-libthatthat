@@ -87,6 +87,11 @@ local function notesOff() return ns.db.settings.notes==false end
 local function note(title,key)
     return {title,function() return ns.db.notes[key]==true end,function(on) ns.db.notes[key]=on or nil; ns.ShowNotes() end,notesOff}
 end
+-- The same words as in the settings of the library.
+local function mapSize(title,key,help)
+    return {title=title,help=help,kind="range",min=50,max=200,step=5,unit="%",exact=true,get=function() return ns.MapSize(key) end,
+        set=function(v) ns.Set(key,v~=math.floor(ns.db.start*100+.5) and v/100 or nil) end}
+end
 local function percent(title,key,low,high)
     return {title=title,kind="range",min=low,max=high,step=5,unit="%",exact=true,
         get=function() return math.floor((ns.db.settings[key] or 1)*100+.5) end,
@@ -172,6 +177,13 @@ local function drawing(panel,body)
                 for _,key in ipairs({"scale","opacity"}) do ns.db.settings[key]=nil end
                 ns.Apply()
             end}}},
+        {heading="Map look"},
+        mapSize("World map size","worldScale","Resizes world map route lines, markers, labels, and area borders without changing quest or danger area sizes."),
+        mapSize("Minimap size","minimapScale","Resizes minimap route lines, markers, labels, and area borders without changing quest or danger area sizes."),
+        {actions={{title="Default sizes",run=function()
+            for _,key in ipairs({"worldScale","minimapScale"}) do ns.db.settings[key]=nil end
+            ns.Apply()
+        end}}},
     })
 end
 local function control(panel,body)
@@ -191,6 +203,9 @@ local function control(panel,body)
         {title="When the game marker shows",kind="choice",choices={{id="hide",title="Hide the LTT arrow"},{id="both",title="Show both"}},
             help=not ns.slot and "Off on Classic Era. Classic Era has no game marker." or nil,disabled=era,
             get=function() return ns.db.settings.marker or "hide" end,set=function(id) ns.Set("marker",id=="both" and id or nil) end},
+        {title="Addon starting size",kind="choice",choices={{id="75",title="75%"},{id="100",title="100%"},{id="150",title="150%"}},
+            help="What an addon can set for its maps. Your sizes under Drawing win. A new size makes the guides again and forgets a recorded trail.",
+            get=function() return ("%d"):format(ns.db.start*100+.5) end,set=function(id) ns.SetStart(tonumber(id)/100) end},
         heading(function() return "Ownership tests · Owner: "..ns.Live().who end),
         {actions={{title="Second addon asks to guide",run=ns.Ask}}},
         {actions={changing(function() return ns.second.Active() and "Take back" or "Take over" end,ns.TakeOver),
@@ -287,6 +302,7 @@ local function build()
     function panel.Close()
         panel.Commit()
         ns.guide.Lock(true)
+        ns.Shut()
         saved.open=nil
         f:StopMovingOrSizing()
         panel.dragging=nil
@@ -397,5 +413,6 @@ end
 function ns.Open()
     ns.panel=ns.panel or build()
     ns.db.panel.open=true -- a reload opens the panel again
+    ns.Opened()
     ns.panel.frame:Show()
 end

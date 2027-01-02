@@ -144,12 +144,13 @@ lab("changes every drawing choice",function(ctx,me,ns,press)
     -- Size and opacity: type a number in each box.
     local boxes={}
     local function find(f) for _,c in ipairs({f:GetChildren()}) do if c:IsVisible() then if c:IsObjectType("EditBox") then boxes[#boxes+1]=c end; find(c) end end end
-    find(ns.panel.frame);ctx.eq(#boxes,2)
-    for i,v in ipairs({"150","60"}) do boxes[i]:SetFocus();boxes[i]:SetText(v);boxes[i]:GetScript("OnTextChanged")(boxes[i],true);boxes[i]:GetScript("OnEnterPressed")(boxes[i]);ctx.advance(.3) end
-    ctx.eq(set.scale,1.5);ctx.eq(set.opacity,.6)
+    find(ns.panel.frame);ctx.eq(#boxes,4)
+    for i,v in ipairs({"150","60","125","80"}) do boxes[i]:SetFocus();boxes[i]:SetText(v);boxes[i]:GetScript("OnTextChanged")(boxes[i],true);boxes[i]:GetScript("OnEnterPressed")(boxes[i]);ctx.advance(.3) end
+    ctx.eq(set.scale,1.5);ctx.eq(set.opacity,.6);ctx.eq(set.worldScale,1.25);ctx.eq(set.minimapScale,.8)
     -- Only the look goes back. What shows and who shows the way stay.
     set.provider,set.marker,set.world,set.position="ltt","both",false,{point="CENTER",x=1,y=2}
-    press("Default look");ctx.eq(set.scale,nil);ctx.eq(set.opacity,nil)
+    press("Default look");ctx.eq(set.scale,nil);ctx.eq(set.opacity,nil);ctx.eq(set.worldScale,1.25)
+    press("Default sizes");ctx.eq(set.worldScale,nil);ctx.eq(set.minimapScale,nil)
     ctx.eq(set.provider,"ltt");ctx.eq(set.marker,"both");ctx.eq(set.world,false);ctx.eq(set.position.x,1)
 end)
 lab("changes who shows the way and who may guide",function(ctx,me,ns,press)
@@ -251,6 +252,11 @@ lab("shows every page without a cut text",function(ctx,me,ns,press)
     ns.Load(8);ns.Judge("good")
     for _,name in ipairs({"Routes","Drawing","Control","Status"}) do
         tab(ns,press,name);look(name:lower())
+        -- The rest of a long page.
+        local function down(p) for _,c in ipairs({p:GetChildren()}) do
+            if c:IsVisible() then if c:IsObjectType("ScrollFrame") and c:GetVerticalScrollRange()>1 then c:SetVerticalScroll(c:GetVerticalScrollRange());c.moved=true end;down(c) end
+        end end
+        if name=="Drawing" or name=="Control" then down(f);look(name:lower().."-end") end
     end
     press("Small bar");look("small")
     -- The arrow of LTT: ahead and behind.
@@ -324,4 +330,165 @@ lab("reports the library that runs now",function(ctx,me,ns)
     local text=ns.Report()
     LibStub.minors["LibThatThat-1.0"]=old
     ctx.ok(text:find("LibThatThat: minor 99",1,true))
+end)
+-- Both maps, and how many shapes, pictures and words the lab draws on each.
+local function maps()
+    local map=H.map(1411)
+    Minimap:SetSize(140,140)
+    return function()
+        local n={0,0}
+        for i,parent in ipairs({map.canvas,Minimap}) do
+            for _,f in ipairs({parent:GetChildren()}) do
+                if f:IsVisible() and not f:GetName() then
+                    for _,t in ipairs({f:GetRegions()}) do if t:IsShown() and (t.ink or t.value or t.path) then n[i]=n[i]+1 end end
+                end
+            end
+        end
+        return n[1],n[2]
+    end
+end
+local function words(text) return function(ns) for _,v in ipairs(ns.lib.guides.members.LTTGuideLab.notes or {}) do if v.title==text then return true end end end end
+local practice=words("Practice area")
+lab("leaves nothing on the maps after each way to end a test",function(ctx,me,ns,press)
+    local count=maps()
+    local arrow
+    local function full(what)
+        ctx.advance(.3)
+        local a,b=count()
+        ctx.ok(a>20 and b>0,("%s: %d and %d shapes"):format(what,a,b));ctx.ok(practice(ns),what)
+    end
+    local function empty(what)
+        ctx.advance(.3)
+        local a,b=count()
+        ctx.eq(a,0,what.." on the world map");ctx.eq(b,0,what.." on the minimap")
+        arrow=ns.lib.guides.arrow
+        ctx.ok(not arrow or not arrow:IsVisible(),what.." arrow");ctx.ok(not ns.Guiding(),what)
+    end
+    ns.Set("provider","ltt")
+    for _,key in ipairs({"danger","detour"}) do ns.db.notes[key]=true end
+    empty("before the first test")
+    ns.Load(1);full("scenario")
+    press("Stop");empty("Stop")
+    -- A kind that the player turns on waits for the next test.
+    tab(ns,press,"Drawing")
+    press("Danger circle");press("Danger circle");empty("Drawing")
+    press("Resume");full("Resume");press("Stop")
+    ns.Load(1);full("scenario again")
+    ns.db.current=15;ns.runAll=true;ns.Step(1);ctx.ok(ns.message.text:find("All 15",1,true));empty("Run all complete")
+    ns.Load(1);full("scenario")
+    local start=ns.guide.Start
+    ns.guide.Start=function() return nil,"points" end
+    ns.Load(2);ns.guide.Start=start;ctx.ok(ns.problem:find("did not accept",1,true));empty("route not accepted")
+    ns.Load(1);full("scenario")
+    me.n=nil;ns.Load(1);ctx.ok(ns.problem:find("Go outdoors",1,true));me.n=500;empty("no position")
+    ns.Load(1);full("scenario");ns.RestorePin();empty("Restore")
+    -- The second addon has no notes. Take back brings the notes of the lab again.
+    ns.Load(1);full("scenario");ns.TakeOver();ctx.advance(.3)
+    ctx.ok(ns.second.Active());ctx.ok(not practice(ns));ctx.ok((count())>0)
+    press("Stop");empty("Stop of the second addon")
+    ns.Load(1);ns.TakeOver();ns.TakeOver();full("Take back")
+    ns.TakeOver();ns.RestorePin();empty("Restore from the second addon")
+end)
+lab("clears the notes together with the arrival sign in every scenario",function(ctx,me,ns)
+    local count=maps()
+    ns.Set("provider","ltt")
+    for i,s in ipairs(ns.scenarios) do
+        me.n,me.w,me.inst=500,500,1
+        ns.Load(i);ctx.advance(.3)
+        -- Walk to each stop that is left.
+        for _=1,20 do
+            local trip=LTTGuideLabCharDB.trip
+            if not trip then break end
+            local at=ns.World(trip.points[trip.at])
+            me.n,me.w,me.inst=at.n,at.w,at.inst
+            ctx.advance(.5)
+        end
+        ctx.eq(ns.guide.Status().state,"arrived",s.id);ctx.ok(ns.lib.guides.arrow:IsVisible(),s.id)
+        ctx.ok(#(ns.lib.guides.members.LTTGuideLab.notes or {})>0,s.id.." keeps its notes with the sign")
+        ctx.advance(7)
+        ctx.eq(ns.guide.Status().state,"off",s.id);ctx.ok(not ns.lib.guides.arrow:IsVisible(),s.id)
+        local a,b=count()
+        ctx.eq(a,0,s.id.." on the world map");ctx.eq(b,0,s.id.." on the minimap")
+    end
+end)
+lab("ends the test when the player closes it, and offers the same stop again",function(ctx,me,ns,press)
+    local count=maps()
+    local f=ns.panel.frame
+    ns.Set("provider","ltt")
+    local function empty(what)
+        ctx.advance(.3)
+        local a,b=count()
+        ctx.eq(a,0,what);ctx.eq(b,0,what);ctx.ok(not ns.Guiding(),what);ctx.ok(not ns.lib.guides.arrow:IsVisible(),what)
+    end
+    local function close() ctx.slash("/guidelab");ctx.ok(not f:IsShown()) end
+    local function open() ctx.slash("/guidelab");ctx.advance(.3);ctx.ok(f:IsShown()) end
+    for i,s in ipairs(ns.scenarios) do if s.id=="stop-resume" then ns.Load(i) end end
+    ctx.advance(.3);me.n,me.w=565,480;ctx.advance(.4);ctx.eq(ns.guide.Status().title,"Resumed finish")
+    -- A large map or Alt+Z hides the panel without an end.
+    UIParent:Hide();ctx.advance(.5);ctx.ok(ns.guide.Active());UIParent:Show();ctx.advance(.3);ctx.ok(ns.guide.Active())
+    f:Hide();ctx.advance(.3);ctx.ok(ns.guide.Active());f:Show();ctx.advance(.3)
+    press("Small bar");ctx.ok(ns.guide.Active());ns.db.panel.small=nil;ns.panel.Refresh()
+    close();empty("the command")
+    ctx.eq(LTTGuideLabCharDB.trip,nil)
+    open();empty("open again");press("Resume");ctx.eq(ns.guide.Status().title,"Resumed finish");ctx.ok((count())>0)
+    -- The X of the title bar.
+    local x
+    for _,b in ipairs({f:GetChildren()}) do if type(b.glyph)=="table" and b.glyph.name=="close" then x=b end end
+    ctx.ok(x,"the X");ctx.click(x);ctx.ok(not f:IsShown());empty("the X")
+    open();press("Resume");ctx.eq(ns.guide.Status().title,"Resumed finish")
+    -- While the second addon guides, the lab remembers its own trip.
+    ns.TakeOver();close();empty("the second addon");open();press("Resume");ctx.eq(ns.guide.Status().title,"Resumed finish")
+    -- The arrival sign goes too.
+    for i,s in ipairs(ns.scenarios) do if s.id=="arrive-now" then ns.Load(i) end end
+    ctx.advance(.3);ctx.eq(ns.guide.Status().state,"arrived");close();empty("the arrival sign");open()
+    ctx.ok(named(f,"Start"),"nothing to resume")
+end)
+lab("ends the way back when the player closes it",function(ctx,me,ns,press)
+    local count=maps()
+    ns.Set("provider","ltt");ns.Record()
+    for _=1,12 do me.n=me.n+10;ctx.advance(.2) end
+    ctx.ok((count())>0,"the path shows while it records")
+    ns.GoBack();ctx.advance(.3);ctx.eq(ns.guide.Status().back,true)
+    ctx.slash("/guidelab");ctx.advance(.3)
+    local a,b=count()
+    ctx.eq(a,0);ctx.eq(b,0);ctx.ok(not ns.Guiding());ctx.ok(not ns.lib.guides.arrow:IsVisible())
+    ctx.eq(ns.db.settings.world,nil,"no choice of the player changes")
+    ctx.slash("/guidelab");ctx.advance(.3);press("Resume")
+    ctx.eq(ns.guide.Status().back,true);ctx.eq(ns.guide.Status().title,"Start of your path");ctx.ok((count())>0)
+end)
+lab("shows notes after a reload only with the trip",function(ctx,me,ns,press)
+    ns.Set("provider","ltt");ns.Load(1);ctx.advance(.3);ctx.ok(practice(ns));press("Stop")
+    ctx.reload();local now=world(ctx);now.n,now.w=500,500
+    local count=maps();ctx.advance(2);ns=ctx.ns
+    ctx.ok(not ns.Guiding());local a,b=count();ctx.eq(a,0);ctx.eq(b,0)
+    ns.Load(1);ctx.advance(.3)
+    ctx.reload();now=world(ctx);now.n,now.w=500,500
+    count=maps();ctx.advance(.5);ns=ctx.ns;ctx.ok(not practice(ns));ctx.eq((count()),0)
+    ctx.advance(1.5);ctx.ok(ns.guide.Active());ctx.ok(practice(ns));ctx.ok((count())>20)
+    -- Close the lab before the trip comes back.
+    ctx.reload();now=world(ctx);now.n,now.w=500,500
+    count=maps();ctx.advance(.3);ns=ctx.ns;ctx.slash("/guidelab");ctx.advance(2)
+    ctx.ok(not ns.Guiding());ctx.eq((count()),0)
+    ctx.slash("/guidelab");ctx.advance(.3)
+    local b2=named(ns.panel.frame,"Resume");ctx.ok(b2);ctx.click(b2);ctx.advance(.3);ctx.ok(ns.guide.Active())
+end)
+lab("sizes the maps and the start of the addon",function(ctx,me,ns,press)
+    local map=H.map(1411)
+    ns.Set("provider","ltt");ns.Set("spark",false)
+    for i,s in ipairs(ns.scenarios) do if s.id=="stop-resume" then ns.Load(i) end end
+    ctx.advance(.3);me.n,me.w=565,480;ctx.advance(.4)
+    local function size() ctx.advance(.3);local m=0;for _,d in ipairs(H.drawn(map.canvas)) do if d.round then m=math.max(m,d.size) end end return m end
+    local usual=size();ctx.ok(usual>0)
+    tab(ns,press,"Control")
+    local function pick(now,entry) press(now);press(entry,UIParent) end
+    pick("100%","150%")
+    ctx.eq(ns.db.start,1.5);ctx.eq(ns.guide.Status().title,"Resumed finish","the same stop goes on")
+    ctx.ok(math.abs(size()-1.5*usual)<.01);ctx.eq(ns.MapSize("worldScale"),150)
+    ctx.ok(ns.Report():find("World map=150%, Minimap=150%, Addon starting size=150%",1,true),ns.Report())
+    ns.Set("worldScale",1);ctx.ok(math.abs(size()-usual)<.01,"100% wins over the start of 150%")
+    ctx.ok(ns.Report():find("World map=100%, Minimap=150%, Addon starting size=150%",1,true))
+    ns.TakeOver();ctx.ok(ns.second.Active());ns.Set("worldScale",nil);ctx.ok(math.abs(size()-1.5*usual)<.01,"the second addon starts there too")
+    ns.TakeOver();pick("150%","75%");ctx.ok(math.abs(size()-.75*usual)<.01);ctx.eq(ns.guide.Status().title,"Resumed finish")
+    press("Stop");pick("75%","100%");ctx.ok(not ns.Guiding());ctx.ok(named(ns.panel.frame,"Resume"))
+    press("Resume");ctx.eq(ns.guide.Status().title,"Resumed finish");ctx.ok(math.abs(size()-usual)<.01)
 end)
