@@ -294,7 +294,7 @@ Returns a text color with a contrast of at least 4.5 on a background. It moves a
 ## `RoleColor(role, frame)`
 *Since minor 22*
 
-Reads the color of a role from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.21/docs/design-contract.json), so the addon does not copy it.
+Reads the color of a role from [design-contract.json](https://github.com/NullStatBonus/wow-libthatthat/blob/v1.0.22/docs/design-contract.json), so the addon does not copy it.
 
 - **Arguments**: `role` (required `string`, such as `"surface.panel.fill"`; groups, fonts and media have no color here), `frame` (optional frame or region). Without `frame` you get the default. With `frame` you get the color that LTT paints there now, from the nearest style. Read it again after a theme change, such as in `applied` of `NewThemes`.
 - **Returns**: `r, g, b, a` or `nil, reason`. `a` is `1` when the role has no opacity, and includes the text or icon opacity of the player. Readable mode is not applied; use `ReadableColor` for that.
