@@ -168,6 +168,26 @@ Builds a standard appearance editor with optional live preview stage, color/opac
 
 ---
 
+## `NewSurfaceLook(options)`
+*Since minor 22*
+
+Gives one surface its own size and opacity, or lets it follow the theme. It works for a window, a panel, a tracker, a companion window and a frame of the addon. Nothing changes until `Attach`.
+
+- **Options (`options`)** (unknown keys are ignored):
+  - `get` (`function(name)`, required), `set` (`function(name, value)`, required): Read and save `scale` (`0.25..2.5`), `opacity`, `textOpacity`, `iconOpacity` (`0..1`), and `follow` (boolean). `nil` clears a value. Without a saved `follow`, the surface follows the theme only while it has no saved values.
+  - `themes` (`table`, optional): The result of `NewThemes`. Without it there is no **Follow the theme**, and the surface keeps the style it has.
+  - `applied` (`function(look)`, optional): Called after `Refresh`, for art that the addon draws itself. Call `Look()` in `applied` of `NewThemes` too.
+- **Returns & controller**: `{Attach(target, surface?), Look(), Refresh(), NewSettings(parent, reflow?, settings?)}`.
+  - `Attach(target, surface?)`: `target` is an LTT view or a frame. `surface` is the second result of `NewPanel`. Returns `true` or `nil, reason` (`frame`, `surface`, `combat`). Attach only the outer frame; LTT controls inside take text and icon opacity from it. A tracker also fades its row backgrounds and side buttons.
+  - `Look()`: What shows now: `{follow, scale?, opacity?, textOpacity?, iconOpacity?}`. `textOpacity` is at least `0.2`. The saved values never change by themselves.
+  - `Refresh()`: Call it after the saved values changed, such as with a new profile, and after combat for a protected frame.
+  - `NewSettings(parent, reflow?, settings?)`: The rows of `NewLookSettings`, with its options (`get` and `set` come from here).
+- **Companion windows**: A size over `100%` uses at most three quarters of the free space beside the host and the height of the screen minus 32. When a companion does not fit, LTT makes it lower, then smaller, and not below `75%` while another place has room. `view.width` and `view.height` are then the size in units of the host. A smaller size that the player chose stays.
+- **Other frames**: A surface on `UIParent` stays on the screen as with `FitWindow`. Inside another frame it scales from its anchor.
+- **Common reasons**: `options`, `get`, `set`, `themes`, `applied`, `frame`, `surface`, `combat`.
+
+---
+
 ## `NewLookSettings(parent, reflow, options)`
 *Since minor 21*
 
@@ -188,6 +208,7 @@ Builds the standard look settings rows (`NewForm`) for an addon's own surface, u
     - `move` (`function()`, default `nil`): Shows the **Move** button below the settings. Disabled while `get("locked")` is `true` and in combat.
     - `resetPosition` (`function()`, default `nil`): Shows the **Reset position** button below the settings. Disabled while `get("locked")` is `true`.
     - `defaults` (`function()`, default `nil`): Shows the **Default look** button below the settings.
+    - `theme` (`function()`, default `nil`, since minor 22): Returns the look of the theme (`themes.Look`). Adds **Follow the theme** (`get("follow")`, `set("follow", on)`), which hides the size and opacity rows, and a **Default look** button. Leaves out `color`. `NewSurfaceLook` sets it for you.
 - **Returns & controller**: `{frame, Refresh(width)}` as from `NewForm`, or `nil, reason`.
 - **Common reasons**: `parent`, `reflow`, `options`, `get`, `set`, the name of a bad option, `minimum`, `fields`.
 

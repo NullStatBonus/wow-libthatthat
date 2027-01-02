@@ -65,7 +65,7 @@ Use `lib.NewLookSettings` for each own surface. The **Theme** and **Notices** ta
 
 - Always keep the order of this table.
 - `NewLookSettings` also sets the names from translations. The English text must stay the text in this table.
-- Put the look of an own surface on its own **Appearance** tab. Do not put it on **Theme**, **Notices**, or another page.
+- An **Appearance** tab is the suggested place for a surface's look, though any page except **Theme** or **Notices** is allowed.
 - Percent sliders move in steps of `5`. **Show at once** moves in steps of `1`. Each slider has a number box.
 - A size setting for an addon's own tracker, card, or panel also goes from `25` to `250%`.
 - When a window would not fit the screen at a large size, LTT reduces its frame size (never below its smallest size) so its content still grows. Its old frame size returns at a smaller setting.

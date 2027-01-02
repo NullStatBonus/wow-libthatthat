@@ -844,3 +844,50 @@ ct.test("mixed/rows an older tracker ignores the new row fields",function(ctx)
         clicked={};v.frame:Hide()
     end
 end)
+
+ct.test("mixed/surface a sized companion keeps its place in a group of the older copy",function(ctx)
+    UIParent:SetSize(1920,1080)
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(300,500);host:SetPoint("TOPLEFT",16,-100);host:Show()
+    local a=assert(ctx.ns.old.NewCompanionWindow(host,{title="A",width=400,height=300}))
+    local newer=upgrade(ctx)
+    local b=assert(newer.NewCompanionWindow(host,{title="B",width=400,height=300}))
+    local saved={scale=.5}
+    local look=assert(newer.NewSurfaceLook({get=function(n) return saved[n] end,set=function(n,v) saved[n]=v end}))
+    assert(look.Attach(b))
+    local function check(scale,at,what)
+        ctx.ok(a.frame:IsVisible() and b.frame:IsVisible(),what)
+        ctx.ok(math.abs(b.frame:GetScale()-scale)<.01,what.." scale "..b.frame:GetScale())
+        ctx.ok(math.abs(b.frame:GetLeft()*b.frame:GetScale()-at)<.1,what.." left "..b.frame:GetLeft()*b.frame:GetScale())
+    end
+    check(.5,728,"attached")
+    for _,scale in ipairs({.5,1.5}) do
+        saved.scale=scale;look.Refresh()
+        a.Refresh();ctx.advance(.1);check(scale,728,"the older copy docked")
+        a.Close();ctx.advance(.1);ctx.ok(math.abs(b.frame:GetLeft()*b.frame:GetScale()-322)<.1,"alone")
+        a.Open();ctx.advance(.1);check(scale,728,"again")
+        host:SetHeight(499);ctx.advance(.1);host:SetHeight(500);ctx.advance(.1);check(scale,728,"host size")
+    end
+    host:Hide()
+end)
+
+ct.test("mixed/surface a theme of the older copy colors a surface of the newer one",function(ctx)
+    if not (ctx.ns.old.NewThemes and ctx.ns.oldMinor>=21) then return end
+    local id,theme="frostguard",{scale=1.5,opacity=.5}
+    local themes=assert(ctx.ns.old.NewThemes({look=function() return theme end,get=function() return id end,set=function(v) id=v end}))
+    local newer=upgrade(ctx)
+    local saved={}
+    local look=assert(newer.NewSurfaceLook({themes=themes,get=function(n) return saved[n] end,set=function(n,v) saved[n]=v end}))
+    local panel,surface=assert(newer.NewPanel(UIParent))
+    panel:SetSize(100,50);panel:SetPoint("CENTER")
+    assert(look.Attach(panel,surface))
+    local function check(scale,alpha,what)
+        ctx.ok(math.abs(panel:GetScale()-scale)<.01,what.." scale "..panel:GetScale())
+        ctx.ok(math.abs(surface.fill:GetAlpha()-alpha)<.01,what.." background "..surface.fill:GetAlpha())
+    end
+    check(1.5,.5,"theme")
+    theme.scale=2;themes.Refresh();ctx.advance(1);check(2,.5,"theme change")
+    saved.follow,saved.scale,saved.opacity=false,.5,.25;look.Refresh();check(.5,.25,"own")
+    themes.Select("wildgrove");ctx.advance(1);check(.5,.25,"another theme")
+    panel:Hide()
+end)

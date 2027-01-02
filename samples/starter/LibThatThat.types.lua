@@ -368,6 +368,7 @@
 ---@field scope? (fun(): any) function(), default nil
 ---@field set (fun(name: any, value: any): any) function(name, value), required
 ---@field strings? table table, default nil
+---@field theme? (fun(): any) function(), default nil, since minor 22
 
 ---@class LibThatThat.NewMove.Options
 ---@field apply? (fun(): any) function()
@@ -478,6 +479,12 @@
 ---@field selected? (fun(): any) function(), default nil
 ---@field tip? string string, default title .. " · " .. text
 ---@field title string string, required
+
+---@class LibThatThat.NewSurfaceLook.Options
+---@field applied? (fun(look: any): any) function(look), optional
+---@field get (fun(name: any): any) function(name), required
+---@field set (fun(name: any, value: any): any) function(name, value), required
+---@field themes? table table, optional
 
 ---@class LibThatThat.NewTabbedPage.Options
 ---@field get? (fun(): any) function(), default nil
@@ -1028,6 +1035,12 @@
 ---@field frame any
 ---@field spark any
 
+---@class LibThatThat.NewSurfaceLook.Controller
+---@field [string] any
+---@field Attach function
+---@field Look function
+---@field Refresh function
+
 ---@class LibThatThat.NewThemes.Controller
 ---@field [string] any
 ---@field Field function
@@ -1565,6 +1578,12 @@ function LibThatThat.NewStatus(parent) end
 ---@return LibThatThat.NewSummaryCard.Controller? controller
 ---@return string? reason
 function LibThatThat.NewSummaryCard(parent, options) end
+
+---Gives one surface its own size and opacity, or lets it follow the theme. It works for a window, a panel, a tracker, a companion window and a frame of the addon. Nothing changes until Attach.
+---@param options LibThatThat.NewSurfaceLook.Options
+---@return LibThatThat.NewSurfaceLook.Controller? controller
+---@return string? reason
+function LibThatThat.NewSurfaceLook(options) end
 
 ---Builds a settings page descriptor with an underline tab strip where only the active tab retains its form, subscriptions, and guards.
 ---@param options LibThatThat.NewTabbedPage.Options

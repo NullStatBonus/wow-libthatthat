@@ -298,5 +298,10 @@
     "find": "        e.lastAt,e.gameTime=time(),GetTime()",
     "change": "        if not e.id then e.lastAt,e.gameTime=time(),GetTime() end",
     "symptom": "the last time is missing"
+  },
+  "following.fill/sized": {
+    "find": "if v.wanted then dx, dy = dx/v.drawn, dy/v.drawn end",
+    "change": "",
+    "symptom": "the side windows are"
   }
 }

@@ -132,6 +132,11 @@ function skin.copy(style)
                     copy.look[key]=v
                 end
             end
+            -- See NewSurfaceLook. An older copy drops this, so it draws as before.
+            if rawget(look,"surface")==true then
+                copy.look=copy.look or {}
+                copy.look.surface=true
+            end
         else
             local c=type(value)=="table" and {rawget(value,1),rawget(value,2),rawget(value,3),rawget(value,4)} or {}
             local good=true
@@ -546,11 +551,17 @@ function skin.fit(f,now)
     local surface=skin.windows[f]
     if not surface then return end
     local look=styles[f] and styles[f].look or {}
+    if look.surface and surface.edge and (look.opacity or surface.opacity) then
+        surface.edge(look.opacity or 1,look.opacity~=0)
+    end
     for key,region in pairs({opacity=surface.fill,iconOpacity=surface.icon}) do
-        if look[key] or surface[key] then region:SetAlpha(look[key] or 1) end
+        if look[key] or surface[key] then region:SetAlpha(look[key] or key=="opacity" and surface.base or 1) end
         surface[key]=look[key]
     end
-    if not look.scale and not surface.scale and not surface.fits or f:GetParent()~=UIParent then return end
+    -- A companion finds its own place, and a surface inside another frame keeps the place from its host.
+    local placed=look.surface and (surface.dock or f:GetParent()~=UIParent)
+    if not placed and (not look.scale and not surface.scale and not surface.fits or f:GetParent()~=UIParent) then return end
+    if look.surface and InCombatLockdown() and f:IsProtected() then return end
     -- The window can hold the slider that the player drags. Wait until the button is up.
     if now~=true and IsMouseButtonDown and IsMouseButtonDown("LeftButton") then
         if not surface.waits then
@@ -561,6 +572,10 @@ function skin.fit(f,now)
     end
     surface.scale=look.scale
     local size=look.scale or surface.size or 1
+    if placed then
+        if surface.dock then surface.dock(size) elseif math.abs(f:GetScale()-size)>.001 then f:SetScale(size) end
+        return
+    end
     local w,h,W,H=f:GetWidth(),f:GetHeight(),UIParent:GetWidth()-16,UIParent:GetHeight()-16
     -- The size without this limit. It returns when there is room, unless the player gave the window another one.
     local full=surface.full
@@ -2518,10 +2533,17 @@ local function dock(group)
     local room, count, overflow = {RIGHT=space.RIGHT, LEFT=space.LEFT}, 0, false
     local limit = math.min(host:GetHeight(), height)
     local first, selected
+    -- A companion with its own look gets larger only inside three quarters of the free space.
+    local tallest, looks = math.max(limit, height-32*scale), false
     for _, v in ipairs(group) do
         v.side = nil
+        local fits = not v.closed
+        if fits and v.wanted then
+            looks = true
+            fits = v.resize(math.max(room.RIGHT, room.LEFT)-6, math.max(space.RIGHT, space.LEFT)-6, limit, tallest)
+        elseif fits then fits = v.fit(limit) end
         local need = v.width+6
-        if not v.closed and v.fit(limit) and need <= math.max(space.RIGHT, space.LEFT) then
+        if fits and need <= math.max(space.RIGHT, space.LEFT) then
             count = count+1
             first = first or v
             if v == group.selected then selected = v end
@@ -2539,11 +2561,24 @@ local function dock(group)
         end
     end
     group.selected = selected or first
+    if looks and not overflow then
+        local used = {RIGHT=6, LEFT=6}
+        for _, v in ipairs(group) do
+            if v.side then
+                local was = v.width
+                if v.wanted then v.grow(room[v.side]+was, tallest) end
+                room[v.side] = room[v.side]-(v.width-was)
+                v.offset = used[v.side]
+                used[v.side] = v.offset+v.width+6
+            end
+        end
+    end
     for _, v in ipairs(group) do
         if overflow then
             v.side = nil
             if v == group.selected then
                 v.side = space.RIGHT >= v.width+6 and "RIGHT" or "LEFT"
+                if v.wanted then v.grow(space[v.side]-6, tallest) end
                 v.offset = 6
                 v.cycle:SetText(v.index.."/"..count.." >")
             end
@@ -2555,6 +2590,7 @@ local function dock(group)
             local r = v.side == "RIGHT"
             local dy = math.min(height, math.max(v.height, top))-top
             local dx = r and (v.offset+math.max(0,-right)) or (-v.offset-math.max(0,left-width))
+            if v.wanted then dx, dy = dx/v.drawn, dy/v.drawn end
             f:ClearAllPoints()
             f:SetPoint(r and "TOPLEFT" or "TOPRIGHT", host, r and "TOPRIGHT" or "TOPLEFT",
                 dx, dy)
@@ -2950,7 +2986,10 @@ function lib.NewCompanionWindow(host, options)
         or {skin.tone(f,"surface","companion.panel.fill",.06,.08,.11)}
     local bg = color(f, tint[1], tint[2], tint[3], not options.rgb and tint[4] or 1)
     local edge = stripe(f)
-    view.surface={fill=bg,accent=edge,SetFill=skin.filler(bg,neutral or "companion.panel.fill")}
+    view.surface={fill=bg,accent=edge,SetFill=skin.filler(bg,neutral or "companion.panel.fill"),
+        -- For NewSurfaceLook. The host keeps its place, so the docking also sets the size.
+        edge=function(alpha,visible) edge:SetAlpha(alpha); edge:SetShown(visible) end,
+        dock=function(size) view.wanted,view.drawn=size,view.drawn or 1; dock(group) end}
     function view.SetBackground(alpha)
         return lib.ApplySurface({fill=bg, accent=edge}, alpha, 1, 1)
     end
@@ -3048,17 +3087,56 @@ function lib.NewCompanionWindow(host, options)
             return true
         end
     end
-    function view.fit(limit)
-        local h = math.min(height, limit)
-        if h-fixed < 48 then return false end
-        if h ~= view.height then
+    local tall = height
+    local function stretch(h)
+        if h ~= tall then
             local offset = view.scroll and view.scroll:GetVerticalScroll()
-            view.height = h
+            tall = h
             f:SetHeight(h)
             local body = view.scroll or view.content
             body:SetHeight(h-fixed)
             if view.scroll then restore(offset) end
         end
+    end
+    -- Less height first, then a smaller scale. width and height are what the docking sees, in units of the host.
+    local function draw(size,limit,tallest)
+        local h = math.min(height, size > 1 and math.min(limit, tallest/size) or limit/size)
+        if h-fixed < 48 then
+            h = fixed+48
+            local least = math.min(size, .75)
+            size = math.min(size, limit/h)
+            if size < least then return false end
+        end
+        stretch(h)
+        f:SetScale(size)
+        view.drawn, view.width, view.height = size, width*size, h*size
+        return true
+    end
+    -- LTT makes it smaller than three quarters only when it fits nowhere else.
+    function view.resize(free,total,limit,tallest)
+        view.limit = limit
+        local size = math.min(view.wanted, 1)
+        local now = math.min(size, free/width)
+        if now < math.min(size, .75) then now = math.min(size, total/width) end
+        return draw(math.max(now, math.min(size, .25)), limit, tallest)
+    end
+    function view.grow(free,tallest)
+        local size = math.min(view.wanted, .75*(free-16)/width, tallest/tall)
+        if view.wanted > 1 and size > view.drawn then draw(size, view.limit, tallest) end
+    end
+    function view.fit(limit)
+        if view.wanted then
+            -- An older copy docks this group. It reads the width and height, and this copy then sets the exact place.
+            if not view.later then
+                view.later = true
+                C_Timer.After(0, function() view.later = nil; dock(group) end)
+            end
+            return true
+        end
+        local h = math.min(height, limit)
+        if h-fixed < 48 then return false end
+        stretch(h)
+        view.height = h
         return true
     end
 
@@ -8081,6 +8159,7 @@ function lib.NewTracker(parent,o)
             if side:IsVisible() then o[part](item.id) end
         end,false,extra.disabledReason)
         side.tip=extra.tip or extra.title
+        side.titled=not mark
         if mark then gallery.disclosure(side,mark,part=="expand" and extra.expanded)
         else
             side.title:SetPoint("CENTER")
@@ -8115,8 +8194,25 @@ function lib.NewTracker(parent,o)
         b.sign.SetColor({r,g,c})
         b.sign.frame:SetAlpha(look.iconOpacity or 1)
     end
+    -- Text takes its opacity from the style. With NewSurfaceLook, the row backgrounds and the icons follow too.
+    local faded
+    local function fade()
+        local look=skin.of(f)
+        look=look and look.look and look.look.surface and look.look
+        if not look and not faded then return end
+        faded=look~=nil and look~=false
+        look=look or {}
+        for _,b in ipairs(view.rows) do
+            b.fill:SetAlpha((b.mark:IsShown() and 1 or .32)*(look.opacity or 1))
+            for _,part in ipairs({"expand","secondary"}) do
+                local side=b[part]
+                if side then side:SetAlpha(side.titled and look.textOpacity or not side.titled and look.iconOpacity or 1) end
+            end
+        end
+    end
     skin.redo[f]=function()
         for _,b in ipairs(view.rows) do if b.warned then warn(b) end end
+        fade()
     end
     local function paint()
         release()
@@ -8202,6 +8298,7 @@ function lib.NewTracker(parent,o)
             hide(b.expand)
             hide(b.secondary)
         end
+        fade()
         if view.action then
             view.action:Update(false,not view.current or view.current.disabledReason)
         end
@@ -8712,6 +8809,111 @@ function lib.NewAppearanceEditor(parent,o)
     return view
 end
 
+gallery.surfaceFields={"scale","opacity","textOpacity","iconOpacity"}
+local function overridden(get)
+    for _,name in ipairs(gallery.surfaceFields) do if get(name)~=nil then return true end end
+    return false
+end
+-- Without a choice, a surface with saved values keeps them.
+local function follows(get)
+    local follow=get("follow")
+    if follow==nil then return not overridden(get) end
+    return follow==true
+end
+
+-- One size and opacity for a window, panel, tracker or companion of the addon. The style of the frame carries it.
+function lib.NewSurfaceLook(options)
+    local o=options
+    if type(o)~="table" then return nil,"options" end
+    for _,name in ipairs({"get","set"}) do if type(o[name])~="function" then return nil,name end end
+    if o.applied~=nil and type(o.applied)~="function" then return nil,"applied" end
+    if o.themes~=nil and (type(o.themes)~="table" or type(o.themes.Look)~="function" or type(o.themes.Style)~="function") then return nil,"themes" end
+    local v,frames,waiting={},weak(),weak()
+    -- What shows now. The saved values stay as they are.
+    function v.Look()
+        local follow=o.themes~=nil and follows(o.get)
+        local from,look=follow and o.themes.Look() or {},{follow=follow}
+        for _,name in ipairs(gallery.surfaceFields) do
+            local value
+            if follow then value=from[name] else value=o.get(name) end
+            if value~=nil and skin.lookFields[name](value) then look[name]=value end
+        end
+        -- Invisible text on an invisible window would still take the clicks.
+        if look.textOpacity then look.textOpacity=math.max(.2,look.textOpacity) end
+        return look
+    end
+    local function style(f)
+        local base,made=frames[f],nil
+        if o.themes then made=o.themes.Style({look=false})
+        else made=base and skin.themed[base] and skin.themed[base].style() or base and skin.copy(base) or {} end
+        local look=v.Look()
+        look.follow,look.surface=nil,true
+        made.look=look
+        local theme=skin.themed[made]
+        if theme then
+            skin.themed[made]={id=theme.id,roots=theme.roots,style=function()
+                -- A theme from an older copy changes the colors but does not place a companion.
+                if not waiting[f] then
+                    waiting[f]=true
+                    C_Timer.After(0,function() waiting[f]=nil; skin.fit(f) end)
+                end
+                return style(f)
+            end}
+        end
+        return made
+    end
+    local function apply(f)
+        skin.put(f,style(f))
+        skin.restyle(f)
+        skin.fit(f)
+        if skin.redraw[f] then skin.redraw[f]() end
+    end
+    -- target is a view of LTT or a frame. surface is the second result of NewPanel.
+    function v.Attach(target,surface)
+        local f=type(target)=="table" and (target.frame or target)
+        if not f or f==UIParent or type(f.GetParent)~="function" or type(f.SetScale)~="function" then return nil,"frame" end
+        surface=surface or target.surface
+        if surface~=nil and type(surface)~="table" then return nil,"surface" end
+        if InCombatLockdown() and f:IsProtected() then return nil,"combat" end
+        local kept=skin.windows[f] or {}
+        skin.windows[f]=kept
+        for _,name in ipairs({"fill","icon","edge","dock"}) do kept[name]=kept[name] or surface and surface[name] end
+        if frames[f]==nil then
+            kept.base=kept.base or not kept.opacity and kept.fill and kept.fill:GetAlpha() or nil
+            if not kept.scale and not kept.size and not kept.dock then kept.size=f:GetScale() end
+            local from=f
+            while from and from~=UIParent and not styles[from] do
+                from=styleOwners[from] or type(from.GetParent)=="function" and from:GetParent() or nil
+            end
+            frames[f]=from and styles[from] or false
+        end
+        apply(f)
+        return true
+    end
+    function v.Refresh()
+        for f in pairs(frames) do apply(f) end
+        if o.applied then o.applied(v.Look()) end
+        return true
+    end
+    function v.NewSettings(parent,reflow,settings)
+        if settings~=nil and type(settings)~="table" then return nil,"options" end
+        local p={}
+        for name,value in pairs(settings or {}) do p[name]=value end
+        p.get=o.get
+        p.set=function(name,value)
+            local ok,why=o.set(name,value)
+            if ok~=false then v.Refresh() end
+            return ok,why
+        end
+        if o.themes then p.theme=o.themes.Look end
+        -- The color comes from the theme.
+        p.fields=p.fields or gallery.surfaceFields
+        if p.minimum==nil then p.minimum={textOpacity=.2} end
+        return lib.NewLookSettings(parent,reflow,p)
+    end
+    return v
+end
+
 -- The same settings for one of the addon's own surfaces, such as a tracker or a status window.
 function lib.NewLookSettings(parent,reflow,options)
     if type(parent)~="table" or not parent.CreateTexture then return nil,"parent" end
@@ -8720,7 +8922,7 @@ function lib.NewLookSettings(parent,reflow,options)
     if type(o)~="table" then return nil,"options" end
     for _,name in ipairs({"get","set"}) do if type(o[name])~="function" then return nil,name end end
     for name,kind in pairs({fields="table",minimum="table",strings="table",scope="function",disabled="function",
-        sample="function",move="function",resetPosition="function",defaults="function"}) do
+        sample="function",move="function",resetPosition="function",defaults="function",theme="function"}) do
         if o[name]~=nil and type(o[name])~=kind then return nil,name end
     end
     local names,low={},{}
@@ -8729,19 +8931,55 @@ function lib.NewLookSettings(parent,reflow,options)
         if type(value)~="number" or not (value>=0 and value<=.95) then return nil,"minimum" end
         low[name]=math.floor(value*100+.5)
     end
+    if o.theme then
+        names.color=nil -- it always follows the theme
+        low.textOpacity=math.max(20,low.textOpacity or 0)
+    end
     local tr=gallery.reader(o.strings)
     local function why() return o.disabled and o.disabled() or nil end
     local function fixed()
         return why() or o.get("locked")==true and tr("The position is locked.") or nil
     end
     local items=gallery.lookItems({tr=tr,read=o.get,write=o.set,low=low,with={scope=o.scope,disabled=why}},names)
+    local defaults,plain=o.defaults,why
+    if o.theme then
+        local help={scale="Change how large this surface appears.",opacity="Set how solid the background and border are.",
+            textOpacity="Set how visible the text is.",iconOpacity="Set how visible the icons are.",
+            locked="Keep this surface from moving when dragged."}
+        local at=1
+        for _,name in ipairs({"rows","grow","scale","opacity","textOpacity","iconOpacity","locked"}) do
+            if names[name] then
+                items[at].help=help[name] and tr(help[name])
+                if name~="locked" and help[name] then items[at].visible=function() return not follows(o.get) end end
+                at=at+1
+            end
+        end
+        table.insert(items,1,{title=tr("Follow the theme"),help=tr("Use the size and opacity from the Theme tab."),kind="check",
+            scope=o.scope,disabled=why,get=function() return follows(o.get) end,set=function(on)
+                -- Start from what shows now. Values that the player saved before come back.
+                if not on then
+                    local look=o.theme() or {}
+                    for _,name in ipairs(gallery.surfaceFields) do
+                        if names[name] and o.get(name)==nil and look[name]~=nil and o.set(name,look[name])==false then return false end
+                    end
+                end
+                return o.set("follow",on)
+            end})
+        defaults=defaults or function()
+            for _,name in ipairs(gallery.surfaceFields) do if names[name] then o.set(name,nil) end end
+            o.set("follow",true)
+        end
+        plain=function()
+            return why() or follows(o.get) and not overridden(o.get) and tr("This surface already has the default look.") or nil
+        end
+    end
     local actions={}
     local function add(title,run,disabled)
         if run then actions[#actions+1]={title=tr(title),run=run,disabled=disabled} end
     end
     add("Move",o.move,function() return fixed() or InCombatLockdown() and tr("You cannot move this in combat.") or nil end)
     add("Reset position",o.resetPosition,fixed)
-    add("Default look",o.defaults,why)
+    add("Default look",defaults,plain)
     if #actions>0 then items[#items+1]={scope=o.scope,actions=actions} end
     if #items==0 then return nil,"fields" end
     local list={{create=function(f,changed) return gallery.boxed(f,items,changed) end}}

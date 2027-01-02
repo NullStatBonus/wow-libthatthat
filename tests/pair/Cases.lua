@@ -406,7 +406,14 @@ case("fill",21,function(old,upgrade,wait)
     local themes=assert(old.NewThemes({get=function() return id end,set=function(v) id=v end}))
     local w=window(old,{style=themes.Style()})
     w.Open()
-    local _,surface=assert(upgrade().NewPanel(w.frame))
+    -- The older copy also places both side windows below. It does not know the size of the newer one.
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(100,300);host:SetPoint("LEFT",20,0)
+    ns.track({Close=function() host:Hide() end})
+    local options={title="LTT test",width=320,height=200}
+    local a=assert(old.NewCompanionWindow(host,options))
+    local newer=upgrade()
+    local _,surface=assert(newer.NewPanel(w.frame))
     local last
     local paint=surface.fill.SetColorTexture
     surface.fill.SetColorTexture=function(self,...) last={...}; return paint(self,...) end
@@ -416,6 +423,14 @@ case("fill",21,function(old,upgrade,wait)
     assert(math.abs(last[1]-.2)<.005,"the theme replaced the addon's fill")
     assert(surface.SetFill())
     assert(math.abs(last[1]-themes.Style().surface[1])<.005,"the theme color did not return")
+    local b=assert(newer.NewCompanionWindow(host,options))
+    local look=assert(newer.NewSurfaceLook({get=function(name) return name=="scale" and .5 or nil end,set=render}))
+    assert(look.Attach(b))
+    a.Refresh()
+    wait()
+    assert(a.frame:IsVisible() and b.frame:IsVisible(),"a side window is gone")
+    local gap=b.frame:GetLeft()*b.frame:GetEffectiveScale()/host:GetEffectiveScale()-a.frame:GetRight()
+    assert(math.abs(gap-6)<1,"the side windows are "..math.floor(gap+.5).." apart")
 end)
 
 -- The window under the question comes from an older copy. It goes away, as with Alt-Z.
