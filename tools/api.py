@@ -147,11 +147,20 @@ class Reference:
         body = self.pages[name][1]
         return entries(pick(body, "options") or pick(body, "arguments"), self.source[name][0])
 
+    def strings(self, name):
+        """List the labels that go into a strings argument beside options, and its place."""
+        args, read, _, _ = self.source[name]
+        if not {"options", "strings"} <= set(args):
+            return None
+        _, item = self.entries(name)["strings"]
+        return args.index("strings") + 1, sorted(set(read).intersection(spans(item)))
+
     def options(self, name):
         """List what the constructor reads. Request fields and return values are separate."""
         args, read, _, _ = self.source[name]
-        found = {k: v for k, (v, _) in self.entries(name).items() if k not in args}
-        for key in read:
+        labels = set((self.strings(name) or (0, []))[1])
+        found = {k: v for k, (v, _) in self.entries(name).items() if k not in args and k not in labels}
+        for key in set(read) - labels:
             found.setdefault(key, "")
         for each in ALSO.get(name, []):
             for key, details in self.options(each).items():
@@ -213,7 +222,9 @@ def checker(ref):
     rows = []
     for name, at in ref.checked():
         nested = "".join(f'{key}="{" ".join(names)}",' for key, names in ref.nested(name).items())
-        rows.append(f'    {name}={{at={at},names="{" ".join(ref.options(name))}",nested={{{nested}}}}},')
+        labels = ref.strings(name)
+        strings = f'strings={{at={labels[0]},names="{" ".join(labels[1])}"}},' if labels else ""
+        rows.append(f'    {name}={{at={at},names="{" ".join(ref.options(name))}",{strings}nested={{{nested}}}}},')
     return "\n".join(["local known={", *rows, "}"])
 
 

@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewCopyWindow(gui, options)`
-*Since minor 2 · shared style since minor 13 · action states since minor 14 · `native = true` since minor 17 · `rgb` since minor 18 · `style` since minor 20*
+*Since minor 2 · shared style since minor 13 · action states since minor 14 · `native = true` since minor 17 · `rgb` since minor 18 · `style` since minor 20 · `closed` reason since minor 22*
 
 Creates a reusable read-only copy/export window with Select All and Escape dismissal.
 
@@ -137,7 +137,7 @@ Compares embedded library pins against live LibStub (and `Foundry_1_0` API level
 ---
 
 ## `VersionReport(pins)`
-*Since minor 3*
+*Since minor 3 · `embeddedRevision` & `embeddedSHA256` since minor 22*
 
 Builds a newline-separated plain-text diagnostic report from `LibraryVersions(pins)` suitable for `NewCopyWindow` exports.
 

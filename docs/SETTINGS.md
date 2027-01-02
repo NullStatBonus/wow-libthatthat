@@ -74,7 +74,7 @@ local display = assert(lib.NewTabbedPage({
 }))
 ```
 
-Pass `display` in the window's `pages`. The first tab opens by default. To support deep links, supply both `get()` and `set(id)`. Store the chosen ID in the addon and refresh the window after a change. A tab switch scrolls to the top and runs the previous child's `OnLeave` callbacks. Use the child's `Guard` for delayed work. Profiles stays a separate `NewProfilesPage`.
+Pass `display` in the window's `pages`. The first tab opens by default. Without `get` and `set`, leaving the page or closing the settings window resets the page back to the first tab automatically. To support deep links, supply both `get()` and `set(id)`. Store the chosen ID in the addon and refresh the window after a change; `NewTabbedPage` falls back to the first tab whenever `get()` returns `nil`, so clear your stored tab ID to `nil` (or set it to `tabs[1].id`) when leaving or reopening and call `window.Refresh()`. A tab switch scrolls to the top and runs the previous child's `OnLeave` callbacks. Use the child's `Guard` for delayed work. Profiles stays a separate `NewProfilesPage`.
 
 For independent providers, `lib.IntegrationPages(title, providers, {direct=true})` returns one page per provider under the group heading. Each keeps its `integrations/<id>` route. Map any old overview link to a provider in the addon. Show status and availability inside each page. Omit the option to retain the overview.
 
@@ -108,6 +108,20 @@ window.Open("home")
 ```
 
 Wrap shows each choice directly. For a longer list add `layout="expand", choose=L.ChooseLocations` to the same field. Its summary shows selected labels while collapsed. Each choice can supply `disabledReason`. Keys identify choices through reorder and resize. The scope callback must return the same token until the active data changes. Call `window.Refresh()` on an external change. Never focus an editor or a choice just because a page opened.
+
+To show a unit on a `range`, `number`, or `text` setting linked to saved data, pass `unit` on the item instead of putting the unit in `title`:
+
+```lua
+-- Direct field linked to saved data
+local opacity = {kind = "range", title = L.Opacity, min = 0, max = 100, step = 5, exact = true, unit = "%",
+    get = function() return store.current.opacity end,
+    set = function(v) store.current.opacity = v end}
+
+-- Bound AceConfig range or input
+local bound = {bind = {"display", "opacity"}, exact = true, unit = "%"}
+```
+
+Without `exact = true`, `range` appends `unit` to the slider's value text. With `exact = true` (and on `number` and `text`), `unit` sits in the unit slot beside the input box.
 
 ### Registered fields
 

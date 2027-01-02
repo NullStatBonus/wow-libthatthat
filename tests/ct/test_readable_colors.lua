@@ -118,3 +118,49 @@ ct.test("readable colors/the option follows a live theme and a style table",func
     row=assert(lib.NewFieldRow(f,{title="Name",get=function() return "" end,set=function() end}))
     ctx.ok(contrast({row.error:GetTextColor()},plain.row)>=4.5)
 end)
+
+ct.test("readable colors/a label without a theme color reads on a light background",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local ground={.9,.85,.7}
+    local function labels(style)
+        local win=assert(lib.NewWindow({title="Light",style=style,render=function() return 10 end}))
+        local row=assert(lib.NewFieldRow(win.body,{title="Name",help="Help",get=function() return "" end,set=function() end}))
+        win.Open();row.Layout(300)
+        local found={}
+        for region,d in pairs(lib.styleFonts) do
+            local root=region
+            while root and root~=win.frame do root=root:GetParent() end
+            if root and region.SetFormattedText and not lib.styleMarks[region] and d.font:find("GameFont") then
+                found[#found+1]={region,{region:GetTextColor()},d.own}
+            end
+        end
+        ctx.ok(#found>=2,"only "..#found.." labels")
+        return found,win
+    end
+    local id,look="classic",{color=ground}
+    local themes=assert(lib.NewThemes({readable=true,look=function() return look end,get=function() return id end,set=function(v) id=v end}))
+    for _,style in ipairs({themes.Style(),{surface=ground,readable=true}}) do
+        local found,win=labels(style)
+        for _,t in ipairs(found) do ctx.ok(contrast(t[2],ground)>=4.5,(t[1]:GetText() or "").." "..contrast(t[2],ground)) end
+        if style~=nil and look.color then
+            -- The dark color comes back with a dark theme or the default look.
+            if themes.Style().surface and lib.styles[win.frame] and lib.styleThemes[lib.styles[win.frame]] then
+                look.color=nil;themes.Refresh();ctx.advance(1)
+                for _,t in ipairs(found) do for i=1,3 do ctx.ok(math.abs(select(i,t[1]:GetTextColor())-t[3][i])<.004,"the font color did not come back") end end
+                look.color=ground;themes.Refresh();ctx.advance(1)
+                for _,t in ipairs(found) do ctx.ok(contrast({t[1]:GetTextColor()},ground)>=4.5,"light again") end
+            end
+        end
+        win.Close()
+    end
+    -- Without the option, and on a dark background, a label keeps the color of its font.
+    for _,style in ipairs({{surface=ground},{surface={.02,.02,.02},readable=true}}) do
+        local found,win=labels(style)
+        for _,t in ipairs(found) do
+            if style.surface==ground or contrast(t[3],style.surface)>=4.5 then
+                for i=1,3 do ctx.ok(math.abs(t[2][i]-t[3][i])<.004,"a label changed") end
+            end
+        end
+        win.Close()
+    end
+end)

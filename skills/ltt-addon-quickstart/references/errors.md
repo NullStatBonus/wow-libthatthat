@@ -76,7 +76,7 @@ Some dynamic validations also return an invalid option or field key name directl
 | `buttonStyle` | Unrecognized `buttonStyle` in `NewCopyWindow`, `SetButtonStyle`, `NewCompanionWindow`, `NewSettingsWindow`, `NewFieldRow`, `NewWindow`, or `NewControl`. | Use `"steel"`, `"outline"`, `"gold"`, or `nil`. |
 | `closeStyle` | Unrecognized `closeStyle` in `NewCopyWindow`, `NewCompanionWindow`, `NewSettingsWindow`, `NewCollectionBrowser`, or `NewWindow`. | Use `"slate"`, `"blizzard"`, `"glyph"`, or `nil`. |
 | `close` | `NewCloseButton` received invalid `parent` (or `UIParent`), missing `onClose` function, bad `closeStyle`, or non-finite `inset`; `NewTitleControls` received a non-function `options.close`; or `NewTracker.Anchor` got a non-function `close` callback. | Pass a valid non-`UIParent` frame and function `onClose`/`close`. |
-| `glyph` | `NewGlyph`, `NewGlyph.Set`, `NewGlyphButton`, or `NewGlyphButton.SetGlyph` received an unknown or non-string glyph name. | Pass one of the permanent glyph names (`"settings"`, `"close"`, `"more"`, `"search"`, `"lock"`, `"unlock"`, `"plus"`, `"minus"`, `"folder"`, `"folder-open"`, `"chevron-left"`, `"chevron-right"`, `"chevron-up"`, `"chevron-down"`, `"help"`). |
+| `glyph` | `NewGlyph`, `NewGlyph.Set`, `NewGlyphButton`, or `NewGlyphButton.SetGlyph` received an unknown or non-string glyph name. | Pass one of the permanent glyph names (`"settings"`, `"close"`, `"more"`, `"search"`, `"lock"`, `"unlock"`, `"plus"`, `"minus"`, `"folder"`, `"folder-open"`, `"chevron-left"`, `"chevron-right"`, `"chevron-up"`, `"chevron-down"`, `"help"`, `"warning"`). |
 | `button` | `NewGlyphButton` received a non-table `options`, blank `title`, non-function `run`, or non-boolean `quiet`. | Pass `{glyph, title, run}` with a nonempty `title`, a function `run`, and an optional boolean `quiet`. |
 | `background` | `ReadableColor` `background` is not `{r, g, b}` in `0..1`; `NewCompanionWindow` `options.background` or `NewCollectionBrowser` `source.background` is not a number in `0..1`. | Omit `background` or pass a number in `[0, 1]`. |
 | `outline` | `NewTracker` `options.outline` or `SetOutline` argument is not a boolean, or `NewControl` set `outline` on a non-`"icon"` kind or non-boolean value. | Pass a boolean, and only use `outline` on `NewTracker` or `NewControl({kind = "icon"})`. |
@@ -269,7 +269,7 @@ Some dynamic validations also return an invalid option or field key name directl
 | `menu` | `NewActionMenu.Open` got missing/hidden `anchor`, invalid `entries`, non-function `callback`, `width < 1`, or non-boolean `keepOpen`. | Open against a visible `anchor` with nonempty `{id, title}` entries and a callback function. |
 | `section` | A `NewActionMenu` entry set `item.section` to a blank or non-string value. | Pass a nonempty string for `section` or omit it. |
 | `restore` | `NewActionMenu.Open` received a non-function `restore` argument. | Pass a function or omit `restore`. |
-| `tutorial` | `NewTutorial` lacked `parent`, `width >= 300`, nonempty `steps`, table `strings`, optional functions `onStep`/`onClose`, or optional table `options`. | Supply valid `parent`, `width >= 300`, nonempty `steps`, `strings`, optional callbacks, and optional `options`. |
+| `tutorial` | `NewTutorial` lacked `parent`, `width >= 300`, nonempty `steps`, table `strings`, or optional functions `onStep`/`onClose`. | Supply valid `parent`, `width >= 300`, nonempty `steps`, `strings`, and optional callbacks. |
 | `appearance` | `NewAppearanceEditor` lacked valid `parent`/`get`/`set`, valid `previewTitle`/`fields`/`preview`, `pick` (when `fields.color ~= false`), or `resetPosition` (function or `false`). | Pass required callbacks, `pick` (or `fields.color = false`), and `resetPosition` (or `false`). |
 | `temporary` | `RegisterNotices` or `Send` received a non-boolean `temporary` value, a keyed repeat changed `temporary`, or `NoticeSettings.SetAddon` passed `detached = true` for a temporary source. | Pass `true`, `false`, or `nil` for `temporary`, keep the same flag on repeats with the same `key`, and do not detach a temporary source. |
 | `private` | `RegisterNotices` or `Send` received a non-boolean `private` value, or a keyed repeat changed the `private` flag. | Pass `true`, `false`, or `nil` for `private`, and keep the same flag on repeats with the same `key`. |
@@ -293,7 +293,7 @@ Some dynamic validations also return an invalid option or field key name directl
 | `layer` | `NewIconOverlay` received invalid `tintLayer` (not `"BACKGROUND"`, `"BORDER"`, `"ARTWORK"`, `"OVERLAY"`) or `tintSublevel` (not an integer in `-8..7`). | Use a valid draw layer and integer sublevel from `-8` to `7`. |
 | `provider` | `NewTooltipSections.Register` received blank `owner`/`id`, non-function `provide`, or non-finite `priority`. | Pass nonempty `owner` and `id`, finite numeric `priority`, and function `provide`. |
 | `tooltip` | `NewTooltipSections.Attach` got a `tip` without `HookScript`, or `ItemTooltips.AttachWithShift` got a `tip` without `IsShown`. | Pass a valid tooltip frame such as `GameTooltip` or a comparison tooltip. |
-| `redraw` | `ItemTooltips.AttachWithShift` or `NewIconOverlay` received a `redraw` that is not a function. | Pass a function or omit `redraw`. |
+| `redraw` | `ItemTooltips.AttachWithShift` received a `redraw` that is not a function. | Pass a function or omit `redraw`. |
 
 ---
 

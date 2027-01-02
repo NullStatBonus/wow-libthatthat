@@ -30,7 +30,6 @@ ct.test("surface look/bad input gives a reason",function(ctx)
     local v=assert(lib.NewSurfaceLook({get=print,set=print}))
     ctx.eq(select(2,v.Attach()),"frame");ctx.eq(select(2,v.Attach(UIParent)),"frame")
     ctx.eq(select(2,v.Attach(CreateFrame("Frame",nil,UIParent),1)),"surface");ctx.eq(select(2,v.NewSettings(UIParent,nil,1)),"options")
-    ctx.eq(select(2,lib.NewLookSettings(UIParent,nil,{get=print,set=print,theme=1})),"theme")
 end)
 
 ct.test("surface look/a panel with a tracker follows the theme or has its own values",function(ctx)
@@ -192,4 +191,151 @@ ct.test("surface look/the settings follow the theme until the player says no",fu
     s.frame:Hide();panel:Hide()
     -- A player with values from before keeps them.
     local old=setup(lib,{scale=.8},theme);ctx.eq(old.look.Look().follow,false);ctx.eq(old.look.Look().scale,.8)
+end)
+
+ct.test("surface look/a companion without a background gets it back",function(ctx)
+    local lib=library()
+    local host=CreateFrame("Frame",nil,UIParent);host:SetSize(300,500);host:SetPoint("LEFT",100,0)
+    for _,background in ipairs({0,.5}) do
+        local saved={}
+        local v=setup(lib,saved,{},{themes=false})
+        local c=assert(lib.NewCompanionWindow(host,{title="C",width=400,height=300,background=background}))
+        local fill,edge=c.surface.fill,c.surface.accent
+        local function shows(want,what)
+            for name,r in pairs({fill=fill,edge=edge}) do
+                near(ctx,r:IsShown() and r:GetAlpha() or 0,want,what.." "..name.." of "..background)
+            end
+        end
+        shows(background,"before");assert(v.look.Attach(c));shows(background,"attached")
+        saved.opacity=.3;v.look.Refresh();shows(.3,"own")
+        saved.opacity=0;v.look.Refresh();shows(0,"none")
+        saved.opacity=.8;v.look.Refresh();shows(.8,"again")
+        saved.opacity=nil;v.look.Refresh();shows(background,"default")
+        c.Close()
+    end
+    host:Hide()
+end)
+
+-- The edge lines of a panel, without its fill.
+local function lineAlpha(frame,fill)
+    for _,r in ipairs({frame:GetRegions()}) do
+        if r~=fill and r:GetObjectType()=="Texture" then return r:IsShown() and r:GetAlpha() or 0 end
+    end
+end
+ct.test("surface look/a cleared opacity gives back what the addon set",function(ctx)
+    local lib=library()
+    for _,own in ipairs({{1,1},{.5,.4},{.7,0},{0,1}}) do
+        local saved={}
+        local v=setup(lib,saved,{},{themes=false})
+        local panel,surface=assert(lib.NewPanel(UIParent))
+        panel:SetSize(100,50);panel:SetPoint("CENTER")
+        surface.fill:SetAlpha(own[1]);surface.fill:SetShown(own[1]>0);surface.edge(own[2],own[2]>0)
+        local function shows(fill,edge,what)
+            near(ctx,surface.fill:IsShown() and surface.fill:GetAlpha() or 0,fill,what.." fill")
+            near(ctx,lineAlpha(panel,surface.fill),edge,what.." edge")
+        end
+        assert(v.look.Attach(panel,surface));shows(own[1],own[2],"attached")
+        for _,n in ipairs({0,.8}) do
+            saved.opacity=n;v.look.Refresh();shows(n,n,"own "..n)
+            saved.opacity=nil;v.look.Refresh();shows(own[1],own[2],"cleared after "..n)
+        end
+        -- The addon changes its own look later.
+        surface.fill:Show();surface.fill:SetAlpha(.3);surface.edge(.2,true)
+        v.look.Refresh();shows(.3,.2,"a later change")
+        saved.opacity=.9;v.look.Refresh();saved.opacity=nil;v.look.Refresh();shows(.3,.2,"cleared after a later change")
+        panel:Hide()
+    end
+    local host=CreateFrame("Frame",nil,UIParent);host:SetSize(300,500);host:SetPoint("LEFT",100,0)
+    local saved={}
+    local v=setup(lib,saved,{},{themes=false})
+    local c=assert(lib.NewCompanionWindow(host,{title="C",width=400,height=300}))
+    assert(v.look.Attach(c));assert(c.SetBackground(.25))
+    saved.opacity=.9;v.look.Refresh();saved.opacity=nil;v.look.Refresh()
+    near(ctx,c.surface.fill:GetAlpha(),.25,"companion fill");near(ctx,c.surface.accent:GetAlpha(),.25,"companion edge")
+    host:Hide()
+end)
+
+ct.test("surface look/a panel that is anchored to another frame keeps its anchors",function(ctx)
+    local lib=library()
+    local other=CreateFrame("Frame",nil,UIParent);other:SetSize(200,100);other:SetPoint("TOPLEFT",300,-200)
+    local saved={}
+    local v=setup(lib,saved,{},{themes=false})
+    local function anchors(f)
+        local t={}
+        for i=1,f:GetNumPoints() do
+            local p,to,q,x,y=f:GetPoint(i)
+            t[i]=p..(to==other and "other" or "screen")..q..math.floor(x+.5).." "..math.floor(y+.5)
+        end
+        return table.concat(t,",")
+    end
+    local a,sa=assert(lib.NewPanel(UIParent));a:SetSize(100,50);a:SetPoint("TOPLEFT",other,"BOTTOMLEFT",0,-4)
+    local b,sb=assert(lib.NewPanel(UIParent));b:SetPoint("TOPLEFT",100,-100);b:SetPoint("BOTTOMRIGHT",-100,100)
+    for f,surface in pairs({[a]=sa,[b]=sb}) do
+        local was=anchors(f)
+        assert(v.look.Attach(f,surface));ctx.eq(anchors(f),was,"attached");ctx.eq(f:GetScale(),1)
+        for _,n in ipairs({.5,1.25}) do
+            saved.scale=n;v.look.Refresh();ctx.eq(anchors(f),was,"at "..n);near(ctx,f:GetScale(),n,"scale")
+        end
+        saved.scale=nil;v.look.Refresh();ctx.eq(anchors(f),was,"default");near(ctx,f:GetScale(),1,"default scale")
+        f:Hide()
+    end
+    other:Hide()
+end)
+
+ct.test("surface look/a refused setting leaves the saved values as they were",function(ctx)
+    local lib=library()
+    for _,refused in ipairs({"textOpacity","follow"}) do
+        local saved={scale=.5,follow=true}
+        local s=assert(lib.NewLookSettings(UIParent,nil,{get=function(n) return saved[n] end,
+            set=function(n,x) if n==refused and x~=nil then return false,"no" end;saved[n]=x end,
+            theme=function() return {scale=1.5,opacity=.5,textOpacity=.6,iconOpacity=.7} end}))
+        s.frame:SetPoint("TOPLEFT");s.Refresh(600)
+        local function check(p) for _,c in ipairs({p:GetChildren()}) do
+            if c:GetObjectType()=="CheckButton" and c:IsVisible() then return c end
+            local x=check(c);if x then return x end end end
+        ctx.click(check(s.frame))
+        ctx.eq(saved.follow,true,refused);ctx.eq(saved.scale,.5,refused);ctx.eq(saved.opacity,nil,refused);ctx.eq(saved.iconOpacity,nil,refused)
+        s.frame:Hide()
+    end
+end)
+
+ct.test("surface look/the text opacity never goes below what shows",function(ctx)
+    local lib=library()
+    for _,minimum in ipairs({{opacity=.2},{textOpacity=.1},{textOpacity=.4}}) do
+        local saved={textOpacity=0}
+        local v=setup(lib,saved,{},{themes=false})
+        local kept=minimum.textOpacity
+        local seen
+        local make=lib.NewLookSettings
+        lib.NewLookSettings=function(p,r,o) seen=o;return make(p,r,o) end
+        local s=assert(v.look.NewSettings(UIParent,nil,{minimum=minimum}))
+        lib.NewLookSettings=make
+        near(ctx,seen.minimum.textOpacity,math.max(.2,kept or 0),"minimum");ctx.eq(seen.minimum.opacity,minimum.opacity)
+        ctx.eq(minimum.textOpacity,kept,"the table of the addon changed")
+        s.frame:Hide()
+    end
+    local v=setup(lib,{},{},{themes=false})
+    ctx.eq(select(2,v.look.NewSettings(UIParent,nil,{minimum=1})),"minimum")
+    ctx.eq(select(2,v.look.NewSettings(UIParent,nil,{minimum={textOpacity="x"}})),"minimum")
+end)
+
+ct.test("surface look/one companion alone on a wide side gets its size back",function(ctx)
+    local lib=library()
+    for _,right in ipairs({true,false}) do
+        local host=CreateFrame("Frame",nil,UIParent);host:SetSize(960,500)
+        host:SetPoint("TOPLEFT",right and 360 or 600,-100)
+        local saved={scale=1}
+        local v=setup(lib,saved,{},{themes=false})
+        local a=assert(lib.NewCompanionWindow(host,{title="A",width=450,height=300}))
+        local b=assert(lib.NewCompanionWindow(host,{title="B",width=400,height=300}))
+        assert(v.look.Attach(b))
+        local c=assert(lib.NewCompanionWindow(host,{title="C",width=450,height=300}))
+        b.Open()
+        ctx.ok(b.frame:IsVisible() and not a.frame:IsVisible() and not c.frame:IsVisible(),"B is not alone")
+        near(ctx,b.frame:GetScale(),1,"B on the "..(right and "right" or "left"))
+        ctx.ok(b.frame:GetRight()<=1920.1 and b.frame:GetLeft()>=-.1,"B leaves the screen")
+        ctx.ok(b.frame:GetLeft()>=host:GetRight() or b.frame:GetRight()<=host:GetLeft(),"B covers the host")
+        saved.scale=.5;v.look.Refresh();near(ctx,b.frame:GetScale(),.5,"a small B")
+        host:Hide()
+    end
 end)

@@ -18,9 +18,9 @@ Attaches pooled tint, border, corner, and badge regions over an item button or i
     - `redraw` (`function(target)`, default `nil`, since minor 22): Returns the decoration for the item that the button holds now, or `nil` for no mark. LTT hides every mark when `parent` hides. With `redraw` it asks for the current mark when `parent` shows again, and after combat when combat refused an update. Without it, call `Update` after each show.
 - **Decoration table (`Update(decoration)`)**: `{color = {r, g, b} (required), opacity (0..1, required), tint? (boolean, default true), border? (boolean, default false), corner? (boolean, default false), badge? (nonempty string), blend? ("BLEND" | "ADD" | "MOD", default "BLEND"), description? (string, defaults to badge)}`.
 - **Returns & controller**: `{description?, drawn, Update(decoration), Clear(), Release()}`. Defer calls on protected buttons until `PLAYER_REGEN_ENABLED`.
-  - `drawn` (`boolean`, since minor 22): Whether the last call left a mark on the target. `Update` also returns `true` when it draws nothing, because the opacity is `0`, the target is hidden or its picture is not loaded yet. Call `Update` again when the picture is there.
+  - `drawn` (`boolean`, since minor 22): Whether the last call left a mark on the target. `Update` also returns `true` when it draws nothing, because the opacity is `0`, no part is on, the target is hidden or its picture is not loaded yet. Call `Update` again when the picture is there.
   - `Update` returns `nil, "combat"` for a protected button in combat. Since minor 22 the mark stays when the refused decoration is the same as the one that shows. Any other mark is hidden, because the button can hold another item.
-- **Common reasons**: `target`, `options`, `layer`, `redraw`, `combat`, `released`, `decoration`.
+- **Common reasons**: `target`, `options`, `layer`, `combat`, `released`, `decoration`.
 
 ---
 
@@ -141,7 +141,7 @@ Keeps a window on the screen at its scale and restores a saved size. Use it for 
   - `frame` (required): Its parent must be `UIParent`.
   - `width`, `height` (`number`, optional): The size that the player chose, from `WindowSize`. Without them the frame keeps the size it has.
   - `scale` (`number`, `0.25..2.5`, optional): Scale for a frame that has none in its style. The size from `themes.Style()` wins. LTT keeps the last value.
-- **Behavior**: When the window does not fit, LTT makes the frame smaller, never below its resize bounds, and then lowers the scale. The center stays in its place where possible. A new scale without `width` or `height` waits until the left mouse button is up, because the window can hold the slider. Call it again after the screen size changes.
+- **Behavior**: When the window does not fit, LTT makes the frame smaller, never below its resize bounds, and then lowers the scale, also below `100%`. The center stays in its place where possible. A new scale without `width` or `height` waits until the left mouse button is up, because the window can hold the slider. In combat, a protected frame changes after combat. Call it again after the screen size changes.
 - **Returns**: `true` or `nil, reason`.
 - **Common reasons**: `frame`, `options`, `scale`, `width`, `height`, `parent`, `combat`.
 
@@ -180,16 +180,16 @@ Gives one surface its own size and opacity, or lets it follow the theme. It work
 - **Returns & controller**: `{Attach(target, surface?), Look(), Refresh(), NewSettings(parent, reflow?, settings?)}`.
   - `Attach(target, surface?)`: `target` is an LTT view or a frame. `surface` is the second result of `NewPanel`. Returns `true` or `nil, reason` (`frame`, `surface`, `combat`). Attach only the outer frame; LTT controls inside take text and icon opacity from it. A tracker also fades its row backgrounds and side buttons.
   - `Look()`: What shows now: `{follow, scale?, opacity?, textOpacity?, iconOpacity?}`. `textOpacity` is at least `0.2`. The saved values never change by themselves.
-  - `Refresh()`: Call it after the saved values changed, such as with a new profile, and after combat for a protected frame.
+  - `Refresh()`: Call it after the saved values changed, such as with a new profile. In combat, a protected frame takes its size after combat.
   - `NewSettings(parent, reflow?, settings?)`: The rows of `NewLookSettings`, with its options (`get` and `set` come from here).
 - **Companion windows**: A size over `100%` uses at most three quarters of the free space beside the host and the height of the screen minus 32. When a companion does not fit, LTT makes it lower, then smaller, and not below `75%` while another place has room. `view.width` and `view.height` are then the size in units of the host. A smaller size that the player chose stays.
-- **Other frames**: A surface on `UIParent` stays on the screen as with `FitWindow`. Inside another frame it scales from its anchor.
+- **Other frames**: A surface on `UIParent` stays on the screen as with `FitWindow`. Inside another frame, with an anchor to another frame, or with more than one anchor, it keeps its anchors and only its scale changes.
 - **Common reasons**: `options`, `get`, `set`, `themes`, `applied`, `frame`, `surface`, `combat`.
 
 ---
 
 ## `NewLookSettings(parent, reflow, options)`
-*Since minor 21*
+*Since minor 21 · `theme` since minor 22*
 
 Builds the standard look settings rows (`NewForm`) for an addon's own surface, using the same labels, limits, and button order as the Theme and Notices tabs.
 
@@ -208,7 +208,7 @@ Builds the standard look settings rows (`NewForm`) for an addon's own surface, u
     - `move` (`function()`, default `nil`): Shows the **Move** button below the settings. Disabled while `get("locked")` is `true` and in combat.
     - `resetPosition` (`function()`, default `nil`): Shows the **Reset position** button below the settings. Disabled while `get("locked")` is `true`.
     - `defaults` (`function()`, default `nil`): Shows the **Default look** button below the settings.
-    - `theme` (`function()`, default `nil`, since minor 22): Returns the look of the theme (`themes.Look`). Adds **Follow the theme** (`get("follow")`, `set("follow", on)`), which hides the size and opacity rows, and a **Default look** button. Leaves out `color`. `NewSurfaceLook` sets it for you.
+    - `theme` (`function()`, default `nil`, since minor 22): Returns the look of the theme (`themes.Look`). Adds **Follow the theme** (`get("follow")`, `set("follow", on)`), which hides the size and opacity rows, and a **Default look** button. Leaves out `color` and keeps text opacity at 20% or more. `NewSurfaceLook` sets it for you.
 - **Returns & controller**: `{frame, Refresh(width)}` as from `NewForm`, or `nil, reason`.
 - **Common reasons**: `parent`, `reflow`, `options`, `get`, `set`, the name of a bad option, `minimum`, `fields`.
 
@@ -231,7 +231,7 @@ Opens Blizzard's `ColorPickerFrame` safely across Classic Era and WoW Forever wi
 ---
 
 ## `NewThemes(options)`
-*Since minor 20 · shared theme, look & settings tab since minor 21*
+*Since minor 20 · shared theme, look & settings tab since minor 21 · `readable` since minor 22*
 
 Lists the themes that one addon offers, reads its saved choice, changes every window made with `Style()` at once, and builds a settings field or tab for it.
 

@@ -22,6 +22,7 @@ function lib.NewControl() lib.NewFieldRow(nil,{internalOnly=1});error("inner") e
 function lib.NewFieldRow() return nil,"kind" end
 function lib.NewSettingsWindow() return nil,nil end
 function lib.NewLogger(o) return o end
+function lib.NewTutorial() end
 local found=watch(lib,{mine=true})
 
 -- A call keeps its arguments, results and errors.
@@ -35,6 +36,8 @@ lib.NewWindow({heigth=1,close=print,actions={{title="Save",disable=true}}})
 lib.NewForm({},{{title="A",get=1,disable=true},{actions={{title="Go",rum=1}}}},nil,{heading="rule"})
 lib.NewSettingsWindow({formLayout={maxWitdh=1},pages={{id="home",tilte="Home",width=1}},recovery={phase=1}})
 lib.NewForm({},{{actions={{title="Go",run=1,visible=1}}}})
+lib.NewTutorial({},300,{},{back="Back",skip="Skip",next="Next",finish="Done"},nil,nil,{endOnHide=true})
+lib.NewTutorial({},300,{},{back="Back",skipp="Skip"},nil,nil,{back="Back"})
 -- LTT passes its own fields to its own functions.
 caller="Interface/AddOns/A/Libs/LibThatThat-1.0/LibThatThat-1.0.lua:1: in function"
 lib.NewForm({},{{hidden=1,blocked=1}})
@@ -89,6 +92,8 @@ class ApiTests(unittest.TestCase):
             'NewSettingsWindow pages 1: unknown option "width"',
             'NewSettingsWindow recovery: unknown option "phase"',
             'NewForm items 1 actions 1: unknown option "visible"',
+            'NewTutorial strings: unknown option "skipp", did you mean "skip"?',
+            'NewTutorial: unknown option "back"',
         ]))
 
 

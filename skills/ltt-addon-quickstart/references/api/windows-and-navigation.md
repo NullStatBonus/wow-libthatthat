@@ -54,7 +54,7 @@ Registers a Blizzard Game Settings → AddOns category (and optional subcategori
 ---
 
 ## `NewWindow(host)`
-*Since minor 6 · `primary` / `FocusAction` / `BlurAction` since minor 14 · `decision = true` since minor 17 · `popupRgb` since minor 18 · `style` since minor 20 · `controls` / `closeStyle = "glyph"` since minor 21*
+*Since minor 6 · `primary` / `FocusAction` / `BlurAction` since minor 14 · `decision = true` since minor 17 · `popupRgb` since minor 18 · `style` since minor 20 · `controls` / `closeStyle = "glyph"` since minor 21 · `closed` reason since minor 22*
 
 Creates a standalone movable, resizable window with a title bar, Close button, scrollable body, optional status line, and fixed action footer.
 
@@ -81,7 +81,7 @@ Creates a standalone movable, resizable window with a title bar, Close button, s
 ---
 
 ## `NewCompanionWindow(host, options)`
-*Since minor 4 · bounded scrolling since minor 6 · `rgb` since minor 18 · `style` since minor 20 · `controls` / `closeStyle = "glyph"` since minor 21*
+*Since minor 4 · bounded scrolling since minor 6 · `rgb` since minor 18 · `style` since minor 20 · `controls` / `closeStyle = "glyph"` since minor 21 · `neutral` & `surface` since minor 22*
 
 Docks an addon panel beside a Blizzard frame (such as `MerchantFrame`), matching its visibility and scale and coordinating space with other LTT companions on the same host.
 
@@ -133,7 +133,7 @@ Mounts a slide-over or split-pane detail surface on `parent` so opening details 
 ---
 
 ## `NewPanel(parent, rgb, style)`
-*Since minor 5 · `style` since minor 20 · top-level stacking since minor 21*
+*Since minor 5 · `style` since minor 20 · top-level stacking since minor 21 · `SetFill` since minor 22*
 
 Creates a dark-and-gold bordered container frame paired with a surface target table for `ApplySurface`. Since minor 21, a panel whose `parent` is `UIParent` is drawn in one piece and comes forward when shown or clicked; a panel inside another frame is unchanged.
 

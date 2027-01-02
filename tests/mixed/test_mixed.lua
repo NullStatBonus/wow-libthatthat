@@ -684,11 +684,56 @@ ct.test("mixed/size a newer copy reads and restores the size of an older window"
     check(ctx.ns.old)
 end)
 
+ct.test("mixed/size a theme of the older copy does not undo the given scale",function(ctx)
+    upgrade(ctx)
+    UIParent:SetSize(1366,768)
+    local newer=ctx.ns.newer
+    local function check(first)
+        local look={scale=1.5}
+        local themes=assert(first.NewThemes({look=function() return look end,get=function() end,set=function() end}))
+        local a=assert(first.NewWindow({title="A",width=600,height=400,style=themes.Style(),render=render}))
+        a.Open()
+        assert(newer.FitWindow(a.frame,{scale=.8}))
+        local function size(want,what) ctx.ok(math.abs(a.frame:GetScale()-want)<.01,what.." "..a.frame:GetScale()) end
+        size(1.5,"the theme")
+        look.scale=nil;themes.Refresh();ctx.advance(1);size(.8,"without a theme size")
+        a.Close();a.Open();size(.8,"open again")
+        look.scale=1.2;themes.Refresh();ctx.advance(1);size(1.2,"a new theme size")
+        -- The player still holds the slider. The older copy waits for the button too.
+        local down=IsMouseButtonDown
+        IsMouseButtonDown=function() return true end
+        look.scale=nil;themes.Refresh();ctx.advance(1);size(1.2,"while the button is down")
+        IsMouseButtonDown=down
+        ctx.advance(1);size(.8,"after the button")
+        -- A screen that is too small for the whole window.
+        a.frame:SetResizable(false);look.scale=1
+        a.frame:SetSize(1600,900);themes.Refresh();ctx.advance(1)
+        assert(newer.FitWindow(a.frame))
+        size(752/900,"a small screen")
+        look.scale=.99;themes.Refresh();ctx.advance(1);size(752/900,"a theme change on a small screen")
+        a.Close();a.Open();size(752/900,"open on a small screen")
+        a.Close()
+        -- The theme gets larger, and the saved size does not fit at the new one.
+        UIParent:SetSize(1920,1080)
+        look.scale=.5
+        local b=assert(first.NewWindow({title="B",width=600,height=400,style=themes.Style(),render=render}))
+        b.Open();assert(newer.FitWindow(b.frame,{width=1800,height=1100,scale=1.8}))
+        look.scale=1;themes.Refresh();ctx.advance(1)
+        ctx.ok(b.frame:GetHeight()*b.frame:GetScale()<=1064.5,"a large window "..b.frame:GetHeight())
+        local w,h=newer.WindowSize(b.frame);ctx.ok(math.abs(w-1800)<1.1 and math.abs(h-1100)<1.1,w.." x "..h)
+        look.scale=nil;themes.Refresh();ctx.advance(1)
+        ctx.ok(math.abs(b.frame:GetScale()-1.8)<.01,"the given scale "..b.frame:GetScale())
+        b.Close();UIParent:SetSize(1366,768)
+    end
+    check(newer)
+    if ctx.ns.oldMinor>=21 then check(ctx.ns.old) end
+end)
+
 ct.test("mixed/opacity Settings stays readable with a theme from the older copy",function(ctx)
     upgrade(ctx)
     local function check(first,second)
-        local look={textOpacity=0}
-        local themes=assert(first.NewThemes({look=function() return look end,get=function() end,set=function() end}))
+        local look,picked={textOpacity=0},nil
+        local themes=assert(first.NewThemes({look=function() return look end,get=function() return picked end,set=function() end}))
         local row
         local page=assert(second.NewSettingsWindow({native=true,app="Faint",title="Faint",style=themes.Style(),
             pages={{id="home",title="Home",render=function(body,width)
@@ -697,14 +742,50 @@ ct.test("mixed/opacity Settings stays readable with a theme from the older copy"
                 return 100
             end}}}))
         assert(page.Open())
-        local seen=0
-        for _,r in ipairs({row.frame:GetRegions()}) do
-            if r:GetObjectType()=="FontString" and (r:GetText()=="Name" or r:GetText()=="Help") then
-                seen=seen+1
-                ctx.ok(select(4,r:GetTextColor())>=.69,"Settings text "..select(4,r:GetTextColor()))
+        local function readable(frame,least,what)
+            local seen=0
+            local function find(f)
+                for _,r in ipairs({f:GetRegions()}) do
+                    if r:GetObjectType()=="FontString" and r:IsVisible() and (r:GetText() or "")~="" then
+                        seen=seen+1
+                        local alpha=math.min(r:GetAlpha(),(select(4,r:GetTextColor())))
+                        ctx.ok(alpha>=.69,what.." "..r:GetText().." "..alpha)
+                    end
+                end
+                for _,c in ipairs({f:GetChildren()}) do if c:IsVisible() then find(c) end end
+            end
+            find(frame)
+            ctx.ok(seen>=least,what.." texts "..seen)
+        end
+        readable(page.frame,4,"Settings")
+        -- The look changes while Settings and a question in a window of the first copy are open.
+        local under=assert(first.NewWindow({title="Under",style=themes.Style(),render=render}))
+        under.Open()
+        local ask,request=question(second,under.frame,function() end)
+        assert(ask.Open(request))
+        readable(ask.frame,3,"the question")
+        -- A decision window and a question that take the style themselves.
+        local function change(frames)
+            for _,id in ipairs({"frostguard","classic"}) do
+                for _,low in ipairs({.9,0,.3,0}) do
+                    picked=id;look.textOpacity=low
+                    themes.Refresh();ctx.advance(1)
+                    for name,pair in pairs(frames) do readable(pair[1],pair[2],id.." "..name.." at "..low) end
+                    ctx.eq(look.textOpacity,low)
+                end
             end
         end
-        ctx.eq(seen,2)
+        change({Settings={page.frame,4},question={ask.frame,3}})
+        ask.Close()
+        local sure=assert(second.NewWindow({title="Sure?",decision=true,style=themes.Style(),status=function() return "Ready" end,render=render}))
+        assert(sure.Open())
+        change({decision={sure.frame,2}})
+        sure.Close()
+        local free=CreateFrame("Frame",nil,UIParent)
+        local own=assert(second.NewConfirmation(free,{style=themes.Style()}))
+        assert(own.Open(select(2,question(second,free,function() end))))
+        change({["styled question"]={own.frame,3}})
+        own.Close();under.Close();free:Hide()
         local function plain(lib)
             local a=assert(lib.NewWindow({title="A",style=themes.Style(),status=function() return "Ready" end,render=render}))
             a.Open()
@@ -915,7 +996,49 @@ ct.test("mixed/surface a theme of the older copy colors a surface of the newer o
     end
     check(1.5,.5,"theme")
     theme.scale=2;themes.Refresh();ctx.advance(1);check(2,.5,"theme change")
+    -- A companion takes the new size also when the player still holds the slider.
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(300,500);host:SetPoint("TOPLEFT",16,-100)
+    local side=assert(newer.NewCompanionWindow(host,{title="S",width=400,height=300}))
+    assert(look.Attach(side))
+    local down=IsMouseButtonDown
+    IsMouseButtonDown=function() return true end
+    theme.scale=.5;themes.Refresh();ctx.advance(1)
+    IsMouseButtonDown=down;ctx.advance(1)
+    ctx.ok(math.abs(side.frame:GetScale()-.5)<.01,"companion "..side.frame:GetScale());check(.5,.5,"slider")
+    host:Hide()
     saved.follow,saved.scale,saved.opacity=false,.5,.25;look.Refresh();check(.5,.25,"own")
     themes.Select("wildgrove");ctx.advance(1);check(.5,.25,"another theme")
     panel:Hide()
+end)
+
+ct.test("mixed/surface borders come back after the older copy clears the opacity",function(ctx)
+    if not (ctx.ns.old.NewThemes and ctx.ns.oldMinor>=21) then return end
+    UIParent:SetSize(1920,1080)
+    local theme={opacity=0}
+    local themes=assert(ctx.ns.old.NewThemes({look=function() return theme end,get=function() return "frostguard" end,set=render}))
+    local newer=upgrade(ctx)
+    local look=assert(newer.NewSurfaceLook({themes=themes,get=function() end,set=render}))
+    local panel,surface=assert(newer.NewPanel(UIParent))
+    panel:SetSize(100,50);panel:SetPoint("CENTER")
+    local host=CreateFrame("Frame",nil,UIParent)
+    host:SetSize(300,500);host:SetPoint("TOPLEFT",16,-100)
+    local side=assert(newer.NewCompanionWindow(host,{title="S",width=400,height=300}))
+    assert(look.Attach(panel,surface));assert(look.Attach(side))
+    local line
+    for _,r in ipairs({panel:GetRegions()}) do if r~=surface.fill then line=line or r end end
+    local function check(panelAlpha,sideAlpha,what)
+        for name,pair in pairs({fill={surface.fill,panelAlpha},line={line,panelAlpha},
+                ["side fill"]={side.surface.fill,sideAlpha},["side line"]={side.surface.accent,sideAlpha}}) do
+            local now=pair[1]:IsShown() and pair[1]:GetAlpha() or 0
+            ctx.ok(math.abs(now-pair[2])<.01,what.." "..name.." "..now)
+        end
+    end
+    check(0,0,"none")
+    for _,n in ipairs({.5,0}) do
+        theme.opacity=nil;themes.Refresh();ctx.advance(1);check(1,.96,"cleared")
+        theme.opacity=n;themes.Refresh();ctx.advance(1);check(n,n,"opacity "..n)
+    end
+    theme.opacity=nil;themes.Refresh();ctx.advance(1);check(1,.96,"cleared again")
+    panel:Hide();host:Hide()
 end)

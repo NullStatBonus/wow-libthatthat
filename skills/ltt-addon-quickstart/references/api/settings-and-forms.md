@@ -205,6 +205,7 @@ Builds a settings page descriptor with an underline tab strip where only the act
   - `help` (`string`, default `nil`): Optional subtitle text below the page heading.
   - `scope` (`function()`, default `nil`): Passed to the tab strip control.
   - `get` (`function()`, default `nil`) & `set` (`function(id)`, default `nil`): Optional controlled tab state; must be supplied together or omitted together.
+- **Returning to the first tab**: Without `get`/`set`, leaving the page or closing the window resets to `tabs[1].id` automatically. With `get`/`set`, `NewTabbedPage` uses `get() or tabs[1].id` on every render, so return `nil` (or `tabs[1].id`) from `get()` and call `window.Refresh()` to go back to the first tab.
 - **Returns**: Page descriptor `{id, title, group, help, render}` for `NewSettingsWindow`. Sets `window.tabs` and forwards active `window.form`.
 - **Common reasons**: `tabs`, `path`, `tab`.
 

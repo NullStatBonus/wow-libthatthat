@@ -359,7 +359,7 @@ case("marks",18,function(old,upgrade)
 end)
 
 -- Minor 21 keeps the size that the player chose in the shared state.
-case("size",21,function(old,upgrade)
+case("size",21,function(old,upgrade,wait)
     local a=window(old)
     a.frame:SetSize(900,640)
     assert(old.SetStyle(a.frame,{look={scale=2.5}}))
@@ -372,19 +372,46 @@ case("size",21,function(old,upgrade)
     a.Close();a.Open()
     w,h=newer.WindowSize(a.frame)
     assert(math.abs(w-880)<2 and math.abs(h-630)<2,("the restored size became %d x %d"):format(w,h))
+    -- The theme of the older copy has a size and loses it. The size from FitWindow shows again.
+    local look={scale=1.3,opacity=0}
+    local themes=assert(old.NewThemes({look=function() return look end,get=render,set=render}))
+    assert(old.SetStyle(a.frame,themes.Style()))
+    assert(newer.FitWindow(a.frame,{width=500,height=300,scale=.8}))
+    local panel,surface=newer.NewPanel(UIParent)
+    panel:SetSize(60,30);panel:SetPoint("LEFT")
+    ns.track({Close=function() panel:Hide() end})
+    local own=assert(newer.NewSurfaceLook({themes=themes,get=function() end,set=render}))
+    assert(own.Attach(panel,surface))
+    look.scale,look.opacity=nil,nil
+    assert(themes.Refresh())
+    wait()
+    assert(math.abs(a.frame:GetScale()-.8)<.01,("the given scale became %.2f"):format(a.frame:GetScale()))
+    for _,r in ipairs({panel:GetRegions()}) do assert(r:IsShown() and r:GetAlpha()>.99,"the border did not come back") end
 end)
 
 -- The theme of an older copy can hold a text opacity that nobody can read.
-case("legible",21,function(old,upgrade)
+case("legible",21,function(old,upgrade,wait)
     local look={textOpacity=0}
     local themes=assert(old.NewThemes({look=function() return look end,get=render,set=render}))
     local v=settings(upgrade(),app(),nil,{style=themes.Style()})
     v.Open()
-    local low=1
-    for _,r in ipairs({v.frame:GetRegions()}) do
-        if r:GetObjectType()=="FontString" and (r:GetText() or "")~="" then low=math.min(low,(select(4,r:GetTextColor()))) end
+    local function check()
+        local low=1
+        for _,r in ipairs({v.frame:GetRegions()}) do
+            if r:GetObjectType()=="FontString" and (r:GetText() or "")~="" then low=math.min(low,(select(4,r:GetTextColor()))) end
+        end
+        assert(low>.68,"the Settings text is too faint")
     end
-    assert(low>.68,"the Settings text is too faint")
+    check()
+    -- The older copy paints the open window again.
+    look.textOpacity=.1
+    assert(themes.Refresh())
+    wait()
+    check()
+    look.textOpacity=0
+    assert(themes.Refresh())
+    wait()
+    check()
     assert(look.textOpacity==0,"the saved text opacity changed")
 end)
 

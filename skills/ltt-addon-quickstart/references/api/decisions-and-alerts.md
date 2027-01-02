@@ -5,7 +5,7 @@ All constructors use dot calls and return `controller` or `nil, reason`. See [er
 ---
 
 ## `NewConfirmation(parent, options)`
-*Since minor 6 · cross-addon single-slot lock, pinned `total` & `reasonFirst` since minor 17 · `options.rgb` & optional `reason` since minor 18 · `options.style` since minor 20*
+*Since minor 6 · cross-addon single-slot lock, pinned `total` & `reasonFirst` since minor 17 · `options.rgb` & optional `reason` since minor 18 · `options.style` since minor 20 · `closed` since minor 22*
 
 Creates a modal high-stakes confirmation dialog sharing the single-question slot across all LTT addons, highlighting Cancel and re-checking eligibility before confirm.
 
@@ -52,7 +52,7 @@ Manages a timed queue of toasts on top of `NewToastStack` with entry glide, fade
 ---
 
 ## `RegisterNotices(id, options)`
-*Since minor 21*
+*Since minor 21 · `lastAt`, `gameTime`, and `Send` `id`/`count` returns since minor 22*
 
 Registers a notice source on the shared notice bus with a unique, stable string `id` (normally the addon folder name). The `id` `"LibThatThat"` is reserved (`RegisterNotices("LibThatThat", options)` returns `nil, "registered"`). Events go out on the next update. LTT draws each notice at 280 by 56, with up to 3 notices at once in the shared stack (`saved.notices.shared.rows`), an addon's own group, or a category display until that group gets its own `rows` (whole number 1 to 20, fewer when the screen has no room; a group never follows the shared stack's `rows`). When fewer rows fit, the least urgent and newest shown notices go back to waiting and return without a sound or a second `"shown"` event. The most urgent notice is always at the saved place, and the other notices follow from it in the direction the stack grows (at the bottom when growing up, at the top when growing down). `saved.notices.shared.grow` (and `grow` in a display entry, falling back to the shared value) can be `"up"` or `"down"`; otherwise LTT grows the stack up in the lower half of the screen and down in the upper half with the same urgency placement. Only a stack that would leave the screen moves from the saved place. By default every category shows in the one shared stack. `NoticeSettings` lets an addon give a category its own display, mute it, set its maximum level, and move displays. A notice that has already appeared returns to the same display while that display exists, even if its category moved. A notice with `sound` plays it. Minor 21 is not published yet.
 

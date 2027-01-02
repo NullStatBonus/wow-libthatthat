@@ -130,3 +130,80 @@ ct.test("window size/the call is right while an addon keeps its own workaround",
     same(ctx,lib,win.frame,480,300)
     win.Close()
 end)
+
+ct.test("window size/a protected frame waits for the end of combat",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    UIParent:SetSize(1366,768)
+    local f=CreateFrame("Frame",nil,UIParent)
+    f:SetPoint("CENTER");f:SetSize(200,100)
+    f.IsProtected=function() return true end
+    local moved=0
+    for _,name in ipairs({"SetScale","SetSize","ClearAllPoints","SetPoint"}) do
+        hooksecurefunc(f,name,function() if InCombatLockdown() then moved=moved+1 end end)
+    end
+    local down=IsMouseButtonDown
+    IsMouseButtonDown=function() return true end
+    assert(lib.FitWindow(f,{scale=1.5}))
+    ctx.combat(true)
+    IsMouseButtonDown=down
+    ctx.advance(1)
+    ctx.eq(moved,0,"a protected frame changed in combat");ctx.eq(f:GetScale(),1)
+    ctx.combat(false);ctx.advance(.1)
+    near(ctx,f:GetScale()*100,150,"after combat")
+    f:Hide()
+end)
+
+ct.test("window size/a fitted frame always stays on the screen",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    UIParent:SetSize(1366,768)
+    local function inside(f,what)
+        local s=f:GetScale()
+        local sides={f:GetLeft()*s-UIParent:GetLeft(),UIParent:GetRight()-f:GetRight()*s,
+            f:GetBottom()*s-UIParent:GetBottom(),UIParent:GetTop()-f:GetTop()*s}
+        for _,room in ipairs(sides) do ctx.ok(room>=-.5,what.." is off the screen "..table.concat(sides," ")) end
+    end
+    local big=CreateFrame("Frame",nil,UIParent)
+    big:SetPoint("CENTER");big:SetSize(1600,900)
+    assert(lib.FitWindow(big,{scale=1}))
+    near(ctx,big:GetScale()*1000,752/900*1000);same(ctx,lib,big,1600,900);inside(big,"the big frame")
+    UIParent:SetSize(2560,1440);assert(lib.FitWindow(big))
+    near(ctx,big:GetScale()*1000,1000,"the size did not come back");near(ctx,big:GetWidth(),1600)
+    -- The screen gets smaller, and the frame still fits but is outside.
+    local small=CreateFrame("Frame",nil,UIParent)
+    small:SetSize(300,200);small:SetPoint("TOPLEFT",2000,-1100)
+    assert(lib.FitWindow(small))
+    local _,_,_,x,y=small:GetPoint();ctx.eq(x,2000);ctx.eq(y,-1100)
+    UIParent:SetSize(1366,768);assert(lib.FitWindow(small))
+    inside(small,"the small frame");near(ctx,small:GetWidth(),300);ctx.eq(small:GetScale(),1)
+    -- A window that only follows its theme keeps its size, as before.
+    local look={scale=1}
+    local themes=assert(lib.NewThemes({look=function() return look end,get=function() end,set=function() end}))
+    local win=assert(lib.NewWindow({title="Own",width=800,height=620,style=themes.Style(),render=function() return 10 end}))
+    win.Open();win.frame:SetResizable(false);win.frame:SetSize(1600,900)
+    look.scale=.99;themes.Refresh();ctx.advance(1)
+    near(ctx,win.frame:GetScale()*100,99,"another window changed")
+    win.Close();big:Hide();small:Hide()
+end)
+
+ct.test("window size/a themed window waits in combat only when it is protected",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    for _,protected in ipairs({true,false}) do
+        local win,_,themes=addon(lib)
+        local f=win.frame
+        f.IsProtected=function() return protected end
+        local moved=0
+        for _,name in ipairs({"SetScale","SetSize","ClearAllPoints","SetPoint"}) do
+            hooksecurefunc(f,name,function() if InCombatLockdown() then moved=moved+1 end end)
+        end
+        ctx.combat(true)
+        assert(themes.SetLook({scale=1.5}));ctx.advance(1)
+        if protected then
+            ctx.eq(moved,0,"a theme change moved a protected window");ctx.eq(f:GetScale(),1)
+            for _,script in ipairs({"OnHide","OnShow"}) do if f:GetScript(script) then f:GetScript(script)(f) end end
+            ctx.advance(.1);ctx.eq(moved,0,"OnShow moved a protected window")
+        else near(ctx,f:GetScale()*100,UIParent:GetHeight()>0 and 150,"an open window in combat") end
+        ctx.combat(false);ctx.advance(.1)
+        near(ctx,f:GetScale()*100,150,"after combat")
+        win.Close()
+    end
+end)

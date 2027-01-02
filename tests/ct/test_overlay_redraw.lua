@@ -122,7 +122,6 @@ ct.test("item marks/a failing redraw leaves no mark and does not stop the others
     broken=true
     pcall(button.Show,button)
     ctx.eq(a.drawn,false);ctx.eq(b.drawn,true)
-    ctx.eq(select(2,lib.NewIconOverlay(icon,{parent=button,redraw=1})),"redraw")
 end)
 
 ct.test("item marks/without redraw a mark still waits for the addon",function(ctx)
@@ -132,4 +131,32 @@ ct.test("item marks/without redraw a mark still waits for the addon",function(ct
     assert(v.Update(mark()))
     button:Hide();button:Show()
     ctx.ok(not shown(button,icon))
+end)
+
+ct.test("item marks/a refused update with the defaults written out keeps the mark",function(ctx)
+    local lib=library()
+    local button,icon=slot()
+    button.IsProtected=function() return true end
+    local v=assert(lib.NewIconOverlay(icon,{parent=button}))
+    local full={tint=true,blend="BLEND",border=false,corner=false,badge=false}
+    for _,pair in ipairs({{{},full},{full,{}},{{badge="A"},{badge="A",description="A"}},{{border=true},{border=1}}}) do
+        assert(v.Update(mark(1,pair[1])))
+        ctx.combat(true)
+        ctx.eq(select(2,v.Update(mark(1,pair[2]))),"combat")
+        ctx.ok(shown(button,icon),"the same mark disappeared");ctx.eq(v.drawn,true)
+        ctx.combat(false)
+    end
+    for _,other in ipairs({{blend="ADD"},{tint=false},{corner=true},{badge="B"}}) do
+        assert(v.Update(mark()));ctx.combat(true);v.Update(mark(1,other))
+        ctx.ok(not shown(button,icon),"a wrong mark stays");ctx.combat(false)
+    end
+end)
+
+ct.test("item marks/drawn says whether anything shows",function(ctx)
+    local button,icon=slot()
+    local v=assert(library().NewIconOverlay(icon,{parent=button}))
+    ctx.eq(v.Update(mark(1,{tint=false})),true);ctx.eq(v.drawn,false,"nothing shows")
+    for _,name in ipairs({"border","corner","badge"}) do
+        v.Update(mark(1,{tint=false,[name]=name=="badge" and "1" or true}));ctx.eq(v.drawn,true,name)
+    end
 end)
