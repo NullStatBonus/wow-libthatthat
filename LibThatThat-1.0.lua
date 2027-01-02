@@ -14286,7 +14286,7 @@ end
         if not sizes then return nil,"mapScale" end
         if bus.members[o.id] then return nil,"registered" end
         local g={id=o.id,title=o.title,icon=o.icon,settings=o.settings,character=o.character or o.settings,
-            strings=o.strings,changed=o.changed,still=o.reducedMotion,style=o.style,mapScale=sizes,live=true}
+            strings=o.strings,changed=o.changed,still=o.reducedMotion,style=o.style and skin.copy(o.style),mapScale=sizes,live=true}
         bus.members[g.id]=g
         local v={}
         function v.Start(points,options) return bus.impl.Start(g,points,options) end
@@ -14696,6 +14696,11 @@ end
         bus.impl.Wake()
         return true
     end
+    -- A marker that ends close to its point did its work. Far from it, the player took it away, and the arrow goes on for this trip.
+    local function removed(a,kind)
+        a.dropped=(not bus.me.n or yards(bus.me.n,bus.me.w,a.points[a.aimed])>40) and kind
+        bus.dirty=true
+    end
     -- Is the slot still ours? The newer waypoint of the player ends the trip.
     local function checkPin(a)
         local now,unknown=pin()
@@ -14709,14 +14714,22 @@ end
         -- The player took it away. Close to the point, the game did. Then the next point can use the slot.
         if not a.handle then return true end
         a.handle=nil
-        a.dropped=not bus.me.n or yards(bus.me.n,bus.me.w,a.points[a.aimed])>40
-        bus.dirty=true
+        removed(a,"native")
         return true
     end
     local function checkOwner(a)
         local kind=a.handle and a.handle.kind
         -- The slot can still be ours while the arrow shows the way.
         if a.slot and a.slot.kind=="native" then return checkPin(a) end
+        if kind=="tomtom" then
+            -- Not every version can tell. Only a clear answer counts.
+            local ok,there=pcall(function() return TomTom:IsValidWaypoint(a.handle.uid) end)
+            if ok and not secret(there) and not there then
+                a.handle=nil
+                removed(a,kind)
+            end
+            return true
+        end
         if kind~="waypointui" then return true end
         if not canNavigate() then
             putBack(a)
@@ -14730,9 +14743,8 @@ end
             return false
         end
         -- The player took it away, or it ended at the point. The same rule as for the waypoint of the game.
-        a.dropped=not bus.me.n or yards(bus.me.n,bus.me.w,a.points[a.aimed])>40
+        removed(a,kind)
         putBack(a)
-        bus.dirty=true
         return true
     end
     -- Show the current point with the provider of the player, or the first one that works.
@@ -14760,7 +14772,7 @@ end
         for i=0,#order do
             local kind=i==0 and want or order[i]
             local provider=providers[kind]
-            if not found and want~="ltt" and provider and (kind=="tomtom" or not a.dropped) then
+            if not found and want~="ltt" and provider and (not a.dropped or kind=="tomtom" and a.dropped~=kind) then
                 local ok,ready=pcall(provider.ready,a)
                 if ok and ready then
                     if kind~="native" then putBack(a) end
@@ -14808,9 +14820,19 @@ end
         end
     end
 
+    -- Every guide in the order of its id, so the order of a table never decides what the player sees.
+    local sorted
+    local function everyone()
+        if not sorted then
+            sorted={}
+            for _,g in pairs(bus.members) do sorted[#sorted+1]=g end
+            table.sort(sorted,function(a,b) return a.id<b.id end)
+        end
+        return sorted
+    end
     -- Notes of an addon show without a trip too.
     local function noted()
-        for _,g in pairs(bus.members) do
+        for _,g in ipairs(everyone()) do
             if g.notes and isOn(g,"notes") then return g end
         end
     end
@@ -14872,6 +14894,7 @@ end
         for _,part in ipairs(parts) do if part.rest then part.rest() end end
     end
     function impl.Join()
+        sorted=nil
         if not bus.frame then bus.frame=CreateFrame("Frame") end
         bus.frame:SetScript("OnEvent",onEvent)
         bus.frame:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -14943,6 +14966,7 @@ end
         if bus.move and bus.move.guide==g then impl.Lock(g) end
         if bus.demo and bus.demo.guide==g then bus.demo=nil end
         if bus.members[g.id]==g then bus.members[g.id]=nil end
+        sorted=nil
         for f in pairs(g.views or {}) do bus.views[f]=nil; f:Hide() end
         if bus.arrow and bus.arrow.look==g then bus.arrow.look=nil end
         -- What the player must still get back asks by itself.
@@ -14956,6 +14980,9 @@ end
     local palettes,dyes=weak(),weak() -- [guide]=colors, [style]=a hidden frame that wears it
     local function readInks(f)
         local inks={}
+        -- The opacity in a theme is for windows. The arrow has its own, and the maps have none.
+        local style=skin.of(f)
+        if style then style.look=nil end
         inks.arrow={skin.tone(f,"icon","guide.arrow.fill",1,.82,.38,1)}
         inks.rim={skin.tone(f,"edge","guide.any.rim",.04,.05,.07,.92)}
         inks.active={skin.tone(f,"selection","guide.route.active",1,.82,.38,1)}
@@ -14975,23 +15002,26 @@ end
         return inks
     end
     local plain={}
-    local function palette(g)
-        local list=palettes[g]
-        if not list then
-            local style=g.style or plain
-            local f=dyes[style]
-            if not f then
-                f=CreateFrame("Frame",nil,UIParent)
-                f:Hide()
-                skin.put(f,g.style or {})
-                dyes[style]=f
-                -- The theme of this style can change at any time.
-                skin.redo[f]=function() wipe(palettes); bus.dirty=true end
+    local function dye(g)
+        local style=g.style or plain
+        local f=dyes[style]
+        if not f then
+            f=CreateFrame("Frame",nil,UIParent)
+            f:Hide()
+            skin.put(f,style)
+            dyes[style]=f
+            -- The theme of this style can change at any time.
+            skin.redo[f]=function()
+                wipe(palettes)
+                if bus.arrow then bus.arrow.look=nil end
+                bus.dirty=true
             end
-            list=readInks(f)
-            palettes[g]=list
         end
-        return list
+        return f
+    end
+    local function palette(g)
+        palettes[g]=palettes[g] or readInks(dye(g))
+        return palettes[g]
     end
     -- solid: also where the theme has a faint or clear color
     local function ink(t,name,alpha,solid)
@@ -15066,14 +15096,14 @@ end
             local round=p and not p[3]
             if pic.drawn~=name then
                 t:SetShown(p~=nil and not round)
-                -- The ring has to read well on its own, so it is never faint.
-                if p then ink(t,p[1],1,p[1]=="later") end
+                -- A style can color the arrow but not hide it. Only the player sets its opacity.
+                if p then ink(t,p[1],1,p[1]~="rim") end
                 local dot=pic.dots[i]
                 if dot then
                     dot:SetShown(round==true)
                     if round then
                         dot:SetSize(2*p[2],2*p[2])
-                        ink(dot,p[1],1,p[1]=="later")
+                        ink(dot,p[1],1,p[1]~="rim")
                     end
                 end
             end
@@ -15135,7 +15165,6 @@ end
         end
         f.title,f.meta=text("GameFontNormal",-tune.arrow),text("GameFontHighlightSmall",-tune.arrow-16)
         f:Hide()
-        skin.redo[f]=function() bus.dirty=true; f.look=nil end
         return f
     end
     -- The arrow also holds the style of the active guide, so the map layers read their font from it.
@@ -15146,9 +15175,13 @@ end
         end
         inks=palette(g)
         if arrow.look==g then return end
-        skin.put(arrow,g.style or {})
+        -- A copy that does not know its theme. A theme covers its windows while they change, and the arrow is no window.
+        local style=skin.copy(skin.of(dye(g)) or {})
+        skin.themed[style]=nil
+        skin.put(arrow,style)
+        skin.restyle(arrow)
         arrow.look,arrow.pic.drawn,arrow.tint=g,nil,nil
-        arrow.title:SetTextColor(unpack(inks.title))
+        arrow.title:SetTextColor(inks.title[1],inks.title[2],inks.title[3])
         return true
     end
     -- A sample that needs no trip: two legs that start where the player stands.
@@ -15446,7 +15479,6 @@ end
         for z in pairs(L.shapeCount) do L.shapeCount[z]=0 end
         L.stops,L.path,L.long=0,0,0
         L.obstacles,L.boxes,L.marks,L.textCount,L.picCount,L.numbers=0,0,0,0,0,0
-        L.big=false -- does any addon draw larger than usual?
     end
     local function finishLayer(L)
         for z,pool in pairs(L.dots) do for i=L.dotCount[z]+1,#pool do pool[i]:Hide() end end
@@ -15657,7 +15689,6 @@ end
         inks=palette(g)
         local k=mapSize(g,L.key)
         L.k,L.textK=k,k
-        L.big=L.big or k>1
         if k<1 then
             if not L.texts[1] then L.texts[1]=newText(L); L.texts[1]:Hide() end
             local high=L.texts[1].high
@@ -15682,9 +15713,19 @@ end
         t:Hide()
         return t
     end
+    -- Does any addon draw larger than usual here? a=the trip that draws. Ask before the first mark.
+    local function anyLarge(L,a)
+        if a and mapSize(a.guide,L.key)>1 then return true end
+        for _,g in ipairs(everyone()) do
+            if g.notes and isOn(g,"notes") and mapSize(g,L.key)>1 then
+                for _,note in ipairs(g.notes) do if note.inst==L.inst then return true end end
+            end
+        end
+        return false
+    end
     -- Does a large number cover the player, one of the first stops or an earlier number?
     local function covers(L,x,y,stops)
-        local r=8.5*L.k
+        local r=8.5*L.textK
         local function hit(x2,y2,other) return math.abs(x-x2)<r+other and math.abs(y-y2)<r+other end
         if L.px and hit(L.px,L.py,tune.player) then return true end
         for i=1,stops do if hit(L.stopX[i],L.stopY[i],tune.stop*L.routeK) then return true end end
@@ -15818,6 +15859,8 @@ end
     local function drawCircle(L,note,x,y)
         local r,up=note.radius*L.perW,note.radius*L.perN
         if math.max(r,up)<4 or misses(L,x-r,y-up,x+r,y+up) then return up,r end
+        -- The minimap shows only the ring. That can lie all around the view.
+        if not L.words and (math.abs(x)+L.x1)^2+(math.abs(y)+L.y1)^2<(r-3*L.k)^2 then return up,r end
         local flat=up/r
         local fill,edge=note.danger and "danger" or "area",note.danger and "warning" or "areaEdge"
         local step=math.pi/12
@@ -15889,7 +15932,7 @@ end
     end
     -- The minimap has no room for shaded areas and words. It shows marks and lines.
     local function eachNote(L,run)
-        for _,g in pairs(bus.members) do
+        for _,g in ipairs(everyone()) do
             if g.notes and isOn(g,"notes") then
                 resize(L,g)
                 for _,note in ipairs(g.notes) do
@@ -15898,19 +15941,25 @@ end
             end
         end
     end
+    local function drawNumber(L,note,x,y)
+        -- What nobody sees has no tooltip.
+        if note.kind=="number" and badge(L,x,y,note.number,L.stops) then mark(L,x,y,12,note) end
+    end
     local function drawNote(L,note,x,y)
         local kind=note.kind
-        if kind=="area" then
+        if kind=="number" then
+            -- Large numbers wait until the stops have theirs.
+            if not L.big then drawNumber(L,note,x,y) end
+            return
+        elseif kind=="area" then
             if L.words then drawArea(L,note); mark(L,x,y,16,note) end
             return
         elseif kind=="line" then return drawTrack(L,note)
         elseif kind=="circle" then note.reach,note.wide=drawCircle(L,note,x,y) end
         local list=kind=="label" and anchorMark or (kind=="circle" and note.danger or note.icon=="danger") and hazard
-            or note.icon=="flight" and wings or (kind=="number" or note.icon) and plate
+            or note.icon=="flight" and wings or note.icon and plate
         if not inside(L,x,y,0) or list and not fits(L,x,y,list,1,0) then return end
-        if kind=="number" then
-            if not badge(L,x,y,note.number,L.stops) then return end -- what nobody sees has no tooltip
-        elseif list and list~=plate then stamp(L,8,list,x,y,1,0); obstacle(L,x,y,list==anchorMark and 9 or 13)
+        if list and list~=plate then stamp(L,8,list,x,y,1,0); obstacle(L,x,y,list==anchorMark and 9 or 13)
         elseif note.icon then picture(L,x,y,note.icon); obstacle(L,x,y,11) end
         mark(L,x,y,12,note)
     end
@@ -15923,11 +15972,10 @@ end
     -- The layer takes no mouse input, because that could block the map. Look where the cursor is instead.
     local function hover(L,map)
         local found
-        local k=L.frame:GetEffectiveScale()
-        local left,top=L.frame:GetLeft(),L.frame:GetTop()
+        local k,left,top=number(L.frame:GetEffectiveScale()),number(L.frame:GetLeft()),number(L.frame:GetTop())
         local x,y=GetCursorPosition()
         x,y=number(x),number(y)
-        if left and top and x and y then
+        if k and left and top and x and y then
             x,y=x/k-left,y/k-top
             local best
             for i=1,L.marks do
@@ -15936,7 +15984,10 @@ end
             end
         end
         -- A pin of the game or a window over the map keeps the mouse.
-        if found and GetMouseFoci()[1]~=(map.ScrollContainer or map) then found=nil end
+        if found then
+            local hit=GetMouseFoci()[1]
+            if secret(hit) or hit~=(map.ScrollContainer or map) then found=nil end
+        end
         local ours=GameTooltip:IsOwned(L.frame)
         if not found or not found.title then
             if ours then GameTooltip:Hide() end
@@ -15993,29 +16044,10 @@ end
             end
         end
     end
-    -- The spark runs along the current leg. It moves two textures and nothing else.
-    local diamond={{"rim",0,7.8,7.8,0,0,-7.8,-7.8,0},{"line",0,5,5,0,0,-5,-5,0}}
-    local function spark(L,on)
-        L.spark=on==true and L.long>24*L.routeK
-        if L.spark and not L.sparks then
-            L.sparks={}
-            for i,p in ipairs(diamond) do
-                L.sparks[i]=newShape(L.frame,"ARTWORK",i-3)
-            end
-        end
-        if L.sparks and L.sparkK~=L.routeK then
-            local k=L.routeK
-            L.sparkK=k
-            for i,p in ipairs(diamond) do corners(L.sparks[i],p[2]*k,p[3]*k,p[4]*k,p[5]*k,p[6]*k,p[7]*k,p[8]*k,p[9]*k) end
-        end
-        if L.sparks then
-            for i,t in ipairs(L.sparks) do t:SetShown(L.spark); tint(t,diamond[i][1]) end
-        end
-    end
     local function glow(L)
         if not L or not L.spark or not L.frame:IsVisible() then return end
         -- On the minimap most of a long leg is out of view. Start again when the spark has left it.
-        local d=bus.glow*tune.spark%math.min(L.long,L.round and L.x1*1.5 or L.long)
+        local d=(bus.glow or 0)*tune.spark%math.min(L.long,L.round and L.x1*1.5 or L.long)
         for i=2,L.path do
             local x,y=L.pathX[i-1],L.pathY[i-1]
             local dx,dy=L.pathX[i]-x,L.pathY[i]-y
@@ -16033,13 +16065,36 @@ end
         end
         return true
     end
+    -- The spark runs along the current leg. It moves two textures and nothing else.
+    local diamond={{"rim",0,7.8,7.8,0,0,-7.8,-7.8,0},{"line",0,5,5,0,0,-5,-5,0}}
+    local function spark(L,on)
+        L.spark=on==true and L.long>24*L.routeK
+        if L.spark and not L.sparks then
+            L.sparks={}
+            for i,p in ipairs(diamond) do
+                L.sparks[i]=newShape(L.frame,"ARTWORK",i-3)
+            end
+        end
+        if L.sparks and L.sparkK~=L.routeK then
+            local k=L.routeK
+            L.sparkK=k
+            for i,p in ipairs(diamond) do corners(L.sparks[i],p[2]*k,p[3]*k,p[4]*k,p[5]*k,p[6]*k,p[7]*k,p[8]*k,p[9]*k) end
+        end
+        for i,t in ipairs(L.sparks or {}) do
+            if not L.spark then t:Hide() end
+            tint(t,diamond[i][1])
+        end
+        glow(L) -- shows it, but only at its own place
+    end
     local function drawTrail(L,trail)
         for i=2,trail and #trail or 0 do
             local p,q=trail[i-1],trail[i]
             if p.inst==L.inst then
                 local x1,y1=project(L,p.n,p.w)
                 local x2,y2=project(L,q.n,q.w)
-                side(L,2,"arrived",.45,x1,y1,x2,y2,2)
+                if not misses(L,math.min(x1,x2),math.min(y1,y2),math.max(x1,x2),math.max(y1,y2)) then
+                    side(L,2,"arrived",.45,x1,y1,x2,y2,2)
+                end
             end
         end
     end
@@ -16076,9 +16131,11 @@ end
             L.looked=(L.looked or 0)+passed
             if L.id and L.looked>=.1 then L.looked=0; hover(L,map) end
             local fast=me.calm<.3
-            local moved=L.atN and math.max(math.abs(me.n-L.atN)*tall/r.tall,math.abs(me.w-L.atW)*wide/r.wide)>.5
+            -- On another continent than this map, no step of the player changes the picture.
+            local moved=L.atN and (me.inst~=L.atInst
+                or me.inst==r.inst and math.max(math.abs(me.n-L.atN)*tall/r.tall,math.abs(me.w-L.atW)*wide/r.wide)>.5)
             if not dirty and not moved and L.id==id and L.trip==a and L.x1==wide and L.scale==scale then return fast end
-            L.id,L.trip,L.scale,L.atN,L.atW=id,a,scale,me.n,me.w
+            L.id,L.trip,L.scale,L.atN,L.atW,L.atInst=id,a,scale,me.n,me.w,me.inst
             -- The canvas grows with the zoom. Lines and dots keep their size on the screen.
             L.frame:SetScale(1/scale)
             L.frame:SetSize(wide,tall)
@@ -16087,6 +16144,7 @@ end
             L.x0,L.x1,L.y0,L.y1=0,wide,-tall,0
             L.n,L.w,L.inst,L.perN,L.perW=r.n,r.w,r.inst,tall/r.tall,wide/r.wide
             start(L)
+            L.big=anyLarge(L,lines and a)
             resize(L,a and a.guide or host())
             L.routeK=L.k
             L.px,L.py=nil,nil
@@ -16102,6 +16160,10 @@ end
                 resize(L,a.guide)
                 drawLine(L,a)
                 drawStops(L,a)
+            end
+            if L.big then eachNote(L,drawNumber) end
+            if lines then
+                resize(L,a.guide)
                 stopLabels(L,a)
             end
             eachNote(L,noteLabel)
@@ -16177,6 +16239,7 @@ end
             L.perN,L.perW=L.wide/L.yd,L.wide/L.yd
             L.cos,L.sin=L.turns and math.cos(me.facing) or nil,L.turns and math.sin(me.facing) or nil
             start(L)
+            L.big=anyLarge(L,lines and a)
             resize(L,a and a.guide or host())
             L.routeK=L.k
             L.px,L.py=0,0
@@ -16188,6 +16251,7 @@ end
                 drawStops(L,a)
                 edgePointer(L,a)
             end
+            if L.big then eachNote(L,drawNumber) end
             finishLayer(L)
             if lines then inks=palette(a.guide) end
             spark(L,lines and sparkling(a))
@@ -16207,6 +16271,13 @@ end
         end
         local sign=turn<0 and -1 or 1
         local function cross(a,b,c) return ((b.w-a.w)*(c.n-a.n)-(b.n-a.n)*(c.w-a.w))*sign end
+        for i,a in ipairs(pts) do
+            local b=pts[i%#pts+1]
+            for k=i+2,#pts do
+                local c,d=pts[k],pts[k%#pts+1]
+                if cross(a,b,c)*cross(a,b,d)<0 and cross(c,d,a)*cross(c,d,b)<0 then return {} end
+            end
+        end
         while #left>2 do
             local found
             for i=1,#left do
@@ -16320,8 +16391,9 @@ end
     table.insert(parts,1,{step=function(_,dirty)
         if dirty then
             bus.recording=nil
-            for _,g in pairs(bus.members) do
-                if at(saved(g),"back")==true then bus.recording=g else g.trail=nil end
+            for _,g in ipairs(everyone()) do
+                if at(saved(g),"back")~=true then g.trail=nil
+                elseif not bus.recording or not isOn(bus.recording,"world") then bus.recording=g end -- the map shows the path of this one
             end
         end
         local me=bus.me
@@ -16437,10 +16509,15 @@ end
             end}}},
         }
     end
+    -- The words of the guide count where the options bring none.
+    local function worded(g,options)
+        if options==nil then return {strings=g.strings} end
+        if type(options)~="table" or options.strings~=nil then return options end
+        return setmetatable({strings=g.strings},{__index=options})
+    end
     function impl.NewSettings(g,parent,reflow,options)
         if not g.live then return nil,"released" end
-        local o=options
-        if o==nil then o={strings=g.strings} end
+        local o=worded(g,options)
         local v,why=gallery.settingsRow(parent,reflow,o,bus.views,function(strings) return settingItems(g,strings) end)
         if not v then return nil,why end
         g.views=g.views or weak()
@@ -16453,8 +16530,7 @@ end
     end
     function impl.SettingsTab(g,options)
         if not g.live then return nil,"released" end
-        local o=options
-        if o==nil then o={strings=g.strings} end
+        local o=worded(g,options)
         return gallery.settingsTab(o,"guide","Guide",function(parent,reflow,strings)
             return bus.impl.NewSettings(g,parent,reflow,{strings=strings or g.strings})
         end)

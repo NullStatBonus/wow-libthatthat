@@ -147,3 +147,52 @@ test("the sign for another continent stays solid in every style",function(ctx,me
         ctx.eq(n,3);g.Release();ctx.advance(.3)
     end
 end)
+test("a theme colors the arrow and never hides it",function(ctx,me,lib)
+    local id,look="wildgrove",{iconOpacity=0,textOpacity=0}
+    local themes=assert(lib.NewThemes({get=function() return id end,set=function(v) id=v;return true end,look=function() return look end}))
+    local map=H.map(1411)
+    local g=H.guide("A",{settings={provider="ltt",spark=false},style=themes.Style()})
+    ctx.ok(g.Start({at(700,500,"Roost"),at(900,900,"Goal")}));ctx.advance(.3)
+    local f=arrow(lib)
+    local function solid(what)
+        ctx.ok(shown(lib),what);ctx.eq(f.pic:GetAlpha(),1,what)
+        for i,t in ipairs(f.pic.shapes) do if t:IsShown() then ctx.ok(select(4,t:GetVertexColor())>.9,what.." shape "..i) end end
+        ctx.ok((select(4,f.title:GetTextColor()) or 1)==1,what.." title")
+    end
+    local function color() return ("%.2f %.2f %.2f"):format(f.pic.shapes[3]:GetVertexColor()) end
+    solid("faint look")
+    -- The window opacity of the player has nothing to do with the dots of a later leg.
+    for _,d in ipairs(H.drawn(map.canvas)) do if d.ink=="later" then ctx.ok(select(4,d.t:GetVertexColor())>.3);break end end
+    local before=color()
+    look.iconOpacity,look.textOpacity=nil,nil
+    ctx.ok(themes.Select("hearthforge"));ctx.advance(1)
+    ctx.ok(color()~=before,"the new theme shows");solid("new theme")
+    look.iconOpacity,look.textOpacity=.01,0;themes.Refresh();ctx.advance(1);solid("faint again")
+    g.Release()
+    -- Colors that a style makes clear, too.
+    g=H.guide("A",{settings={provider="ltt"},style={icon={1,0,0,0},text={0,1,0,0}}})
+    ctx.ok(g.Start({at(700,500,"Roost")}));ctx.advance(.3);solid("clear colors");ctx.eq(color(),"1.00 0.00 0.00")
+end)
+test("keeps the style that the addon gave at the start",function(ctx,me,lib)
+    local style={["guide.arrow.fill"]={0,0,1}}
+    local g=H.guide("A",{settings={provider="ltt"},style=style})
+    style["guide.arrow.fill"]={1,0,0}
+    ctx.ok(g.Start({at(700,500,"Roost")}));ctx.advance(.3)
+    local r,gr,b=arrow(lib).pic.shapes[3]:GetVertexColor();ctx.eq(r..gr..b,"001")
+end)
+test("a new theme puts nothing over the arrow",function(ctx,me,lib)
+    local id="wildgrove"
+    local themes=assert(lib.NewThemes({get=function() return id end,set=function(v) id=v;return true end}))
+    local covers,open=0,lib.NewLoading
+    lib.NewLoading=function(...) covers=covers+1;return open(...) end
+    local g=H.guide("A",{settings={provider="ltt"},style=themes.Style()})
+    ctx.ok(g.Start({at(700,500,"Roost")}));ctx.advance(.3)
+    local function color() return ("%.2f %.2f %.2f"):format(arrow(lib).pic.shapes[3]:GetVertexColor()) end
+    local seen={[color()]=true}
+    for _,name in ipairs({"hearthforge","tidecaller"}) do
+        ctx.ok(themes.Select(name));ctx.advance(1)
+        ctx.eq(covers,0);ctx.ok(not seen[color()],name);seen[color()]=true
+        ctx.ok(g.Lock(name=="tidecaller")) -- the second time the player moves the arrow
+    end
+    lib.NewLoading=open
+end)

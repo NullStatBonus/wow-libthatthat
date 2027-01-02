@@ -92,7 +92,15 @@ test("shade areas with a notch and still outline a crossed one",function(ctx,me)
     ctx.ok(g.SetNotes({{kind="area",points=back}}));ctx.advance(.3)
     ctx.ok(math.abs(shaded(H.drawn(map.canvas),"area")-3600)<1)
     ctx.ok(g.SetNotes({{kind="area",points={at(500,500),at(600,400),at(600,500),at(500,400)}}}));ctx.advance(.3)
-    ctx.ok(H.count(H.drawn(map.canvas),"areaEdge")>=4)
+    ctx.ok(H.count(H.drawn(map.canvas),"areaEdge")>=4);ctx.eq(shaded(H.drawn(map.canvas),"area"),0)
+    -- A star turns the same way at each corner and still crosses itself.
+    local star={}
+    for i=0,4 do local a=i*.8*math.pi;star[i+1]=at(500+100*math.cos(a),500+100*math.sin(a)) end
+    ctx.ok(g.SetNotes({{kind="area",points=star}}));ctx.advance(.3)
+    ctx.ok(H.count(H.drawn(map.canvas),"areaEdge")>=5);ctx.eq(shaded(H.drawn(map.canvas),"area"),0)
+    -- This one crosses itself and can still be cut into triangles, which then lie on top of each other.
+    ctx.ok(g.SetNotes({{kind="area",points={at(900,800),at(400,200),at(300,700),at(500,500),at(300,600)}}}));ctx.advance(.3)
+    ctx.ok(H.count(H.drawn(map.canvas),"areaEdge")>=5);ctx.eq(shaded(H.drawn(map.canvas),"area"),0)
 end)
 test("number the stops and keep labels off the route",function(ctx,me)
     local map=H.map(1411)
@@ -231,4 +239,73 @@ test("paint each addon with its own style",function(ctx,me)
     end
     ctx.ok(a.SetNotes(dig(200,300)));a.Stop();ctx.advance(.3)
     ctx.eq(colors(map.canvas,"area"),"010 100");ctx.eq(text("Dig 200")~=nil,true)
+end)
+-- How often the layer on this frame draws again.
+local function redraws(parent)
+    local n={0}
+    for _,f in ipairs({parent:GetChildren()}) do
+        if not f:GetName() then
+            local set=f.SetFrameLevel
+            f.SetFrameLevel=function(...) n[1]=n[1]+1;return set(...) end
+        end
+    end
+    return n
+end
+test("rest while the player walks on another continent than the map",function(ctx,me)
+    local map=H.map(1429)
+    local g=H.guide("A",{settings={minimap=false}})
+    ctx.ok(g.SetNotes({{kind="label",title="Far",map=1429,x=.5,y=.5}}));ctx.advance(.3)
+    ctx.ok(find(map.canvas,"Far"))
+    local n=redraws(map.canvas)
+    for i=1,20 do me.n=500+5*i;ctx.advance(.1) end
+    ctx.eq(n[1],0)
+    me.inst=0;ctx.advance(.3);ctx.ok(n[1]>=1,"the player arrives")
+    local before=n[1];me.n=700;ctx.advance(.2);ctx.ok(n[1]>before)
+end)
+test("do no math for circles that the minimap cannot show",function(ctx,me)
+    Minimap:SetSize(140,140)
+    local g=H.guide("A")
+    ctx.ok(g.SetNotes({here(510,510,"label","Here")}));ctx.advance(.3)
+    local calls,cos=0,math.cos
+    local function walk() calls=0;for i=1,10 do me.n=500+i%2;ctx.advance(.05) end return calls end
+    math.cos=function(a) calls=calls+1;return cos(a) end
+    local ok,why=pcall(function()
+        local few=walk()
+        local notes={here(510,510,"label","Here")}
+        for i=1,20 do
+            notes[#notes+1]=here(5,5+i,"circle","Far",{radius=60,danger=true})
+            notes[#notes+1]=here(500,500+i,"circle","All around",{radius=3000})
+        end
+        ctx.ok(g.SetNotes(notes));ctx.advance(.3);ctx.eq(walk(),few)
+        -- A ring that crosses the minimap still shows.
+        ctx.ok(g.SetNotes({here(500,800,"circle","Near",{radius=290})}));ctx.advance(.3)
+        ctx.ok(walk()>few);ctx.ok(H.count(H.drawn(Minimap),"areaEdge")>0)
+    end)
+    math.cos=cos
+    if not ok then error(why,0) end
+end)
+test("never compare what the game hides under the cursor",function(ctx,me)
+    local map=H.map(1411)
+    -- Any look at the hidden frame is an error, as in the game.
+    local trap={__eq=function() error("compared a hidden value") end}
+    map.ScrollContainer=setmetatable({},trap)
+    local hidden=setmetatable({},trap)
+    issecretvalue=function(v) return rawequal(v,hidden) end
+    local hit=map.ScrollContainer
+    GetMouseFoci=function() return {hit} end
+    local g=H.guide("A")
+    ctx.ok(g.SetNotes({here(700,700,"label","Ford")}));ctx.advance(.3)
+    local layer for _,f in ipairs({map.canvas:GetChildren()}) do layer=f end
+    local x,y=(layer:GetLeft()+240)*layer:GetEffectiveScale(),(layer:GetTop()-180)*layer:GetEffectiveScale()
+    GetCursorPosition=function() return x,y end
+    ctx.advance(.3);ctx.ok(GameTooltip:IsOwned(layer) and GameTooltip:IsShown())
+    hit=hidden;ctx.advance(.3);ctx.ok(not GameTooltip:IsShown())
+    hit=map.ScrollContainer;ctx.advance(.3);ctx.ok(GameTooltip:IsShown())
+    for _,name in ipairs({"GetLeft","GetTop","GetEffectiveScale"}) do
+        local get=layer[name]
+        layer[name]=function() return hidden end
+        ctx.advance(.3);ctx.ok(not GameTooltip:IsShown(),name)
+        layer[name]=get;ctx.advance(.3);ctx.ok(GameTooltip:IsShown(),name)
+    end
+    issecretvalue=nil
 end)

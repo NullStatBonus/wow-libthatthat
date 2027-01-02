@@ -76,3 +76,22 @@ test("shows the path on the world map",function(ctx,me)
     walk(ctx,me,800,500);ctx.ok(g.Status().trail>=8)
     saved.world=nil;g.Refresh();ctx.advance(.3);ctx.ok(H.count(H.drawn(map.canvas),"arrived")>=7)
 end)
+test("shows the path of the addon whose lines are on, whatever its name",function(ctx,me)
+    local map=H.map(1411)
+    for _,ids in ipairs({{"A","B"},{"B","A"}}) do
+        me.n=500
+        local a=H.guide(ids[1],{settings={back=true,world=false}})
+        local b=H.guide(ids[2],{settings={back=true}})
+        walk(ctx,me,700,500);ctx.advance(.3)
+        ctx.ok(H.count(H.drawn(map.canvas),"arrived")>=5,ids[1])
+        a.Release();b.Release();ctx.advance(.3)
+    end
+end)
+test("needs no textures for a path outside the map",function(ctx,me)
+    local map=H.map(1413)
+    local g=H.guide("A",{settings={back=true}})
+    walk(ctx,me,800,500);ctx.ok(g.Status().trail>=8)
+    local n=0 for _,f in ipairs({map.canvas:GetChildren()}) do n=n+#{f:GetRegions()} end
+    ctx.eq(n,0)
+    map.id=1411;ctx.advance(.3);ctx.ok(H.count(H.drawn(map.canvas),"arrived")>=7)
+end)

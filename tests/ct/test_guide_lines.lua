@@ -164,3 +164,34 @@ test("never write to the maps of the game",function(ctx,me)
     ctx.eq(seen,2)
     ctx.eq(Minimap:GetWidth(),size);ctx.eq(map.canvas:GetWidth(),800);ctx.eq(map:GetScript("OnHide"),nil)
 end)
+test("show the spark only where it is, from the first frame",function(ctx,me,lib)
+    local map=H.map(1411)
+    local function spark(parent) for _,d in ipairs(H.drawn(parent)) do if d.ink=="line" then return d end end end
+    local g=H.guide("A",{settings={provider="ltt",minimap=false}})
+    local function first(points)
+        ctx.ok(g.Start(points));lib.guides.impl.Tick(.2)
+        for _,f in ipairs({map.canvas:GetChildren()}) do for _,t in ipairs({f:GetRegions()}) do
+            if t.ink=="line" and t:IsShown() then ctx.ok(t:GetPoint(1),"the spark has a place") end
+        end end
+        return spark(map.canvas)
+    end
+    local d=first({at(900,500,"Goal")});ctx.ok(d);near(ctx,d.x,400)
+    ctx.advance(1);g.Stop();ctx.advance(.3);me.n,me.w=200,200
+    d=first({at(200,900,"Goal")});near(ctx,d.y,-480)
+    -- Most of a long leg is outside the minimap. The spark goes with it.
+    g.Stop();me.n,me.w=500,500
+    Minimap:SetSize(140,140)
+    local h=H.guide("B",{settings={provider="ltt",world=false}})
+    ctx.ok(h.Start({at(510,1900,"Goal")}))
+    local spots,last,same={},nil,0
+    for i=1,120 do
+        me.n=500+i%2;ctx.advance(.05)
+        local s=spark(Minimap)
+        local where=s and ("%.1f %.1f"):format(s.x,s.y)
+        same=where and where==last and same+1 or 0
+        last=where
+        ctx.ok(same<3,"the spark stands still at "..tostring(where))
+        spots[where or "none"]=true
+    end
+    ctx.ok(spots.none,"it leaves the minimap")
+end)

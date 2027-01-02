@@ -342,3 +342,51 @@ slot("a provider that fails halfway and a profile that changes lose nothing",fun
         g.Stop();ctx.eq(H.pin(),before,kind);ctx.eq(one.waypoint,nil);ctx.eq(two.waypoint,nil)
     end
 end)
+-- TomTom tells whether a waypoint is still there.
+test("a TomTom waypoint that the player removes stays away, and the arrow shows the way",function(ctx,me,lib)
+    local tt=H.tomtom()
+    TomTom.IsValidWaypoint=function(_,uid) for _,v in ipairs(tt.shown) do if v==uid then return true end end return false end
+    local g,log=H.guide("A")
+    local function start() me.n=500;ctx.ok(g.Start(route()));ctx.advance(1.5);ctx.eq(g.Status().provider,"tomtom");ctx.ok(not lib.guides.arrow or not lib.guides.arrow:IsVisible()) end
+    start()
+    table.remove(tt.shown);ctx.advance(1.5)
+    ctx.eq(g.Status().provider,"ltt");ctx.ok(g.Status().arrow);ctx.eq(log[#log],"started")
+    me.n=690;ctx.advance(.3);ctx.eq(g.Status().point,2);ctx.eq(#tt.shown,0);ctx.eq(g.Status().provider,"ltt");ctx.eq(H.pin(),nil)
+    -- A new trip asks TomTom again. Close to the point TomTom removes it by itself, and the next point shows.
+    start()
+    me.n=670;ctx.advance(.3);table.remove(tt.shown);ctx.advance(1.5);ctx.eq(g.Status().provider,"ltt")
+    me.n=690;ctx.advance(.3);ctx.eq(g.Status().provider,"tomtom");ctx.eq(#tt.shown,1)
+    g.Stop();ctx.eq(#tt.shown,0)
+end)
+test("a TomTom that cannot tell keeps its waypoint",function(ctx,me)
+    H.tomtom()
+    local hidden={}
+    issecretvalue=function(v) return v==hidden end
+    for _,ask in ipairs({false,function() error("not now") end,function() return hidden end}) do
+        TomTom.IsValidWaypoint=ask or nil
+        local g=H.guide("A")
+        ctx.ok(g.Start(goal));ctx.advance(2.5);ctx.eq(g.Status().provider,"tomtom")
+        g.Release()
+    end
+    issecretvalue=nil
+end)
+slot("WaypointUI that changes the waypoint and then fails loses nothing",function(ctx,me)
+    wui()
+    local nav=WaypointUIAPI.Navigation
+    local set=nav.NewUserNavigation
+    H.setPin(1413,.25,.75,true)
+    local before=H.pin()
+    for name,fail in pairs({["false"]=function() return false end,error=function() error("broken") end}) do
+        for _,can in ipairs({true,false}) do
+            nav.NewUserNavigation=function(o) set(o);return fail() end
+            local on=C_Map.CanSetUserWaypointOnMap
+            if not can then C_Map.CanSetUserWaypointOnMap=function(id) return id==1413 end end
+            local g,_,saved=H.guide("A",{settings={provider="waypointui"}})
+            ctx.ok(g.Start(route()));ctx.advance(1.5)
+            ctx.ok(saved.waypoint==nil and H.pin()==before or saved.waypoint.before.map==1413,name)
+            g.Stop();ctx.advance(6);ctx.eq(H.pin(),before,name);ctx.eq(saved.waypoint,nil,name)
+            C_Map.CanSetUserWaypointOnMap=on
+            g.Release()
+        end
+    end
+end)

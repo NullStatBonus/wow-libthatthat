@@ -185,3 +185,29 @@ test("a released guide saves nothing more",function(ctx,me,lib)
     ctx.ok(not (lib.guides.arrow and lib.guides.arrow:IsVisible()))
     v.frame:Hide()
 end)
+test("keep the language of the addon beside other options",function(ctx,me,lib)
+    local g=H.guide("A",{strings={Wayfinding="Wegfindung",Guide="Wegweiser"}})
+    local function form(o)
+        local v=assert(g.NewSettings(UIParent,nil,o))
+        v.frame:SetPoint("TOPLEFT");v.frame:Show();v.Refresh(600)
+        local own,other=named(v.frame,"Wegfindung"),named(v.frame,"Autre")
+        v.frame:Hide()
+        return own~=nil,other~=nil
+    end
+    ctx.eq(select(1,form({})),true);ctx.eq(select(2,form({strings={Wayfinding="Autre"}})),true)
+    local function page(o)
+        local tab=assert(g.SettingsTab(o))
+        local all=assert(lib.NewTabbedPage({id="home",title="All",tabs={tab,{id="x",title="X",render=function() return 1 end}}}))
+        local window=assert(lib.NewSettingsWindow({native=true,app="GuideTest",title="Guide test",pages={all}}))
+        window.Open();ctx.advance(.3)
+        local own,other=named(window.frame,"Wegfindung"),named(window.frame,"Autre")
+        window.Close()
+        return tab.title,own~=nil and own~=false,other~=nil and other~=false
+    end
+    for _,o in ipairs({{},{after={}},{before={}}}) do
+        local title,own=page(o);ctx.eq(title,"Wegweiser");ctx.ok(own)
+        ctx.eq(o.strings,nil,"the table of the addon stays as it is")
+    end
+    local title,own,other=page({strings={Wayfinding="Autre"}});ctx.eq(title,"Guide");ctx.ok(other and not own)
+    ctx.eq(select(2,g.NewSettings(UIParent,nil,{strings=1})),"strings");ctx.eq(select(2,g.SettingsTab({strings=1})),"strings")
+end)
