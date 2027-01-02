@@ -17,6 +17,10 @@ ct.test("role colors/defaults and bad names",function(ctx)
     near(ctx,{lib.RoleColor("chat.header.text")},{142/255,230/255,194/255},"the mint header")
     near(ctx,{lib.RoleColor("command.standard.text")},{1,.95,.86},"button text")
     ctx.eq(select(2,lib.RoleColor("surface.panel")),"role")
+    for _,bad in ipairs({"surface.panel.fill 0.055","surface.panel.fill 0.055 0.059 0.067","surface.panel.fill ","chat.header.text 8ee6c2",""," ","\n"}) do
+        local ok,color,why=pcall(lib.RoleColor,bad)
+        ctx.ok(ok,bad..": "..tostring(color));ctx.eq(color,nil);ctx.eq(why,"role")
+    end
     ctx.eq(select(2,lib.RoleColor("x")),"role");ctx.eq(select(2,lib.RoleColor()),"role")
     ctx.eq(select(2,lib.RoleColor("surface.panel.fill",3)),"frame")
 end)

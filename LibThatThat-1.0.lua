@@ -198,6 +198,11 @@ function skin.legible(style)
     end
     return look.legible
 end
+-- A theme from an older copy paints this text at the opacity of the player. Paint it again after that.
+function skin.keep(f)
+    f.lttLegible=true
+    skin.redo[f]=function() skin.repaint(f) end
+end
 function skin.of(region)
     if not next(styles) then return end
     local legible
@@ -255,8 +260,7 @@ end
 local function same(now,r,g,b)
     return now and r and math.abs(now[1]-r)<.004 and math.abs(now[2]-g)<.004 and math.abs(now[3]-b)<.004
 end
--- Colors that a widget works out itself come last. The window then draws its page again.
-function skin.restyle(root)
+function skin.repaint(root)
     for region,m in pairs(skin.marks) do
         -- Something else colored this text since. Leave it to its widget.
         if skin.under(region,root) and (not region.GetTextColor or same(m.now,region:GetTextColor())) then
@@ -267,6 +271,10 @@ function skin.restyle(root)
     for region,d in pairs(skin.dressed) do
         if skin.under(region,root) then skin.dress(region,d.font) end
     end
+end
+-- Colors that a widget works out itself come last. The window then draws its page again.
+function skin.restyle(root)
+    skin.repaint(root)
     for b,run in pairs(skin.buttons) do
         if skin.under(b,root) then run(b) end
     end
@@ -527,11 +535,13 @@ surface tutorial.panel.fill 0.045 0.065 0.09 0.98
 selection tutorial.target.outline 0.95 0.75 0.35 1
 ]]
 function skin.default(role)
+    if role:find("%s") then return end
     local group,value=skin.roles:match("\n(%a+) "..role:gsub("%p","%%%0").." ([^\n]+)")
     if not group then return end
     local r,g,b,a=value:match("^(%S+) (%S+) (%S+) ?(%S*)")
     if r then return group,tonumber(r),tonumber(g),tonumber(b),tonumber(a) end
     local n=tonumber(value,16)
+    if not n then return end
     return group,math.floor(n/65536)/255,math.floor(n/256)%256/255,n%256/255
 end
 function skin.media(region,group,role,path)
@@ -552,16 +562,33 @@ function skin.fit(f,now)
     if not surface then return end
     local look=styles[f] and styles[f].look or {}
     if look.surface and surface.edge and (look.opacity or surface.opacity) then
-        surface.edge(look.opacity or 1,look.opacity~=0)
+        local alpha=look.opacity or surface.dock and surface.base or 1
+        surface.edge(alpha,alpha>0)
     end
     for key,region in pairs({opacity=surface.fill,iconOpacity=surface.icon}) do
-        if look[key] or surface[key] then region:SetAlpha(look[key] or key=="opacity" and surface.base or 1) end
+        if look[key] or surface[key] then
+            local alpha=look[key] or key=="opacity" and surface.base or 1
+            region:SetAlpha(alpha)
+            -- ApplySurface hides a fill without opacity.
+            if look.surface and key=="opacity" then region:SetShown(alpha>0) end
+        end
         surface[key]=look[key]
     end
     -- A companion finds its own place, and a surface inside another frame keeps the place from its host.
     local placed=look.surface and (surface.dock or f:GetParent()~=UIParent)
     if not placed and (not look.scale and not surface.scale and not surface.fits or f:GetParent()~=UIParent) then return end
-    if look.surface and InCombatLockdown() and f:IsProtected() then return end
+    -- This can run later than the call that asked for it.
+    if (look.surface or surface.fits) and InCombatLockdown() and f:IsProtected() then
+        if not surface.peace then
+            surface.peace=CreateFrame("Frame")
+            surface.peace:SetScript("OnEvent",function(self)
+                self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+                skin.fit(f)
+            end)
+        end
+        surface.peace:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
     -- The window can hold the slider that the player drags. Wait until the button is up.
     if now~=true and IsMouseButtonDown and IsMouseButtonDown("LeftButton") then
         if not surface.waits then
@@ -589,20 +616,35 @@ function skin.fit(f,now)
             minW,minH=f:GetResizeBounds()
             minW,minH=math.min(nowW,minW),math.min(nowH,minH)
         end
-        size=math.max(math.min(size,1),math.min(size,W/minW,H/minH))
+        local most=math.min(size,W/minW,H/minH)
+        size=surface.fits and most or math.max(math.min(size,1),most)
         nowW,nowH=math.min(nowW,math.max(minW,W/size)),math.min(nowH,math.max(minH,H/size))
     end
     full.nowW,full.nowH=nowW,nowH
     local resized=math.abs(w-nowW)>.01 or math.abs(h-nowH)>.01
-    if math.abs(f:GetScale()-size)<.001 and not resized then return end
-    local spot=f:GetCenter() and lib.CapturePosition(f,UIParent,"CENTER")
-    f:SetScale(size)
+    local changed=resized or math.abs(f:GetScale()-size)>=.001
+    if not changed and not surface.fits then return end
+    local at=f:GetCenter() and lib.CapturePosition(f,UIParent,"CENTER")
+    if changed then f:SetScale(size) end
     if resized then f:SetSize(nowW,nowH) end
-    spot=spot and lib.FitPosition(f,UIParent,spot)
-    if spot then
+    local spot=at and lib.FitPosition(f,UIParent,at)
+    if spot and (changed or math.abs(spot.x*size-at.x)>.5 or math.abs(spot.y*size-at.y)>.5) then
         f:ClearAllPoints()
         f:SetPoint(spot.point,UIParent,spot.point,spot.x,spot.y)
     end
+end
+-- An older copy can fit the same window without what this copy knows. Fit it again after that.
+function skin.refit(f)
+    local surface=skin.windows[f]
+    if surface.again then return end
+    surface.again=true
+    local function run()
+        -- The older copy waits for the mouse button too, and must come first.
+        if surface.waits then C_Timer.After(.1,run); return end
+        surface.again=nil
+        skin.fit(f)
+    end
+    C_Timer.After(0,run)
 end
 -- One command color sets the face, edge and label of every button style together.
 function skin.command(region,p,key)
@@ -1063,6 +1105,14 @@ function lib.FitWindow(frame,options)
         surface.full={w=o.width or w,h=o.height or h,nowW=nowW,nowH=nowH}
     end
     -- Older copies read only scale and full. They leave a frame without a scale in its style alone.
+    if not surface.fits then
+        local paint=skin.redo[frame]
+        skin.redo[frame]=function()
+            if paint then paint() end
+            skin.refit(frame)
+        end
+        frame:HookScript("OnShow",function() skin.fit(frame); skin.refit(frame) end)
+    end
     surface.fits,surface.size=true,o.scale or surface.size
     skin.fit(frame,o.width~=nil or o.height~=nil)
     return true
@@ -2404,8 +2454,7 @@ local anchors = {
 function lib.NewTutorial(parent, width, steps, strings, onStep, onClose, options)
     if not parent or not atLeast(width, 300) or type(steps) ~= "table" or #steps == 0
         or type(strings) ~= "table" or (onStep ~= nil and type(onStep) ~= "function")
-        or (onClose ~= nil and type(onClose) ~= "function")
-        or (options ~= nil and type(options) ~= "table") then return nil, "tutorial" end
+        or (onClose ~= nil and type(onClose) ~= "function") then return nil, "tutorial" end
     for _, key in ipairs({"back", "skip", "next", "finish"}) do
         if not validText(strings[key]) then return nil, key end
     end
@@ -2489,11 +2538,11 @@ function lib.NewTutorial(parent, width, steps, strings, onStep, onClose, options
         tip:Show()
         return true
     end
-    if options and options.endOnHide then
+    if type(options) == "table" and options.endOnHide == true then
         -- The tip itself stays shown when only a parent hides.
         tip:SetScript("OnHide", function() if current and tip:IsShown() then close(false) end end)
         tip:SetScript("OnUpdate", function()
-            if current and not steps[current].target:IsVisible() then close(false) end
+            if current and not gallery.seen(steps[current].target) then close(false) end
         end)
     end
     function tour.Start() return show(1) end
@@ -3899,15 +3948,23 @@ local function topLevel(f,layer,ours)
     end
     return level
 end
+local function closed(f) return f.IsForbidden and readable(f:IsForbidden(),true) end
+function gallery.seen(f) return closed(f) or readable(f:IsVisible(),true) end
 -- Put a frame in front of the window that holds the target. Return its own layer when it had to change.
+-- Leave the frame where it is when the client hides what this needs.
 function gallery.cover(f,target)
     local order={BACKGROUND=1,LOW=2,MEDIUM=3,HIGH=4,DIALOG=5,FULLSCREEN=6,FULLSCREEN_DIALOG=7,TOOLTIP=8}
-    while target and not target.GetFrameStrata do target=target.GetParent and target:GetParent() end
-    if not target then return end
-    local layer,own=target:GetFrameStrata(),f:GetFrameStrata()
-    if order[layer]<order[own] then return end
+    local function above(frame)
+        local parent=not closed(frame) and frame.GetParent and readable(frame:GetParent())
+        return parent and not closed(parent) and parent
+    end
+    while target and not target.GetFrameStrata do target=above(target) end
+    if not target or closed(target) then return end
+    local layer,own=readable(target:GetFrameStrata()),f:GetFrameStrata()
+    if not order[layer] or order[layer]<order[own] then return end
     local root,ours=target,{[f]=true}
-    while root:GetParent() and root:GetParent()~=UIParent do root=root:GetParent() end
+    local parent=above(root)
+    while parent and parent~=UIParent do root,parent=parent,above(parent) end
     f:SetFrameStrata(layer)
     f:SetFrameLevel(math.min(math.max(topLevel(root,layer,ours),topLevel(target,layer,ours))+1,9900))
     return own
@@ -4047,7 +4104,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
     if gui then registerPane(gui) end
     local recover=host.recovery or (not gui and {})
     local f,surface=windowFrame(host,view)
-    f.lttLegible=true
+    skin.keep(f)
     formLayouts[f]=view.formLayout
     local icon = f:CreateTexture(nil,"ARTWORK")
     icon:SetTexture(host.icon or skin.media(icon,"icon","settings.media.coin","Interface\\Buttons\\UI-GroupLoot-Coin-Up"))
@@ -7413,7 +7470,7 @@ function lib.NewWindow(host)
     local f,surface=windowFrame(host,view,host.minHeight)
     if decision then
         f:SetFrameStrata("FULLSCREEN_DIALOG")
-        f.lttLegible=true
+        skin.keep(f)
     end
     local focus
     local title=windowHeading(f,surface,host.title)
@@ -7729,7 +7786,7 @@ function lib.NewConfirmation(parent,options)
     local tint,why=gallery.popup(parent,options)
     if why then return nil,why end
     local f=lib.NewPanel(parent,tint,options and options.style)
-    f.lttLegible=true
+    skin.keep(f)
     f:Hide()
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetToplevel(true)
@@ -8121,8 +8178,17 @@ function lib.NewTracker(parent,o)
     local function gutters(item,width)
         local left=o.expand and item.expand and 27 or 0
         local right=o.secondary and item.secondary and (o.expand and 27 or 22) or 0
-        local room=width-left-right-(item.trailing and width*.3 or 0)-36
+        local room=width-left-right-(item.trailing and width*.3 or 0)-36-(item.warning==true and 16 or 0)
         return left,right,math.min(item.indent or 0,math.max(0,room))
+    end
+    -- The sign of a warning takes room from the value on the right before it takes the title.
+    local function texts(item,main,width)
+        local lead,pad,value=item.warning==true and 16 or 0,compact and 16 or 20,item.trailing and width*.3 or 0
+        if lead>0 then
+            value=math.min(value,main-pad-lead-60)
+            if value<16 then value=0 end
+        end
+        return lead,math.max(1,main-pad-lead-value),value
     end
     local function hide(b)
         if b then b.run=nil;b:Hide() end
@@ -8253,16 +8319,14 @@ function lib.NewTracker(parent,o)
             bindSide(b,"expand",item,inset,top,left,rh)
             bindSide(b,"secondary",item,w-right+1,top,right,rh)
             b.tip=item.tip or item.title..(item.detail and ("\n"..item.detail) or "")
-            local lead=warning and 16 or 0
-            local tw=main-(compact and 16 or 20)-lead
-            if item.trailing then
+            local lead,tw,value=texts(item,main,w)
+            if item.trailing and value>0 then
                 b.info:SetText(item.trailing)
                 b.info:ClearAllPoints()
                 b.info:SetPoint("RIGHT",-8,0)
-                b.info:SetWidth(w*.3)
+                b.info:SetWidth(value)
                 b.info:SetJustifyH("RIGHT")
                 b.info:Show()
-                tw=tw-w*.3
             end
             if compact then
                 b.title:SetFontObject(skin.face(b.title,"tracker","GameFontHighlightSmall"))
@@ -8309,7 +8373,7 @@ function lib.NewTracker(parent,o)
         tops={0}
         for i,item in ipairs(matches) do
             local left,right,inset=gutters(item,w)
-            measure:SetWidth(w-16-left-right-inset-(item.trailing and w*.3 or 0)-(item.warning==true and 16 or 0))
+            measure:SetWidth((select(2,texts(item,w-left-right-inset,w))))
             measure:SetText(item.title..(item.detail and ("\n"..item.detail) or ""))
             tops[i+1]=tops[i]+math.max(height,measure:GetStringHeight()+2)
         end
@@ -8828,7 +8892,7 @@ function lib.NewSurfaceLook(options)
     for _,name in ipairs({"get","set"}) do if type(o[name])~="function" then return nil,name end end
     if o.applied~=nil and type(o.applied)~="function" then return nil,"applied" end
     if o.themes~=nil and (type(o.themes)~="table" or type(o.themes.Look)~="function" or type(o.themes.Style)~="function") then return nil,"themes" end
-    local v,frames,waiting={},weak(),weak()
+    local v,frames={},weak()
     -- What shows now. The saved values stay as they are.
     function v.Look()
         local follow=o.themes~=nil and follows(o.get)
@@ -8853,10 +8917,7 @@ function lib.NewSurfaceLook(options)
         if theme then
             skin.themed[made]={id=theme.id,roots=theme.roots,style=function()
                 -- A theme from an older copy changes the colors but does not place a companion.
-                if not waiting[f] then
-                    waiting[f]=true
-                    C_Timer.After(0,function() waiting[f]=nil; skin.fit(f) end)
-                end
+                skin.refit(f)
                 return style(f)
             end}
         end
@@ -8879,7 +8940,7 @@ function lib.NewSurfaceLook(options)
         skin.windows[f]=kept
         for _,name in ipairs({"fill","icon","edge","dock"}) do kept[name]=kept[name] or surface and surface[name] end
         if frames[f]==nil then
-            kept.base=kept.base or not kept.opacity and kept.fill and kept.fill:GetAlpha() or nil
+            kept.base=kept.base or not kept.opacity and kept.fill and (kept.fill:IsShown() and kept.fill:GetAlpha() or 0) or nil
             if not kept.scale and not kept.size and not kept.dock then kept.size=f:GetScale() end
             local from=f
             while from and from~=UIParent and not styles[from] do
@@ -8922,7 +8983,7 @@ function lib.NewLookSettings(parent,reflow,options)
     if type(o)~="table" then return nil,"options" end
     for _,name in ipairs({"get","set"}) do if type(o[name])~="function" then return nil,name end end
     for name,kind in pairs({fields="table",minimum="table",strings="table",scope="function",disabled="function",
-        sample="function",move="function",resetPosition="function",defaults="function",theme="function"}) do
+        sample="function",move="function",resetPosition="function",defaults="function"}) do
         if o[name]~=nil and type(o[name])~=kind then return nil,name end
     end
     local names,low={},{}
@@ -8931,7 +8992,9 @@ function lib.NewLookSettings(parent,reflow,options)
         if type(value)~="number" or not (value>=0 and value<=.95) then return nil,"minimum" end
         low[name]=math.floor(value*100+.5)
     end
-    if o.theme then
+    -- An older copy ignored this name, so only a function counts.
+    local theme=type(o.theme)=="function" and o.theme
+    if theme then
         names.color=nil -- it always follows the theme
         low.textOpacity=math.max(20,low.textOpacity or 0)
     end
@@ -8942,7 +9005,7 @@ function lib.NewLookSettings(parent,reflow,options)
     end
     local items=gallery.lookItems({tr=tr,read=o.get,write=o.set,low=low,with={scope=o.scope,disabled=why}},names)
     local defaults,plain=o.defaults,why
-    if o.theme then
+    if theme then
         local help={scale="Change how large this surface appears.",opacity="Set how solid the background and border are.",
             textOpacity="Set how visible the text is.",iconOpacity="Set how visible the icons are.",
             locked="Keep this surface from moving when dragged."}
@@ -8958,7 +9021,7 @@ function lib.NewLookSettings(parent,reflow,options)
             scope=o.scope,disabled=why,get=function() return follows(o.get) end,set=function(on)
                 -- Start from what shows now. Values that the player saved before come back.
                 if not on then
-                    local look=o.theme() or {}
+                    local look=theme() or {}
                     for _,name in ipairs(gallery.surfaceFields) do
                         if names[name] and o.get(name)==nil and look[name]~=nil and o.set(name,look[name])==false then return false end
                     end
@@ -12923,8 +12986,7 @@ function lib.NewIconOverlay(target,options)
             or (target.IsProtected and target:IsProtected()))
     end
     if protected() then return nil,"combat" end
-    local redraw=o.redraw
-    if redraw~=nil and type(redraw)~="function" then return nil,"redraw" end
+    local redraw=type(o.redraw)=="function" and o.redraw
     lib.overlayPools=lib.overlayPools or {}
     local pool=lib.overlayPools[parent]
     if not pool then
@@ -12976,12 +13038,15 @@ function lib.NewIconOverlay(target,options)
         if slot.owner==v then slot.owner,slot.redraw=nil,nil end
     end
     local function empty() return not target:IsShown() or (target.GetTexture and not target:GetTexture()) end
-    local looks={"opacity","blend","tint","border","corner","badge","description"}
+    -- What a decoration draws, with the defaults filled in.
+    local function effect(o)
+        return {o.color[1],o.color[2],o.color[3],o.opacity,o.blend or "BLEND",o.tint~=false,
+            not not o.border,not not o.corner,o.badge or false,o.description or o.badge or false}
+    end
     -- The mark on the screen is the one that the addon asks for now.
     local function current(o)
         if not v.drawn or empty() or not gallery.validDecoration(o) then return false end
-        for i=1,3 do if last[i]~=o.color[i] then return false end end
-        for _,name in ipairs(looks) do if last[name]~=o[name] then return false end end
+        for i,value in ipairs(effect(o)) do if last[i]~=value then return false end end
         return true
     end
     function v.Update(o)
@@ -12995,9 +13060,8 @@ function lib.NewIconOverlay(target,options)
         v.Clear()
         if not gallery.validDecoration(o) then return nil,"decoration" end
         if o.opacity==0 or empty() then return true end
-        for i=1,3 do last[i]=o.color[i] end
-        for _,name in ipairs(looks) do last[name]=o[name] end
-        v.drawn=true
+        last=effect(o)
+        v.drawn=last[6] or last[7] or last[8] or last[9]~=false
         local function draw(i,point,other,w,h)
             local t=slot[i]
             t:ClearAllPoints()

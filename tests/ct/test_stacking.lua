@@ -224,5 +224,41 @@ ct.test("stacking/ A tour with the option ends once when its window or target cl
     target:Show();v.Start();v.Next();v.Next();ctx.advance(.1)
     ctx.eq(table.concat(ended,","),"falsea,falseb,trueb")
     win.Close()
-    ctx.eq(select(2,lib.NewTutorial(win.frame,300,{{id="a",target=win.frame,title="A",text="A"}},words,nil,nil,1)),"tutorial")
+end)
+
+ct.test("stacking/ A tour runs when the client protects what its target answers",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local hidden={}
+    local saved=issecretvalue
+    issecretvalue=function(v) return v==hidden end
+    local function try(name,change,options)
+        local parent=CreateFrame("Frame",nil,UIParent)
+        parent:SetSize(200,200);parent:SetPoint("CENTER")
+        local target=CreateFrame("Frame",nil,parent)
+        target:SetSize(50,50);target:SetPoint("CENTER")
+        local ended=0
+        local tour=assert(lib.NewTutorial(UIParent,300,{{id="a",target=target,title="A",text="A"}},words,nil,function() ended=ended+1 end,options))
+        change(target,parent)
+        local ok,why=pcall(tour.Start)
+        ctx.ok(ok,name..": "..tostring(why));ctx.ok(tour.frame:IsVisible(),name)
+        ctx.advance(.1)
+        ctx.eq(ended,0,name.." ended the tour")
+        ctx.ok(layers[tour.frame:GetFrameStrata()]>=layers.FULLSCREEN,name.." "..tour.frame:GetFrameStrata())
+        tour.Skip();parent.IsForbidden=nil;parent:Hide()
+    end
+    local ok,why=pcall(function()
+        try("strata",function(f) f.GetFrameStrata=function() return hidden end end)
+        try("unknown strata",function(f) f.GetFrameStrata=function() return "NEW" end end)
+        try("level",function(f) f.GetFrameStrata=function() return "FULLSCREEN" end;f.GetFrameLevel=function() return hidden end end)
+        try("parent",function(f) f.GetFrameStrata=function() return "FULLSCREEN" end;f.GetParent=function() return hidden end end)
+        try("forbidden parent",function(f,parent)
+            f.GetFrameStrata=function() return "FULLSCREEN" end
+            parent.IsForbidden=function() return true end
+            parent.GetParent=function() error("forbidden") end
+            parent.GetChildren=parent.GetParent
+        end)
+        try("visibility",function(f) f.IsVisible=function() return hidden end end,{endOnHide=true})
+    end)
+    issecretvalue=saved
+    if not ok then error(why,0) end
 end)

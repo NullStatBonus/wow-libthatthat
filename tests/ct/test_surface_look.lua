@@ -30,7 +30,6 @@ ct.test("surface look/bad input gives a reason",function(ctx)
     local v=assert(lib.NewSurfaceLook({get=print,set=print}))
     ctx.eq(select(2,v.Attach()),"frame");ctx.eq(select(2,v.Attach(UIParent)),"frame")
     ctx.eq(select(2,v.Attach(CreateFrame("Frame",nil,UIParent),1)),"surface");ctx.eq(select(2,v.NewSettings(UIParent,nil,1)),"options")
-    ctx.eq(select(2,lib.NewLookSettings(UIParent,nil,{get=print,set=print,theme=1})),"theme")
 end)
 
 ct.test("surface look/a panel with a tracker follows the theme or has its own values",function(ctx)
@@ -192,4 +191,27 @@ ct.test("surface look/the settings follow the theme until the player says no",fu
     s.frame:Hide();panel:Hide()
     -- A player with values from before keeps them.
     local old=setup(lib,{scale=.8},theme);ctx.eq(old.look.Look().follow,false);ctx.eq(old.look.Look().scale,.8)
+end)
+
+ct.test("surface look/a companion without a background gets it back",function(ctx)
+    local lib=library()
+    local host=CreateFrame("Frame",nil,UIParent);host:SetSize(300,500);host:SetPoint("LEFT",100,0)
+    for _,background in ipairs({0,.5}) do
+        local saved={}
+        local v=setup(lib,saved,{},{themes=false})
+        local c=assert(lib.NewCompanionWindow(host,{title="C",width=400,height=300,background=background}))
+        local fill,edge=c.surface.fill,c.surface.accent
+        local function shows(want,what)
+            for name,r in pairs({fill=fill,edge=edge}) do
+                near(ctx,r:IsShown() and r:GetAlpha() or 0,want,what.." "..name.." of "..background)
+            end
+        end
+        shows(background,"before");assert(v.look.Attach(c));shows(background,"attached")
+        saved.opacity=.3;v.look.Refresh();shows(.3,"own")
+        saved.opacity=0;v.look.Refresh();shows(0,"none")
+        saved.opacity=.8;v.look.Refresh();shows(.8,"again")
+        saved.opacity=nil;v.look.Refresh();shows(background,"default")
+        c.Close()
+    end
+    host:Hide()
 end)

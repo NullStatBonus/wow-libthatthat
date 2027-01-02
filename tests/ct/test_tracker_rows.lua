@@ -90,3 +90,31 @@ ct.test("tracker rows/a warning follows the theme and reads in readable mode",fu
         panel:Hide()
     end
 end)
+
+ct.test("tracker rows/a narrow warning row keeps room for its title",function(ctx)
+    for _,height in ipairs({20,false}) do
+        for _,warning in ipairs({true,false}) do
+            local v=tracker({rowHeight=height or nil,search=false,expand=print,secondary=print,items=function()
+                return {{id="a",title="Far away",trailing="12",indent=40,warning=warning,
+                    expand={title="+",expanded=false},secondary={title="More",icon="more"}},{id="b",title="B",trailing="3"}} end})
+            local least
+            local index=getmetatable(v.frame:CreateFontString(nil,"OVERLAY","GameFontNormal")).__index
+            local set=index.SetWidth
+            index.SetWidth=function(self,w) least=math.min(least or w,w);return set(self,w) end
+            local ok,why=pcall(v.Refresh,height and 130 or 160,200)
+            index.SetWidth=set
+            ctx.ok(ok,tostring(why));ctx.ok(least,"no width was set")
+            ctx.ok(least>=0,"a text width is "..tostring(least))
+            local b=v.rows[1]
+            if warning then
+                ctx.ok(b.title:GetWidth()>=14,"the title has "..b.title:GetWidth())
+                ctx.ok(not b.info:IsShown() or b.title:GetWidth()+b.info:GetWidth()+(height and 32 or 36)<=b:GetWidth()+.1,"the value covers the title")
+            end
+            -- A row without a warning keeps its value, and a wide row does too.
+            ctx.ok(v.rows[2].info:IsShown())
+            assert(v.Refresh(400,200))
+            ctx.ok(b.info:IsShown());ctx.ok(math.abs(b.info:GetWidth()-372*.3)<.1,"the value has "..b.info:GetWidth())
+            v.frame:Hide()
+        end
+    end
+end)

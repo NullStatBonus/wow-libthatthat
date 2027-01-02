@@ -275,7 +275,7 @@
     "symptom": "the chosen size became"
   },
   "upgrading.legible": {
-    "find": "    f.lttLegible=true\n    formLayouts[f]=view.formLayout",
+    "find": "    skin.keep(f)\n    formLayouts[f]=view.formLayout",
     "change": "    formLayouts[f]=view.formLayout",
     "symptom": "the Settings text is too faint"
   },
@@ -303,5 +303,10 @@
     "find": "if v.wanted then dx, dy = dx/v.drawn, dy/v.drawn end",
     "change": "",
     "symptom": "the side windows are"
+  },
+  "following.size/theme": {
+    "find": "surface.fits,surface.size=true,o.scale or surface.size",
+    "change": "surface.fits=true",
+    "symptom": "the given scale became"
   }
 }
