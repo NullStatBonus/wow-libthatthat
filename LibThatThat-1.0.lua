@@ -2118,9 +2118,10 @@ function lib.VersionReport(pins)
     if not rows then return nil, reason end
     local lines = {}
     for i, row in ipairs(rows) do
-        lines[i] = ("%s embedded=%d active=%s status=%s source=%s sha256=%s"):format(
-            row.major, row.embedded, row.active or "-", row.status,
-            row.revision or "unknown", row.sha256 or "unknown")
+        local revision,sha=row.revision or "unknown",row.sha256 or "unknown"
+        -- source and sha256 are the older names of the same two values.
+        lines[i] = ("%s embedded=%d active=%s status=%s source=%s sha256=%s embeddedRevision=%s embeddedSHA256=%s"):format(
+            row.major, row.embedded, row.active or "-", row.status, revision, sha, revision, sha)
         lines[i]=lines[i].." activeSource=unknown"
         for _,feature in ipairs(row.features) do
             lines[i]=lines[i].." "..feature.id.."="..tostring(feature.available)

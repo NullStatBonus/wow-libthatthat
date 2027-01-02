@@ -142,5 +142,6 @@ Compares embedded library pins against live LibStub (and `Foundry_1_0` API level
 Builds a newline-separated plain-text diagnostic report from `LibraryVersions(pins)` suitable for `NewCopyWindow` exports.
 
 - **Arguments**: `pins` (same format as `LibraryVersions`).
+- **Fields**: `embeddedRevision` and `embeddedSHA256` (since minor 22) describe the copy inside the addon, not the active one. `source` and `sha256` are the older names of the same two values. `activeSource` is always `unknown`.
 - **Returns**: Plain-text string or `nil, reason`.
 - **Common reasons**: `pins`, `pin`, `features`, `feature`.
