@@ -39,7 +39,8 @@ test("show every choice once, in the order of the standard",function(ctx,me)
         local v=open(g,width)
         local all,at1=rows(v.frame),0
         for _,name in ipairs({"Show sample","Wayfinding","Who shows the way","When the game marker shows","Show arrow","Lines on world map",
-                "Lines on minimap","Map notes","Spark","Take me back","Arrow look","Size","Opacity","Lock position","Move","Reset position","Default look"}) do
+                "Lines on minimap","Map notes","Spark","Take me back","Arrow look","Size","Opacity","Lock position","Move","Reset position","Default look",
+                "Map look","World map size","Minimap size","Default sizes"}) do
             local found
             for i,e in ipairs(all) do if e.t==name and i>at1 then found=i; break end end
             ctx.ok(found,name.." at "..width);at1=found or at1
@@ -69,6 +70,48 @@ test("change what the player sees",function(ctx,me,lib)
     ctx.eq(saved.scale,nil);ctx.eq(saved.opacity,nil);ctx.eq(g.Status().moving,false)
     ctx.eq(saved.provider,"ltt");ctx.eq(saved.marker,"both");ctx.eq(saved.position.x,1)
     for _,key in ipairs({"arrow","world","minimap","notes","spark"}) do ctx.eq(saved[key],false,key) end
+    v.frame:Hide()
+end)
+-- The slider in the row with this title.
+local function slider(frame,title)
+    local best,near
+    local _,label=named(frame,title)
+    local function find(f)
+        if f:GetObjectType()=="Slider" and f:IsVisible() then
+            local d=math.abs(f:GetTop()-label:GetTop())
+            if not near or d<near then best,near=f,d end
+        end
+        for _,c in ipairs({f:GetChildren()}) do find(c) end
+    end
+    find(frame)
+    return best
+end
+test("size the maps, also over the size of the addon",function(ctx,me)
+    local map=H.map(1411)
+    local g,_,saved=H.guide("A",{settings={provider="ltt",spark=false,scale=2},mapScale=1.5})
+    ctx.ok(g.Start({at(900,500,"Goal")}));ctx.advance(.3)
+    local function size(parent) local m=0;for _,d in ipairs(H.drawn(parent)) do if d.round then m=math.max(m,d.size) end end return m end
+    local usual=size(map.canvas)/1.5
+    local v=open(g)
+    ctx.advance(.1)
+    local world,small=slider(v.frame,"World map size"),slider(v.frame,"Minimap size")
+    ctx.ok(world and small and world~=small)
+    ctx.eq(world:GetValue(),150);ctx.eq(small:GetValue(),150)
+    local low,high=world:GetMinMaxValues()
+    ctx.eq(low,50);ctx.eq(high,200);ctx.eq(world:GetValueStep(),5)
+    -- The map is open and nothing moves.
+    world:SetValue(100);ctx.advance(.3)
+    ctx.eq(saved.worldScale,1,"100% is a choice of its own");ctx.eq(saved.minimapScale,nil)
+    ctx.ok(math.abs(size(map.canvas)-usual)<.01)
+    world:SetValue(200);ctx.advance(.3);ctx.eq(saved.worldScale,2);ctx.ok(math.abs(size(map.canvas)-2*usual)<.01)
+    world:SetValue(150);ctx.advance(.3);ctx.eq(saved.worldScale,nil,"the size of the addon needs no saved choice")
+    world:SetValue(50);small:SetValue(75);ctx.advance(.3)
+    ctx.eq(saved.worldScale,.5);ctx.eq(saved.minimapScale,.75)
+    press(ctx,v.frame,"Default look");ctx.eq(saved.scale,nil);ctx.eq(saved.worldScale,.5);ctx.eq(saved.minimapScale,.75)
+    saved.scale=2
+    press(ctx,v.frame,"Default sizes")
+    ctx.eq(saved.worldScale,nil);ctx.eq(saved.minimapScale,nil);ctx.eq(saved.scale,2)
+    ctx.eq(world:GetValue(),150);ctx.eq(small:GetValue(),150);ctx.ok(math.abs(size(map.canvas)-1.5*usual)<.01)
     v.frame:Hide()
 end)
 test("move, lock and sample from the buttons",function(ctx,me,lib)

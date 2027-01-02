@@ -29,7 +29,7 @@ test("bad input gives a reason and changes nothing",function(ctx,me,lib)
     for _,row in ipairs({{"options"},{"id",{}},{"title",{id="x"}},{"settings",{id="x",title="x"}},
             {"strings",{id="x",title="x",settings={},strings=1}},{"changed",{id="x",title="x",settings={},changed=1}},
             {"character",{id="x",title="x",settings={},character=1}},{"style",{id="x",title="x",settings={},style=1}},
-            {"reducedMotion",{id="x",title="x",settings={},reducedMotion=true}}}) do
+            {"reducedMotion",{id="x",title="x",settings={},reducedMotion=true}},{"mapScale",{id="x",title="x",settings={},mapScale=3}}}) do
         ctx.eq(select(2,new(row[2])),row[1])
     end
     local g=H.guide("A")

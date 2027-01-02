@@ -13549,6 +13549,9 @@ end
         spark=68, -- units each second
         pass=15,passFlight=40, -- yards from a point that count as there
         area=1, -- share of the opacity that the theme gives to a shaded area
+        mapMin=.5,mapMax=2, -- limits for the size of what the maps show
+        textMin=9, -- the height where letters stop to shrink with the rest
+        player=10,stop=10, -- radius that a large number must leave clear: the player's own mark, and a stop at size 1
     }
     function lib.NewGuide(o)
         if type(o)~="table" then return nil,"options" end
@@ -13562,9 +13565,11 @@ end
         if o.changed~=nil and type(o.changed)~="function" then return nil,"changed" end
         if o.reducedMotion~=nil and type(o.reducedMotion)~="function" then return nil,"reducedMotion" end
         if o.style~=nil and not skin.valid(o.style) then return nil,"style" end
+        local sizes=bus.impl.Sizes(o.mapScale)
+        if not sizes then return nil,"mapScale" end
         if bus.members[o.id] then return nil,"registered" end
         local g={id=o.id,title=o.title,icon=o.icon,settings=o.settings,character=o.character or o.settings,
-            strings=o.strings,changed=o.changed,still=o.reducedMotion,style=o.style,live=true}
+            strings=o.strings,changed=o.changed,still=o.reducedMotion,style=o.style,mapScale=sizes,live=true}
         bus.members[g.id]=g
         local v={}
         function v.Start(points,options) return bus.impl.Start(g,points,options) end
@@ -13597,6 +13602,26 @@ end
     end
     local function saved(g) return read(g.settings) end
     local function isOn(g,name) return at(saved(g),name)~=false end
+    -- The size that an addon starts with on each map, under the names of the saved fields. Nothing for a bad value.
+    function impl.Sizes(given)
+        if given==nil then return {worldScale=1,minimapScale=1} end
+        if secret(given) then return end
+        local world,small=given,given
+        if type(given)=="table" then
+            world,small=at(given,"world"),at(given,"minimap")
+            if type(world)=="nil" then world=1 end
+            if type(small)=="nil" then small=1 end
+        end
+        world,small=number(world),number(small)
+        if not world or not small then return end
+        if math.min(world,small)<tune.mapMin or math.max(world,small)>tune.mapMax then return end
+        return {worldScale=world,minimapScale=small}
+    end
+    local function startSize(g,key) return g.mapScale and g.mapScale[key] or 1 end
+    -- The choice of the player wins over the size of the addon.
+    local function mapSize(g,key)
+        return math.max(tune.mapMin,math.min(tune.mapMax,number(at(saved(g),key)) or startSize(g,key)))
+    end
     local function tell(g,...)
         if g.changed then xpcall(g.changed,geterrorhandler(),...) end
     end
@@ -14513,11 +14538,13 @@ end
 
     -- A layer draws on the world map or the minimap with textures that it uses again.
     -- x grows to the right and y up from the anchor. z tells which texture lies on top.
-    local function newLayer(parent,anchor)
+    -- k is the size of what it draws now, from the addon that owns it. Places on the ground never change with it.
+    local function newLayer(parent,anchor,key)
         local f=CreateFrame("Frame",nil,parent)
         f:Hide()
-        local L={frame=f,anchor=anchor,dots={},shapes={},dotCount={},shapeCount={},stopX={},stopY={},pathX={},pathY={}}
+        local L={frame=f,anchor=anchor,key=key,k=1,textK=1,wordK=1,routeK=1,dots={},shapes={},dotCount={},shapeCount={},stopX={},stopY={},pathX={},pathY={}}
         L.obX,L.obY,L.obR,L.box,L.markX,L.markY,L.markR,L.markOf,L.texts,L.pics={},{},{},{},{},{},{},{},{},{}
+        L.numberX,L.numberY,L.numberR={},{},{}
         return L
     end
     local function take(L,kind,z)
@@ -14544,7 +14571,7 @@ end
     local function dot(L,z,x,y,r,name,alpha)
         local t=take(L,"dots",z)
         t:SetPoint("CENTER",L.frame,L.anchor,x,y)
-        t:SetSize(2*r,2*r)
+        t:SetSize(2*r*L.k,2*r*L.k)
         tint(t,name,alpha)
     end
     local function quad(L,z,name,alpha,x,y,cos,sin,p)
@@ -14556,6 +14583,7 @@ end
     end
     -- A list of quads around one place. Each rim lies below the rest.
     local function stamp(L,z,list,x,y,cos,sin,name,alpha)
+        cos,sin=cos*L.k,sin*L.k
         for _,p in ipairs(list) do
             local rim=p[1]=="rim"
             quad(L,z+(p.z or rim and 0 or 1),rim and "rim" or name or p[1],alpha,x,y,cos,sin,p)
@@ -14564,18 +14592,19 @@ end
     -- What a label must not cover.
     local function obstacle(L,x,y,r)
         local n=L.obstacles+1
-        L.obstacles,L.obX[n],L.obY[n],L.obR[n]=n,x,y,r
+        L.obstacles,L.obX[n],L.obY[n],L.obR[n]=n,x,y,r*L.k
     end
     -- A place that answers the mouse. of={title,detail}
     local function mark(L,x,y,r,of)
         local n=L.marks+1
-        L.marks,L.markX[n],L.markY[n],L.markR[n],L.markOf[n]=n,x,y,r,of
+        L.marks,L.markX[n],L.markY[n],L.markR[n],L.markOf[n]=n,x,y,r*L.k,of
     end
     local function start(L)
         for z in pairs(L.dotCount) do L.dotCount[z]=0 end
         for z in pairs(L.shapeCount) do L.shapeCount[z]=0 end
         L.stops,L.path,L.long=0,0,0
-        L.obstacles,L.boxes,L.marks,L.textCount,L.picCount=0,0,0,0,0
+        L.obstacles,L.boxes,L.marks,L.textCount,L.picCount,L.numbers=0,0,0,0,0,0
+        L.big=false -- does any addon draw larger than usual?
     end
     local function finishLayer(L)
         for z,pool in pairs(L.dots) do for i=L.dotCount[z]+1,#pool do pool[i]:Hide() end end
@@ -14621,8 +14650,9 @@ end
                 for i=2,8,2 do list.reach=math.max(list.reach,math.sqrt(p[i]^2+p[i+1]^2)) end
             end
         end
-        if inside(L,x,y,list.reach) then return true end
+        if inside(L,x,y,list.reach*L.k) then return true end
         if not inside(L,x,y,0) then return false end
+        cos,sin=cos*L.k,sin*L.k
         for _,p in ipairs(list) do
             for i=2,8,2 do
                 if not inside(L,x+p[i]*cos-p[i+1]*sin,y+p[i]*sin+p[i+1]*cos,0) then return false end
@@ -14637,9 +14667,10 @@ end
         return x,y
     end
     local function free(L,x,y)
-        if L.px and (x-L.px)^2+(y-L.py)^2<L.near^2 then return false end
+        if L.px and (x-L.px)^2+(y-L.py)^2<(L.near*L.k)^2 then return false end
+        local clear=(L.near-1)*math.max(L.k,L.routeK)
         for i=1,L.stops do
-            if (x-L.stopX[i])^2+(y-L.stopY[i])^2<(L.near-1)^2 then return false end
+            if (x-L.stopX[i])^2+(y-L.stopY[i])^2<clear^2 then return false end
         end
         return true
     end
@@ -14676,12 +14707,12 @@ end
         dx,dy=dx/long,dy/long
         local dash=kind=="flight" and (now and dashes.now or dashes.later)
         local r=(now and tune.dot or tune.dotLater)
-        local gap=gapOf(kind,now)
+        local gap=gapOf(kind,now)*L.k
         local d,from,to=L.carry,window(L,x1,y1,dx,dy,long)
         if from>d then d=d+math.ceil((from-d)/gap)*gap end
         while d<=to do
             local x,y=x1+dx*d,y1+dy*d
-            if free(L,x,y) and (dash and fits(L,x,y,dash,dx,dy) or not dash and inside(L,x,y,r+tune.dotRim)) then
+            if free(L,x,y) and (dash and fits(L,x,y,dash,dx,dy) or not dash and inside(L,x,y,(r+tune.dotRim)*L.k)) then
                 obstacle(L,x,y,8)
                 if dash then
                     stamp(L,4,dash,x,y,dx,dy,"flight",now and 1 or .45)
@@ -14694,10 +14725,10 @@ end
         end
         L.carry=L.carry+(math.floor((long-L.carry)/gap)+1)*gap-long
     end
-    local function ring(L,x,y,r,wide,name,inner)
-        dot(L,8,x,y,r+wide/2,name)
-        dot(L,9,x,y,r-wide/2,"rim")
-        if inner then dot(L,10,x,y,inner,name) end
+    local function ring(L,z,x,y,r,wide,name,inner)
+        dot(L,z,x,y,r+wide/2,name)
+        dot(L,z+1,x,y,r-wide/2,"rim")
+        if inner then dot(L,z+2,x,y,inner,name) end
     end
     local function addPath(L,x,y)
         local n=L.path+1
@@ -14722,7 +14753,7 @@ end
             local p=a.points[i]
             if p.inst==L.inst then
                 local now=p.leg==first.leg and not a.away
-                if p.leg~=leg then leg,L.carry=p.leg,.4*gapOf(p.kind,now) end
+                if p.leg~=leg then leg,L.carry=p.leg,.4*gapOf(p.kind,now)*L.k end
                 local x2,y2=project(L,p.n,p.w)
                 if x then
                     if now and L.path==0 then addPath(L,x,y) end
@@ -14766,15 +14797,35 @@ end
     local function newText(L)
         local t=L.frame:CreateFontString(nil,"OVERLAY",skin.face(arrow,"guide","GameFontHighlightSmall"))
         local path,size=t:GetFont()
-        if path then t:SetFont(path,size,"OUTLINE") end
+        if path then
+            t:SetFont(path,size,"OUTLINE")
+            t.path,t.high,t.height=path,size,size
+        end
         t:SetWordWrap(false)
         return t
+    end
+    -- From here on the layer draws for this addon. Letters stop to shrink while they can still be read,
+    -- and the place of a word lies between both sizes.
+    local function resize(L,g)
+        local k=mapSize(g,L.key)
+        L.k,L.textK=k,k
+        L.big=L.big or k>1
+        if k<1 then
+            if not L.texts[1] then L.texts[1]=newText(L); L.texts[1]:Hide() end
+            local high=L.texts[1].high
+            L.textK=high and math.max(k,math.min(1,tune.textMin/high)) or 1
+        end
+        L.wordK=(L.k+L.textK)/2
     end
     local function text(L,value)
         local n=L.textCount+1
         local t=L.texts[n]
         if not t then t=newText(L); L.texts[n]=t end
         write(t,value)
+        if t.high and t.height~=t.high*L.textK then
+            t.height=t.high*L.textK
+            t:SetFont(t.path,t.height,"OUTLINE")
+        end
         if t.turn~=bus.inks then
             t.turn=bus.inks
             t:SetTextColor(inks.title[1],inks.title[2],inks.title[3])
@@ -14783,20 +14834,38 @@ end
         t:Hide()
         return t
     end
-    local function badge(L,x,y,number)
-        if not fits(L,x,y,plate,1,0) then return end
-        stamp(L,11,plate,x,y,1,0)
-        local t=text(L,tostring(number))
-        L.textCount=L.textCount+1
-        t:SetPoint("CENTER",L.frame,L.anchor,x,y)
-        t:Show()
-        obstacle(L,x,y,11)
+    -- Does a large number cover the player, one of the first stops or an earlier number?
+    local function covers(L,x,y,stops)
+        local r=8.5*L.k
+        local function hit(x2,y2,other) return math.abs(x-x2)<r+other and math.abs(y-y2)<r+other end
+        if L.px and hit(L.px,L.py,tune.player) then return true end
+        for i=1,stops do if hit(L.stopX[i],L.stopY[i],tune.stop*L.routeK) then return true end end
+        for i=1,L.numbers do if hit(L.numberX[i],L.numberY[i],L.numberR[i]) then return true end end
+    end
+    -- stops: how many stops matter more than this number. At the usual size and below, every number shows.
+    local function badge(L,x,y,number,stops)
+        if stops and L.big and covers(L,x,y,stops) then return end
+        -- The plate follows its digits, so it never gets too small for them.
+        local k=L.k
+        L.k=L.textK
+        if fits(L,x,y,plate,1,0) then
+            stamp(L,11,plate,x,y,1,0)
+            local t=text(L,tostring(number))
+            L.textCount=L.textCount+1
+            t:SetPoint("CENTER",L.frame,L.anchor,x,y)
+            t:Show()
+            obstacle(L,x,y,11)
+            local n=L.numbers+1
+            L.numbers,L.numberX[n],L.numberY[n],L.numberR[n]=n,x,y,8.5*L.k
+        end
+        L.k=k
     end
     local function clear(L,x1,y1,x2,y2)
-        if x1<L.x0+6 or x2>L.x1-6 or y1<L.y0+6 or y2>L.y1-6 then return false end
+        local edge,gap=6*L.textK,4*L.textK
+        if x1<L.x0+edge or x2>L.x1-edge or y1<L.y0+edge or y2>L.y1-edge then return false end
         for i=1,L.boxes,4 do
             local b=L.box
-            if x1-4<b[i+2] and x2+4>b[i] and y1-4<b[i+3] and y2+4>b[i+1] then return false end
+            if x1-gap<b[i+2] and x2+gap>b[i] and y1-gap<b[i+3] and y2+gap>b[i+1] then return false end
         end
         for i=1,L.obstacles do
             local x,y=L.obX[i],L.obY[i]
@@ -14809,20 +14878,20 @@ end
     local function put(L,value,x,y,places,reach)
         if not L.words or not validText(value) or not inside(L,x,y,0) then return end
         local t=text(L,value)
-        local wide=t:GetStringWidth()
+        local wide,k,half,pad=t:GetStringWidth(),L.wordK,7*L.textK,3*L.textK
         for _,c in ipairs(places) do
             -- reach moves a place out to the edge of a circle.
-            local cx,cy=x+c[1]+(c.out and c.out*reach or 0),y+c[2]+(c.up and c.up*reach or 0)
+            local cx,cy=x+c[1]*k+(c.out and c.out*reach or 0),y+c[2]*k+(c.up and c.up*reach or 0)
             local x1=c[3]=="LEFT" and cx or c[3]=="RIGHT" and cx-wide or cx-wide/2
-            if clear(L,x1-3,cy-7,x1+wide+3,cy+7) then
+            if clear(L,x1-pad,cy-half,x1+wide+pad,cy+half) then
                 if c.lead then
-                    for _,p in ipairs(c.lead) do quad(L,p[1]=="rim" and 11 or 12,p[1],1,x,y,1,0,p) end
+                    for _,p in ipairs(c.lead) do quad(L,p[1]=="rim" and 11 or 12,p[1],1,x,y,k,0,p) end
                 end
                 L.textCount=L.textCount+1
                 t:SetPoint(c[3],L.frame,L.anchor,cx,cy)
                 t:Show()
                 local n,b=L.boxes,L.box
-                b[n+1],b[n+2],b[n+3],b[n+4]=x1-3,cy-7,x1+wide+3,cy+7
+                b[n+1],b[n+2],b[n+3],b[n+4]=x1-pad,cy-half,x1+wide+pad,cy+half
                 L.boxes=n+4
                 return true
             end
@@ -14857,6 +14926,7 @@ end
         local dx,dy=x2-x1,y2-y1
         local long=math.sqrt(dx*dx+dy*dy)
         if long<.01 then return end
+        wide=wide*L.k
         dx,dy=dx/long*wide/2,dy/long*wide/2
         bar[2],bar[3],bar[4],bar[5]=-dy,dx,x2-x1-dy,y2-y1+dx
         bar[6],bar[7],bar[8],bar[9]=x2-x1+dy,y2-y1-dx,dy,-dx
@@ -14896,13 +14966,13 @@ end
             end
             -- A danger ring is broken and hatched, so its color is never the only sign.
             if note.danger then bx,by=ax+(bx-ax)*.56,ay+(by-ay)*.56 end
-            if L.words or inside(L,x+ax,y+ay,3) and inside(L,x+bx,y+by,3) then
+            if L.words or inside(L,x+ax,y+ay,3*L.k) and inside(L,x+bx,y+by,3*L.k) then
                 side(L,2,"rim",.7,x+ax,y+ay,x+bx,y+by,2.8)
                 side(L,3,edge,1,x+ax,y+ay,x+bx,y+by,1.4)
             end
         end
         if note.danger and L.words then
-            local gap=math.max(7,r/20)
+            local gap=math.max(7*L.k,r/20)
             for i=-math.floor((r-2)/gap),math.floor((r-2)/gap) do
                 local d=i*gap
                 local half=math.sqrt((r-.8)^2-d*d)
@@ -14914,8 +14984,8 @@ end
     end
     local function drawTrack(L,note)
         local pts=note.pts
-        L.carry=5
-        local gap=tune.gapNote
+        L.carry=5*L.k
+        local gap=tune.gapNote*L.k
         for i=2,#pts do
             local x1,y1=project(L,pts[i-1].n,pts[i-1].w)
             local x2,y2=project(L,pts[i].n,pts[i].w)
@@ -14944,12 +15014,12 @@ end
         local t=L.pics[n]
         if not t then
             t=L.frame:CreateTexture(nil,"ARTWORK",nil,3)
-            t:SetSize(13,13)
             t:SetTexCoord(.07,.93,.07,.93)
             L.pics[n]=t
         end
         L.picCount=n
         if t.path~=path then t.path=path; t:SetTexture(path) end
+        t:SetSize(13*L.k,13*L.k)
         t:SetPoint("CENTER",L.frame,L.anchor,x,y)
         t:Show()
     end
@@ -14957,6 +15027,7 @@ end
     local function eachNote(L,run)
         for _,g in pairs(bus.members) do
             if g.notes and isOn(g,"notes") then
+                resize(L,g)
                 for _,note in ipairs(g.notes) do
                     if note.inst==L.inst then run(L,note,project(L,note.n,note.w)) end
                 end
@@ -14973,7 +15044,7 @@ end
         local list=kind=="label" and anchorMark or (kind=="circle" and note.danger or note.icon=="danger") and hazard
             or note.icon=="flight" and wings or (kind=="number" or note.icon) and plate
         if not inside(L,x,y,0) or list and not fits(L,x,y,list,1,0) then return end
-        if kind=="number" then badge(L,x,y,note.number)
+        if kind=="number" then badge(L,x,y,note.number,L.stops)
         elseif list and list~=plate then stamp(L,8,list,x,y,1,0); obstacle(L,x,y,list==anchorMark and 9 or 13)
         elseif note.icon then picture(L,x,y,note.icon); obstacle(L,x,y,11) end
         mark(L,x,y,12,note)
@@ -15025,28 +15096,34 @@ end
     end
     local function stopFits(L,a,i,x,y)
         local r,wide=stopMark(a,i)
-        if r then return inside(L,x,y,r+wide/2) end
+        if r then return inside(L,x,y,(r+wide/2)*L.k) end
         return fits(L,x,y,wings,1,0)
     end
     local function drawStops(L,a)
         local notes=isOn(a.guide,"notes")
         local number=0
         for i=1,a.at-1 do if a.points[i].title then number=number+1 end end
+        local _,current=stopOf(a)
+        local nth=0
         for i=a.at,#a.points do
             local p=a.points[i]
             if p.title or p.goal then number=number+1 end
             if (p.title or p.goal) and p.inst==L.inst then
                 local x,y=project(L,p.n,p.w)
+                nth=nth+1
                 if stopFits(L,a,i,x,y) then
                     local after=a.points[i+1]
                     local leaves=after and after.kind=="flight" and p.kind~="flight"
                     obstacle(L,x,y,15)
                     mark(L,x,y,12,p)
                     if notes and number+#a.points-i>1 then
-                        badge(L,x+(leaves and -14 or p.kind=="flight" and 12 or 14),y+(leaves and 12 or p.kind=="flight" and 13 or -9),number)
+                        badge(L,x+(leaves and -14 or p.kind=="flight" and 12 or 14)*L.wordK,
+                            y+(leaves and 12 or p.kind=="flight" and 13 or -9)*L.wordK,number,i~=current and nth-1 or nil)
                     end
                     local r,wide,name,inner=stopMark(a,i)
-                    if r then ring(L,x,y,r,wide,name,inner) else stamp(L,8,wings,x,y,1,0) end
+                    -- Large marks can meet. Then the current stop lies on top.
+                    local top=i==current and L.big
+                    if r then ring(L,top and 13 or 8,x,y,r,wide,name,inner) else stamp(L,top and 11 or 8,wings,x,y,1,0) end
                 end
             end
         end
@@ -15054,14 +15131,17 @@ end
     -- The spark runs along the current leg. It moves two textures and nothing else.
     local diamond={{"rim",0,7.8,7.8,0,0,-7.8,-7.8,0},{"line",0,5,5,0,0,-5,-5,0}}
     local function spark(L,on)
-        L.spark=on==true and L.long>24
+        L.spark=on==true and L.long>24*L.routeK
         if L.spark and not L.sparks then
             L.sparks={}
             for i,p in ipairs(diamond) do
-                local t=newShape(L.frame,"ARTWORK",i-3)
-                corners(t,unpack(p,2))
-                L.sparks[i]=t
+                L.sparks[i]=newShape(L.frame,"ARTWORK",i-3)
             end
+        end
+        if L.sparks and L.sparkK~=L.routeK then
+            local k=L.routeK
+            L.sparkK=k
+            for i,p in ipairs(diamond) do corners(L.sparks[i],p[2]*k,p[3]*k,p[4]*k,p[5]*k,p[6]*k,p[7]*k,p[8]*k,p[9]*k) end
         end
         if L.sparks then
             for i,t in ipairs(L.sparks) do t:SetShown(L.spark); tint(t,diamond[i][1]) end
@@ -15077,7 +15157,7 @@ end
             local long=math.sqrt(dx*dx+dy*dy)
             if d<=long and long>0 then
                 x,y=x+dx*d/long,y+dy*d/long
-                local seen=inside(L,x,y,8)
+                local seen=inside(L,x,y,8*L.sparkK)
                 for _,t in ipairs(L.sparks) do
                     t:SetShown(seen)
                     if seen then t:SetPoint("CENTER",L.frame,L.anchor,x,y) end
@@ -15120,7 +15200,7 @@ end
             local canvas,scale=map:GetCanvas(),number(map:GetCanvasScale()) or 1
             local wide,tall=canvas:GetWidth()*scale,canvas:GetHeight()*scale
             if not world then
-                world=newLayer(canvas,"TOPLEFT")
+                world=newLayer(canvas,"TOPLEFT","worldScale")
                 world.near=15
                 world.frame:SetPoint("TOPLEFT")
             end
@@ -15142,13 +15222,19 @@ end
             L.x0,L.x1,L.y0,L.y1=0,wide,-tall,0
             L.n,L.w,L.inst,L.perN,L.perW=r.n,r.w,r.inst,tall/r.tall,wide/r.wide
             start(L)
+            resize(L,a and a.guide or host())
+            L.routeK=L.k
             L.px,L.py=nil,nil
             if me.inst==r.inst then L.px,L.py=project(L,me.n,me.w) end
             if L.px then obstacle(L,L.px,L.py,15) end
             if lines then collectStops(L,a) end
-            if bus.recording then drawTrail(L,bus.recording.trail) end
+            if bus.recording then
+                resize(L,bus.recording)
+                drawTrail(L,bus.recording.trail)
+            end
             eachNote(L,drawNote)
             if lines then
+                resize(L,a.guide)
                 drawLine(L,a)
                 drawStops(L,a)
                 stopLabels(L,a)
@@ -15193,7 +15279,7 @@ end
         local long=math.sqrt(x*x+y*y)
         if long==0 then return end
         x,y=x/long,y/long
-        local r=L.x1-10
+        local r=L.x1-10*L.k
         if not roundAt(L,x,y) then r=r/math.max(math.abs(x),math.abs(y)) end
         stamp(L,11,pointer,x*r,y*r,y,-x)
     end
@@ -15205,7 +15291,7 @@ end
             any=any or noted()~=nil
             if not any or not me.n or not Minimap:IsVisible() then return hideLayer(mini) end
             if not mini then
-                mini=newLayer(Minimap,"CENTER")
+                mini=newLayer(Minimap,"CENTER","minimapScale")
                 mini.near,mini.wait=14,1
                 mini.frame:SetAllPoints()
             end
@@ -15225,10 +15311,13 @@ end
             L.perN,L.perW=L.wide/L.yd,L.wide/L.yd
             L.cos,L.sin=L.turns and math.cos(me.facing) or nil,L.turns and math.sin(me.facing) or nil
             start(L)
+            resize(L,a and a.guide or host())
+            L.routeK=L.k
             L.px,L.py=0,0
             if lines then collectStops(L,a) end
             eachNote(L,drawNote)
             if lines then
+                resize(L,a.guide)
                 drawLine(L,a)
                 drawStops(L,a)
                 edgePointer(L,a)
@@ -15420,6 +15509,12 @@ end
                 get=function() return math.floor((number(at(saved(g),key)) or 1)*100+.5) end,
                 set=function(v) return write(key,v~=100 and v/100 or nil) end}
         end
+        -- The addon can start with another size. Choosing exactly that size follows the addon again.
+        local function sized(key,title,help)
+            return {title=tr(title),help=tr(help),kind="range",min=tune.mapMin*100,max=tune.mapMax*100,step=5,unit="%",exact=true,
+                get=function() return math.floor(mapSize(g,key)*100+.5) end,
+                set=function(v) return write(key,v~=math.floor(startSize(g,key)*100+.5) and v/100 or nil) end}
+        end
         return {
             {actions={switch(function() return bus.demo~=nil and bus.demo.guide==g end,"Show sample","Hide sample",
                 function() bus.impl.Sample(g) end)}},
@@ -15462,6 +15557,14 @@ end
                     for _,key in ipairs({"scale","opacity"}) do s[key]=nil end
                     bus.impl.Lock(g,true)
                 end}}},
+            {heading=tr("Map look")},
+            sized("worldScale","World map size","Resizes world map route lines, markers, labels, and area borders without changing quest or danger area sizes."),
+            sized("minimapScale","Minimap size","Resizes minimap route lines, markers, labels, and area borders without changing quest or danger area sizes."),
+            {actions={{title=tr("Default sizes"),run=function()
+                saved(g).worldScale=nil
+                bus.redraw=true
+                write("minimapScale",nil)
+            end}}},
         }
     end
     function impl.NewSettings(g,parent,reflow,options)

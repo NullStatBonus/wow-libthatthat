@@ -341,4 +341,5 @@ Some dynamic validations also return an invalid option or field key name directl
 | `character` | `NewGuide` received a `character` that is neither a table nor a function. | Pass a saved table of this character or omit it. |
 | `changed` | `NewGuide` received a `changed` that is not a function. | Pass a function or omit it. |
 | `reducedMotion` | `NewGuide` received a `reducedMotion` that is not a function. | Pass a function that returns a boolean or omit it. |
+| `mapScale` | `NewGuide` received a `mapScale` that is not a number from `0.5` to `2`, or a table with such a number for `world` or `minimap`. | Pass a number, a table `{world?, minimap?}` or omit it. |
 | `notes` | `NewGuide` `SetNotes` received a list that is not a table, or a note with an unknown `kind` or a bad or missing field. The third value is the number of that note. | Check the fields of that `kind`. |

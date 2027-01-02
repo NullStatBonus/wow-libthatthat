@@ -298,6 +298,7 @@
 ---@field character? table|(fun(): any) table | function(), default settings
 ---@field icon? string|number string | number, default nil
 ---@field id string string, required
+---@field mapScale? number|table number | table, default 1
 ---@field reducedMotion? (fun(): any) function(), default nil
 ---@field settings table|(fun(): any) table | function(), required
 ---@field strings? table table, default nil
