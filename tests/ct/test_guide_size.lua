@@ -71,7 +71,7 @@ local function note(n,w,kind,title,extra) local p=at(n,w,title,extra); p.kind=ki
 
 test("keeps the usual drawing without a choice",function(ctx,me)
     local w,m,words=scene(ctx,me,{})
-    ctx.eq(w,"211 631425.59");ctx.eq(m,"34 990562.48")
+    ctx.eq(w,"215 994095.84");ctx.eq(m,"34 990562.48")
     ctx.eq(words,"12:CENTER:456.0:-330.0:10.0,1:CENTER:354.0:-228.0:10.0,2:CENTER:172.0:-167.0:10.0,3:CENTER:254.0:-129.0:10.0,Goal:CENTER:240.0:-96.0:10.0,"
         .."Roost:RIGHT:350.0:-258.0:10.0,Landing:RIGHT:140.0:-170.0:10.0,Ford:LEFT:396.0:-330.0:10.0,Patrol:CENTER:560.0:-373.0:10.0,Dig:CENTER:160.0:-480.0:10.0,"
         .."Road:CENTER:496.0:-304.0:10.0; 12:CENTER:21.0:-15.0:10.0,1:CENTER:-26.0:42.0:10.0")
@@ -82,7 +82,7 @@ test("keeps the usual drawing at 100% and with bad saved values",function(ctx,me
     issecretvalue=function(v) return v==hidden or old and old(v) or false end
     local settings={worldScale=1,minimapScale=1}
     local w,m,words,map,g=scene(ctx,me,settings)
-    ctx.eq(w,"211 631425.59");ctx.eq(m,"34 990562.48")
+    ctx.eq(w,"215 994095.84");ctx.eq(m,"34 990562.48")
     for _,bad in ipairs({"2",0/0,1/0,true,{},hidden}) do
         settings.worldScale,settings.minimapScale=bad,bad
         ctx.ok(g.Refresh());ctx.advance(.3)
@@ -240,6 +240,10 @@ test("hides a large number that would cover something more important",function(c
     t=texts(map.canvas)
     ctx.ok(t["1"],"the current stop keeps its number");ctx.ok(t["4"])
     for _,n in ipairs({"2","3","77","88"}) do ctx.eq(t[n],nil,n.." hides") end
+    -- What is hidden does not answer the mouse.
+    GetMouseFoci=function() return {map} end
+    GetCursorPosition=function() local k=map.canvas:GetEffectiveScale();return (map.canvas:GetLeft()+400)*k,(map.canvas:GetTop()-180)*k end
+    ctx.advance(.3);ctx.ok(GameTooltip:IsShown());ctx.eq(GameTooltipTextLeft1:GetText(),"One")
     -- The ring of the current stop lies on top of the others.
     local function top(x,y) local best=-99;for _,d in ipairs(H.drawn(map.canvas)) do if math.abs(d.x-x)<.01 and math.abs(d.y-y)<.01 and d.round then best=math.max(best,select(2,d.t:GetDrawLayer())) end end return best end
     ctx.ok(top(400,-180)>top(384,-172.8))

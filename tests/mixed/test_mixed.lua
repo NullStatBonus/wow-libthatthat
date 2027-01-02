@@ -596,6 +596,34 @@ ct.test("mixed/guide one trip for both copies",function(ctx)
     ctx.advance(.3)
     ctx.eq(next(bus.members),nil);ctx.eq(bus.frame:GetScript("OnUpdate"),nil)
 end)
+-- What LTT owes the player outlives the copy and the addon that took it.
+ct.test("mixed/guide gives back what the older copy took",function(ctx)
+    local old=ctx.ns.old
+    if not old.NewGuide or not C_Map.SetUserWaypoint then
+        ctx.ok(upgrade(ctx).NewGuide)
+        return
+    end
+    C_Map.CanSetUserWaypointOnMap=function() return true end
+    local function place() local p=C_Map.GetUserWaypoint();return p and ("%d %.2f"):format(p.uiMapID,p.position.x) end
+    C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(1413,.25,.75))
+    local saved={provider="native"}
+    local a=assert(old.NewGuide({id="A",title="A",settings=saved}))
+    UnitPosition=function() return 10,10,0,1 end
+    C_Map.GetWorldPosFromMapPos=function(_,at) return 1,CreateVector2D(1000-at.y*1000,1000-at.x*1000) end
+    IsInInstance=function() return false,"none" end
+    assert(a.Start({{map=1411,x=.5,y=.5,title="Far"}}));ctx.advance(.5)
+    ctx.eq(place(),"1411 0.50")
+    local get=C_Map.GetUserWaypoint
+    C_Map.GetUserWaypoint=function() error("not now") end
+    a.Release()
+    local debt=next(old.guides.debts)
+    ctx.ok(debt and debt==saved.waypoint)
+    local newer=upgrade(ctx)
+    ctx.ok(newer.guides.debts==old.guides.debts and newer.guides.debts[debt]==saved)
+    C_Map.GetUserWaypoint=get
+    ctx.advance(6)
+    ctx.eq(place(),"1413 0.25");ctx.eq(saved.waypoint,nil);ctx.eq(next(old.guides.debts),nil)
+end)
 
 -- A bag button can hold marks from both copies in one pool of regions.
 ct.test("mixed/marks a newer mark comes back in the pool of the older copy",function(ctx)

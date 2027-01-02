@@ -48,8 +48,28 @@ test("show on the world map without a trip, and marks and lines on the minimap",
     ctx.ok(find(map.canvas,"Low ford") and find(map.canvas,"3") and find(map.canvas,"Dig") and find(map.canvas,"Patrol"))
     -- 100 by 100 yards are 80 by 60 on this map.
     ctx.ok(math.abs(shaded(list,"area")-4800)<1,shaded(list,"area"))
-    -- 24 corners fill a little less than the whole circle of 36.
-    local circle=shaded(list,"danger");ctx.ok(circle>.97*math.pi*36^2 and circle<math.pi*36^2,circle)
+    -- 60 yards are 48 to the side and 36 up on this map. 24 corners fill a little less than that.
+    local circle=shaded(list,"danger");ctx.ok(circle>.97*math.pi*48*36 and circle<math.pi*48*36,circle)
+    local left,right,top,bottom=math.huge,-math.huge,-math.huge,math.huge
+    for _,d in ipairs(list) do
+        if d.ink=="danger" then
+            for k=1,4 do
+                local a,b=d.t:GetVertexOffset(k)
+                a,b=d.x+a+(k<3 and -.5 or .5),d.y+b+((k==1 or k==3) and .5 or -.5)
+                left,right,top,bottom=math.min(left,a),math.max(right,a),math.max(top,b),math.min(bottom,b)
+            end
+        end
+    end
+    ctx.eq(("%.1f %.1f"):format(right-left,top-bottom),"96.0 72.0")
+    for _,d in ipairs(list) do
+        if d.ink=="warning" and d.see==.28 then
+            for k=1,4 do
+                local a,b=d.t:GetVertexOffset(k)
+                a,b=d.x+a+(k<3 and -.5 or .5)-560,d.y+b+((k==1 or k==3) and .5 or -.5)+420
+                ctx.ok((a/48)^2+(b/36)^2<1.05,"the hatch stays inside")
+            end
+        end
+    end
     ctx.ok(H.count(list,"warning",function(d) return d.see==.28 end)>=5,"a danger circle has a hatch")
     ctx.ok(H.count(list,"areaEdge",function(d) return d.y<-250 and d.y>-310 and d.x>480 end)>=4,"the road has dots")
     ctx.ok(not (GameTooltip:IsShown()))
@@ -156,4 +176,59 @@ test("make no new textures while the player walks with the map open",function(ct
     local before=count()
     for i=1,60 do me.n=520+i;ctx.advance(.05) end
     ctx.ok(count()<=before+3,"the pools grew")
+end)
+-- Every region of the layer, shown or not.
+local function made(parent) local n=0;for _,f in ipairs({parent:GetChildren()}) do n=n+#{f:GetRegions()} end return n end
+test("draw nothing for what lies outside the map, and all of what lies on its edge",function(ctx,me)
+    local map=H.map(1411)
+    local g=H.guide("A")
+    ctx.ok(g.SetNotes({here(900,900,"label","Here")}));ctx.advance(.3)
+    local few=made(map.canvas)
+    local notes={here(900,900,"label","Here")}
+    for i=1,20 do
+        notes[#notes+1]=here(500,1500,"circle","Far",{radius=60,danger=i%2==0})
+        notes[#notes+1]={kind="area",title="Far",points=square(500,1500,50)}
+    end
+    ctx.ok(g.SetNotes(notes));ctx.advance(.3)
+    ctx.ok(made(map.canvas)<=few+8,made(map.canvas).." regions instead of "..few)
+    -- The middle is outside, the edge is not.
+    ctx.ok(g.SetNotes({here(500,1040,"circle","Edge",{radius=60}),{kind="area",title="Edge",points=square(200,1030,50)}}));ctx.advance(.3)
+    local list=H.drawn(map.canvas)
+    ctx.ok(H.count(list,"area",function(d) return d.y<-280 and d.y>-320 end)==12);ctx.ok(H.count(list,"areaEdge")==28)
+end)
+test("paint each addon with its own style",function(ctx,me)
+    local map=H.map(1411)
+    Minimap:SetSize(140,140)
+    local red,green={1,0,0,.5},{0,1,0,.5}
+    local a=H.guide("A",{settings={provider="ltt",spark=false},style={["guide.area.fill"]=red,["guide.area.edge"]=red,["guide.route.active"]=red,["text.primary"]=red}})
+    local b=H.guide("B",{style={["guide.area.fill"]=green,["guide.area.edge"]=green,["guide.route.active"]=green,["text.primary"]=green}})
+    local function colors(parent,name)
+        local n,out=0,{}
+        for _,d in ipairs(H.drawn(parent)) do
+            if d.ink==name then
+                local key=("%.0f%.0f%.0f"):format(d.t:GetVertexColor())
+                if not out[key] then out[key]=true;out[#out+1]=key end
+            end
+        end
+        table.sort(out)
+        return table.concat(out," ")
+    end
+    local function text(value)
+        for _,f in ipairs({map.canvas:GetChildren()}) do for _,t in ipairs({f:GetRegions()}) do
+            if t.value==value and t:IsShown() then return ("%.0f%.0f%.0f"):format(t:GetTextColor()) end
+        end end
+    end
+    local function dig(n,w) return {{kind="area",title="Dig "..n,points=square(n,w,50)},here(520,480,"number",nil,{number=3})} end
+    ctx.ok(b.SetNotes(dig(200,800)));ctx.advance(.3);ctx.eq(colors(map.canvas,"area"),"010")
+    ctx.ok(a.Start({at(900,500,"Goal")}));ctx.advance(.3)
+    for _=1,2 do
+        ctx.eq(colors(map.canvas,"area"),"010");ctx.eq(colors(map.canvas,"active"),"100");ctx.eq(colors(Minimap,"active"),"100");ctx.eq(colors(Minimap,"areaEdge"),"010")
+        ctx.eq(text("Dig 200"),"010");ctx.eq(text("Goal"),"100")
+        -- The trip changes its owner and the colors follow.
+        ctx.ok(b.Start({at(900,500,"Goal")},{takeOver=true}));ctx.advance(.3)
+        ctx.eq(colors(map.canvas,"area"),"010");ctx.eq(colors(map.canvas,"active"),"010");ctx.eq(colors(Minimap,"active"),"010")
+        ctx.ok(a.Start({at(900,500,"Goal")},{takeOver=true}));ctx.advance(.3)
+    end
+    ctx.ok(a.SetNotes(dig(200,300)));a.Stop();ctx.advance(.3)
+    ctx.eq(colors(map.canvas,"area"),"010 100");ctx.eq(text("Dig 200")~=nil,true)
 end)

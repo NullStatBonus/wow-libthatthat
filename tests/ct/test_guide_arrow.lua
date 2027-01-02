@@ -135,3 +135,15 @@ test("uses the words and the style of the addon",function(ctx,me,lib)
     ctx.eq(arrow(lib).title:GetText(),"Turn around · B") -- a trip without titles shows the addon
     ctx.eq(math.floor(select(2,arrow(lib).pic.shapes[3]:GetVertexColor())*100+.5),82)
 end)
+test("the sign for another continent stays solid in every style",function(ctx,me,lib)
+    for _,alpha in ipairs({0,.45,1}) do
+        local g=H.guide("A",{settings={provider="ltt"},style={["guide.route.later"]={1,1,1,alpha}}})
+        ctx.ok(g.Start({{map=1429,x=.5,y=.5,title="Far"}}));ctx.advance(.3)
+        ctx.eq(g.Status().state,"away");ctx.eq(lib.guides.arrow.pic.drawn,"away")
+        local pic,n=lib.guides.arrow.pic,0
+        for _,t in ipairs({pic.dots[1],pic.shapes[3],pic.shapes[4]}) do
+            n=n+1;ctx.ok(t:IsShown());ctx.eq(select(4,t:GetVertexColor()),1,alpha)
+        end
+        ctx.eq(n,3);g.Release();ctx.advance(.3)
+    end
+end)

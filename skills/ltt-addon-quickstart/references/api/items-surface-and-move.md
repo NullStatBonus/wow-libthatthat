@@ -323,7 +323,7 @@ Shows the way to a place. The addon owns the route, its words and when to start.
   - `title` (`string`, required): Addon name. Another addon can show it when this trip is active.
   - `icon` (`string` | `number`, default `nil`): Icon of the addon.
   - `settings` (`table` | `function()`, required): Saved table for the player's choices, or a function that returns it, such as a profile. LTT writes only the fields listed below.
-  - `character` (`table` | `function()`, default `settings`): Saved table of this character. LTT keeps the player's own waypoint and tracked quest there during a trip, so a reload cannot lose them.
+  - `character` (`table` | `function()`, default `settings`): Saved table of this character. LTT keeps the player's own waypoint and tracked quest there during a trip, so a reload cannot lose them. While it has no table yet, only the LTT arrow shows the way.
   - `strings` (`table`, default `nil`): Maps English text to a translation.
   - `changed` (`function(what, detail)`, default `nil`): Hears `"started"`, `"point"` with the new point number, `"arrived"`, or `"stopped"` with `"stopped"` (the host), `"replaced"` (another addon) or `"player"` (the player set another waypoint).
   - `reducedMotion` (`function()`, default `nil`): Returns `true` when the player wants less motion.

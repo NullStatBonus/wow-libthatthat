@@ -259,3 +259,26 @@ test("ask for the mouse a few times each second",function(ctx,me)
     for i=1,40 do me.n=me.n+.5;ctx.advance(.025) end
     ctx.ok(GameTooltip:IsOwned(layer));ctx.ok(calls>=3 and calls<=12,calls)
 end)
+test("forget the last trip and rest after the last release",function(ctx,me,lib)
+    local map=H.map(1411)
+    map.ScrollContainer=CreateFrame("Frame",nil,map)
+    local gone=setmetatable({},{__mode="k"})
+    do
+        local g=H.guide("A",{settings={provider="ltt"}})
+        local note=at(700,700,"Ford");note.kind="label"
+        ctx.ok(g.SetNotes({note}));ctx.ok(g.Start({at(800,500,"Post"),at(900,500,"Goal")}));ctx.advance(.3)
+        local layer for _,f in ipairs({map.canvas:GetChildren()}) do layer=f end
+        GetMouseFoci=function() return {map.ScrollContainer} end
+        GetCursorPosition=function() local k=layer:GetEffectiveScale();return (layer:GetLeft()+240)*k,(layer:GetTop()-180)*k end
+        ctx.advance(.3);ctx.ok(GameTooltip:IsOwned(layer))
+        gone[lib.guides.active],gone[lib.guides.active.points[1]],gone[lib.guides.members.A],gone[lib.guides.members.A.notes[1]]=1,2,3,4
+        g.Release()
+    end
+    ctx.advance(.3)
+    collectgarbage();collectgarbage()
+    local left={} for _,what in pairs(gone) do left[#left+1]=({"trip","point","guide","note"})[what] end
+    table.sort(left);ctx.eq(table.concat(left,","),"")
+    for _,event in ipairs({"PLAYER_ENTERING_WORLD","UI_SCALE_CHANGED","MINIMAP_UPDATE_ZOOM"}) do ctx.eq(lib.guides.frame:IsEventRegistered(event)==true,false,event) end
+    local g=H.guide("A",{settings={provider="ltt"}})
+    ctx.ok(lib.guides.frame:IsEventRegistered("PLAYER_ENTERING_WORLD"));ctx.ok(g.Start({at(900,500,"Goal")}));ctx.advance(.3);ctx.ok(shown(lib))
+end)

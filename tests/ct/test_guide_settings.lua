@@ -162,3 +162,26 @@ test("come as a tab and in another language",function(ctx,me,lib)
     g.Release()
     ctx.eq(select(2,g.NewSettings(UIParent)),"released");ctx.eq(select(2,g.SettingsTab()),"released")
 end)
+test("a released guide saves nothing more",function(ctx,me,lib)
+    local g,_,saved=H.guide("A",{settings={provider="ltt",scale=2,opacity=.5,worldScale=2,minimapScale=.5,position={point="CENTER",x=1,y=2}}})
+    local v=open(g)
+    ctx.advance(.1)
+    local world=slider(v.frame,"World map size")
+    local buttons={}
+    for _,name in ipairs({"Default sizes","Default look","Reset position","Show arrow","Show sample","Move"}) do
+        local b=named(v.frame,name)
+        if not b:IsObjectType("Button") then for _,c in ipairs({b:GetChildren()}) do if c:IsObjectType("Button") then b=c;break end end end
+        buttons[name]=b
+    end
+    local before={};for k,x in pairs(saved) do before[k]=x end
+    g.Release();ctx.advance(.3)
+    ctx.ok(not v.frame:IsVisible(),"the form goes away");ctx.eq(lib.guides.views[v.frame],nil)
+    -- A host that shows it again changes nothing either.
+    v.frame:Show();v.Refresh(600)
+    for _,b in pairs(buttons) do b:GetScript("OnClick")(b,"LeftButton") end
+    world:SetValue(75);ctx.advance(.3)
+    for k,x in pairs(before) do ctx.eq(saved[k],x,k) end
+    for k in pairs(saved) do ctx.ok(before[k]~=nil,k) end
+    ctx.ok(not (lib.guides.arrow and lib.guides.arrow:IsVisible()))
+    v.frame:Hide()
+end)
