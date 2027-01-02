@@ -184,3 +184,26 @@ ct.test("window size/a fitted frame always stays on the screen",function(ctx)
     near(ctx,win.frame:GetScale()*100,99,"another window changed")
     win.Close();big:Hide();small:Hide()
 end)
+
+ct.test("window size/a themed window waits in combat only when it is protected",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    for _,protected in ipairs({true,false}) do
+        local win,_,themes=addon(lib)
+        local f=win.frame
+        f.IsProtected=function() return protected end
+        local moved=0
+        for _,name in ipairs({"SetScale","SetSize","ClearAllPoints","SetPoint"}) do
+            hooksecurefunc(f,name,function() if InCombatLockdown() then moved=moved+1 end end)
+        end
+        ctx.combat(true)
+        assert(themes.SetLook({scale=1.5}));ctx.advance(1)
+        if protected then
+            ctx.eq(moved,0,"a theme change moved a protected window");ctx.eq(f:GetScale(),1)
+            for _,script in ipairs({"OnHide","OnShow"}) do if f:GetScript(script) then f:GetScript(script)(f) end end
+            ctx.advance(.1);ctx.eq(moved,0,"OnShow moved a protected window")
+        else near(ctx,f:GetScale()*100,UIParent:GetHeight()>0 and 150,"an open window in combat") end
+        ctx.combat(false);ctx.advance(.1)
+        near(ctx,f:GetScale()*100,150,"after combat")
+        win.Close()
+    end
+end)

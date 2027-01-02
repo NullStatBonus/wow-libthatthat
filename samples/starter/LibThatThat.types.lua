@@ -549,11 +549,7 @@
 ---@field selected? (fun(): any) function(), default nil
 
 ---@class LibThatThat.NewTutorial.Options
----@field back? any
 ---@field endOnHide? any
----@field finish? any
----@field next? any
----@field skip? any
 
 ---@class LibThatThat.NewWindow.Options
 ---@field actions? table[] table[], default nil

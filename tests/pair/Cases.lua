@@ -373,14 +373,20 @@ case("size",21,function(old,upgrade,wait)
     w,h=newer.WindowSize(a.frame)
     assert(math.abs(w-880)<2 and math.abs(h-630)<2,("the restored size became %d x %d"):format(w,h))
     -- The theme of the older copy has a size and loses it. The size from FitWindow shows again.
-    local look={scale=1.3}
+    local look={scale=1.3,opacity=0}
     local themes=assert(old.NewThemes({look=function() return look end,get=render,set=render}))
     assert(old.SetStyle(a.frame,themes.Style()))
     assert(newer.FitWindow(a.frame,{width=500,height=300,scale=.8}))
-    look.scale=nil
+    local panel,surface=newer.NewPanel(UIParent)
+    panel:SetSize(60,30);panel:SetPoint("LEFT")
+    ns.track({Close=function() panel:Hide() end})
+    local own=assert(newer.NewSurfaceLook({themes=themes,get=function() end,set=render}))
+    assert(own.Attach(panel,surface))
+    look.scale,look.opacity=nil,nil
     assert(themes.Refresh())
     wait()
     assert(math.abs(a.frame:GetScale()-.8)<.01,("the given scale became %.2f"):format(a.frame:GetScale()))
+    for _,r in ipairs({panel:GetRegions()}) do assert(r:IsShown() and r:GetAlpha()>.99,"the border did not come back") end
 end)
 
 -- The theme of an older copy can hold a text opacity that nobody can read.

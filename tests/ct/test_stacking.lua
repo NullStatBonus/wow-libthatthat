@@ -249,6 +249,7 @@ ct.test("stacking/ A tour runs when the client protects what its target answers"
     local ok,why=pcall(function()
         try("strata",function(f) f.GetFrameStrata=function() return hidden end end)
         try("unknown strata",function(f) f.GetFrameStrata=function() return "NEW" end end)
+        try("world",function(f) f.GetFrameStrata=function() return "WORLD" end end)
         try("level",function(f) f.GetFrameStrata=function() return "FULLSCREEN" end;f.GetFrameLevel=function() return hidden end end)
         try("parent",function(f) f.GetFrameStrata=function() return "FULLSCREEN" end;f.GetParent=function() return hidden end end)
         try("forbidden parent",function(f,parent)
@@ -261,4 +262,19 @@ ct.test("stacking/ A tour runs when the client protects what its target answers"
     end)
     issecretvalue=saved
     if not ok then error(why,0) end
+end)
+
+ct.test("stacking/ A tour tip on a layer of the addon does not stop the tour",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local target=CreateFrame("Frame",nil,UIParent)
+    target:SetSize(50,50);target:SetPoint("CENTER")
+    for _,layer in ipairs({"WORLD","MEDIUM"}) do
+        target.GetFrameStrata=function() return layer end
+        local tour=assert(lib.NewTutorial(UIParent,300,{{id="a",target=target,title="A",text="A"}},words))
+        tour.frame.GetFrameStrata=function() return "WORLD" end
+        local ok,why=pcall(tour.Start)
+        ctx.ok(ok,layer..": "..tostring(why));ctx.ok(tour.frame:IsVisible())
+        tour.Skip()
+    end
+    target:Hide()
 end)

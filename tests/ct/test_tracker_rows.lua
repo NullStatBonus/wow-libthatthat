@@ -118,3 +118,21 @@ ct.test("tracker rows/a narrow warning row keeps room for its title",function(ct
         end
     end
 end)
+
+ct.test("tracker rows/a heading cannot be dragged and a deep warning row keeps its width",function(ctx)
+    for _,height in ipairs({20,false}) do
+        local log={}
+        local heading=true
+        local v=tracker({rowHeight=height or nil,search=false,onDragStart=function(id) log[#log+1]=id;return true end,
+            onDragStop=function(id) log[#log+1]="-"..id end,items=function()
+            return {{id="a",title="A",interactive=not heading},{id="b",title="B",indent=900,warning=true},
+                {id="c",title="C",indent=900,warning=true,trailing="1",detail="D"}} end})
+        assert(v.Refresh(height and 130 or 160,240))
+        local function drag(b) b:GetScript("OnDragStart")(b,"LeftButton");b:GetScript("OnDragStop")(b) end
+        drag(v.rows[1]);ctx.eq(#log,0,"a heading was dragged")
+        drag(v.rows[2]);ctx.eq(table.concat(log," "),"b -b")
+        for i=2,3 do ctx.ok(v.rows[i].title:GetWidth()>=14,"row "..i.." has "..v.rows[i].title:GetWidth()) end
+        heading=false;assert(v.Refresh(300,240));drag(v.rows[1]);ctx.eq(table.concat(log," "),"b -b a -a")
+        v.frame:Hide()
+    end
+end)

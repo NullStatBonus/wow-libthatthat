@@ -72,3 +72,46 @@ ct.test("role colors/a panel changes its fill and goes back to the theme",functi
     own.fill.SetColorTexture=function(_,...) last={...} end
     ctx.ok(own.SetFill());near(ctx,last,t.Style().surface,"from its own color")
 end)
+
+ct.test("role colors/a fill with its own color goes back to the role with and without a theme",function(ctx)
+    local lib=library()
+    local panelColor,blue={.055,.059,.067},{.06,.08,.11}
+    local own={.5,.5,.5}
+    for _,theme in ipairs({"none","classic","frostguard"}) do
+        local t=themes(lib)
+        if theme=="frostguard" then t.Select(theme) end
+        local style=theme~="none" and t.Style() or nil
+        local host=CreateFrame("Frame",nil,UIParent)
+        host:SetSize(300,400);host:SetPoint("LEFT")
+        local function make(kind,rgb)
+            if kind=="panel" then return select(2,assert(lib.NewPanel(UIParent,rgb,style))) end
+            if kind=="window" then return assert(lib.NewWindow({title="W",rgb=rgb,style=style,render=function() return 20 end})).surface end
+            return assert(lib.NewCompanionWindow(host,{title="C",width=320,height=240,rgb=rgb,style=style,neutral=kind=="neutral"})).surface
+        end
+        for kind,default in pairs({panel=panelColor,window=panelColor,companion=blue,neutral=panelColor}) do
+            local want=theme=="frostguard" and style.surface or default
+            for _,start in ipairs({"rgb","SetFill"}) do
+                local what=theme.." "..kind.." "..start
+                local s=make(kind,start=="rgb" and own or nil)
+                local last
+                local paint=s.fill.SetColorTexture
+                s.fill.SetColorTexture=function(self,...) last={...};return paint(self,...) end
+                if start=="SetFill" then ctx.ok(s.SetFill(1,0,0));near(ctx,last,{1,0,0},what) end
+                ctx.ok(s.SetFill())
+                for i=1,3 do ctx.eq(type(last[i]),"number",what) end
+                near(ctx,last,want,what)
+                -- The next theme change paints the same role.
+                last=nil
+                if style then
+                    t.Select("wildgrove")
+                    ctx.advance(1)
+                    near(ctx,last or {},t.Style().surface,what.." in the next theme")
+                    t.Select(theme)
+                    ctx.advance(1);near(ctx,last,want,what.." back")
+                end
+                ctx.ok(s.SetFill(0,1,0));ctx.ok(s.SetFill());near(ctx,last,want,what.." again")
+            end
+        end
+        host:Hide()
+    end
+end)

@@ -345,15 +345,17 @@ end
 function skin.dress(region,font)
     local style=skin.of(region)
     local color=style and style[fontColors[fontGroups[font]]]
-    if color and style.readable then
-        local r,g,b=skin.reads(style,color[1],color[2],color[3])
-        color={r,g,b,color[4]}
-    end
     local d=skin.dressed[region]
     if not d and region.GetTextColor then
         d={font=font,own={region:GetTextColor()},shadow=region.GetShadowOffset and {region:GetShadowOffset()}}
         d.now=d.own
         skin.dressed[region]=d
+    end
+    -- A font color can need it too, when only the background comes from the style.
+    local from=color or d and d.own
+    if from and style and style.readable then
+        local r,g,b=skin.reads(style,from[1],from[2],from[3])
+        if color or not same(from,r,g,b) then color={r,g,b,from[4]} end
     end
     -- The game's black text shadow blurs dark text.
     local flat=style and (color and light(color)<.18 or style.surface and light(style.surface)>.5)
@@ -555,18 +557,33 @@ function skin.see(region,alpha)
     local see=style and style.look and style.look.textOpacity
     return see and alpha*see or alpha
 end
+function skin.shown(region) return region and (region:IsShown() and region:GetAlpha() or 0) end
+-- More than one anchor, or one to another frame, sets the place of a frame. Only its scale can change then.
+function skin.anchored(f)
+    local to=select(2,f:GetPoint())
+    return f:GetNumPoints()>1 or to~=nil and to~=UIParent
+end
 -- The player's opacity and size for a window. Without them the window keeps what it has.
 skin.windows=lib.styleWindows
 function skin.fit(f,now)
     local surface=skin.windows[f]
     if not surface then return end
     local look=styles[f] and styles[f].look or {}
-    if look.surface and surface.edge and (look.opacity or surface.opacity) then
-        local alpha=look.opacity or surface.dock and surface.base or 1
+    local own=look.surface and (look.opacity or surface.opacity or surface.faded)
+    if look.surface then
+        -- What the addon shows itself comes back later.
+        if not surface.opacity and not surface.faded then
+            surface.base,surface.line=skin.shown(surface.fill),skin.shown(surface.rim)
+        end
+        -- An older copy clears opacity, but it does not know the edge.
+        surface.faded=look.opacity
+    end
+    if own and surface.edge then
+        local alpha=look.opacity or surface.line or 1
         surface.edge(alpha,alpha>0)
     end
     for key,region in pairs({opacity=surface.fill,iconOpacity=surface.icon}) do
-        if look[key] or surface[key] then
+        if look[key] or surface[key] or own and key=="opacity" then
             local alpha=look[key] or key=="opacity" and surface.base or 1
             region:SetAlpha(alpha)
             -- ApplySurface hides a fill without opacity.
@@ -575,10 +592,10 @@ function skin.fit(f,now)
         surface[key]=look[key]
     end
     -- A companion finds its own place, and a surface inside another frame keeps the place from its host.
-    local placed=look.surface and (surface.dock or f:GetParent()~=UIParent)
+    local placed=look.surface and (surface.dock or f:GetParent()~=UIParent or not surface.fits and skin.anchored(f))
     if not placed and (not look.scale and not surface.scale and not surface.fits or f:GetParent()~=UIParent) then return end
     -- This can run later than the call that asked for it.
-    if (look.surface or surface.fits) and InCombatLockdown() and f:IsProtected() then
+    if InCombatLockdown() and f:IsProtected() then
         if not surface.peace then
             surface.peace=CreateFrame("Frame")
             surface.peace:SetScript("OnEvent",function(self)
@@ -2626,8 +2643,15 @@ local function dock(group)
         if overflow then
             v.side = nil
             if v == group.selected then
-                v.side = space.RIGHT >= v.width+6 and "RIGHT" or "LEFT"
-                if v.wanted then v.grow(space[v.side]-6, tallest) end
+                -- It now has a whole side, so it can take the size that the player chose.
+                local need = (v.wanted and v.width/v.drawn*math.min(v.wanted, 1) or v.width)+6
+                v.side = space.RIGHT >= need and "RIGHT" or "LEFT"
+                if v.wanted then
+                    if space[v.side] < need and space.RIGHT > space.LEFT then v.side = "RIGHT" end
+                    local free = space[v.side]-6
+                    v.resize(free, free, limit, tallest)
+                    v.grow(free, tallest)
+                end
                 v.offset = 6
                 v.cycle:SetText(v.index.."/"..count.." >")
             end
@@ -3035,7 +3059,7 @@ function lib.NewCompanionWindow(host, options)
         or {skin.tone(f,"surface","companion.panel.fill",.06,.08,.11)}
     local bg = color(f, tint[1], tint[2], tint[3], not options.rgb and tint[4] or 1)
     local edge = stripe(f)
-    view.surface={fill=bg,accent=edge,SetFill=skin.filler(bg,neutral or "companion.panel.fill"),
+    view.surface={fill=bg,accent=edge,rim=edge,SetFill=skin.filler(bg,neutral or "companion.panel.fill"),
         -- For NewSurfaceLook. The host keeps its place, so the docking also sets the size.
         edge=function(alpha,visible) edge:SetAlpha(alpha); edge:SetShown(visible) end,
         dock=function(size) view.wanted,view.drawn=size,view.drawn or 1; dock(group) end}
@@ -3267,10 +3291,11 @@ end
 
 -- Let a host recolor a fill at any time. Without a color, the fill has its role again and follows the theme.
 function skin.filler(fill,role)
-    local was
+    local group,red,green,blue,alpha=skin.default(role)
+    local was={group,role,red,green,blue,alpha}
     return function(r,g,b)
         local m=skin.marks[fill]
-        was=m and {m.group,m.role,m.r,m.g,m.b,m.a} or was or {skin.default(role)}
+        was=m and {m.group,m.role,m.r,m.g,m.b,m.a} or was
         if r==nil and g==nil and b==nil then
             fill:SetColorTexture(skin.tone(fill,was[1],was[2],was[3],was[4],was[5],was[6]))
             return true
@@ -3312,7 +3337,7 @@ function lib.NewPanel(parent, rgb, style)
     end
     -- On the screen itself a panel shares its layer with other addons.
     if parent==UIParent then lib.SetOnePiece(frame) end
-    return frame, {fill=fill, SetFill=skin.filler(fill,"surface.panel.fill"), SetEdgeColor=function(r,g,b)
+    return frame, {fill=fill, rim=edges[1], SetFill=skin.filler(fill,"surface.panel.fill"), SetEdgeColor=function(r,g,b)
         if not level(r) or not level(g) or not level(b) then return nil,"color" end
         for _,edge in ipairs(edges) do
             skin.marks[edge]=nil
@@ -3960,8 +3985,8 @@ function gallery.cover(f,target)
     end
     while target and not target.GetFrameStrata do target=above(target) end
     if not target or closed(target) then return end
-    local layer,own=readable(target:GetFrameStrata()),f:GetFrameStrata()
-    if not order[layer] or order[layer]<order[own] then return end
+    local layer,own=readable(target:GetFrameStrata()),readable(f:GetFrameStrata())
+    if not order[layer] or order[layer]<(order[own] or 0) then return end
     local root,ours=target,{[f]=true}
     local parent=above(root)
     while parent and parent~=UIParent do root,parent=parent,above(parent) end
@@ -8238,7 +8263,7 @@ function lib.NewTracker(parent,o)
         b:RegisterForDrag("LeftButton")
         b:SetScript("OnDragStart",function()
             local key=b.key
-            if o.onDragStart(key) then
+            if not b.heading and o.onDragStart(key) then
                 b.dragging,b.dragged=key,true
             end
         end)
@@ -8938,9 +8963,8 @@ function lib.NewSurfaceLook(options)
         if InCombatLockdown() and f:IsProtected() then return nil,"combat" end
         local kept=skin.windows[f] or {}
         skin.windows[f]=kept
-        for _,name in ipairs({"fill","icon","edge","dock"}) do kept[name]=kept[name] or surface and surface[name] end
+        for _,name in ipairs({"fill","icon","edge","rim","dock"}) do kept[name]=kept[name] or surface and surface[name] end
         if frames[f]==nil then
-            kept.base=kept.base or not kept.opacity and kept.fill and (kept.fill:IsShown() and kept.fill:GetAlpha() or 0) or nil
             if not kept.scale and not kept.size and not kept.dock then kept.size=f:GetScale() end
             local from=f
             while from and from~=UIParent and not styles[from] do
@@ -8969,7 +8993,14 @@ function lib.NewSurfaceLook(options)
         if o.themes then p.theme=o.themes.Look end
         -- The color comes from the theme.
         p.fields=p.fields or gallery.surfaceFields
-        if p.minimum==nil then p.minimum={textOpacity=.2} end
+        -- Look draws no text below this.
+        if p.minimum==nil or type(p.minimum)=="table" then
+            local low={textOpacity=.2}
+            for name,value in pairs(p.minimum or {}) do
+                low[name]=name=="textOpacity" and type(value)=="number" and math.max(.2,value) or value
+            end
+            p.minimum=low
+        end
         return lib.NewLookSettings(parent,reflow,p)
     end
     return v
@@ -9020,13 +9051,17 @@ function lib.NewLookSettings(parent,reflow,options)
         table.insert(items,1,{title=tr("Follow the theme"),help=tr("Use the size and opacity from the Theme tab."),kind="check",
             scope=o.scope,disabled=why,get=function() return follows(o.get) end,set=function(on)
                 -- Start from what shows now. Values that the player saved before come back.
-                if not on then
-                    local look=theme() or {}
-                    for _,name in ipairs(gallery.surfaceFields) do
-                        if names[name] and o.get(name)==nil and look[name]~=nil and o.set(name,look[name])==false then return false end
+                local look,new,ok,why=not on and theme() or {},{},nil,nil
+                for _,name in ipairs(gallery.surfaceFields) do
+                    if ok~=false and names[name] and o.get(name)==nil and look[name]~=nil then
+                        ok,why=o.set(name,look[name])
+                        if ok~=false then new[#new+1]=name end
                     end
                 end
-                return o.set("follow",on)
+                if ok~=false then ok,why=o.set("follow",on) end
+                -- A refused value must not leave a part of the others.
+                if ok==false then for _,name in ipairs(new) do o.set(name,nil) end end
+                return ok,why
             end})
         defaults=defaults or function()
             for _,name in ipairs(gallery.surfaceFields) do if names[name] then o.set(name,nil) end end

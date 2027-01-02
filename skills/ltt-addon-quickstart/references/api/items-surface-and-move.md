@@ -183,7 +183,7 @@ Gives one surface its own size and opacity, or lets it follow the theme. It work
   - `Refresh()`: Call it after the saved values changed, such as with a new profile. In combat, a protected frame takes its size after combat.
   - `NewSettings(parent, reflow?, settings?)`: The rows of `NewLookSettings`, with its options (`get` and `set` come from here).
 - **Companion windows**: A size over `100%` uses at most three quarters of the free space beside the host and the height of the screen minus 32. When a companion does not fit, LTT makes it lower, then smaller, and not below `75%` while another place has room. `view.width` and `view.height` are then the size in units of the host. A smaller size that the player chose stays.
-- **Other frames**: A surface on `UIParent` stays on the screen as with `FitWindow`. Inside another frame it scales from its anchor.
+- **Other frames**: A surface on `UIParent` stays on the screen as with `FitWindow`. Inside another frame, with an anchor to another frame, or with more than one anchor, it keeps its anchors and only its scale changes.
 - **Common reasons**: `options`, `get`, `set`, `themes`, `applied`, `frame`, `surface`, `combat`.
 
 ---
