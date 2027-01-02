@@ -628,3 +628,30 @@ ct.test("mixed/marks a newer mark comes back in the pool of the older copy",func
     check(ctx.ns.newer,ctx.ns.newer)
     check(ctx.ns.old,ctx.ns.newer)
 end)
+
+ct.test("mixed/size a newer copy reads and restores the size of an older window",function(ctx)
+    upgrade(ctx)
+    UIParent:SetSize(1366,768)
+    local newer=ctx.ns.newer
+    local function check(first)
+        local a=window(first,"A")
+        a.Open()
+        a.frame:SetSize(800,620)
+        if first.SetStyle then assert(first.SetStyle(a.frame,{look={scale=2.5}})) end
+        local function size(w,h)
+            local nowW,nowH=newer.WindowSize(a.frame)
+            ctx.ok(math.abs(nowW-w)<1.01 and math.abs(nowH-h)<1.01,nowW.." x "..nowH)
+        end
+        -- Minor 20 does not know the size from a style. Then the frame keeps its own.
+        size(800,620)
+        assert(newer.FitWindow(a.frame,{width=900,height=640}))
+        size(900,640)
+        a.Close();a.Open()
+        size(900,640)
+        if first.SetStyle then assert(first.SetStyle(a.frame,{look={scale=1}})) end
+        size(900,640)
+        a.Close()
+    end
+    check(newer)
+    check(ctx.ns.old)
+end)

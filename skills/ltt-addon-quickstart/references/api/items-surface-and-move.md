@@ -121,6 +121,32 @@ Clamps a saved position table to `parent`'s bounds (keeping the top-left reachab
 
 ---
 
+## `WindowSize(frame)`
+*Since minor 22*
+
+Returns the size that the player chose for a window. At a large size LTT makes the frame smaller so that it fits the screen, and `frame:GetSize()` returns that smaller size. Save the result of this call instead.
+
+- **Arguments**: `frame` (required; `window.frame`, a frame that `FitWindow` handles, or any other frame, which returns its own size).
+- **Returns**: `width, height` in frame units, or `nil, reason`. After the player pulls the corner, this is the new size.
+- **Common reasons**: `frame`.
+
+---
+
+## `FitWindow(frame, options)`
+*Since minor 22*
+
+Keeps a window on the screen at its scale and restores a saved size. Use it for a window of LTT or for a frame of the addon.
+
+- **Arguments & options (`options`)** (unknown keys are ignored):
+  - `frame` (required): Its parent must be `UIParent`.
+  - `width`, `height` (`number`, optional): The size that the player chose, from `WindowSize`. Without them the frame keeps the size it has.
+  - `scale` (`number`, `0.25..2.5`, optional): Scale for a frame that has none in its style. The size from `themes.Style()` wins. LTT keeps the last value.
+- **Behavior**: When the window does not fit, LTT makes the frame smaller, never below its resize bounds, and then lowers the scale. The center stays in its place where possible. A new scale without `width` or `height` waits until the left mouse button is up, because the window can hold the slider. Call it again after the screen size changes.
+- **Returns**: `true` or `nil, reason`.
+- **Common reasons**: `frame`, `options`, `scale`, `width`, `height`, `parent`, `combat`.
+
+---
+
 ## `NewAppearanceEditor(parent, options)`
 *Since minor 6 · per-field configuration since minor 8 · native `pick = true` since minor 10 · `previewTitle` since minor 17*
 

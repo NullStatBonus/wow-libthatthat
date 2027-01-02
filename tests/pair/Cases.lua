@@ -337,6 +337,22 @@ case("marks",18,function(old,upgrade)
     a.Release();b.Release()
 end)
 
+-- Minor 21 keeps the size that the player chose in the shared state.
+case("size",21,function(old,upgrade)
+    local a=window(old)
+    a.frame:SetSize(900,640)
+    assert(old.SetStyle(a.frame,{look={scale=2.5}}))
+    a.Open()
+    assert(a.frame:GetWidth()<899,"the older copy did not make the frame smaller")
+    local newer=upgrade()
+    local w,h=newer.WindowSize(a.frame)
+    assert(math.abs(w-900)<2 and math.abs(h-640)<2,("the chosen size became %d x %d"):format(w,h))
+    assert(newer.FitWindow(a.frame,{width=880,height=630}))
+    a.Close();a.Open()
+    w,h=newer.WindowSize(a.frame)
+    assert(math.abs(w-880)<2 and math.abs(h-630)<2,("the restored size became %d x %d"):format(w,h))
+end)
+
 case("formLayout",19,function(old,upgrade)
     local newer,form
     local v=settings(old,app(),{{id="home",title="Home",render=function(body,width)

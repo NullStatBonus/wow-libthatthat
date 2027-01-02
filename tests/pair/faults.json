@@ -268,5 +268,10 @@
     "find": "if redraw and not pool.later then",
     "change": "if redraw and not pool[1] then",
     "symptom": "the reopened bag shows 0"
+  },
+  "upgrading.size": {
+    "find": "lib.styleWindows=lib.styleWindows or weak()",
+    "change": "lib.styleWindows=weak()",
+    "symptom": "the chosen size became"
   }
 }

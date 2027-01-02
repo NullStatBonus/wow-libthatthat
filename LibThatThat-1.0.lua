@@ -319,7 +319,7 @@ function skin.fit(f,now)
         if look[key] or surface[key] then region:SetAlpha(look[key] or 1) end
         surface[key]=look[key]
     end
-    if not look.scale and not surface.scale or f:GetParent()~=UIParent then return end
+    if not look.scale and not surface.scale and not surface.fits or f:GetParent()~=UIParent then return end
     -- The window can hold the slider that the player drags. Wait until the button is up.
     if now~=true and IsMouseButtonDown and IsMouseButtonDown("LeftButton") then
         if not surface.waits then
@@ -329,21 +329,21 @@ function skin.fit(f,now)
         return
     end
     surface.scale=look.scale
-    local size=look.scale or 1
+    local size=look.scale or surface.size or 1
     local w,h,W,H=f:GetWidth(),f:GetHeight(),UIParent:GetWidth()-16,UIParent:GetHeight()-16
     -- The size without this limit. It returns when there is room, unless the player gave the window another one.
     local full=surface.full
     if not full or math.abs(w-full.nowW)>1 or math.abs(h-full.nowH)>1 then full={w=w,h=h} end
     surface.full=full
     local nowW,nowH=full.w,full.h
-    if size>1 then
+    if size>1 or surface.fits then
         -- A big window gets a smaller frame, so what is in it can still grow.
         local minW,minH=nowW,nowH
         if f:IsResizable() then
             minW,minH=f:GetResizeBounds()
             minW,minH=math.min(nowW,minW),math.min(nowH,minH)
         end
-        size=math.max(1,math.min(size,W/minW,H/minH))
+        size=math.max(math.min(size,1),math.min(size,W/minW,H/minH))
         nowW,nowH=math.min(nowW,math.max(minW,W/size)),math.min(nowH,math.max(minH,H/size))
     end
     full.nowW,full.nowH=nowW,nowH
@@ -782,6 +782,37 @@ do
         local y=h*a[2]-math.max(0,math.min(h,h*a[2]-saved.y))
         return {point=saved.point,x=x/k,y=y/k}
     end
+end
+
+-- The size that the player chose. The frame is smaller while a large scale would not fit the screen.
+function lib.WindowSize(frame)
+    if type(frame)~="table" or type(frame.GetSize)~="function" then return nil,"frame" end
+    local w,h=frame:GetSize()
+    local full=skin.windows[frame] and skin.windows[frame].full
+    if full and math.abs(w-full.nowW)<=1 and math.abs(h-full.nowH)<=1 then return full.w,full.h end
+    return w,h
+end
+-- Keep a window on the screen at its scale. The scale of a style wins over the one given here.
+function lib.FitWindow(frame,options)
+    if type(frame)~="table" or type(frame.GetSize)~="function" or type(frame.GetParent)~="function" then return nil,"frame" end
+    if options~=nil and type(options)~="table" then return nil,"options" end
+    local o=options or {}
+    if o.scale~=nil and not (type(o.scale)=="number" and o.scale>=.25 and o.scale<=2.5) then return nil,"scale" end
+    if o.width~=nil and not (type(o.width)=="number" and o.width>0 and o.width<math.huge) then return nil,"width" end
+    if o.height~=nil and not (type(o.height)=="number" and o.height>0 and o.height<math.huge) then return nil,"height" end
+    if frame:GetParent()~=UIParent then return nil,"parent" end
+    if InCombatLockdown() and frame:IsProtected() then return nil,"combat" end
+    local surface=skin.windows[frame] or {}
+    skin.windows[frame]=surface
+    if o.width or o.height then
+        local w,h=lib.WindowSize(frame)
+        local nowW,nowH=frame:GetSize()
+        surface.full={w=o.width or w,h=o.height or h,nowW=nowW,nowH=nowH}
+    end
+    -- Older copies read only scale and full. They leave a frame without a scale in its style alone.
+    surface.fits,surface.size=true,o.scale or surface.size
+    skin.fit(frame,o.width~=nil or o.height~=nil)
+    return true
 end
 
 function lib.NewMove(host)
@@ -7104,6 +7135,9 @@ function lib.NewWindow(host)
             local set,err=pcall(f.SetHeight,f,math.ceil(h+86-bottom))
             resizing=nil
             if not set then error(err,0) end
+            -- The player did not choose this height, so a window that had to shrink keeps its whole size.
+            local full=skin.windows[f].full
+            if full and full.nowH<full.h and math.abs(h-full.nowH)<=1 then full.nowH=f:GetHeight() end
             if f:GetHeight()>h then return view.Refresh() end
         end
         place(scroll,f,14,50,w-50,math.max(1,bottom-54))
